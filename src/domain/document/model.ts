@@ -12,7 +12,32 @@ export interface NodeSource {
 	directiveTail?: string;
 }
 
-/** 源码绑定与节点身份；额外投影字段由所属适配层提供类型。 */
+/**
+ * 源码绑定与节点身份；额外投影字段由所属适配层提供类型。
+ *
+ * @example
+ * Markdown 输入：
+ * ```markdown
+ * # 学习 [[React笔记|React]]
+ * %%side:left,fold:1%%
+ * %%id:a1b2c3%%
+ * ```
+ * 解析后的节点 data（省略结构与引擎字段）：
+ * ```ts
+ * {
+ *   text: "学习 React",
+ *   source: {
+ *     raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%\n%%id:a1b2c3%%",
+ *     derivedText: "学习 React",
+ *     directiveTail: "%%side:left,fold:1%%\n%%id:a1b2c3%%"
+ *   },
+ *   attrs: { id: "a1b2c3", side: "left", fold: true }
+ * }
+ * ```
+ * derivedText 是与原文同次解析的文本基线；若 text 被编辑，可据此判断原文已过期。
+ * directiveTail 保留隐藏的指令原文，attrs 提供其类型化结果；接受原文提交时同步重建。
+ * raw 不包含标题前缀 #，其类型和级别分别保存在 mdType/mdLevel 中。
+ */
 export interface MarkdownNodeData extends MdNodeMeta {
 	text?: string;
 	uid?: string;
