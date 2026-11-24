@@ -26,6 +26,7 @@
  *   保持原状；
  * - 幂等：重建后 source.raw 不再含旧目标，二次运行 no-op。
  */
+import { refreshNodeAttributes } from '@/src/markdown/syntax/node-attributes';
 import { App, TFile } from 'obsidian';
 import { isRenderableImageTarget } from '@/src/core/constants';
 import { walkTree } from '@/src/domain/document';
@@ -124,6 +125,7 @@ function rebuildRenamedRaw(
 	} else {
 		delete data.mdLinkText;
 	}
+	refreshNodeAttributes(data);
 }
 
 /**

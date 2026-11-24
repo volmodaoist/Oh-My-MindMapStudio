@@ -23,9 +23,8 @@
  *
  * ## 与 text 的关系
  * 指令**不进入** `data.text` / `mdDerivedText`（只剥一半会让 `rawOk` 恒假，任务
- * token 的既有教训）：解析期剥进 `mdDirectiveTail`，合成时贴回节点末行。派生
- * 结果（id / 出边）由 {@link relationStateOf} **读时**就地算出，不落字段——引擎
- * 内联编辑会直接改写 `data.text`，缓存字段必然过期。
+ * token 的既有教训）：解析期剥进 `mdDirectiveTail`，合成时贴回节点末行。解析
+ * 结果进入 attrs.id/rel；未绑定节点和正在编辑的显示文本由原文读取回落处理。
  */
 
 import { normalizeHexColor } from '@/src/domain/color';
@@ -33,7 +32,7 @@ import {
 	type DirectiveSegment,
 	splitDirectiveSegments,
 } from './directive';
-import { nodeInlineSource } from '@/src/domain/document';
+import { isNodeTextEdited, nodeInlineSource, type MarkdownNodeData } from '@/src/domain/document';
 import { walkTree } from '@/src/domain/document';
 
 /** 端点方向（引擎 `getNodePoint(node, dir, range)` 的 dir） */
@@ -355,10 +354,13 @@ export function relationStateOfSource(source: string): RelationState {
 	return id === null && refs.length === 0 ? EMPTY_STATE : { id, refs };
 }
 
-/** 节点数据 → 关系状态（读的是 `nodeInlineSource`，与配色同一份原文） */
+/** 节点数据 → 关系状态；优先使用已解析属性，未绑定/正在编辑时回落同源原文 */
 export function relationStateOf(
-	data: Record<string, unknown> | null | undefined,
+	data: MarkdownNodeData | null | undefined,
 ): RelationState {
+	if (data?.attrs && !isNodeTextEdited(data.text, data.source?.derivedText)) {
+		return { id: data.attrs.id ?? null, refs: data.attrs.rel ?? [] };
+	}
 	return data ? relationStateOfSource(nodeInlineSource(data)) : EMPTY_STATE;
 }
 

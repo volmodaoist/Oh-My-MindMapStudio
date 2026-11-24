@@ -1,4 +1,3 @@
-import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * Markdown ⇄ 思维导图 往返回归（导图文档渲染层核心套件）。
  *
@@ -18,6 +17,8 @@ import type { MarkdownNodeData } from '@/src/domain/document';
  * 源码依据：src/markdown/outline/md-outline.ts、src/markdown/serialize/md-serialize.ts、src/markdown/markdown.ts、
  * src/services/view-state.ts、src/domain/{md-meta,wikilink,mindmap-property}.ts、src/core/constants.ts。
  */
+import type { MarkdownNodeData } from '@/src/domain/document';
+
 import { describe, expect, it, vi } from 'vitest';
 import { App, TFile } from 'obsidian';
 import type { MindMapTreeNode } from '@/src/core/engine-types';
@@ -528,11 +529,11 @@ describe('往返不动点', () => {
 	});
 
 	it('配色指令独立行（K174）：标题 / 列表项重解析归属上一节点，往返不动点', () => {
-		const heading = ['# 标题', '%%#89cff0%%', '- 子'].join('\n');
+		const heading = ['# 标题', '%%color:#89cff0%%', '- 子'].join('\n');
 		const h = roundTrip(heading);
 		expect(h.out1, '独立行不被当成新节点').toBe(heading);
 		expect(h.out2).toBe(h.out1);
-		const list = ['- 甲', '  %%#89cff0%%', '- 乙'].join('\n');
+		const list = ['- 甲', '  %%color:#89cff0%%', '- 乙'].join('\n');
 		const l = roundTrip(list);
 		expect(l.out1, '缩进的独立行仍是该列表项的指令').toBe(list);
 		expect(l.out2).toBe(l.out1);
@@ -543,7 +544,7 @@ describe('往返不动点', () => {
 			'标题',
 			'```js',
 			'%%rel:abc%%',
-			'%%#fff%%',
+			'%%color:#fff%%',
 			'```',
 			'- 后',
 		].join('\n');
@@ -553,8 +554,8 @@ describe('往返不动点', () => {
 	});
 
 	it('旧的行内配色指令在写成标题时挪到独立行（heading 缓存不再被污染）', () => {
-		const r = roundTrip('# 标题 %%#89cff0%%');
-		expect(r.out1).toBe(['# 标题', '%%#89cff0%%'].join('\n'));
+		const r = roundTrip('# 标题 %%color:#89cff0%%');
+		expect(r.out1).toBe(['# 标题', '%%color:#89cff0%%'].join('\n'));
 		expect(r.out2).toBe(r.out1);
 	});
 
@@ -2503,7 +2504,6 @@ describe('视图状态（ViewStateStore）', () => {
 		]);
 		expect(store.flushNow(), '无未决变更 → undefined').toBeUndefined();
 	});
-
 
 });
 

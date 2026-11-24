@@ -57,6 +57,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
   - 入口：`domain/document/node-attributes` + `markdown/syntax/node-attributes`
   - 决策：节点的 `attrs` 使用 Markdown key（id/side/fold/color/rel/sum），联系与概要是数组；值校验复用各领域模块。解析和原文提交同步重建，非法段仅保留源码。
   - 源码绑定：`source.raw/derivedText/directiveTail` 成对更新；临时编辑副本独立拷贝 source。布局投影只在解析/提交之后完成，业务收尾不重复改引擎字段。
+  - 配色统一 `%%color:<值>%%`；Markdown 的纯颜色读取与行内渲染共享 core 的扫描语法，代码/数学/标记内的注释不产生属性。裸旧颜色标记不迁移、不解释。
 
 - **模块依赖矩阵（谁可依赖谁）**
   - 入口：`scripts/module-boundaries.mjs`
@@ -216,8 +217,8 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
   - 决策：与「主题色」（明暗）、「主题」（形态）**三维正交**。**不是设置项**：按文件记在 `data.json` 的 `viewState[<路径>].palette`（`services/view-state` 存取），由画布右键的**「配色」级联菜单**切换——与连线样式同一种「按文件记忆」形态，故 `MindMapStudioSettings` 没有该字段（**布局不在此列**：它已移入文件属性，2026-10-29）。
   - 详细边界：K213；函数级规则与回归见对应源码和测试。
 
-- **节点级颜色（`%%#89CFF0%%` 注释指令）**
-  - 入口：入口/动作 `features/editing/view-node-color` + `features/view/view-context-menu`（节点右键「配色」）；解析 `features/content/node-inline-tokenize.colorDirectiveOf` / 写入 `setColorDirective`；归一/亮度/继承 `domain/color`；落地 `engine/theme/mindmap-colors`；自定义弹窗 `ui/modal-color`
+- **节点级颜色（`%%color:#89CFF0%%` 注释指令）**
+  - 入口：入口/动作 `features/editing/view-node-color` + `features/view/view-context-menu`（节点右键「配色」）；解析 `markdown/syntax/node-color.colorDirectiveOf` / 写入 `setColorDirective`；归一/亮度/继承 `domain/color`；落地 `engine/theme/mindmap-colors`；自定义弹窗 `ui/modal-color`
   - 决策：**语法**＝注释语法包裹三/六位十六进制色，写在节点行的**顶层**（围栏代码 / 行内代码 / 数学内不算；其它标记内部不识别）。**写入落点**：**标题节点写独立行**（`# 标题` 的下一行；行尾形态会被 Obsidian 的 heading 缓存算进标题文本，`[[#标题]]` 解析失败——与联系指令同一教训，见 K174）；其余节点无指令时追加到**末行行尾**；末行若是**闭合围栏**或**表格行**则**另起一行**——在闭合围栏行尾接内容会让围栏不再闭合（CommonMark 要求其后只有空白，`markdown/outline/md-outline-lines.classifyLines` 同口径），其后的同级节点被整段吞进代码块；在表格行尾接内容会被 GFM 当成新单元格。
   - 详细边界：K174、K175；函数级规则与回归见对应源码和测试。
 

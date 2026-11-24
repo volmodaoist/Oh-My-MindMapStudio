@@ -1,3 +1,4 @@
+import { refreshNodeAttributes } from '@/src/markdown/syntax/node-attributes';
 import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * 混排双链拆分：把节点行内「与描述文字混排」的双链抽离为该节点的子节点，
@@ -200,6 +201,7 @@ export function writeSplitPlanToData(
 	} else {
 		delete data.mdSegments;
 	}
+	refreshNodeAttributes(data);
 }
 
 /**

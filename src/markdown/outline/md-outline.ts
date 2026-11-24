@@ -43,7 +43,7 @@ import type { MdTokenSegment } from '@/src/domain/document';
 import type { MdNodeData } from '@/src/core/node-data';
 import { projectNodeLayout } from '@/src/core/node-data';
 import { isFootnoteDefinition } from '@/src/markdown/syntax/md-footnote';
-import { parseNodeAttributes } from '@/src/markdown/syntax/node-attributes';
+import { refreshNodeAttributes } from '@/src/markdown/syntax/node-attributes';
 import { classifyLines, leadingSpaces } from './md-outline-lines';
 import {
 	isImageEmbedTarget,
@@ -771,11 +771,11 @@ export function parseMdOutline(
 			continue;
 		}
 		if (line.kind === 'plain') {
-			// 围栏内容行（含定界符）是**代码**：里面的 `%%rel:…%%` / `%%#hex%%`
+			// 围栏内容行（含定界符）是**代码**：里面的 `%%rel:…%%` / `%%color:#hex%%`
 			// 同形态不能被当成指令抽走，否则代码块会少一行（`classifyLines` 用
 			// `fenced` 标记这块区域）。
 			if (line.fenced !== true) {
-				// **整行只有配色指令**（`%%#hex%%` / `%%none%%`）归属上一个节点：
+				// **整行只有配色指令**（`%%color:#hex%%` / `%%color:none%%`）归属上一个节点：
 				// 标题节点的指令写成独立行（行尾会污染 heading 缓存，K174），重解析
 				// 时必须挂回该节点，否则会多出一个空节点。与联系指令同一拦截点
 				//（「列表续行合并」之前），列表项里缩进写出的指令行也不会并进 text。
@@ -887,9 +887,8 @@ export function parseMdOutline(
  */
 function applyNodeLayouts(root: ParsedNode): void {
 	walkTree(root, (node) => {
-		const attrs = parseNodeAttributes(node.data.source?.raw ?? '', node.data.source?.directiveTail ?? '');
-		if (Object.keys(attrs).length) node.data.attrs = attrs;
-		if (attrs.side !== undefined || attrs.fold !== undefined) projectNodeLayout(node.data);
+		refreshNodeAttributes(node.data);
+		if (node.data.attrs?.side !== undefined || node.data.attrs?.fold !== undefined) projectNodeLayout(node.data);
 	});
 }
 

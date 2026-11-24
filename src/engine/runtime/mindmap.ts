@@ -642,7 +642,7 @@ export function applyThemeConfig(
 }
 
 /**
- * 按**实时节点树**重算 `%%#hex%%` 配色指令，并在样式确有变化时重渲染一次。
+ * 按**实时节点树**重算 `%%color:#hex%%` 配色指令，并在样式确有变化时重渲染一次。
  *
  * 调用时机：视图挂在 `node_tree_render_end`（**不是** `data_change`，理由见
  * `features/view/view` 的装配注释：插件内联编辑不发 `data_change`，撤销时它又早于

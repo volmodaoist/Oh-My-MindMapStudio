@@ -93,7 +93,7 @@ export function buildInlineNodeContent(
 				: null,
 			// 用户拖过左右边框时按引擎写入的宽度渲染（未拖过 → null → 500 折行上限）
 			explicitWidth: customTextWidthOf(node),
-			// 节点级配色（`%%#hex%%`）：着色节点内所有「轻渲染」都从这份派生色取，
+			// 节点级配色（`%%color:#hex%%`）：着色节点内所有「轻渲染」都从这份派生色取，
 			// 未着色节点为 null（样式与改动前逐字一致）
 			tones: readNodeTones(node),
 			// 任务状态：图片节点在 resolveSelfDrawSource 已被挡掉（裁决 4）

@@ -235,10 +235,10 @@ const ZH = {
 	// ===== 弹窗 - 配色作用范围清理（K175）=====
 	'modal.colorScopeCleanup.title': '清理旧的「不继承」标记？',
 	'modal.colorScopeCleanup.body':
-		'已切换为「含子节点」。在 {files} 个已打开的导图中共有 {count} 处 `%%none%%`（阻断继承）；其中可能包含你手动设过「默认」的节点。\n清理会把这些标记从正文删除，相关节点将重新继承上层颜色；文件会被改写（可用 Ctrl+Z 撤销）。',
+		'已切换为「含子节点」。在 {files} 个已打开的导图中共有 {count} 处 `%%color:none%%`（阻断继承）；其中可能包含你手动设过「默认」的节点。\n清理会把这些标记从正文删除，相关节点将重新继承上层颜色；文件会被改写（可用 Ctrl+Z 撤销）。',
 	'modal.colorScopeCleanup.confirm': '清理',
 	'modal.colorScopeCleanup.keep': '保留',
-	'colorScope.cleanupDone': '已清理 {count} 处 `%%none%%`',
+	'colorScope.cleanupDone': '已清理 {count} 处 `%%color:none%%`',
 
 	// ===== 设置 =====
 	// 分组标题（面板按「常规 / 外观 / 文件与保存 / 交互与导出」四段排布）
@@ -637,10 +637,10 @@ const EN: Record<TranslationKey, string> = {
 	// ===== Modal - color scope cleanup (K175) =====
 	'modal.colorScopeCleanup.title': 'Remove old "do not inherit" markers?',
 	'modal.colorScopeCleanup.body':
-		'Switched to "With children". Across {files} open map(s) there are {count} `%%none%%` marker(s) blocking inheritance; some may be nodes you explicitly set to "Default".\nCleaning removes them from the document, so those nodes inherit the ancestor colour again. The files will be rewritten (Ctrl+Z can undo).',
+		'Switched to "With children". Across {files} open map(s) there are {count} `%%color:none%%` marker(s) blocking inheritance; some may be nodes you explicitly set to "Default".\nCleaning removes them from the document, so those nodes inherit the ancestor colour again. The files will be rewritten (Ctrl+Z can undo).',
 	'modal.colorScopeCleanup.confirm': 'Remove',
 	'modal.colorScopeCleanup.keep': 'Keep',
-	'colorScope.cleanupDone': 'Removed {count} `%%none%%` marker(s)',
+	'colorScope.cleanupDone': 'Removed {count} `%%color:none%%` marker(s)',
 
 	// ===== 设置 =====
 	'settings.groupGeneral': 'General',

@@ -1,7 +1,7 @@
 /**
  * 颜色值解析、换算、亮度计算与继承遍历（纯逻辑，零依赖）。
  *
- * 服务对象：节点配色指令 `%%#89CFF0%%`（`features/content/node-inline-tokenize` 解析、
+ * 服务对象：节点配色指令 `%%color:#89CFF0%%`（`features/content/node-inline-tokenize` 解析、
  * `engine/mindmap-colors` 落地）、「自定义」入口的人类输入（`parseColorInput`）、
  * 自定义整篇配色（`engine/mindmap-palette.deriveCustomPalette` 用 `mixHex` 派生
  * 五档）、**节点色阶**（`nodeColorScale`：指令色 → 填充 / 文字；结构线另有出处，
@@ -13,14 +13,14 @@
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /**
- * 「不跟随上层」哨兵：注释段内容恰为 `none`（正文写 `%%none%%`）时，该节点**显式**
+ * 「不跟随上层」哨兵：注释段内容恰为 `none`（正文写 `%%color:none%%`）时，该节点**显式**
  * 没有节点色，并阻断祖先颜色下传——继承链上的一个**空层**。
  *
  * 没有它，彩色子树里的单个节点无法脱色：删指令＝无事发生（父色照旧继承）。落地上
  * 读到它就是「无自定义颜色」（删四个样式键、回落主题），后代拿到的是 null。
  *
- * 归一在 `features/content/node-inline-tokenize`（外壳空白与大小写宽容：`%% None %%`），
- * 但必须**裸**写——`%%#none%%` 不是指令（仍按普通注释隐藏）。
+ * 归一在 `features/content/node-inline-tokenize`（外壳空白与大小写宽容：`%%color:None%%`），
+ * 但必须**裸**写——`%%color:#none%%` 不是指令（仍按普通注释隐藏）。
  */
 export const COLOR_DIRECTIVE_NONE = 'none';
 
@@ -56,24 +56,27 @@ export function normalizeHexColor(value: string): string | null {
 }
 
 /**
- * 配色指令的**取值判据**（行内与整行两种形态共用）：`#rgb` / `#rrggbb` / 裸 `none`。
- * 返回归一值或 null；非法值（`%%备注%%` / `%%#12%%` / 4·8 位 alpha）一律 null。
+ * 配色指令的**取值判据**（行内与整行两种形态共用）：`color:#rgb` / `color:#rrggbb` / `color:none`。
+ * 返回归一值或 null；非法值（`%%备注%%` / `%%color:#12%%` / 4·8 位 alpha）一律 null。
  *
- * 行内解析在 `features/content/node-inline-tokenize.colorDirectiveRanges`，整行判定在
+ * 行内解析在 `markdown/syntax/node-color.colorDirectiveRanges`，整行判定在
  * {@link isColorDirectiveLine}——两处共用本函数，值域不会分叉。
  */
 export function colorDirectiveValueOf(body: string): string | null {
-	const color = normalizeHexColor(body);
+	const match = /^\s*color\s*:\s*(.*?)\s*$/i.exec(body);
+	if (!match) return null;
+	const value = match[1]!;
+	const color = normalizeHexColor(value);
 	if (color) {
 		return color;
 	}
-	return body.trim().toLowerCase() === COLOR_DIRECTIVE_NONE
+	return value.trim().toLowerCase() === COLOR_DIRECTIVE_NONE
 		? COLOR_DIRECTIVE_NONE
 		: null;
 }
 
 /**
- * 该行是否**整行只有一条配色指令**（`%%#89CFF0%%` / `%%none%%`，外壳空白宽容）。
+ * 该行是否**整行只有一条配色指令**（`%%color:#89CFF0%%` / `%%color:none%%`，外壳空白宽容）。
  *
  * 标题节点的指令必须独立成行：行尾形态会被 Obsidian 的 heading 缓存算进标题文本，
  * `[[#标题]]` 与 `^block-id` 全废（与联系指令同一教训，见 K174）。解析层据此把该行
@@ -111,8 +114,8 @@ export function stripTrailingColorDirectiveLines(source: string): string {
 }
 
 /**
- * 取出**行尾**的配色指令（写侧产物形态）：`标题 %%#hex%%` →
- * `{ content: '标题', directive: '%%#hex%%' }`。
+ * 取出**行尾**的配色指令（写侧产物形态）：`标题 %%color:#hex%%` →
+ * `{ content: '标题', directive: '%%color:#hex%%' }`。
  *
  * 只认行尾且值合法——行内代码 / 数学里的同形态不会落在行尾（以反引号 / `$` 收尾），
  * 故这里不需要保护区扫描。已独立成行的形态由 {@link isColorDirectiveLine} 识别，
@@ -327,7 +330,7 @@ export function contrastRatio(a: string, b: string): number {
 const NODE_INK_PREFERRED = '#111827';
 
 /**
- * 节点色阶：`%%#hex%%` 的**原色** → 填充 / 文字两档。
+ * 节点色阶：`%%color:#hex%%` 的**原色** → 填充 / 文字两档。
  *
  * ## 写的颜色就是画布上的填充色（2026-11-04 用户裁决）
  * 早先把指令色当「色相锚」、填充洗成 16% 的浅色（2026-10-29 方案），换来的是
@@ -547,12 +550,12 @@ export function inheritedColorOf<T extends { parent?: T | null }>(
 }
 
 /**
- * 子树里**已经没人可挡**的哨兵 `%%none%%`：把某个节点的颜色撤掉之后，它那些
+ * 子树里**已经没人可挡**的哨兵 `%%color:none%%`：把某个节点的颜色撤掉之后，它那些
  * 「当初只为挡住这一支父色」的哨兵不再表达任何东西——屏上照旧是整篇配色，
- * 文件里却白留一行注释（2026-11-04 实机：删掉父色后 `%%none%%` 仍在）。
+ * 文件里却白留一行注释（2026-11-04 实机：删掉父色后 `%%color:none%%` 仍在）。
  *
  * 判据与 `walkColorDirectives` 同源，只是只看**自己这一支**：
- * - 自身是 `%%none%%` → 收下，并继续下探（它的子孙当初也靠它挡住同一个色源）；
+ * - 自身是 `%%color:none%%` → 收下，并继续下探（它的子孙当初也靠它挡住同一个色源）；
  * - 自身是 `#rrggbb` → **整支止步**：它重新成了色源，子孙的哨兵挡的是它，
  *   删掉会让那些子孙反而吃到它的颜色（与本次操作无关）；
  * - 自身没写指令 → 继续下探。
@@ -605,7 +608,7 @@ export function orphanSentinels<T extends { children?: readonly T[] | null }>(
 
 /**
  * 「仅本节点」作用域（设置项 `nodeColorScope === 'node'`）的哨兵落点：给这些节点的
- * **直接子节点**各补一条 `%%none%%`，让本次上色不外溢到子树。
+ * **直接子节点**各补一条 `%%color:none%%`，让本次上色不外溢到子树。
  *
  * ## 为什么改子节点，而不是改渲染
  * 继承（自身指令 → 最近祖先）是正文语义的一部分，不是视图偏好：同一个文件换个库、

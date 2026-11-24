@@ -93,7 +93,7 @@ import {
 	buildInlineNodeContent,
 	type InlineContentOptions,
 } from '@/src/features/content/node-inline-content';
-import { colorDirectiveOf } from '@/src/features/content/node-inline-tokenize';
+import { colorDirectiveOf } from '@/src/markdown';
 import { isResolvedWikiLinkpath, openHyperlink } from '@/src/features/navigation/view-link-navigator';
 import { registerTagClicks } from '@/src/features/content/view-tag';
 import { setupFootnoteInteractions } from '@/src/features/content/view-footnote';
@@ -459,7 +459,7 @@ export class MindmapEmbedRenderChild extends MarkdownRenderChild {
 		const layout = this.embedLayout ?? config.layout;
 		let mindMap: MindMap;
 		try {
-			// 节点配色指令（`%%#hex%%`）：在创建**之前**写进 data 树——引擎会克隆
+			// 节点配色指令（`%%color:#hex%%`）：在创建**之前**写进 data 树——引擎会克隆
 			// 数据，建好后再改这棵树不再生效（只读嵌入没有编辑入口，无需实时同步）。
 			applyColorDirectivesToTree(tree, colorDirectiveOf, config.colorLine);
 			// 联系（关系连线）：同一时机写进 data 树（只读嵌入没有编辑入口，
