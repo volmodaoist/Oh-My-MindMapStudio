@@ -45,6 +45,7 @@ import { isColorDirectiveLine } from '@/src/domain/color';
 import type { MdTokenSegment } from '@/src/domain/document';
 import type { MdNodeData } from '@/src/core/node-data';
 import { isFootnoteDefinition } from '@/src/markdown/syntax/md-footnote';
+import { parseNodeAttributes } from '@/src/markdown/syntax/node-attributes';
 import { classifyLines, leadingSpaces } from './md-outline-lines';
 import {
 	isImageEmbedTarget,
@@ -889,6 +890,8 @@ export function parseMdOutline(
  */
 function applyNodeLayouts(root: ParsedNode): void {
 	walkTree(root, (node) => {
+		const attrs = parseNodeAttributes(node.data.mdRaw ?? '', node.data.mdDirectiveTail ?? '');
+		if (Object.keys(attrs).length) node.data.attrs = attrs;
 		const tail = node.data.mdDirectiveTail;
 		if (typeof tail !== 'string' || !tail) {
 			return;

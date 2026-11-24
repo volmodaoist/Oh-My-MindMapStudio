@@ -19,6 +19,7 @@ export {
 	isWritableRelationLabel,
 	relationSegmentsOf,
 	relationStateOf,
+	relationStateOfSource,
 	resolveRelationGraph,
 	sameRelationGeometry,
 } from './relation';
@@ -35,6 +36,7 @@ export {
 	isWritableSummaryText,
 	planSummaryRanges,
 	summariesOf,
+	summariesOfSource,
 	summaryEntryIndexOfRange,
 } from './summary';
 export type {

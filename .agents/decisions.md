@@ -53,6 +53,10 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
   - 入口：`core/engine-types.ts`
   - 决策：引擎实例类型从 core/engine-types 导入；文档算法使用领域树与 core/node-data 的投影适配。engine 内部才允许直连 vendor。
 
+- **节点持久属性**
+  - 入口：`domain/document/node-attributes` + `markdown/syntax/node-attributes`
+  - 决策：节点的 `attrs` 使用 Markdown key（id/side/fold/color/rel/sum），联系与概要是数组；值校验复用各领域模块。解析和原文提交同步重建，非法段仅保留源码。
+
 - **模块依赖矩阵（谁可依赖谁）**
   - 入口：`scripts/module-boundaries.mjs`
   - 决策：**唯一定义**（eslint 边界块与 `tests/contracts/module-boundaries.test.ts` 共同消费）；勿在 `eslint.config.mts` 或测试里另写一份

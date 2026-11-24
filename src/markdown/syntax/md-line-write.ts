@@ -25,6 +25,7 @@ import { parseTaskPrefix, stripTaskPrefix } from '@/src/domain/content';
 import { applyNodeLayoutFields, readLayoutDirectives } from '@/src/domain/document';
 import { isDirectiveLine, parseDirectiveLines } from '@/src/domain/relations';
 import type { MdNodeData } from '@/src/core/node-data';
+import { parseNodeAttributes } from './node-attributes';
 
 /**
  * 解析可写、需要「先清后填」的全部行内字段：链接通道 + 图片通道 + 台账 + 尺寸标记。
@@ -100,4 +101,7 @@ export function applyRawToNode(data: MdNodeData, raw: string): void {
 		parseDirectiveLines(data.mdDirectiveTail ?? ''),
 	);
 	applyNodeLayoutFields(data, layout ?? { side: 'auto', fold: false });
+	const attrs = parseNodeAttributes(data.mdRaw, data.mdDirectiveTail ?? '');
+	if (Object.keys(attrs).length) data.attrs = attrs;
+	else delete data.attrs;
 }
