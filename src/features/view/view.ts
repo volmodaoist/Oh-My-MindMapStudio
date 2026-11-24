@@ -105,7 +105,7 @@ import {
 	buildInlineNodeContent,
 	type InlineContentOptions,
 } from '@/src/features/content/node-inline-content';
-import { colorDirectiveOf } from '@/src/features/content/node-inline-tokenize';
+import { colorDirectiveOf } from '@/src/markdown';
 import { createInlineContentOptions } from '@/src/features/content/node-content-factory';
 import { setupNodeTextEditFallback } from '@/src/features/editing/view-node-actions';
 import type {
@@ -941,7 +941,7 @@ export class MindMapView
 			// 直接解构抛错、整图渲染中断——旧流程靠「探测先于引擎」隐式兜底，
 			// 见 ensureDefaultImageSizes 注释）：O(n) 指针遍历，不探测不等加载。
 			ensureDefaultImageSizes(tree);
-			// 节点配色指令（`%%#hex%%`）：必须在 `initMindMap` **之前**写进 data 树
+			// 节点配色指令（`%%color:#hex%%`）：必须在 `initMindMap` **之前**写进 data 树
 			// （引擎 `MindMapNode.handleData` 会克隆数据，建好后再改这棵树不再生效）。
 			// 创建后编辑/撤销引起的变化走 `node_tree_render_end` 的实时同步。
 			applyColorDirectivesToTree(tree, colorDirectiveOf, this.colorLine());
@@ -1208,7 +1208,7 @@ export class MindMapView
 				//（实测：加了首次标志仍显示 0）。这里每次都刷，成本由
 				// `updateStatusBar` 自带的 300ms 节流兜住。
 				updateStatusBar(this);
-				// 节点配色指令（`%%#hex%%`）：编辑 / 插入 / 撤销后重算，有变化再渲染一次。
+				// 节点配色指令（`%%color:#hex%%`）：编辑 / 插入 / 撤销后重算，有变化再渲染一次。
 				// **必须挂渲染落地**（不是 `data_change`）：插件内联编辑走
 				// `applyRawNodeContent` 直接改 data 后 render，根本不发 `data_change`
 				// （K108）；撤销时 `data_change` 又在渲染排队前发出，那时 renderer.root
@@ -1666,7 +1666,6 @@ export class MindMapView
 		}
 		return known;
 	}
-
 
 	/** 应用后只刷新界面：状态栏计数与历史按钮（不排保存 / 不跑守卫） */
 	afterApplySnapshot(): void {

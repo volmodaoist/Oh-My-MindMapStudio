@@ -87,7 +87,7 @@ export function parseFoldValue(value: string): boolean | null {
 	return null;
 }
 
-/** 读取节点 data 上已投影的布局（解析 / 原文写回后由 `applyNodeLayoutFields` 写入） */
+/** 只读取 attrs 中的文档布局，不将引擎 dir/expand 当作持久状态。 */
 export function readNodeLayout(data: MarkdownNodeData): NodeLayout {
 	const side = data.attrs?.side;
 	return {

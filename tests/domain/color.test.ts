@@ -1,5 +1,5 @@
 /**
- * 节点配色指令（`%%#hex%%`）回归。
+ * 节点配色指令（`%%color:#hex%%`）回归。
  *
  * 三段口径分别锁在这里：
  * 1. **解析**（`features/content/node-inline-tokenize.colorDirectiveOf`）：只认注释段里的
@@ -36,10 +36,8 @@ import {
 } from '@/src/domain/color';
 import { branchLayerOf, topMostNodes } from '@/src/engine/nodes/mindmap-nodes';
 import { NODE_COLORS } from '@/src/engine/theme/mindmap-theme-presets';
-import {
-	colorDirectiveOf,
-	setColorDirective,
-} from '@/src/features/content/node-inline-tokenize';
+import { setColorDirective } from '@/src/features/content/node-inline-tokenize';
+import { colorDirectiveOf } from '@/src/markdown';
 import {
 	applyColorDirectivesToTree,
 	applyLiveColorDirectives,
@@ -83,38 +81,38 @@ describe('十六进制色归一与亮度', () => {
 
 describe('配色指令解析（注释语法）', () => {
 	it('取第一处合法指令，归一为小写六位', () => {
-		expect(colorDirectiveOf('标题 %%#89CFF0%%')).toBe('#89cff0');
-		expect(colorDirectiveOf('%% #0af %% 后接文本')).toBe('#00aaff');
-		expect(colorDirectiveOf('%%备注%% 与 %%#FFF%%')).toBe('#ffffff');
+		expect(colorDirectiveOf('标题 %%color:#89CFF0%%')).toBe('#89cff0');
+		expect(colorDirectiveOf('%%color:#0af%% 后接文本')).toBe('#00aaff');
+		expect(colorDirectiveOf('%%备注%% 与 %%color:#FFF%%')).toBe('#ffffff');
 	});
 
 	it('非法值不算指令（仍按普通注释隐藏）', () => {
 		expect(colorDirectiveOf('%%备注%%')).toBeNull();
-		expect(colorDirectiveOf('%%#12%%')).toBeNull();
-		expect(colorDirectiveOf('%%#ffffff00%%')).toBeNull();
+		expect(colorDirectiveOf('%%color:#12%%')).toBeNull();
+		expect(colorDirectiveOf('%%color:#ffffff00%%')).toBeNull();
 		expect(colorDirectiveOf('%%#fff')).toBeNull();
 		expect(colorDirectiveOf('')).toBeNull();
 	});
 
 	it('围栏代码 / 行内代码 / 数学里的同形态不识别', () => {
-		expect(colorDirectiveOf('```js\n%%#fff%%\n```')).toBeNull();
-		expect(colorDirectiveOf('`%%#fff%%`')).toBeNull();
-		expect(colorDirectiveOf('$%%#fff%%$')).toBeNull();
+		expect(colorDirectiveOf('```js\n%%color:#fff%%\n```')).toBeNull();
+		expect(colorDirectiveOf('`%%color:#fff%%`')).toBeNull();
+		expect(colorDirectiveOf('$%%color:#fff%%$')).toBeNull();
 		// 保护区之外的指令照常生效
-		expect(colorDirectiveOf('```\n代码\n``` %%#123456%%')).toBe('#123456');
+		expect(colorDirectiveOf('```\n代码\n``` %%color:#123456%%')).toBe('#123456');
 	});
 
 	it('哨兵 `none`：裸词才算（大小写 / 外壳空白宽容，`#none` 不算）', () => {
-		expect(colorDirectiveOf('标题 %%none%%')).toBe('none');
-		expect(colorDirectiveOf('%% None %% 后接文本')).toBe('none');
-		expect(colorDirectiveOf('%%NONE%%')).toBe('none');
+		expect(colorDirectiveOf('标题 %%color:none%%')).toBe('none');
+		expect(colorDirectiveOf('%%color:None%% 后接文本')).toBe('none');
+		expect(colorDirectiveOf('%%color:NONE%%')).toBe('none');
 		// 带 `#` 既不是十六进制也不是哨兵 ⇒ 仍按普通注释隐藏
-		expect(colorDirectiveOf('%%#none%%')).toBeNull();
+		expect(colorDirectiveOf('%%color:#none%%')).toBeNull();
 		// 与十六进制混写：照旧取第一处
-		expect(colorDirectiveOf('%%#f00%% 与 %%none%%')).toBe('#ff0000');
-		expect(colorDirectiveOf('%%none%% 与 %%#f00%%')).toBe('none');
+		expect(colorDirectiveOf('%%color:#f00%% 与 %%color:none%%')).toBe('#ff0000');
+		expect(colorDirectiveOf('%%color:none%% 与 %%color:#f00%%')).toBe('none');
 		// 哨兵同样受保护区约束
-		expect(colorDirectiveOf('```\n%%none%%\n```')).toBeNull();
+		expect(colorDirectiveOf('```\n%%color:none%%\n```')).toBeNull();
 	});
 });
 
@@ -281,111 +279,111 @@ describe('节点墨色与派生内容色', () => {
 
 describe('写入 / 清除颜色指令', () => {
 	it('无指令时追加（原文已以空白结尾则不补空格；空原文不加前导空格）', () => {
-		expect(setColorDirective('项目', '#89cff0')).toBe('项目 %%#89cff0%%');
-		expect(setColorDirective('项目 ', '#89cff0')).toBe('项目 %%#89cff0%%');
-		expect(setColorDirective('', '#89cff0')).toBe('%%#89cff0%%');
+		expect(setColorDirective('项目', '#89cff0')).toBe('项目 %%color:#89cff0%%');
+		expect(setColorDirective('项目 ', '#89cff0')).toBe('项目 %%color:#89cff0%%');
+		expect(setColorDirective('', '#89cff0')).toBe('%%color:#89cff0%%');
 	});
 
 	it('已有指令：替换第一处，保留原有间隔', () => {
-		expect(setColorDirective('项目 %%#ff0000%%', '#00ff00')).toBe(
-			'项目 %%#00ff00%%',
+		expect(setColorDirective('项目 %%color:#ff0000%%', '#00ff00')).toBe(
+			'项目 %%color:#00ff00%%',
 		);
 	});
 
 	it('多条指令：替换第一条，其余连同前一个空白删除', () => {
-		expect(setColorDirective('A %%#ff0000%% B %%#00ff00%%', '#123456')).toBe(
-			'A %%#123456%% B',
+		expect(setColorDirective('A %%color:#ff0000%% B %%color:#00ff00%%', '#123456')).toBe(
+			'A %%color:#123456%% B',
 		);
 	});
 
 	it('清除：删除指令并吞掉前一个空白（不留双空格）', () => {
-		expect(setColorDirective('项目 %%#ff0000%% 说明', null)).toBe('项目 说明');
-		expect(setColorDirective('项目 %%#ff0000%%', null)).toBe('项目');
-		expect(setColorDirective('%%#ff0000%%', null)).toBe('');
+		expect(setColorDirective('项目 %%color:#ff0000%% 说明', null)).toBe('项目 说明');
+		expect(setColorDirective('项目 %%color:#ff0000%%', null)).toBe('项目');
+		expect(setColorDirective('%%color:#ff0000%%', null)).toBe('');
 		expect(setColorDirective('项目', null)).toBe('项目');
 	});
 
 	it('标题节点：ownLine 写独立行（替换 / 迁移旧行内形态 / 清除）', () => {
 		expect(setColorDirective('标题', '#89cff0', { ownLine: true })).toBe(
-			'标题\n%%#89cff0%%',
+			'标题\n%%color:#89cff0%%',
 		);
 		// 重复写同一色：幂等（不叠指令、不留空行）
 		expect(
-			setColorDirective('标题\n%%#89cff0%%', '#89cff0', { ownLine: true }),
-		).toBe('标题\n%%#89cff0%%');
+			setColorDirective('标题\n%%color:#89cff0%%', '#89cff0', { ownLine: true }),
+		).toBe('标题\n%%color:#89cff0%%');
 		// 旧的行内形态在下次改色时迁到独立行
 		expect(
-			setColorDirective('标题 %%#ff0000%%', '#00ff00', { ownLine: true }),
-		).toBe('标题\n%%#00ff00%%');
+			setColorDirective('标题 %%color:#ff0000%%', '#00ff00', { ownLine: true }),
+		).toBe('标题\n%%color:#00ff00%%');
 		// 清除：连整行一起删
 		expect(
-			setColorDirective('标题\n%%#89cff0%%', null, { ownLine: true }),
+			setColorDirective('标题\n%%color:#89cff0%%', null, { ownLine: true }),
 		).toBe('标题');
 		// 不传 ownLine 的既有行为不变（列表 / 段落仍行内）
-		expect(setColorDirective('项目', '#89cff0')).toBe('项目 %%#89cff0%%');
+		expect(setColorDirective('项目', '#89cff0')).toBe('项目 %%color:#89cff0%%');
 	});
 
 	it('整行形态的判定与拆分（与行内共用值域）', () => {
-		expect(isColorDirectiveLine('%%#89CFF0%%')).toBe(true);
-		expect(isColorDirectiveLine('  %% none %%  ')).toBe(true);
-		expect(isColorDirectiveLine('%%#89cff0%% 后文')).toBe(false);
+		expect(isColorDirectiveLine('%%color:#89CFF0%%')).toBe(true);
+		expect(isColorDirectiveLine('  %%color:none%%  ')).toBe(true);
+		expect(isColorDirectiveLine('%%color:#89cff0%% 后文')).toBe(false);
 		expect(isColorDirectiveLine('%%备注%%')).toBe(false);
-		expect(isColorDirectiveLine('%%#12%%')).toBe(false);
-		expect(isColorDirectiveLine('标题 %%#89cff0%%')).toBe(false);
-		expect(splitTrailingColorDirective('标题 %%#89CFF0%%')).toEqual({
+		expect(isColorDirectiveLine('%%color:#12%%')).toBe(false);
+		expect(isColorDirectiveLine('标题 %%color:#89cff0%%')).toBe(false);
+		expect(splitTrailingColorDirective('标题 %%color:#89CFF0%%')).toEqual({
 			content: '标题',
-			directive: '%%#89CFF0%%',
+			directive: '%%color:#89CFF0%%',
 		});
-		expect(splitTrailingColorDirective('%%none%%')).toEqual({
+		expect(splitTrailingColorDirective('%%color:none%%')).toEqual({
 			content: '',
-			directive: '%%none%%',
+			directive: '%%color:none%%',
 		});
 		expect(splitTrailingColorDirective('标题 %%备注%%')).toBeNull();
-		expect(splitTrailingColorDirective('标题 %%#89cff0%% 后文')).toBeNull();
-		expect(splitTrailingColorDirective('`%%#89cff0%%`')).toBeNull();
+		expect(splitTrailingColorDirective('标题 %%color:#89cff0%% 后文')).toBeNull();
+		expect(splitTrailingColorDirective('`%%color:#89cff0%%`')).toBeNull();
 	});
 
 	it('清除行首指令：没有前导空白可吞，改吞后一个（不留前导空格）', () => {
-		expect(setColorDirective('%%#ff0000%% 项目', null)).toBe('项目');
-		expect(setColorDirective('%%#ff0000%% 项目', '#00ff00')).toBe(
-			'%%#00ff00%% 项目',
+		expect(setColorDirective('%%color:#ff0000%% 项目', null)).toBe('项目');
+		expect(setColorDirective('%%color:#ff0000%% 项目', '#00ff00')).toBe(
+			'%%color:#00ff00%% 项目',
 		);
 	});
 
 	it('保护区（围栏代码 / 行内代码 / 数学）里的同形态不动', () => {
-		const raw = '```\n%%#ff0000%%\n``` 后文';
+		const raw = '```\n%%color:#ff0000%%\n``` 后文';
 		expect(setColorDirective(raw, '#00ff00')).toBe(
-			'```\n%%#ff0000%%\n``` 后文 %%#00ff00%%',
+			'```\n%%color:#ff0000%%\n``` 后文 %%color:#00ff00%%',
 		);
-		expect(setColorDirective('`%%#ff0000%%`', null)).toBe('`%%#ff0000%%`');
+		expect(setColorDirective('`%%color:#ff0000%%`', null)).toBe('`%%color:#ff0000%%`');
 	});
 
 	it('非法注释不算指令：不清除、也不阻挡正常的追加', () => {
 		expect(setColorDirective('%%备注%%', null)).toBe('%%备注%%');
 		expect(setColorDirective('%%备注%%', '#123456')).toBe(
-			'%%备注%% %%#123456%%',
+			'%%备注%% %%color:#123456%%',
 		);
 	});
 
 	it('哨兵 `none` 与十六进制走同一条替换 / 清除逻辑', () => {
-		expect(setColorDirective('项目', 'none')).toBe('项目 %%none%%');
-		expect(setColorDirective('项目 %%#ff0000%%', 'none')).toBe('项目 %%none%%');
-		expect(setColorDirective('项目 %%none%%', '#00ff00')).toBe(
-			'项目 %%#00ff00%%',
+		expect(setColorDirective('项目', 'none')).toBe('项目 %%color:none%%');
+		expect(setColorDirective('项目 %%color:#ff0000%%', 'none')).toBe('项目 %%color:none%%');
+		expect(setColorDirective('项目 %%color:none%%', '#00ff00')).toBe(
+			'项目 %%color:#00ff00%%',
 		);
 		// 「默认」把哨兵一并删掉（回到继承上层）
-		expect(setColorDirective('项目 %%none%%', null)).toBe('项目');
+		expect(setColorDirective('项目 %%color:none%%', null)).toBe('项目');
 		// 写出即可读回（解析与写入同一份判定）
 		expect(colorDirectiveOf(setColorDirective('项目', 'none'))).toBe('none');
 	});
 
 	it('多行节点：无指令时追加到末行行尾', () => {
 		expect(setColorDirective('标题\n第二行', '#89cff0')).toBe(
-			'标题\n第二行 %%#89cff0%%',
+			'标题\n第二行 %%color:#89cff0%%',
 		);
 		// 末行已以空白结尾 ⇒ 不再补空格
 		expect(setColorDirective('标题\n第二行 ', '#89cff0')).toBe(
-			'标题\n第二行 %%#89cff0%%',
+			'标题\n第二行 %%color:#89cff0%%',
 		);
 	});
 
@@ -397,7 +395,7 @@ describe('写入 / 清除颜色指令', () => {
 	it('末行是围栏定界行：另起一行（不在定界符后面接指令）', () => {
 		const raw = '标题\n```js\nconst a = 1\n```';
 		const written = setColorDirective(raw, '#89cff0');
-		expect(written).toBe(`${raw}\n%%#89cff0%%`);
+		expect(written).toBe(`${raw}\n%%color:#89cff0%%`);
 		// 闭合围栏行原样保留 ⇒ 重解析时围栏仍然闭合
 		expect(written.split('\n')[3]).toBe('```');
 		// 另起的那一行仍被读成指令（续行并入同一节点）
@@ -407,7 +405,7 @@ describe('写入 / 清除颜色指令', () => {
 	it('末行是表格行：另起一行（不在尾管符后接指令）', () => {
 		const raw = '标题\n| 甲 | 乙 |\n| --- | --- |\n| 1 | 2 |';
 		const written = setColorDirective(raw, '#89cff0');
-		expect(written).toBe(`${raw}\n%%#89cff0%%`);
+		expect(written).toBe(`${raw}\n%%color:#89cff0%%`);
 		expect(written).not.toContain('| %%#');
 		expect(colorDirectiveOf(written)).toBe('#89cff0');
 	});
@@ -418,13 +416,13 @@ describe('写入 / 清除颜色指令', () => {
 	 */
 	it('清除独占一行的指令：整行连换行一起删（不留空行）', () => {
 		const fence = '标题\n```js\nconst a = 1\n```';
-		expect(setColorDirective(`${fence}\n%%#89cff0%%`, null)).toBe(fence);
+		expect(setColorDirective(`${fence}\n%%color:#89cff0%%`, null)).toBe(fence);
 		const table = '标题\n| 甲 | 乙 |\n| --- | --- |\n| 1 | 2 |';
-		expect(setColorDirective(`${table}\n%%#89cff0%%`, null)).toBe(table);
+		expect(setColorDirective(`${table}\n%%color:#89cff0%%`, null)).toBe(table);
 		// 中间行：吞前一个换行，前后两行直接相接
-		expect(setColorDirective('甲\n%%#89cff0%%\n乙', null)).toBe('甲\n乙');
+		expect(setColorDirective('甲\n%%color:#89cff0%%\n乙', null)).toBe('甲\n乙');
 		// 首行：没有前导换行可吞，改吞本行末尾那个
-		expect(setColorDirective('%%#89cff0%%\n甲', null)).toBe('甲');
+		expect(setColorDirective('%%color:#89cff0%%\n甲', null)).toBe('甲');
 	});
 
 	it('上色 → 「默认」往返回到原文（围栏 / 表格节点）', () => {
@@ -593,7 +591,7 @@ describe('自上层继承（inheritedColorOf）', () => {
 });
 
 /**
- * 撤掉父色后，后代里当初只为挡它的 `%%none%%` 就成了无主注释（屏上无差别，
+ * 撤掉父色后，后代里当初只为挡它的 `%%color:none%%` 就成了无主注释（屏上无差别，
  * 文件里多一行）。判定必须与继承同口径：**遇到自身有色的分支就止步**——
  * 那支的哨兵挡的是新的色源，删掉会让子孙反而吃到它。
  */
@@ -684,7 +682,7 @@ describe('无主哨兵（撤掉祖先色后清理）', () => {
 
 /**
  * 「仅本节点」作用域（设置项 `nodeColorScope === 'node'`，2026-11-06）：给直接子节点
- * 补哨兵 `%%none%%`，让上色不外溢。判据与 `orphanSentinels` **互为对偶**——一个在
+ * 补哨兵 `%%color:none%%`，让上色不外溢。判据与 `orphanSentinels` **互为对偶**——一个在
  * 上色时补，一个在撤色时收，两者共用同一套「谁有显式指令」的口径。
  */
 describe('仅本节点作用域（scopeSentinels）', () => {
@@ -761,8 +759,6 @@ describe('仅本节点作用域（scopeSentinels）', () => {
 interface FakeData {
 	source?: import('@/src/domain/document').NodeSource;
 	text?: string;
-	mdRaw?: string;
-	mdDerivedText?: string;
 	fillColor?: string;
 	lineColor?: string;
 	color?: string;
@@ -775,8 +771,8 @@ function fakeTree(data: FakeData, children: MindMapTreeNode[] = []): MindMapTree
 
 describe('data 树落地（引擎创建前）', () => {
 	it('填充是原色、线条同色相深一档，文字色按填充亮度算（深底白字）', () => {
-		const light = fakeTree({ text: '浅', source: { raw: '浅 %%#89CFF0%%' } });
-		const dark = fakeTree({ text: '深', source: { raw: '深 %%#123456%%' } });
+		const light = fakeTree({ text: '浅', source: { raw: '浅 %%color:#89CFF0%%' } });
+		const dark = fakeTree({ text: '深', source: { raw: '深 %%color:#123456%%' } });
 		const root = fakeTree({ text: 'root', source: { raw: 'root' } }, [light, dark]);
 
 		applyColorDirectivesToTree(root, colorDirectiveOf);
@@ -809,7 +805,7 @@ describe('data 树落地（引擎创建前）', () => {
 	it('仅本节点档：不写 lineColor，填充 / 描边 / 文字三键照旧', () => {
 		const inherited = fakeTree({ text: '子', source: { raw: '子' } });
 		const colored = fakeTree(
-			{ text: '甲', source: { raw: '甲 %%#89CFF0%%' } },
+			{ text: '甲', source: { raw: '甲 %%color:#89CFF0%%' } },
 			[inherited],
 		);
 		const root = fakeTree({ text: 'root', source: { raw: 'root' } }, [colored]);
@@ -829,7 +825,7 @@ describe('data 树落地（引擎创建前）', () => {
 
 	it('后代继承最近祖先；指令被删掉后样式键一并清除', () => {
 		const child = fakeTree({ text: '子', source: { raw: '子' } });
-		const root = fakeTree({ text: 'root', source: { raw: 'root %%#ff0000%%' } }, [child]);
+		const root = fakeTree({ text: 'root', source: { raw: 'root %%color:#ff0000%%' } }, [child]);
 
 		applyColorDirectivesToTree(root, colorDirectiveOf);
 		expect(child.data.fillColor).toBe('#ff0000');
@@ -847,7 +843,7 @@ describe('data 树落地（引擎创建前）', () => {
 	it('已编辑节点按 data.text 判定（mdRaw 过期不再生效）', () => {
 		const node = fakeTree({
 			text: '新文本',
-			source: { raw: '旧文本 %%#ffffff%%', derivedText: '旧文本' },
+			source: { raw: '旧文本 %%color:#ffffff%%', derivedText: '旧文本' },
 
 		});
 		applyColorDirectivesToTree(node, colorDirectiveOf);
@@ -864,7 +860,7 @@ function fakeNode(data: FakeData, children: MindMapNode[] = []): MindMapNode {
 
 describe('实时节点树同步（引擎创建后）', () => {
 	it('首次应用有变化、再次应用幂等', () => {
-		const child = fakeNode({ text: '子', source: { raw: '子 %%#00ff00%%' } });
+		const child = fakeNode({ text: '子', source: { raw: '子 %%color:#00ff00%%' } });
 		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 
 		expect(applyLiveColorDirectives(root, colorDirectiveOf)).toBe(true);
@@ -877,7 +873,7 @@ describe('实时节点树同步（引擎创建后）', () => {
 
 	/** 设置切换走原地重算：只增删 `lineColor`，返回 true 才会触发那一轮 render。 */
 	it('切换作用范围：只增删 lineColor 覆盖，颜色内容不变且改动可被检出', () => {
-		const child = fakeNode({ text: '子', source: { raw: '子 %%#00ff00%%' } });
+		const child = fakeNode({ text: '子', source: { raw: '子 %%color:#00ff00%%' } });
 		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 
 		expect(applyLiveColorDirectives(root, colorDirectiveOf, true)).toBe(true);
@@ -899,7 +895,7 @@ describe('实时节点树同步（引擎创建后）', () => {
 	});
 
 	it('指令移除后清空覆盖（回落主题）', () => {
-		const node = fakeNode({ text: '同', source: { raw: '同 %%#00ff00%%' } });
+		const node = fakeNode({ text: '同', source: { raw: '同 %%color:#00ff00%%' } });
 		applyLiveColorDirectives(node, colorDirectiveOf);
 		((node.getData() as FakeData).source ??= {}).raw = '同';
 		expect(applyLiveColorDirectives(node, colorDirectiveOf)).toBe(true);
@@ -908,9 +904,9 @@ describe('实时节点树同步（引擎创建后）', () => {
 
 	it('哨兵节点：自身与后代都不挂色，兄弟节点仍染色', () => {
 		const grand = fakeNode({ text: '孙', source: { raw: '孙' } });
-		const blocked = fakeNode({ text: '子', source: { raw: '子 %%none%%' } }, [grand]);
+		const blocked = fakeNode({ text: '子', source: { raw: '子 %%color:none%%' } }, [grand]);
 		const colored = fakeNode({ text: '兄弟', source: { raw: '兄弟' } });
-		const root = fakeNode({ text: 'root', source: { raw: 'root %%#ff0000%%' } }, [
+		const root = fakeNode({ text: 'root', source: { raw: 'root %%color:#ff0000%%' } }, [
 			blocked,
 			colored,
 		]);
@@ -925,7 +921,7 @@ describe('实时节点树同步（引擎创建后）', () => {
 
 describe('syncNodeColorDirectives：只在有变化时重渲染', () => {
 	it('首次同步渲染一次，无变化不再渲染', () => {
-		const child = fakeNode({ text: '子', source: { raw: '子 %%#0000ff%%' } });
+		const child = fakeNode({ text: '子', source: { raw: '子 %%color:#0000ff%%' } });
 		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 		const render = vi.fn();
 		const mindMap = {
@@ -941,7 +937,7 @@ describe('syncNodeColorDirectives：只在有变化时重渲染', () => {
 	});
 
 	it('作用范围每次切换各渲染一次（原地重算，不重建引擎）', () => {
-		const child = fakeNode({ text: '子', source: { raw: '子 %%#0000ff%%' } });
+		const child = fakeNode({ text: '子', source: { raw: '子 %%color:#0000ff%%' } });
 		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 		const render = vi.fn();
 		const mindMap = {

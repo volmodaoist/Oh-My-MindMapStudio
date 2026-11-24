@@ -1287,7 +1287,7 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 			(option) => option.value === 'orange',
 		);
 		expect(amber).toBeTruthy();
-		const parent = colorNode(`父 %%${amber!.color}%%`, '父');
+		const parent = colorNode(`父 %%color:${amber!.color}%%`, '父');
 		const child = { ...colorNode('子', '子'), parent };
 		const { submenu } = openColorMenu(child);
 		const checked = submenu.items.filter((entry) => entry.checked === true);
@@ -1295,19 +1295,19 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 	});
 
 	/**
-	 * 「默认」= 回到**整篇配色**（2026-10-27 裁决）：上层还在染色时由 `%%none%%`
+	 * 「默认」= 回到**整篇配色**（2026-10-27 裁决）：上层还在染色时由 `%%color:none%%`
 	 * 哨兵挡住继承，否则直接删指令。哨兵是该动作的落地形态，不是独立菜单项。
 	 */
-	it('点「默认」且上层还在染色：写 `%%none%%` 挡住继承', () => {
-		const parent = colorNode('父 %%#c2761a%%', '父');
+	it('点「默认」且上层还在染色：写 `%%color:none%%` 挡住继承', () => {
+		const parent = colorNode('父 %%color:#c2761a%%', '父');
 		const node = { ...colorNode('项目', '项目'), parent };
 		const { submenu, view } = openColorMenu(node);
 		submenu.click(zh('menu.color.follow'));
-		expectColorWrite(view, node, '项目 %%none%%');
+		expectColorWrite(view, node, '项目 %%color:none%%');
 	});
 
 	it('点「默认」且上层本就没色：只删指令，不往文件里塞哨兵', () => {
-		const node = colorNode('项目 %%#ff0000%%');
+		const node = colorNode('项目 %%color:#ff0000%%');
 		const { submenu, view } = openColorMenu(node);
 		submenu.click(zh('menu.color.follow'));
 		expectColorWrite(view, node, '项目');
@@ -1320,16 +1320,16 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 	});
 
 	it('点「默认」且上层已被更上面的哨兵挡住：删掉自身哨兵（不留垃圾）', () => {
-		const parent = colorNode('父 %%none%%', '父');
-		const child = { ...colorNode('子 %%none%%', '子'), parent };
+		const parent = colorNode('父 %%color:none%%', '父');
+		const child = { ...colorNode('子 %%color:none%%', '子'), parent };
 		const { submenu, view } = openColorMenu(child);
 		submenu.click(zh('menu.color.follow'));
 		expectColorWrite(view, child, '子');
 	});
 
 	it('哨兵节点勾在「默认」上（与没写指令同一个勾）', () => {
-		const parent = colorNode('父 %%#c2761a%%', '父');
-		const child = { ...colorNode('子 %%none%%', '子'), parent };
+		const parent = colorNode('父 %%color:#c2761a%%', '父');
+		const child = { ...colorNode('子 %%color:none%%', '子'), parent };
 		const { submenu } = openColorMenu(child);
 		const checked = submenu.items.filter((entry) => entry.checked === true);
 		expect(checked.map((entry) => entry.title)).toEqual([
@@ -1338,11 +1338,11 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 	});
 
 	it('哨兵换成颜色：替换原位，不叠加第二条', () => {
-		const node = colorNode('项目 %%none%%');
+		const node = colorNode('项目 %%color:none%%');
 		const { submenu } = openColorMenu(node);
 		const mint = nodeColorOptions().find((option) => option.value === 'teal');
 		submenu.click(zh('nodeColor.teal'));
-		expectColorWrite(expect.anything(), node, `项目 %%${mint?.color}%%`);
+		expectColorWrite(expect.anything(), node, `项目 %%color:${mint?.color}%%`);
 	});
 
 	it('宿主提供原生 setSubmenu 时：交给宿主展开，不再绑点击弹出', () => {
@@ -1397,19 +1397,19 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 		const mint = nodeColorOptions().find((option) => option.value === 'teal');
 		submenu.click(zh('nodeColor.teal'));
 		expect(applyRawNodeContentsMock).toHaveBeenCalledTimes(1);
-		expectColorWrite(view, node, `项目 ${`%%${mint?.color}%%`}`);
+		expectColorWrite(view, node, `项目 ${`%%color:${mint?.color}%%`}`);
 	});
 
 	it('已有指令：替换原指令，不在后面再叠一条', () => {
-		const node = colorNode('项目 %%#ff0000%%');
+		const node = colorNode('项目 %%color:#ff0000%%');
 		const { submenu } = openColorMenu(node);
 		submenu.click(zh('nodeColor.orange'));
 		const amber = nodeColorOptions().find((option) => option.value === 'orange');
-		expectColorWrite(expect.anything(), node, `项目 %%${amber?.color}%%`);
+		expectColorWrite(expect.anything(), node, `项目 %%color:${amber?.color}%%`);
 	});
 
 	it('跟随整篇（= 清除节点颜色）：删掉指令并吞掉多余空格', () => {
-		const node = colorNode('项目 %%#ff0000%% 说明');
+		const node = colorNode('项目 %%color:#ff0000%% 说明');
 		const { submenu } = openColorMenu(node);
 		submenu.click(zh('menu.color.follow'));
 		expectColorWrite(expect.anything(), node, '项目 说明');
@@ -1421,7 +1421,7 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 		const { submenu } = openColorMenu(node);
 		submenu.click(zh('palette.custom'));
 		await vi.waitFor(() => {
-			expectColorWrite(expect.anything(), node, '项目 %%#123456%%');
+			expectColorWrite(expect.anything(), node, '项目 %%color:#123456%%');
 		});
 	});
 
@@ -1480,8 +1480,8 @@ describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			expect.anything(),
 			[
-				{ node: first, raw: `甲 %%${forest?.color}%%` },
-				{ node: second, raw: `乙 %%${forest?.color}%%` },
+				{ node: first, raw: `甲 %%color:${forest?.color}%%` },
+				{ node: second, raw: `乙 %%color:${forest?.color}%%` },
 			],
 			{ afterCommit: false },
 		);
@@ -1655,7 +1655,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		applyNodeColor(view, [node], '#89cff0');
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node, raw: '项目 %%#89cff0%%' }],
+			[{ node, raw: '项目 %%color:#89cff0%%' }],
 			{ afterCommit: false },
 		);
 		expect(minimapMocks.refreshMiniMapAfterRender).toHaveBeenCalledWith(view);
@@ -1672,7 +1672,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		applyNodeColor(view, [node], '#89cff0');
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node, raw: '标题\n%%#89cff0%%' }],
+			[{ node, raw: '标题\n%%color:#89cff0%%' }],
 			{ afterCommit: false },
 		);
 	});
@@ -1687,8 +1687,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node: a, raw: '甲 %%#89cff0%%' },
-				{ node: b, raw: '乙 %%#89cff0%%' },
+				{ node: a, raw: '甲 %%color:#89cff0%%' },
+				{ node: b, raw: '乙 %%color:#89cff0%%' },
 			],
 			{ afterCommit: false },
 		);
@@ -1699,7 +1699,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		const view = makeColorView();
 		const node = colorNode({
 			text: '项目',
-			source: { raw: '项目 %%#89cff0%%', derivedText: '项目' },
+			source: { raw: '项目 %%color:#89cff0%%', derivedText: '项目' },
 
 		});
 		applyNodeColor(view, [node], '#89cff0');
@@ -1707,8 +1707,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		expect(minimapMocks.refreshMiniMapAfterRender).not.toHaveBeenCalled();
 	});
 
-	it('节点带联系指令行：颜色只落内容行，指令行原样贴回', () => {
-		// 指令行整行只由 `%%rel%%` 组成（fail-closed）：把 `%%#hex%%` 接到它后面
+	it('节点带联系指令行：通用尾块中追加颜色，联系段原样保留', () => {
+		// 指令行整行只由 `%%rel%%` 组成（fail-closed）：把 `%%color:#hex%%` 接到它后面
 		// 会让整行不再是指令行 ⇒ 该节点的关系全部消失。
 		const view = makeColorView();
 		const tail = '%%rel:7f3a11 | 依赖%%';
@@ -1716,14 +1716,13 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 			text: '支付',
 			source: { raw: `支付\n${tail}`, derivedText: '支付', directiveTail: tail },
 
-
 		});
 
 		applyNodeColor(view, [node], '#89cff0');
 
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node, raw: `支付 %%#89cff0%%\n${tail}` }],
+			[{ node, raw: `支付\n${tail} %%color:#89cff0%%` }],
 			{ afterCommit: false },
 		);
 	});
@@ -1754,9 +1753,9 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('「默认」撤掉父色：后代里只挡它的哨兵一并清掉（合并成**一次**批量落地）', () => {
 		const view = makeColorView();
-		const grandchild = treeNode('孙 %%none%%', '孙');
-		const child = treeNode('子 %%none%%', '子', [grandchild]);
-		const node = treeNode('父 %%#ff0000%%', '父', [child]);
+		const grandchild = treeNode('孙 %%color:none%%', '孙');
+		const child = treeNode('子 %%color:none%%', '子', [grandchild]);
+		const node = treeNode('父 %%color:#ff0000%%', '父', [child]);
 
 		applyNodeColor(view, [node], null);
 
@@ -1777,9 +1776,9 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('后代重新染色的分支保住哨兵（它挡的是新的色源）', () => {
 		const view = makeColorView();
-		const grandchild = treeNode('孙 %%none%%', '孙');
-		const child = treeNode('子 %%#222222%%', '子', [grandchild]);
-		const node = treeNode('父 %%#ff0000%%', '父', [child]);
+		const grandchild = treeNode('孙 %%color:none%%', '孙');
+		const child = treeNode('子 %%color:#222222%%', '子', [grandchild]);
+		const node = treeNode('父 %%color:#ff0000%%', '父', [child]);
 
 		applyNodeColor(view, [node], null);
 
@@ -1789,8 +1788,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('换成某个颜色：不清哨兵（那些哨兵挡的正是新颜色）', () => {
 		const view = makeColorView();
-		const child = treeNode('子 %%none%%', '子');
-		const node = treeNode('父 %%#ff0000%%', '父', [child]);
+		const child = treeNode('子 %%color:none%%', '子');
+		const node = treeNode('父 %%color:#ff0000%%', '父', [child]);
 
 		applyNodeColor(view, [node], '#89cff0');
 
@@ -1800,8 +1799,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('上层仍在染色（本节点改写成哨兵）：子孙的哨兵同样成了冗余', () => {
 		const view = makeColorView();
-		const upstream = treeNode('祖父 %%#c2761a%%', '祖父');
-		const child = treeNode('子 %%none%%', '子');
+		const upstream = treeNode('祖父 %%color:#c2761a%%', '祖父');
+		const child = treeNode('子 %%color:none%%', '子');
 		const node = treeNode('父', '父', [child]);
 		(node as unknown as { parent: MindMapNode }).parent = upstream;
 
@@ -1813,7 +1812,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node, raw: '父 %%none%%' },
+				{ node, raw: '父 %%color:none%%' },
 				{ node: child, raw: '子' },
 			],
 			{ afterCommit: false },
@@ -1837,8 +1836,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node, raw: '父 %%#89cff0%%' },
-				{ node: child, raw: '子 %%none%%' },
+				{ node, raw: '父 %%color:#89cff0%%' },
+				{ node: child, raw: '子 %%color:none%%' },
 			],
 			{ afterCommit: false },
 		);
@@ -1847,15 +1846,15 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('仅本节点：子节点自己已有指令时不改写（十六进制与哨兵都是用户此前的显式选择）', () => {
 		const view = makeColorView('node');
-		const colored = treeNode('甲 %%#222222%%', '甲');
-		const blocked = treeNode('乙 %%none%%', '乙');
+		const colored = treeNode('甲 %%color:#222222%%', '甲');
+		const blocked = treeNode('乙 %%color:none%%', '乙');
 		const node = treeNode('父', '父', [colored, blocked]);
 
 		applyNodeColor(view, [node], '#89cff0');
 
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node, raw: '父 %%#89cff0%%' }],
+			[{ node, raw: '父 %%color:#89cff0%%' }],
 			{ afterCommit: false },
 		);
 	});
@@ -1871,8 +1870,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node, raw: '父 %%#89cff0%%' },
-				{ node: child, raw: '子 %%#89cff0%%' },
+				{ node, raw: '父 %%color:#89cff0%%' },
+				{ node: child, raw: '子 %%color:#89cff0%%' },
 			],
 			{ afterCommit: false },
 		);
@@ -1881,13 +1880,13 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 	it('仅本节点：父节点原文没变（已是同色）时，只有补哨兵那一批落地', () => {
 		const view = makeColorView('node');
 		const child = treeNode('子', '子');
-		const node = treeNode('父 %%#89cff0%%', '父', [child]);
+		const node = treeNode('父 %%color:#89cff0%%', '父', [child]);
 
 		applyNodeColor(view, [node], '#89cff0');
 
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node: child, raw: '子 %%none%%' }],
+			[{ node: child, raw: '子 %%color:none%%' }],
 			{ afterCommit: false },
 		);
 	});
@@ -1901,7 +1900,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
-			[{ node, raw: '父 %%#89cff0%%' }],
+			[{ node, raw: '父 %%color:#89cff0%%' }],
 			{ afterCommit: false },
 		);
 	});
@@ -1912,11 +1911,11 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 			return { ...makeColorView(), file: { path } } as MindMapViewContext;
 		}
 
-		it('收集：只收自身带 `%%none%%` 的节点；整行只有指令、已有颜色的都不算', () => {
+		it('收集：只收自身带 `%%color:none%%` 的节点；整行只有指令、已有颜色的都不算', () => {
 			const view = cleanupView();
-			const sentinel = treeNode('甲 %%none%%', '甲');
-			const onlySentinel = treeNode('%%none%%', '');
-			const colored = treeNode('乙 %%#ff0000%%', '乙');
+			const sentinel = treeNode('甲 %%color:none%%', '甲');
+			const onlySentinel = treeNode('%%color:none%%', '');
+			const colored = treeNode('乙 %%color:#ff0000%%', '乙');
 			getRenderRootMock.mockReturnValue({
 				children: [sentinel, onlySentinel, colored],
 			});
@@ -1927,9 +1926,9 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		});
 
 		it('同一文件多视图：按**路径**去重（一个文档只算一次）', () => {
-			// Level B：多视图共享同一棵树，逐个视图扫描会把同一处 `%%none%%`
+			// Level B：多视图共享同一棵树，逐个视图扫描会把同一处 `%%color:none%%`
 			// 算成 N 处、落地时对同一棵树写 N 遍（2026-11-09 实机：4 个视图 → 「4 个导图 4 处」）
-			const sentinel = treeNode('甲 %%none%%', '甲');
+			const sentinel = treeNode('甲 %%color:none%%', '甲');
 			getRenderRootMock.mockReturnValue({ children: [sentinel] });
 
 			const sessions = collectColorSentinelSessions([
@@ -1945,7 +1944,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 		it('落地：重新扫描并**一次**批量写回（一条历史、一次存盘）', () => {
 			const view = cleanupView();
-			const sentinel = treeNode('甲 %%none%%', '甲');
+			const sentinel = treeNode('甲 %%color:none%%', '甲');
 			getRenderRootMock.mockReturnValue({ children: [sentinel] });
 
 			const sessions = collectColorSentinelSessions([view]);
@@ -1959,7 +1958,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 		it('视图已切到别的文件：不写（新文件的内容不能当成旧文件的清理结果）', () => {
 			const view = cleanupView('a.md');
-			const sentinel = treeNode('甲 %%none%%', '甲');
+			const sentinel = treeNode('甲 %%color:none%%', '甲');
 			getRenderRootMock.mockReturnValue({ children: [sentinel] });
 			const sessions = collectColorSentinelSessions([view]);
 			const moved = {
@@ -2021,8 +2020,8 @@ describe('空白右键「配色」：按分支自动上色', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node: first, raw: `甲 %%${mint?.color}%%` },
-				{ node: second, raw: `乙 %%${amber?.color}%%` },
+				{ node: first, raw: `甲 %%color:${mint?.color}%%` },
+				{ node: second, raw: `乙 %%color:${amber?.color}%%` },
 			],
 			{ afterCommit: false },
 		);
@@ -2053,9 +2052,9 @@ describe('空白右键「配色」：按分支自动上色', () => {
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
 			[
-				{ node: first, raw: `甲 %%${mint?.color}%%` },
-				{ node: second, raw: `乙 %%${amber?.color}%%` },
-				{ node: child, raw: '子 %%none%%' },
+				{ node: first, raw: `甲 %%color:${mint?.color}%%` },
+				{ node: second, raw: `乙 %%color:${amber?.color}%%` },
+				{ node: child, raw: '子 %%color:none%%' },
 			],
 			{ afterCommit: false },
 		);

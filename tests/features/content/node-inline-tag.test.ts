@@ -100,7 +100,7 @@ describe('标签段：切分口径', () => {
 			{ kind: 'link', text: '笔记#标题', link: '笔记#标题', internal: true },
 		]);
 		// 注释整段隐藏（含配色指令同族语法）
-		expect(buildInlineSegments('%%#tag%%')).toEqual([]);
+		expect(buildInlineSegments('%%color:#tag%%')).toEqual([]);
 	});
 
 	it('轻标记内部不识别（有意，与配色指令同口径）', () => {

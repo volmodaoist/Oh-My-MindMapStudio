@@ -2,7 +2,6 @@
 export {
 	applyDirectiveBlock,
 	isDirectiveLine,
-	parseDirectiveLines,
 	splitDirectiveSegments,
 	splitDirectiveTail,
 	stripTrailingSegments,

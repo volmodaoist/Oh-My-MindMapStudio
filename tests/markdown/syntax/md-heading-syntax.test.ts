@@ -138,7 +138,7 @@ describe('headingBlockReason（单节点可转判据）', () => {
 	it('行内颜色注释不影响判定', () => {
 		expect(
 			headingBlockReason(
-				node('甲', { mdType: 'list', source: { raw: '甲 %%#2e9e8f%%' } }).data as never,
+				node('甲', { mdType: 'list', source: { raw: '甲 %%color:#2e9e8f%%' } }).data as never,
 			),
 		).toBeNull();
 	});
@@ -632,27 +632,27 @@ describe('独立行配色指令与层级语法互转（2026-11-11 修复回归�
 	it('headingBlockReason 不把独立配色行算作多行内容', () => {
 		const data = {
 			text: '甲',
-			source: { raw: '甲\n%%#89CFF0%%' },
+			source: { raw: '甲\n%%color:#89CFF0%%' },
 			mdType: 'list',
 			mdMarker: '-',
 		} as const;
 		expect(headingBlockReason(data)).toBeNull();
 	});
 
-	it('带独立行 %%#hex%% 的标题可转列表并转回标题', () => {
-		const md = ['# 甲', '%%#89CFF0%%', '', '- 乙'].join('\n');
+	it('带独立行 %%color:#hex%% 的标题可转列表并转回标题', () => {
+		const md = ['# 甲', '%%color:#89CFF0%%', '', '- 乙'].join('\n');
 		const first = parseMdOutline(md, '根');
 		const plan = planDocumentSyntax(first.tree, 'list');
 		expect(plan.blocked).toEqual([]);
 		const listed = serializeMdBody(first.tree, null);
 		expect(listed).toContain('- 甲');
-		expect(listed).toContain('%%#89CFF0%%');
+		expect(listed).toContain('%%color:#89CFF0%%');
 
 		const again = parseMdOutline(listed, '根');
 		const back = planDocumentSyntax(again.tree, 1);
 		expect(back.blocked, '上色后的标题必须还能转回标题').toEqual([]);
 		const out = serializeMdBody(again.tree, null);
 		expect(out.startsWith('# 甲')).toBe(true);
-		expect(out).toContain('%%#89CFF0%%');
+		expect(out).toContain('%%color:#89CFF0%%');
 	});
 });

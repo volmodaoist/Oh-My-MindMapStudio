@@ -34,7 +34,8 @@ import {
 	parseCalloutHeader,
 	stripQuotePrefix,
 } from '@/src/domain/content';
-import { colorDirectiveValueOf } from '@/src/domain/color';
+import { createMarkupRegex } from '@/src/core/markdown-markup';
+import { colorDirectiveRanges, type ColorDirectiveRange } from '@/src/markdown';
 import { matchPipeTable, type PipeTable } from '@/src/domain/content';
 import { isSchemeUrl, isUrlLikeText } from '@/src/domain/links';
 import { nodeContinuationIndents, nodeInlineSource } from '@/src/domain/document';
@@ -51,122 +52,8 @@ import {
 import { tokenDisplay, tokenizeInline, type InlineToken } from '@/src/markdown';
 import type { MindMapNode } from '@/src/core/engine-types';
 
-
-
-
-
-
-
-
-
-
-
-/**
- * 可被反斜杠转义的字符类（**正则源码片段**，两处共用：下面的转义分支与
- * `ESCAPED_MARKUP_RE` 的接管判据——分开写会出现「解释了这组、却按另一组触发接管」）。
- *
- * 依据官方帮助「Basic formatting syntax / Escaping Markdown Syntax」列的
- * `\*` `\_` `\#` `` \` `` `\|` `\~`，外加本模块额外解释的**高亮定界符** `=`、
- * **数学定界符** `$`（`\$x\$` 在 Obsidian 里显示字面 `$x$`、不触发数学渲染）
- * 与反斜杠自身（CommonMark 允许转义任意 ASCII 标点，`\\` → `\`）。
- */
-const ESCAPABLE_CLASS = /[*_~=`#|\\$]/.source;
-
-/**
- * 数学定界符的匹配源（**单一来源**：MARKUP_RE 的数学备选分支与接管判据
- * `INLINE_MATH_RE` 共用同一字符串——分成两处维护会漂移，本文件注释曾自认该风险）。
- *
- * 两支形态（**顺序即优先级：双美元写在单美元之前**，更长定界符优先）：
- * - `mathBlock`：`$$…$$`（display / 块级数学）——内容**可跨行、可含单个 `$`**
- *   （开 `$$` 找**最近**的 `$$` 闭合，对齐 Obsidian 阅读视图实测口径，见 K89：
- *   `$$` 独占行的三行块 / 多行 vmatrix / `$$$x$$$`（tex = `$x`）都按此解析）；
- *   开定界符后的空格/制表/换行**不阻断**配对（B1：Obsidian 对
- *   `$$ x=1 $$` 照常渲染为公式，去掉此前的「紧跟空格按字面」守卫——用户实测
- *   该守卫让 `$$ f(x)=…` 整段不进数学通道，块内 `\\` 还被转义分支吃成单 `\`）；
- * - `math`：行内 `$…$`——内容不跨行、不含 `$`，开侧仍拒绝紧空白（价签口径）。
- * 两支同口径：闭后不得是数字（防 `$5 与 $6` 类价签误判）。转义 `\$` 由
- * ESCAPABLE_CLASS 先行消费（escaped 分支排在数学之前），故 `\$x\$` 显示
- * 字面 `$x$`、不触发数学。
- */
-const MATH_SOURCE =
-	'\\$\\$(?<mathBlock>[\\s\\S]*?\\S[\\s\\S]*?)\\$\\$(?!\\d)' +
-	'|' +
-	'\\$(?!\\s)(?<math>[^$\\n]*?\\S)\\$(?!\\d)';
-
-/**
- * 行内语法的统一扫描正则（命名分组；备选顺序即优先级）。
- *
- * 1. `%%…%%` —— 注释（可跨行；未闭合不匹配 → 按字面显示）。内容恰为三/六位
- *    十六进制时**同时**是节点配色指令（`colorDirectiveOf`）：显示口径不变
- *    （一样整段隐藏），颜色由 `engine/mindmap-colors` 消费；
- * 2. 围栏代码块 —— 定界符 **3 个以上**的反引号**或波浪号**、**同字符同长度闭合**
- *    （CommonMark + Obsidian 帮助：两种定界符皆可，4+ 反引号可嵌套代码块）；
- *    排在行内码之前，否则 `` ```js `` 的首行会被行内码分支切碎。
- *    ⚠ **口径必须与解析层一致**（`markdown/md-outline.classifyLines` 的
- *    `^[ \t]{0,3}(`{3,}|~{3,})`）：此前本正则只认反引号，`~~~` 围栏的节点虽然
- *    被正确解析成"围栏整体"，渲染时却退化成普通文本（解析/渲染两侧口径裂缝）；
- * 3. 行内代码 —— 定界符为 1..n 个反引号、**同长度闭合**（CommonMark 语义：
- *    `` ``a`b`` `` 允许内容含更短的反引号串）；内容按字面，内部不解释标记/转义；
- * 4. 转义 `\<可转义字符>` —— 消费反斜杠、按字面显示该字符（字符集见 ESCAPABLE_CLASS）；
- * 5. 脚注引用 `[^id]` —— 段型 `kind: 'footnote'`（官方帮助 Footnotes）；
- *    `(?!:)` 让**定义行** `[^1]: 内容` 留在字面：定义标记是语法基础设施，
- *    渲染成徽标会让「定义节点」看起来像一条引用（保真侧定义行本就是纯文本）。
- *    排在数学之前：`$[^1]$` 整体按公式消费，不会被拆出徽标；转义之后：
- *    `\*` 一类仍先被消费（`[` 不在 ESCAPABLE_CLASS，与链接语法同口径）；
- * 6. 数学（`MATH_SOURCE`，**双美元写在单美元之前**——更长定界符优先）：
- *    6a. `$$…$$`（display / 块级，`mathBlock` 组；内容可跨行、可含单个 `$`——
- *    开 `$$` 找最近 `$$` 闭合，对齐 Obsidian 实测口径）；
- *    6b. 行内 `$…$`（`math` 组）。两支同口径：闭 `$` 前
- *    不得是空白、后不得是数字（Obsidian 数学扩展口径，防止 `$5 与 $6` 价签误判）；
- *    排在标记类之前，`$a*b*c$` 内的 `*` 不会被当斜体；
- * 7. `***粗斜***` / `___粗斜___`（组合字形，单独一支）；
- * 8. `**粗**` / `__粗__`、`~~删~~`、`==高亮==`、`*斜*` / `_斜_`。
- *
- * 两条与 CommonMark 对齐的取舍：
- * - 粗/斜/删/高亮要求定界符内首尾**非空白**（flanking 规则的最简形态）：
- *   `a * b * c` 不是斜体，按字面保留；行内代码不设此限；
- * - `_` 系列额外要求内外侧不是字母/数字（`snake_case` 里的 `_x_` 不误判为斜体）。
- *
- * **嵌套（Obsidian 帮助「combine them」）**：`**粗 _斜_ 粗**` 与 `**粗 *斜* 粗**`
- * 都要能渲染（官方示例即用星号）。两条粗体分支的标记体一律**逐字符 temper**
- * （`(?:(?!\*\*)[^\n])*` / `(?:(?!__)[^\n])*`）：放行单个定界符、禁止下一对定界符，
- * 内层斜体因此能被递归解析，外层也不会越过下一对粗体乱配对。
- * 反面教材（2026-10-20 实机实测）：`bold` 曾只写**一次**前置守卫 `(?!\*\*)`，
- * 随后 `[^\n]*` 贪婪回溯到行内最后一个 `**` —— 标记体多字符时整行被吞成一段粗体
- * （`**粗一** 与 **粗二**` → `<strong>粗一** 与 **粗二</strong>`，裸 `**` 外露）；
- * `boldU` 曾用 `[^_\n]*` 排除 `_`，与星号版不对称（`__粗 _斜_ 粗__` 露出裸 `__`）。
- *
- * `*斜 **粗** 尾*`（斜体包粗体）**刻意不支持**：星号同时作两侧定界符，单遍正则
- * 无法判定哪个 `*` 属于哪一层（CommonMark 靠定界符栈，本模块是单遍扫描 + 递归）。
- * 与其拆错，不如**整段按字面**：为此 ital 分支加了「不与 `*` 相邻」的双向守卫
- * （`(?<!\*)\*(?!\*)` … `(?!\*)`），否则正则会在 `**粗**` 内部凑出假的 `<em>粗</em>`、
- * 把一行切碎。下划线版（`_斜 **粗** 尾_`）无此歧义，照常支持。
- *
- * 正则整体带 `u` 标志（`\p{L}` 需要）；标记体一律 `[^…\n]` 不跨行（见模块头边界）。
- */
-const MARKUP_RE = new RegExp(
-	[
-		'(?<comment>%%[\\s\\S]*?%%)',
-		'(?<fence>(?:`{3,}|~{3,}))(?<fenceCode>[\\s\\S]*?)\\k<fence>',
-		'(?<ticks>`+)(?<code>(?:[^`\\n]|`(?!\\k<ticks>))+?)\\k<ticks>',
-		'\\\\(?<escaped>' + ESCAPABLE_CLASS + ')',
-		// 脚注引用 `[^id]`：排在转义之后（`\<可转义字符>` 先消费），数学之前
-		// （`$[^1]$` 按公式整体消费，不会被拆出徽标）。**id 字符类与定义侧
-		// 同源**（`md-footnote.FOOTNOTE_ID_SOURCE`）：两处各写一份时，
-		// 「定义认、引用不认」（如 id 含逗号）就会出现徽标点不到定义。
-		'\\[\\^(?<footnote>' + FOOTNOTE_ID_SOURCE + ')\\](?!:)',
-		MATH_SOURCE,
-		'\\*\\*\\*(?<boldItal>\\S(?:[^*\\n]*\\S)?)\\*\\*\\*',
-		'(?<![\\p{L}\\p{N}])___(?<boldItalU>\\S(?:[^_\\n]*\\S)?)___(?![\\p{L}\\p{N}])',
-		'\\*\\*(?<bold>\\S(?:(?:(?!\\*\\*)[^\\n])*\\S)?)\\*\\*',
-		'(?<![\\p{L}\\p{N}])__(?<boldU>\\S(?:(?:(?!__)[^\\n])*\\S)?)__(?![\\p{L}\\p{N}])',
-		'~~(?<strike>\\S(?:[^~\\n]*\\S)?)~~',
-		'==(?<mark>\\S(?:[^=\\n]*\\S)?)==',
-		'(?<!\\*)\\*(?!\\*)(?<ital>[^*\\s](?:(?:[^*\\n]|\\*\\*[^*\\n]*?\\*\\*)*[^*\\s])?)\\*(?!\\*)',
-		'(?<![\\p{L}\\p{N}])_(?<italU>\\S(?:[^_\\n]*\\S)?)_(?![\\p{L}\\p{N}])',
-	].join('|'),
-	'gu',
-);
+/** 渲染与属性解码共用 core 的保护区语法，各自持有独立扫描位置。 */
+const MARKUP_RE = createMarkupRegex(FOOTNOTE_ID_SOURCE);
 
 /**
  * `index` 前面是否有**未转义的**反斜杠（CommonMark 的奇偶规则）。
@@ -188,59 +75,6 @@ function isEscapedAt(text: string, index: number): boolean {
  * 漂移），但用独立实例——不复用同一个全局正则对象，就不必依赖「调用方只用
  * `matchAll`（内部会克隆）」这条约定，`lastIndex` 也不会成为跨入口的隐形状态。
  */
-const COLOR_DIRECTIVE_SCAN_RE = new RegExp(MARKUP_RE.source, 'gu');
-
-/** 原文里的一处合法指令：位置（`[start, end)`）与取值（`#rrggbb` / 哨兵 `none`） */
-interface ColorDirectiveRange {
-	start: number;
-	end: number;
-	color: string;
-}
-
-
-
-/**
- * 逐处产出原文里的合法指令——「哪些注释段算指令」的**唯一判定**（读写共用。
- * 各写一份 `groups.comment` + 值域筛选，保护区或值域的边界迟早只改到一边）。
- *
- * - 只认注释段（`MARKUP_RE` 的 `comment` 分支）：围栏代码 / 行内代码 / 数学内的
- *   同形态由备选顺序整段吃掉，不算指令；写在其它标记内部（`**%%#fff%%**`）同理。
- * - 值不合法（`%%备注%%` / `%%#12%%` / 4·8 位 alpha / `%%#none%%`）**不算指令**，
- *   仍按普通注释隐藏（2026-10-27 用户裁决，不做可见报错）。
- */
-function* colorDirectiveRanges(raw: string): Generator<ColorDirectiveRange> {
-	// 没有注释定界符就必然没有指令：跳过整行扫描（热点路径，每次渲染每节点都跑）
-	if (!raw.includes('%%')) {
-		return;
-	}
-	for (const match of raw.matchAll(COLOR_DIRECTIVE_SCAN_RE)) {
-		const comment = match.groups?.comment;
-		if (!comment) {
-			continue;
-		}
-		// 去掉两侧 `%%` 定界符：`%%#89CFF0%%` → `#89CFF0`
-		const color = colorDirectiveValueOf(comment.slice(2, -2));
-		if (!color) {
-			continue;
-		}
-		yield { start: match.index, end: match.index + match[0].length, color };
-	}
-}
-
-/**
- * 节点配色指令：`%%#89CFF0%%`（六/三位十六进制）或 `%%none%%`（哨兵：自己回落主题
- * 并阻断祖先色下传）。返回**第一处**合法指令的取值，没有则 null。
- *
- * 这里只负责「读出取值」：落到样式在 `engine/mindmap-colors`，继承在
- * `domain/color.walkColorDirectives`。
- */
-export function colorDirectiveOf(raw: string): string | null {
-	for (const range of colorDirectiveRanges(raw)) {
-		return range.color;
-	}
-	return null;
-}
-
 /**
  * 该指令是否**独占一行**：返回删除时该吞掉的区间 `[from, to)`，否则 null。
  *
@@ -289,10 +123,10 @@ function rewriteColorDirectives(
 	let out = '';
 	let cursor = 0;
 	for (const [index, range] of ranges.entries()) {
-		// 第一处是「替换」：保留原有间隔（`标题 %%#fff%%` → `标题 %%#new%%`）；
+		// 第一处是「替换」：保留原有间隔（`标题 %%color:#fff%%` → `标题 %%color:#new%%`）；
 		// 其余各处（以及清除时的第一处）是「删除」：带走**一个**空白——
-		// 优先前一个（`A %%#f00%% B` → `A B`），行首没有前导空白则改带后一个
-		//（`%%#f00%% 标题` → `标题`，否则会留下一个前导空格）
+		// 优先前一个（`A %%color:#f00%% B` → `A B`），行首没有前导空白则改带后一个
+		//（`%%color:#f00%% 标题` → `标题`，否则会留下一个前导空格）
 		const removing = index > 0 || keepFirst === null;
 		const ownLine = removing ? ownLineSpan(raw, range, cursor) : null;
 		if (ownLine) {
@@ -320,7 +154,7 @@ function rewriteColorDirectives(
  *
  * - `color` 非空：把**第一处**合法指令替换成新值，多余的一并删掉（`colorDirectiveOf`
  *   只认第一处，留着只会误导作者）；没有指令时追加到末尾。取值是 `#rrggbb` 或哨兵
- *   `%%none%%`（`domain/color.COLOR_DIRECTIVE_NONE`）；
+ *   `%%color:none%%`（`domain/color.COLOR_DIRECTIVE_NONE`）；
  * - `color === null`：删掉全部指令（含独占一行的形态）——即「默认」；
  * - `options.ownLine`：把指令写在**独立一行**（标题节点专用，K174）。标题行尾插会
  *   让 Obsidian 的 heading 缓存把注释算进标题文本，`[[#标题]]` 与 `^block-id` 全废；
@@ -337,7 +171,7 @@ export function setColorDirective(
 	if (!color) {
 		return rewriteColorDirectives(raw, null);
 	}
-	const directive = `%%${color}%%`;
+	const directive = `%%color:${color}%%`;
 	if (options.ownLine) {
 		const content = rewriteColorDirectives(raw, null);
 		return content === '' ? directive : `${content}\n${directive}`;
@@ -353,7 +187,7 @@ export function setColorDirective(
  * 无指令时把指令放到**不破坏块语法**的位置。
  *
  * 不能一律尾插（2026-10-27 实机事故）：末行是**闭合围栏**时会写成
- * ```` ``` %%#2e9e8f%% ````——CommonMark 要求闭合围栏后只有空白（`classifyLines`
+ * ```` ``` %%color:#2e9e8f%% ````——CommonMark 要求闭合围栏后只有空白（`classifyLines`
  * 同口径），围栏于是不再闭合，其后的**全部同级节点被吞进这段代码**（重开即见
  * 两个节点塌成一个，再存盘结构真的变了）；末行是**表格行**时则被 GFM 当成新的
  * 单元格（多一列）。
@@ -362,7 +196,7 @@ export function setColorDirective(
  * （`applyRawToNode` 支持多行），`colorDirectiveOf` 照常读到它。
  */
 function appendColorDirective(raw: string, color: string): string {
-	const directive = `%%${color}%%`;
+	const directive = `%%color:${color}%%`;
 	if (raw === '') {
 		return directive;
 	}

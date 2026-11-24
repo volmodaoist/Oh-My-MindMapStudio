@@ -17,10 +17,10 @@ import type { MarkdownNodeData } from './model';
  * 处理「快照缺失」的边界——口径迟早分叉。
  *
  * @param text 节点当前文本（data.text）
- * @param source.derivedText 解析期快照（data.source.derivedText）
+ * @param derivedText 解析期快照（data.source.derivedText）
  */
-export function isNodeTextEdited(text: unknown, mdDerivedText: unknown): boolean {
-	return typeof mdDerivedText === 'string' && text !== mdDerivedText;
+export function isNodeTextEdited(text: unknown, derivedText: unknown): boolean {
+	return typeof derivedText === 'string' && text !== derivedText;
 }
 
 /**

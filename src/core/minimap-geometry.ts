@@ -338,7 +338,7 @@ export interface MiniMapMark extends MiniMapBox {
 	 */
 	depth?: number;
 	/**
-	 * 该节点的自定义颜色（`%%#hex%%` 指令写入 data 的描边/填充色）。
+	 * 该节点的自定义颜色（`%%color:#hex%%` 指令写入 data 的描边/填充色）。
 	 *
 	 * 有值时 SVG 给这一块单独写 `fill`（覆盖所在层级的主题墨色）——「小地图按
 	 * 节点配色」的唯一落点；无值时仍按层级分档的主题墨色画。

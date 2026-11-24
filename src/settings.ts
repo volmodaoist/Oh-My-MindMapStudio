@@ -40,7 +40,7 @@ interface SettingsHost {
 	applySettingsToViews(): void;
 	/**
 	 * 作用范围从「仅本节点」切回「含子节点」后，询问是否清理已打开导图里旧的
-	 * `%%none%%`（K175）。实现只在组合根（要遍历打开的视图）。
+	 * `%%color:none%%`（K175）。实现只在组合根（要遍历打开的视图）。
 	 */
 	offerColorSentinelCleanup(): void;
 	/** 语言变更后刷新命令面板/丝带/状态栏/搜索栏文案 */
@@ -65,9 +65,9 @@ export interface MindMapStudioSettings {
 	/** 主题（明暗配色）：default＝跟随 Obsidian / light / dark */
 	defaultTheme: string;
 	/**
-	 * **节点级配色**（右键「配色」写 `%%#hex%%`）的作用范围：
+	 * **节点级配色**（右键「配色」写 `%%color:#hex%%`）的作用范围：
 	 * `subtree`＝选中节点及其全部后代同色（本特性引入前的行为，出厂默认）；
-	 * `node`＝仅选中节点变色（写入时给直接子节点补哨兵 `%%none%%` 阻断继承）。
+	 * `node`＝仅选中节点变色（写入时给直接子节点补哨兵 `%%color:none%%` 阻断继承）。
 	 *
 	 * 取值见 `core/constants.NODE_COLOR_SCOPE_OPTIONS`（id 发布即冻结）。
 	 * **写入**决定正文落哪种形态；**渲染**只影响连接线是否跟着节点色
@@ -373,7 +373,7 @@ export function diffLiveRefreshKeys(
 }
 
 /**
- * 是否需要询问「清理旧的 `%%none%%`」：只在**从「仅本节点」切回「含子节点」**时成立
+ * 是否需要询问「清理旧的 `%%color:none%%`」：只在**从「仅本节点」切回「含子节点」**时成立
  * （K175）。
  *
  * 反方向不询：切到「仅本节点」时旧哨兵正是该档的机制，删掉反而更糟。判定复用

@@ -319,7 +319,7 @@ export interface PaletteOption {
  * `data.json` 的 `viewState[<路径>].palette`，由**空白处右键**的「配色」级联切换
  *（与连线样式同一种「按文件记忆」形态；**布局不在这套里**——它写在文件属性）。
  * 节点右键的「配色」是另一层语义
- *（写正文 `%%#hex%%`，见 `features/editing/view-node-color`），本表只供整篇菜单与白名单
+ *（写正文 `%%color:#hex%%`，见 `features/editing/view-node-color`），本表只供整篇菜单与白名单
  * 使用，不进 `MindMapStudioSettings`。
  */
 export const PALETTE_OPTIONS = [
@@ -392,12 +392,12 @@ export interface NodeColorScopeOption {
 }
 
 /**
- * **节点级配色**（右键「配色」写 `%%#hex%%`）的作用范围（设置项 `nodeColorScope`）。
+ * **节点级配色**（右键「配色」写 `%%color:#hex%%`）的作用范围（设置项 `nodeColorScope`）。
  *
  * 两处消费，分工明确：
  * - **写入侧**（上色时落成两种 Markdown）：`subtree` 只给选中节点写指令、后代靠
  *   继承拿到同一色（本特性引入前的行为）；`node` 再给**直接子节点**补哨兵
- *   `%%none%%`，让继承在这一层终止（语义见 `domain/color.COLOR_DIRECTIVE_NONE`）。
+ *   `%%color:none%%`，让继承在这一层终止（语义见 `domain/color.COLOR_DIRECTIVE_NONE`）。
  * - **渲染侧**（只管连接线）：`node` 档**不把节点色写进 `lineColor`**——连接线是
  *   「这一支往哪延伸」的线索，范围既然只到本节点，前后的线就不该再带它的色；
  *   节点自身的填充 / 描边 / 文字三个键照旧由正文决定，继承遍历

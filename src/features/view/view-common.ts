@@ -9,7 +9,7 @@ import type { MarkdownNodeData } from '@/src/domain/document';
 import { Notice } from 'obsidian';
 import { ENGINE_COMMANDS, getActiveNode } from '@/src/engine';
 import { t, type Language } from '@/src/core/i18n';
-import { composeNodeContent } from '@/src/markdown';
+import { composeNodeContent, refreshNodeAttributes } from '@/src/markdown';
 import { formatWikilink, linkDisplayText } from '@/src/domain/links';
 import type { App } from 'obsidian';
 import type { MdNodeData } from '@/src/core/node-data';
@@ -130,6 +130,7 @@ export function applyInlineRawMeta(
 	}
 	(data.source ??= {}).raw = composeNodeContent(source, null);
 	(data.source ??= {}).derivedText = text;
+	refreshNodeAttributes(data);
 }
 
 /**

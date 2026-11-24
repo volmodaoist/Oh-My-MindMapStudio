@@ -1,4 +1,7 @@
 /** 公共 API：仅具名转出，无初始化副作用；模块内部使用内部文件。 */
+export { colorDirectiveOf, colorDirectiveRanges } from './syntax/node-color';
+export type { ColorDirectiveRange } from './syntax/node-color';
+export { refreshNodeAttributes } from './syntax/node-attributes';
 export {
 	renameReferencesInTree,
 } from '@/src/markdown/links/links-rename';

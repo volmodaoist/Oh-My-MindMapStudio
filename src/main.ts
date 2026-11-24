@@ -312,7 +312,6 @@ export default class MindMapStudioPlugin extends Plugin {
 			}),
 		);
 
-
 		// 启动后恢复「声明为导图」的叶子。onLayoutReady 不可注销（返回 void，
 		// 非 EventRef），故由 `unloaded` 自行判定
 		this.app.workspace.onLayoutReady(() => {
@@ -524,7 +523,7 @@ export default class MindMapStudioPlugin extends Plugin {
 
 	/**
 	 * 作用范围从「仅本节点」切回「含子节点」后，询问是否清理已打开导图里旧的
-	 * `%%none%%`（K175）。
+	 * `%%color:none%%`（K175）。
 	 *
 	 * 只遍历**当前打开**的导图：清理走活引擎的原文通道，关闭的文件没有可写的节点
 	 * 实例（也不该为一次询问去读全库）。

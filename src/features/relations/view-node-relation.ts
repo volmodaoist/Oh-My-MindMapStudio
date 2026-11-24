@@ -627,7 +627,7 @@ function editRelationLabel(
  * 线的「配色」子菜单：默认（跟随主题）+ 与**节点配色同一套色族** + 自定义…。
  *
  * 复用 `nodeColorOptions`（色族 → 主色的唯一表）：同一个「薄荷」在节点上与在
- * 连线上是同一个 hex，一支子树和它出边才像同一族。哨兵 `%%none%%` 只服务节点
+ * 连线上是同一个 hex，一支子树和它出边才像同一族。哨兵 `%%color:none%%` 只服务节点
  * 继承，线没有继承概念，故这里是「有 color 段 / 没有」两态。
  */
 function addRelationColorMenu(

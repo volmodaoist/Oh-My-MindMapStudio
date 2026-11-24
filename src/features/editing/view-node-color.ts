@@ -1,5 +1,5 @@
 /**
- * 节点级配色：右键「配色」→ 某个颜色 → 把 `%%#hex%%` 写进该节点的 Markdown 行。
+ * 节点级配色：右键「配色」→ 某个颜色 → 把 `%%color:#hex%%` 写进该节点的 Markdown 行。
  *
  * ## 为什么走「原文提交」而不是直接改样式
  * 颜色只存在于正文，插件侧样式是派生结果（`engine/mindmap-colors`）。所以改色 =
@@ -11,13 +11,13 @@
  *   （作用范围为「仅本节点」时不折叠——那时每个被选中的节点都要有自己的指令）；
  * - **重复改色是替换**：`setColorDirective` 复用解析侧的保护区语义；
  * - **「默认」= 回到整篇配色**（2026-10-27 用户裁决）：不再看祖先的节点色。落地
- *   有两种、效果等价——上层还在染色就写哨兵 `%%none%%` 挡住继承，否则直接删指令
+ *   有两种、效果等价——上层还在染色就写哨兵 `%%color:none%%` 挡住继承，否则直接删指令
  *   （不给文件添注释）。**不能一律删指令**：那正是旧语义的坑（删完照旧继承父色）；
  * - **撤色时顺手清掉无主哨兵**（2026-11-04）：本支的色源一没，后代里当初只为挡它
- *   的 `%%none%%` 就再没有可挡的东西（`domain/color.orphanSentinels` 判定）；
+ *   的 `%%color:none%%` 就再没有可挡的东西（`domain/color.orphanSentinels` 判定）；
  * - **作用范围由设置项决定**（2026-11-06）：`nodeColorScope` 为 `subtree`（出厂）
  *   时只给选中节点写指令、后代靠继承；为 `node` 时**再给直接子节点补一条
- *   `%%none%%`**，让颜色停在这一层（`domain/color.scopeSentinels` 判定落点）。
+ *   `%%color:none%%`**，让颜色停在这一层（`domain/color.scopeSentinels` 判定落点）。
  *   差别主要落在**正文写法**上；渲染侧只额外读它决定**连接线**是否跟着节点色
  *   （填充 / 描边 / 文字仍恒由正文继承决定，见 `core/constants.NODE_COLOR_SCOPE_OPTIONS`）。
  *
@@ -45,13 +45,13 @@ import {
 	orphanSentinels,
 	scopeSentinels,
 } from '@/src/domain/color';
-import { splitDirectiveTail } from '@/src/domain/relations';
 import { nodeInlineSource } from '@/src/domain/document';
 import { walkTree } from '@/src/domain/document';
 import { composeNodeContent } from '@/src/markdown';
 import { createButton, openFormModal } from '@/src/ui/modal-common';
 import { applyRawNodeContents } from '@/src/features/content/node-content-write';
-import { colorDirectiveOf, setColorDirective } from '@/src/features/content/node-inline-tokenize';
+import { setColorDirective } from '@/src/features/content/node-inline-tokenize';
+import { colorDirectiveOf } from '@/src/markdown';
 import { refreshMiniMapAfterRender } from '@/src/features/view/view-minimap';
 import type { MindMapViewContext } from '@/src/features/view/view-context';
 
@@ -77,7 +77,7 @@ export interface NodeColorOption {
  *
  * **不含「默认」配色**（即那枚蓝）：首项「默认」已经表达「跟随整篇」，
  * 再列一枚蓝色会让节点菜单比空白右键的整篇菜单多一项（2026-10-27 用户裁决
- * 「两处样式一致」）。存量文件里若已写着 `%%#4a90d9%%`，它按**自定义色**显示
+ * 「两处样式一致」）。存量文件里若已写着 `%%color:#4a90d9%%`，它按**自定义色**显示
  * （勾在「自定义」项上），语义正确。
  *
  * **惰性构建**（首次建菜单时才算）：模块导入期不触碰引擎模块——大量测试把
@@ -117,17 +117,7 @@ export function effectiveNodeColorOf(node: MindMapNode): string | null {
 	return nodeColorOf(node) ?? inheritedColorOf(node, nodeColorOf);
 }
 
-/**
- * 「把该节点的配色指令写成 `directive`（null ＝ 整条删掉）」之后的原文；
- * 无可写 / 无变化则 null（调用方据此跳过该节点）。
- *
- * 上色、落哨兵、撤色三条路径共用它：三者只差一个 `directive`，各自抄一遍
- * 「剥尾部 → 改内容 → 贴回」就会让 `%%rel%%` 的落点判定出现第二份。
- *
- * **必须先剥尾部**：`%%#hex%%` 不能落在整行都是 `%%id%%` / `%%rel%%` 的指令行上
- * （那会让整行不再是指令行，该节点的联系全部消失）。
- * 删完只剩空白（整行就只有指令）时不写——那会把节点内容清空。
- */
+/** 配色与其它属性共处一个指令块；只修改 color，不能剥尾块后把旧颜色贴回。 */
 function rawWithColorDirective(
 	view: MindMapViewContext,
 	node: MindMapNode,
@@ -135,9 +125,7 @@ function rawWithColorDirective(
 ): string | null {
 	const data = node.getData() as MdNodeData;
 	// 原文 = 「下次写盘会写出的内容」的唯一来源（未编辑 = mdRaw，已编辑 = 合成）
-	const { content, tail } = splitDirectiveTail(
-		composeNodeContent(data, view.app),
-	);
+	const content = composeNodeContent(data, view.app);
 	// 标题节点的指令写**独立行**（K174）：行尾会被 heading 缓存算进标题文本，
 	// `[[#标题]]` 失效。其它节点仍行内（避免每次上色都多一行 diff）。
 	const next = setColorDirective(content, directive, {
@@ -146,7 +134,7 @@ function rawWithColorDirective(
 	if (next === content || next.trim() === '') {
 		return null;
 	}
-	return tail ? `${next}\n${tail}` : next;
+	return next;
 }
 
 /**
@@ -175,7 +163,7 @@ function appendScopeSentinels(
  * `color`：`#rrggbb` 的**填充色**（原样落地，`nodeColorScale` 只算文字色）；
  * `null` ＝「默认」，即回到**整篇配色**。
  * 「默认」按节点分别落地（用户无感，结果等价）：上层还在染色就写哨兵
- * `%%none%%` 挡住继承，否则直接删自身指令（不给文件添注释）。
+ * `%%color:none%%` 挡住继承，否则直接删自身指令（不给文件添注释）。
  *
  * 只处理**最上层**的非根节点：根节点没有正文行（写进去会当场丢失，还会撞上
  * 「中心主题改名文件」），它的颜色由整篇配色决定；被包含的子孙靠继承拿到颜色。
@@ -242,7 +230,7 @@ export function applyNodeColor(
 	if (entries.length === 0) {
 		return;
 	}
-	// 撤色把本支的色源拿掉了：后代里当初只为挡它的 `%%none%%` 已无意义。只在
+	// 撤色把本支的色源拿掉了：后代里当初只为挡它的 `%%color:none%%` 已无意义。只在
 	// 「默认」（`color === null`）时清——换成某个颜色时那些哨兵挡的正是新颜色，
 	// 删掉会让子孙反而吃到它（判据在 `orphanSentinels` 里，这里只给「即将写入的
 	// 指令」，不读实时数据、不另判一次）。
@@ -263,7 +251,7 @@ export function applyNodeColor(
 	// 还把 30s 窗口白耗掉（K147）。
 	//
 	// **只清哨兵的那一轮不存在**：`entries` 非空才会走到这里（早退在上方），
-	// 而「节点本无指令、只是后代挂着无意义 `%%none%%`」会在早退处返回、**故意
+	// 而「节点本无指令、只是后代挂着无意义 `%%color:none%%`」会在早退处返回、**故意
 	// 不动**——那一轮什么都没变，顺手改写用户没选中的子节点属于越权。
 	refreshMiniMapAfterRender(view);
 }
@@ -285,7 +273,7 @@ export function hasBranchLayer(view: MindMapViewContext): boolean {
  *
  * 已有指令的分支会被**覆盖**（这是显式动作，`Ctrl+Z` 可整体回退）；联系指令行
  * 原样贴回，不会把 `%%rel%%` 那行的语义弄丢。**子节点已有的指令（含哨兵
- * `%%none%%`）一律不改写**：那是用户先前显式点的「默认」，现在挡的是新色源，
+ * `%%color:none%%`）一律不改写**：那是用户先前显式点的「默认」，现在挡的是新色源，
  * 属于「后代重新染色的分支整支保留」的同一条口径（见 `domain/color.orphanSentinels`）；
  * `node` 档补哨兵时也跳过它们（判据在 `scopeSentinels`），只给没有自身指令的
  * 直接子节点补。
@@ -328,7 +316,7 @@ export interface ColorSentinelSession {
 }
 
 /**
- * 扫描一棵渲染树里带**自身** `%%none%%` 的节点（清理判定的唯一实现）。
+ * 扫描一棵渲染树里带**自身** `%%color:none%%` 的节点（清理判定的唯一实现）。
  *
  * 用 `nodeInlineSource`（渲染同源：未编辑读 `mdRaw`、已编辑读 `text`），不做第二份
  * 「哪行是指令」的判断。整行只剩这条指令的节点**不清**——删完会把节点内容清空
@@ -361,13 +349,13 @@ function colorSentinelEntries(
 }
 
 /**
- * 扫描已打开导图里的旧 `%%none%%`（K175）：返回非空会话，供弹窗文案与落地共用。
+ * 扫描已打开导图里的旧 `%%color:none%%`（K175）：返回非空会话，供弹窗文案与落地共用。
  *
  * 只收**有文件、引擎已建**的视图——改写必须经活引擎的原文通道
  * （`applyRawNodeContents`），数据快照换不回节点实例。
  *
  * **按路径去重**（2026-11-09 实机，Level B 交互）：同一文件允许多视图，它们共享
- * 一份会话树 —— 逐个视图扫描会把同一个 `%%none%%` 算成 N 处（文案报「4 个导图
+ * 一份会话树 —— 逐个视图扫描会把同一个 `%%color:none%%` 算成 N 处（文案报「4 个导图
  * 4 处」而实际只有 1 个文件 1 处），落地时还会对同一棵树重复 `applyRawNodeContents`
  * N 次（N 次重渲 + N 条历史）。这里一个文件只留一个代表视图。
  */
@@ -418,7 +406,7 @@ export function applyColorSentinelCleanup(
 
 /**
  * 从「仅本节点」切回「含子节点」后的**一次性询问**（K175）：是否清掉已打开导图里
- * 旧的 `%%none%%`。
+ * 旧的 `%%color:none%%`。
  *
  * 为什么问而不是自动清：哨兵是**正文内容**（换库、发给别人同样生效），其中既有上次
  * 「仅本节点」上色的产物，也有用户显式点「默认」写下的；删掉会让这些节点重新继承

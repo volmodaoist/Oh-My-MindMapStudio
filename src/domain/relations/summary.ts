@@ -35,7 +35,7 @@ import {
 	type DirectiveSegment,
 	splitDirectiveSegments,
 } from './directive';
-import { nodeInlineSource } from '@/src/domain/document';
+import { isNodeTextEdited, nodeInlineSource, type MarkdownNodeData } from '@/src/domain/document';
 
 /** 一条概要：覆盖本节点起连续的 `count` 个兄弟 + 说明文字 */
 export interface SummaryEntry {
@@ -130,10 +130,13 @@ export function summariesOfSource(source: string): SummaryEntry[] {
 	return entries;
 }
 
-/** 节点数据 → 概要列表（读的是 `nodeInlineSource`，与配色/联系同一份原文） */
+/** 节点数据 → 概要列表；已解析属性提供副本，未绑定/编辑期回落原文 */
 export function summariesOf(
-	data: Record<string, unknown> | null | undefined,
+	data: MarkdownNodeData | null | undefined,
 ): SummaryEntry[] {
+	if (data?.attrs && !isNodeTextEdited(data.text, data.source?.derivedText)) {
+		return [...(data.attrs.sum ?? [])];
+	}
 	return data ? summariesOfSource(nodeInlineSource(data)) : [];
 }
 
