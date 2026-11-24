@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * 混排双链拆分：把节点行内「与描述文字混排」的双链抽离为该节点的子节点，
  * 父节点保留描述文字（双链处替换为其可见名）。
@@ -17,12 +18,12 @@
  *   该空白紧邻**未抽出的 token**（图片 / 外链 / 未被抽的链接）时保留一个空格，
  *   避免抽离后与之粘连（`![[图.png]] [[节点A]]和[[节点B]]` → `![[图.png]] 节点A和节点B`）；
  *   未被抽出的 token **保持原文语法**（如 `[[秋天.JPEG]]` 仍是链接），整行按
- *   「未编辑原文」回写（mdRaw），保证格式与链接不丢；
+ *   「未编辑原文」回写（source.raw），保证格式与链接不丢；
  * - **子节点**：保留完整双链（含别名、含 `!` 嵌入语法），显示可见名；
  * - **幂等**：拆分后父节点不再含可抽链接、子节点是纯链接节点 → 再跑一遍 no-op。
  *
  * 「当前的这一行」与序列化**同一入口**（md-serialize 的 composeNodeFirstLine），
- * 且**必须带上 `app`**：未编辑 → mdRaw（含全部 `[[ ]]`）；已编辑 → 合成行
+ * 且**必须带上 `app`**：未编辑 → source.raw（含全部 `[[ ]]`）；已编辑 → 合成行
  * （文本 + 行尾 token）。少了 app，图片会被序列化成运行期资源地址
  * （`![[app://…#图.png?1789]]`）——`rawOk` 借 app 把资源地址反查回库内路径，
  * 缺了它连**未编辑**判定都会失效，该地址随后会被当作「非图片附件」抽成子节点、
@@ -124,7 +125,7 @@ interface SplitLinkChild {
 	/** 可见名（子节点文本；附件嵌入为空——与解析侧「嵌入不占文本」同口径） */
 	text: string;
 	/** 子节点初始数据（完整双链 / 附件通道字段） */
-	data: Record<string, unknown>;
+	data: MarkdownNodeData;
 }
 
 /** 拆分方案（纯数据，由视图侧施加到引擎） */
@@ -139,7 +140,7 @@ export interface SplitLinkPlan {
 	 */
 	clearParentLink: boolean;
 	/** 新行的链接字段（仅清空后回填；无剩余链接时为空对象） */
-	parentLinkFields: Record<string, unknown>;
+	parentLinkFields: MarkdownNodeData;
 	/**
 	 * 新行的行内 token 台账（显示文本 ↔ 原文对齐表，见 domain/md-meta.MdTokenSegment；
 	 * 额外 token 的原文也在此，是**唯一**台账）。按新行解析结果重建：被抽走的
@@ -177,7 +178,7 @@ export function writeSplitPlanToData(
 		}
 		Object.assign(data, plan.parentLinkFields);
 	}
-	data.mdRaw = plan.parentRaw;
+	(data.source ??= {}).raw = plan.parentRaw;
 	// 父行若带任务前缀：合成行（composeNodeFirstLine）已把 token 拼回 parentRaw，
 	// 这里按解析侧同口径重新剥离，否则显示文本会多出一个 `[ ]`（且与派生文本
 	// 一致才不会被判成「已编辑」，见 domain/md-task）
@@ -191,7 +192,7 @@ export function writeSplitPlanToData(
 	}
 	const parentText = task ? stripTaskPrefix(plan.parentText) : plan.parentText;
 	data.text = parentText;
-	data.mdDerivedText = parentText;
+	(data.source ??= {}).derivedText = parentText;
 	// 行内 token 台账以**新行解析结果**为准整体重建：被抽走/消失的 token 不残留
 	//（否则下次合成会把它们写回原位或重复追加），未抽出的多枚 token 不丢失
 	if (plan.parentSegments && plan.parentSegments.length > 0) {
@@ -258,12 +259,12 @@ export function splitAllLinksInTree(
 }
 
 /** 从解析结果里挑出链接字段（排除 text / mdRaw / mdDerivedText 与图片字段） */
-function pickLinkFields(parsed: MdNodeData): Record<string, unknown> {
-	const out: Record<string, unknown> = {};
+function pickLinkFields(parsed: MdNodeData): MarkdownNodeData {
+	const out: MarkdownNodeData = {};
 	for (const key of PARENT_LINK_FIELDS) {
 		const value = parsed[key];
 		if (value !== undefined && value !== null && value !== '') {
-			out[key] = value;
+			Object.assign(out, { [key]: value });
 		}
 	}
 	return out;
@@ -317,7 +318,7 @@ function buildChildren(
 		// `mdType/list` + 默认 `-` 标记：不标则被序列化按「未标注新建节点」处理，
 		// 在标题上下文会被升级成下一级标题（K98），把「说明 + 链接」的父子关系
 		// 写成标题并列——拆分的语义是「抽出的链接写成其下的列表项」。
-		const data: Record<string, unknown> = {
+		const data: MarkdownNodeData = {
 			mdType: 'list',
 			mdMarker: '-',
 		};
@@ -348,10 +349,10 @@ function buildChildren(
 				data.mdEmbed = true;
 			}
 		}
-		// 与**解析出的**纯双链节点同构：`mdDerivedText` 是「文本未被编辑」的基准。
+		// 与**解析出的**纯双链节点同构：`source.derivedText` 是「文本未被编辑」的基准。
 		// 缺了它，用户改子节点文本会退化成「新文本 + 行尾链接」（`新年 [[冬天]]`），
 		// 而不是「纯双链节点编辑 = 改别名」（`[[冬天|新年]]`，见 domain/wiki-display）。
-		data.mdDerivedText = readNodeDataString(data, 'text');
+		(data.source ??= {}).derivedText = readNodeDataString(data, 'text');
 		out.push({ text: name, data });
 	}
 	return out;

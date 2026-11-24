@@ -759,6 +759,7 @@ describe('仅本节点作用域（scopeSentinels）', () => {
 });
 
 interface FakeData {
+	source?: import('@/src/domain/document').NodeSource;
 	text?: string;
 	mdRaw?: string;
 	mdDerivedText?: string;
@@ -774,9 +775,9 @@ function fakeTree(data: FakeData, children: MindMapTreeNode[] = []): MindMapTree
 
 describe('data 树落地（引擎创建前）', () => {
 	it('填充是原色、线条同色相深一档，文字色按填充亮度算（深底白字）', () => {
-		const light = fakeTree({ text: '浅', mdRaw: '浅 %%#89CFF0%%' });
-		const dark = fakeTree({ text: '深', mdRaw: '深 %%#123456%%' });
-		const root = fakeTree({ text: 'root', mdRaw: 'root' }, [light, dark]);
+		const light = fakeTree({ text: '浅', source: { raw: '浅 %%#89CFF0%%' } });
+		const dark = fakeTree({ text: '深', source: { raw: '深 %%#123456%%' } });
+		const root = fakeTree({ text: 'root', source: { raw: 'root' } }, [light, dark]);
 
 		applyColorDirectivesToTree(root, colorDirectiveOf);
 
@@ -806,12 +807,12 @@ describe('data 树落地（引擎创建前）', () => {
 	 * 其余三键仍是正文决定的**颜色内容**——描边尤其要留着，小地图墨色读它。
 	 */
 	it('仅本节点档：不写 lineColor，填充 / 描边 / 文字三键照旧', () => {
-		const inherited = fakeTree({ text: '子', mdRaw: '子' });
+		const inherited = fakeTree({ text: '子', source: { raw: '子' } });
 		const colored = fakeTree(
-			{ text: '甲', mdRaw: '甲 %%#89CFF0%%' },
+			{ text: '甲', source: { raw: '甲 %%#89CFF0%%' } },
 			[inherited],
 		);
-		const root = fakeTree({ text: 'root', mdRaw: 'root' }, [colored]);
+		const root = fakeTree({ text: 'root', source: { raw: 'root' } }, [colored]);
 
 		applyColorDirectivesToTree(root, colorDirectiveOf, false);
 
@@ -827,14 +828,14 @@ describe('data 树落地（引擎创建前）', () => {
 	});
 
 	it('后代继承最近祖先；指令被删掉后样式键一并清除', () => {
-		const child = fakeTree({ text: '子', mdRaw: '子' });
-		const root = fakeTree({ text: 'root', mdRaw: 'root %%#ff0000%%' }, [child]);
+		const child = fakeTree({ text: '子', source: { raw: '子' } });
+		const root = fakeTree({ text: 'root', source: { raw: 'root %%#ff0000%%' } }, [child]);
 
 		applyColorDirectivesToTree(root, colorDirectiveOf);
 		expect(child.data.fillColor).toBe('#ff0000');
 
 		// 模拟用户把指令删掉后重新解析
-		root.data.mdRaw = 'root';
+		((root.data as FakeData).source ??= {}).raw = 'root';
 		applyColorDirectivesToTree(root, colorDirectiveOf);
 		expect(root.data.fillColor).toBeUndefined();
 		expect(root.data.borderColor).toBeUndefined();
@@ -846,8 +847,8 @@ describe('data 树落地（引擎创建前）', () => {
 	it('已编辑节点按 data.text 判定（mdRaw 过期不再生效）', () => {
 		const node = fakeTree({
 			text: '新文本',
-			mdRaw: '旧文本 %%#ffffff%%',
-			mdDerivedText: '旧文本',
+			source: { raw: '旧文本 %%#ffffff%%', derivedText: '旧文本' },
+
 		});
 		applyColorDirectivesToTree(node, colorDirectiveOf);
 		expect(node.data.fillColor).toBeUndefined();
@@ -863,8 +864,8 @@ function fakeNode(data: FakeData, children: MindMapNode[] = []): MindMapNode {
 
 describe('实时节点树同步（引擎创建后）', () => {
 	it('首次应用有变化、再次应用幂等', () => {
-		const child = fakeNode({ text: '子', mdRaw: '子 %%#00ff00%%' });
-		const root = fakeNode({ text: 'root', mdRaw: 'root' }, [child]);
+		const child = fakeNode({ text: '子', source: { raw: '子 %%#00ff00%%' } });
+		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 
 		expect(applyLiveColorDirectives(root, colorDirectiveOf)).toBe(true);
 		expect(child.getData()).toMatchObject({
@@ -876,8 +877,8 @@ describe('实时节点树同步（引擎创建后）', () => {
 
 	/** 设置切换走原地重算：只增删 `lineColor`，返回 true 才会触发那一轮 render。 */
 	it('切换作用范围：只增删 lineColor 覆盖，颜色内容不变且改动可被检出', () => {
-		const child = fakeNode({ text: '子', mdRaw: '子 %%#00ff00%%' });
-		const root = fakeNode({ text: 'root', mdRaw: 'root' }, [child]);
+		const child = fakeNode({ text: '子', source: { raw: '子 %%#00ff00%%' } });
+		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 
 		expect(applyLiveColorDirectives(root, colorDirectiveOf, true)).toBe(true);
 		const data = child.getData() as FakeData;
@@ -898,18 +899,18 @@ describe('实时节点树同步（引擎创建后）', () => {
 	});
 
 	it('指令移除后清空覆盖（回落主题）', () => {
-		const node = fakeNode({ text: '同', mdRaw: '同 %%#00ff00%%' });
+		const node = fakeNode({ text: '同', source: { raw: '同 %%#00ff00%%' } });
 		applyLiveColorDirectives(node, colorDirectiveOf);
-		(node.getData() as FakeData).mdRaw = '同';
+		((node.getData() as FakeData).source ??= {}).raw = '同';
 		expect(applyLiveColorDirectives(node, colorDirectiveOf)).toBe(true);
 		expect((node.getData() as FakeData).fillColor).toBeUndefined();
 	});
 
 	it('哨兵节点：自身与后代都不挂色，兄弟节点仍染色', () => {
-		const grand = fakeNode({ text: '孙', mdRaw: '孙' });
-		const blocked = fakeNode({ text: '子', mdRaw: '子 %%none%%' }, [grand]);
-		const colored = fakeNode({ text: '兄弟', mdRaw: '兄弟' });
-		const root = fakeNode({ text: 'root', mdRaw: 'root %%#ff0000%%' }, [
+		const grand = fakeNode({ text: '孙', source: { raw: '孙' } });
+		const blocked = fakeNode({ text: '子', source: { raw: '子 %%none%%' } }, [grand]);
+		const colored = fakeNode({ text: '兄弟', source: { raw: '兄弟' } });
+		const root = fakeNode({ text: 'root', source: { raw: 'root %%#ff0000%%' } }, [
 			blocked,
 			colored,
 		]);
@@ -924,8 +925,8 @@ describe('实时节点树同步（引擎创建后）', () => {
 
 describe('syncNodeColorDirectives：只在有变化时重渲染', () => {
 	it('首次同步渲染一次，无变化不再渲染', () => {
-		const child = fakeNode({ text: '子', mdRaw: '子 %%#0000ff%%' });
-		const root = fakeNode({ text: 'root', mdRaw: 'root' }, [child]);
+		const child = fakeNode({ text: '子', source: { raw: '子 %%#0000ff%%' } });
+		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 		const render = vi.fn();
 		const mindMap = {
 			renderer: { root },
@@ -940,8 +941,8 @@ describe('syncNodeColorDirectives：只在有变化时重渲染', () => {
 	});
 
 	it('作用范围每次切换各渲染一次（原地重算，不重建引擎）', () => {
-		const child = fakeNode({ text: '子', mdRaw: '子 %%#0000ff%%' });
-		const root = fakeNode({ text: 'root', mdRaw: 'root' }, [child]);
+		const child = fakeNode({ text: '子', source: { raw: '子 %%#0000ff%%' } });
+		const root = fakeNode({ text: 'root', source: { raw: 'root' } }, [child]);
 		const render = vi.fn();
 		const mindMap = {
 			renderer: { root },

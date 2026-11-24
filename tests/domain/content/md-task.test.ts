@@ -2,7 +2,7 @@
  * 任务列表行（GFM task list item）的解析 / 合成回归。
  *
  * 覆盖三类契约：
- * - **解析**：token 只从列表项首行识别，`mdRaw` 保留 token、显示文本剥掉；
+ * - **解析**：token 只从列表项首行识别，`source.raw` 保留 token、显示文本剥掉；
  * - **回写**：未编辑逐字、编辑后拼回（三种大小写）、拆分链接后仍带 token；
  * - **切换**：只改首行行首 token，续行与其余字节不动。
  *
@@ -20,15 +20,16 @@ import {
 	toggleTaskToken,
 } from '@/src/domain/content/md-task';
 import type { MdNodeData } from '@/src/core/node-data';
-import type { MindMapTreeNode } from '@/src/core/engine-types';
+import type { MarkdownNode } from '@/src/domain/document';
+type TaskNode = MarkdownNode<MdNodeData>;
 
 /** 解析正文 → 虚拟根（frontmatter 不用） */
-function parse(body: string): MindMapTreeNode {
+function parse(body: string): TaskNode {
 	return parseMdOutline(body, 'T').tree;
 }
 
 /** 首个正文节点（虚拟根的第一个子节点） */
-function first(root: MindMapTreeNode): MindMapTreeNode {
+function first(root: TaskNode): TaskNode {
 	return root.children[0]!;
 }
 
@@ -86,9 +87,9 @@ describe('md-task：行首前缀的纯逻辑', () => {
 describe('任务：解析侧的派生字段', () => {
 	it('mdRaw 含 token，text / mdDerivedText 同步剥掉', () => {
 		const node = first(parse('- [ ] 写周报'));
-		expect(node.data['mdRaw']).toBe('[ ] 写周报');
+		expect(node.data.source?.raw).toBe('[ ] 写周报');
 		expect(node.data['text']).toBe('写周报');
-		expect(node.data['mdDerivedText']).toBe('写周报');
+		expect(node.data.source?.derivedText).toBe('写周报');
 		expect(node.data['mdTask']).toBe('todo');
 		expect(node.data['mdTaskToken']).toBe('[ ]');
 		expect(node.data['mdType']).toBe('list');
@@ -105,7 +106,7 @@ describe('任务：解析侧的派生字段', () => {
 		const node = first(parse('- [ ]'));
 		expect(node.data['text']).toBe('');
 		expect(node.data['mdTask']).toBe('todo');
-		expect(node.data['mdRaw']).toBe('[ ]');
+		expect(node.data.source?.raw).toBe('[ ]');
 	});
 
 	it('标题行与「无空白分隔」不产生任务字段', () => {
@@ -147,15 +148,15 @@ describe('任务：写回', () => {
 			'- [ ] 改成新名\n- [x] 已发版\n  - [X] 已归档',
 		);
 		// 合成内容本身（编辑弹窗预填）也带 token
-		expect(composeNodeContent(todo.data as MdNodeData, null)).toBe('[ ] 改成新名');
+		expect(composeNodeContent(todo.data, null)).toBe('[ ] 改成新名');
 	});
 
 	it('原文写回：token 变化即状态变化，删掉 token 即不再是任务', () => {
 		const data: MdNodeData = {
 			mdType: 'list',
 			text: '写周报',
-			mdRaw: '[ ] 写周报',
-			mdDerivedText: '写周报',
+			source: { raw: '[ ] 写周报', derivedText: '写周报' },
+
 			mdTask: 'todo',
 			mdTaskToken: '[ ]',
 		};
@@ -163,7 +164,7 @@ describe('任务：写回', () => {
 		expect(data.mdTask).toBe('done');
 		expect(data.mdTaskToken).toBe('[x]');
 		expect(data.text).toBe('写周报');
-		expect(data.mdRaw).toBe('[x] 写周报');
+		expect(data.source?.raw).toBe('[x] 写周报');
 
 		applyRawToNode(data, '写周报');
 		expect(data.mdTask).toBeUndefined();

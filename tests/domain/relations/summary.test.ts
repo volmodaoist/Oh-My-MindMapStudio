@@ -114,7 +114,7 @@ describe('改写：只动 sum 段', () => {
 		const md = '- 甲\n%%sum:2 | 核心%%\n- 乙\n- 丙';
 		const { tree } = parseMdOutline(md, 'root');
 		expect(tree.children).toHaveLength(3);
-		expect(tree.children[0]!.data?.mdDirectiveTail).toBe('%%sum:2 | 核心%%');
+		expect(tree.children[0]!.data?.source?.directiveTail).toBe('%%sum:2 | 核心%%');
 		expect(serializeMdBody(tree, null)).toBe(
 			'- 甲\n  %%sum:2 | 核心%%\n- 乙\n- 丙',
 		);

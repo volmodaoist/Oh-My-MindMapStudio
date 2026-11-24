@@ -23,7 +23,7 @@ type MdLinkStyle = 'wiki' | 'md';
  * 图片嵌入的语法形态（data.mdImageStyle）：wiki `![[图.png]]` / md `![alt](图.png)`。
  *
  * 来源两处、语义不同：
- * - **解析期**：按原文形态记录（保往返——未编辑时 mdRaw 逐字回写，编辑后合成回写
+ * - **解析期**：按原文形态记录（保往返——未编辑时 source.raw 逐字回写，编辑后合成回写
  *   也须保持用户原本的写法，不能把 `![a](b.png)` 翻成 `![[b.png]]`）；
  * - **新建/换图**：跟随官方设置「Use \[\[Wikilinks\]\]」（见 platform/workspace/vault-prefs），
  *   关闭时写 md 形态——官方该设置同时管 links 与 images。
@@ -82,10 +82,6 @@ export interface MdTokenSegment {
  */
 
 export interface MdNodeMeta {
-	/** 原始 md 行（可能多行）：未编辑逐字回写的依据 */
-	mdRaw?: string;
-	/** 解析后的剥壳文本：data.text === mdDerivedText 即「未被用户编辑」 */
-	mdDerivedText?: string;
 	/** 行类型：heading / list / plain；新建用户节点无此字段 */
 	mdType?: MdLineType;
 	/** 标题级别 1-6（跳级保留原始 # 数） */
@@ -114,9 +110,9 @@ export interface MdNodeMeta {
 	 */
 	mdIndentUnit?: string;
 	/**
-	 * **逐行的续行相对缩进**（列数；与 `mdRaw` 的行一一对应，index 0 恒为 0）。
+	 * **逐行的续行相对缩进**（列数；与 `source.raw` 的行一一对应，index 0 恒为 0）。
 	 *
-	 * 列表项的续行在 `mdRaw` 里是 `trimStart` 形态（行首缩进由序列化按树深度重补），
+	 * 列表项的续行在 `source.raw` 里是 `trimStart` 形态（行首缩进由序列化按树深度重补），
 	 * 绝对缩进就此丢失；而 Markdown 判定「这一行是不是上一段的续行」用的是**相对
 	 * 内容起始列**的缩进（`ParsedLine.contentColumn`）。脚注定义的续行正是靠它区分：
 	 * 同样的两行文本，缩进 0 在阅读视图里是**另一段正文**，缩进 4 才是定义正文
@@ -218,7 +214,7 @@ export interface MdNodeMeta {
 	 * ——位置信息不在显示文本中 → 合成时保持尾插，且首 token 由字段实时渲染，
 	 * 不会写出过期原文。
 	 *
-	 * 未编辑时仍走 mdRaw 逐字回写，本字段不参与；`links-split` 重写父行时按
+	 * 未编辑时仍走 source.raw 逐字回写，本字段不参与；`links-split` 重写父行时按
 	 * 新行解析结果整体重建（避免被抽走的 token 凭旧记录复活）。
 	 */
 	mdSegments?: MdTokenSegment[];
@@ -238,8 +234,8 @@ export interface MdNodeMeta {
 	 * 任务列表状态（GFM task list item）。
 	 *
 	 * 只在 `mdType === 'list'` 且**首行**以 `[ ]` / `[x]` / `[X]` 开头时存在；
-	 * 判定与合成收口在 `domain/content/md-task`。`mdRaw` 保留 token（逐字回写），
-	 * `text` / `mdDerivedText` 剥掉 token（显示文本）——两者必须**一起**剥，
+	 * 判定与合成收口在 `domain/content/md-task`。`source.raw` 保留 token（逐字回写），
+	 * `text` / `source.derivedText` 剥掉 token（显示文本）——两者必须**一起**剥，
 	 * 否则 `md-serialize.rawOk` 会把每个任务节点判成「已编辑」。
 	 */
 	mdTask?: TaskState;
@@ -250,18 +246,4 @@ export interface MdNodeMeta {
 	 * 存在时有意义。切换状态时由 `domain/content/md-task.toggleTaskToken` 生成新值。
 	 */
 	mdTaskToken?: string;
-	/**
-	 * **联系指令行**的逐字原文（多个指令行以 `\n` 连接），已从 `text` 剥出。
-	 *
-	 * 形态见 `domain/relations/relation`：`%%id:xxxxxx%% %%rel:xxxxxx | 标签%%`，位置是
-	 * 节点最后一个物理行的**下一行**（独立一行、整行只有指令段）。选择独立行而
-	 * 不是行内尾插是实机结论：行尾指令会让 Obsidian 的 heading 文本变成
-	 * `支付 %%id:9c2e%%`，`[[#支付]]` 与行尾 `^block-id` 一起失效。
-	 *
-	 * 与 `mdTaskToken` 同构：`mdRaw` 逐字保留、`text` / `mdDerivedText` 一起剥、
-	 * 合成回写时贴回节点末行（缩进由序列化器按节点类型补）。派生状态（id / 出边）
-	 * **不落字段**，由 `domain/relations/relation.relationStateOf` 读时算出——引擎内联编辑
-	 * 会直接改写 `data.text`，缓存字段必然过期。
-	 */
-	mdDirectiveTail?: string;
 }

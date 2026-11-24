@@ -191,7 +191,7 @@ describe('runSyntaxGuard（同级同语法守卫）', () => {
 				text: '代码',
 				mdType: 'list',
 				mdMarker: '-',
-				mdRaw: '代码\n```js\n```',
+				source: { raw: '代码\n```js\n```' },
 			}),
 		]);
 		const { view, raw } = makeHarness();
@@ -277,7 +277,7 @@ describe('runSyntaxGuard（同级同语法守卫）', () => {
 				text: '代码',
 				mdType: 'list',
 				mdMarker: '-',
-				mdRaw: '代码\n```js\n```',
+				source: { raw: '代码\n```js\n```' },
 			}),
 		]);
 		const { view } = makeHarness();

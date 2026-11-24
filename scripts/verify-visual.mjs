@@ -147,14 +147,14 @@ const SCENARIOS = [
 		name: 'url',
 		label: 'URL 单独成节点 → 自绘为可点地址文本（2026-10-15 统一，不再用引擎图标）',
 		// 生产形态：承载链接的新建 / 覆盖路径都经 `insertChildNodeWithData` /
-		// `applyChannelOverwriteText` → `applyInlineRawMeta` 补齐 `mdRaw`（`<url>`），
+		// `applyChannelOverwriteText` → `applyInlineRawMeta` 补齐 `source.raw`（`<url>`），
 		// 故 URL 节点**恒被自绘接管**、显示为可点地址文本；「仅引擎链接图标」的
-		// 无 `mdRaw` 形态在生产不可达（旧探针数据即该形态，期望已按生产形态订正）
+		// 无 `source.raw` 形态在生产不可达（旧探针数据即该形态，期望已按生产形态订正）
 		data: {
 			text: '',
 			hyperlink: 'https://example.com',
-			mdRaw: '<https://example.com>',
-			mdDerivedText: '',
+			source: { raw: '<https://example.com>', derivedText: '' },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0, selfDrawn: true },
 	},
@@ -163,9 +163,9 @@ const SCENARIOS = [
 		label: '空文本节点（无链接 / 无图，生产可达）→ 引擎默认内容通道',
 		// 生产可达的**唯一**引擎渲染形态之一（另一个是含图节点）：新建节点 / `- `
 		// 空列表项都是这个形态。2026-10-15 起它同时是 handle 探针「让给引擎」的
-		// 对照样本——此前那个样本是 'url' 场景，而 URL 节点在**生产**里恒带 mdRaw
+		// 对照样本——此前那个样本是 'url' 场景，而 URL 节点在**生产**里恒带 source.raw
 		//（承载链接的新建 / 覆盖路径都经 applyInlineRawMeta 补齐）⇒ 恒自绘 ⇒ 不再是
-		// 引擎侧样本（探针的 url 场景保留为「无 mdRaw 的实验室形态」图标通道锁）
+		// 引擎侧样本（探针的 url 场景保留为「无 source.raw 的实验室形态」图标通道锁）
 		data: { text: '' },
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0, selfDrawn: false },
 	},
@@ -197,8 +197,8 @@ const SCENARIOS = [
 		// 自绘内容，必须同时改这条场景与其断言。
 		data: {
 			text: '笔记',
-			mdDerivedText: '笔记',
-			mdRaw: '[[笔记]]',
+			source: { derivedText: '笔记', raw: '[[笔记]]' },
+
 			mdWikiLinkpath: '[[笔记]]',
 			mdLinkText: '笔记',
 			mdLinkStyle: 'wiki',
@@ -226,11 +226,11 @@ const SCENARIOS = [
 		name: 'inline',
 		label: '方案B 原型：节点内联可点链接（自绘 HTML）',
 		data: {
-			// 与解析产物同形：mdDerivedText === text ⇒ 未编辑 → 自绘路径读 mdRaw
+			// 与解析产物同形：source.derivedText === text ⇒ 未编辑 → 自绘路径读 source.raw
 			// （已编辑的节点渲染改读 data.text，见 node-inline-content 文件头契约）
 			text: '见 **重点** 笔记A 与 https://example.com',
-			mdDerivedText: '见 **重点** 笔记A 与 https://example.com',
-			mdRaw: '见 **重点** [[笔记A]] 与 https://example.com',
+			source: { derivedText: '见 **重点** 笔记A 与 https://example.com', raw: '见 **重点** [[笔记A]] 与 https://example.com' },
+
 		},
 		// 被接管后引擎跳过 text/image/icon/hyperlink/tag/note/prefix/postfix：
 		// 三类图标一律为 0 正是「接管生效」的负向证据（详细断言在 inline 探针）
@@ -243,8 +243,8 @@ const SCENARIOS = [
 			// 接管条件含轻标记段（2026-09-15 修订：此前只按「含链接」接管，
 			// 导致 `**粗**` 在无链接节点里原样显示）——本场景是该修订的锁定用例
 			text: '重点 与 码',
-			mdDerivedText: '重点 与 码',
-			mdRaw: '**重点** 与 `码`',
+			source: { derivedText: '重点 与 码', raw: '**重点** 与 `码`' },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
 	},
@@ -257,9 +257,8 @@ const SCENARIOS = [
 			// `%%注释%%` 隐藏；`[[未解析的笔记]]` 由注入的解析器判为未解析 → 弱化形态
 			//（解析器注入见 options.createNodeContent —— 生产在 view.ts 注入真实解析）
 			text: '高亮 与 粗 与 *转义* 与 未解析的笔记',
-			mdDerivedText: '高亮 与 粗 与 *转义* 与 未解析的笔记',
-			mdRaw:
-				'==高亮== 与 __粗__ 与 \\*转义\\* 与 [[未解析的笔记]] %%备注%%',
+			source: { derivedText: '高亮 与 粗 与 *转义* 与 未解析的笔记', raw: '==高亮== 与 __粗__ 与 \\*转义\\* 与 [[未解析的笔记]] %%备注%%' },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
 	},
@@ -272,8 +271,8 @@ const SCENARIOS = [
 			// tests/platform/rendering/math/math-jax.test.ts 的假件与实机 CDP 断言覆盖），此处锁定
 			// 「识别 → 占位（与原文定界符同形）→ 接管」三段确定性行为。
 			text: '方程 $E=mc^2$、$x$ 与 $$y^2$$',
-			mdDerivedText: '方程 $E=mc^2$、$x$ 与 $$y^2$$',
-			mdRaw: '方程 $E=mc^2$、$x$ 与 $$y^2$$',
+			source: { derivedText: '方程 $E=mc^2$、$x$ 与 $$y^2$$', raw: '方程 $E=mc^2$、$x$ 与 $$y^2$$' },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
 	},
@@ -289,8 +288,8 @@ const SCENARIOS = [
 			// Obsidian 的 loadPrism，头less 拿不到——token 元素本身由
 			// tests/platform/rendering/code/prism-code.test.ts 的桩面覆盖）。
 			text: '示例\n```js\nconst a = 1;\n  echo hi\n```',
-			mdDerivedText: '示例\n```js\nconst a = 1;\n  echo hi\n```',
-			mdRaw: '示例\n```js\nconst a = 1;\n  echo hi\n```',
+			source: { derivedText: '示例\n```js\nconst a = 1;\n  echo hi\n```', raw: '示例\n```js\nconst a = 1;\n  echo hi\n```' },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
 	},
@@ -298,11 +297,11 @@ const SCENARIOS = [
 		name: 'paragraph',
 		label: '段落（多行）节点：行内链接同样渲染为可点文本',
 		data: {
-			// 段落节点的 mdRaw 是**逐字原文**（多行以 \n 连接），自绘路径按它渲染
+			// 段落节点的 source.raw 是**逐字原文**（多行以 \n 连接），自绘路径按它渲染
 			// → 段落里的链接与轻标记同样生效（多行靠 white-space: pre-wrap 保留）
 			text: '第一段 见 笔记A\n第二段 见 https://example.com',
-			mdDerivedText: '第一段 见 笔记A\n第二段 见 https://example.com',
-			mdRaw: '第一段 见 [[笔记A]]\n第二段 见 https://example.com',
+			source: { derivedText: '第一段 见 笔记A\n第二段 见 https://example.com', raw: '第一段 见 [[笔记A]]\n第二段 见 https://example.com' },
+
 			mdType: 'plain',
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
@@ -316,8 +315,8 @@ const SCENARIOS = [
 			// **全内联**（导出 SVG 不含 styles.css）。第二列分隔行写 `---:` ⇒ 该列
 			// 对齐必须落到内联 text-align（本场景是「对齐不是摆设」的锁定用例）
 			text: '上文\n| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |\n下文',
-			mdDerivedText: '上文\n| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |\n下文',
-			mdRaw: '上文\n| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |\n下文',
+			source: { derivedText: '上文\n| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |\n下文', raw: '上文\n| 名称 | 数量 |\n| --- | ---: |\n| 甲 | 2 |\n下文' },
+
 			mdType: 'plain',
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
@@ -331,8 +330,8 @@ const SCENARIOS = [
 			// ① 标注（标题 + 正文，正文里带行内码）：类型色 / 圆角 / 正文递归；
 			// ② 普通引用：左竖线走 blockquote 变量、无标题行。
 			text: '> [!info] 提示标题\n> 正文 `码`\n\n> 引用一句',
-			mdDerivedText: '> [!info] 提示标题\n> 正文 `码`\n\n> 引用一句',
-			mdRaw: '> [!info] 提示标题\n> 正文 `码`\n\n> 引用一句',
+			source: { derivedText: '> [!info] 提示标题\n> 正文 `码`\n\n> 引用一句', raw: '> [!info] 提示标题\n> 正文 `码`\n\n> 引用一句' },
+
 			mdType: 'plain',
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
@@ -346,8 +345,8 @@ const SCENARIOS = [
 			// 故本场景既是功能守卫（截断展示），也是性能守卫——若接管条件回归，
 			// 这一项会先失败（更糟时还会吃掉 --virtual-time-budget 让后续探针集体失败）。
 			text: '长'.repeat(20000),
-			mdRaw: '长'.repeat(20000),
-			mdDerivedText: '长'.repeat(20000),
+			source: { raw: '长'.repeat(20000), derivedText: '长'.repeat(20000) },
+
 		},
 		expect: { docIcon: 0, linkIcon: 0, attachIcon: 0 },
 	},
@@ -1678,7 +1677,7 @@ window.setTimeout(() => {
 		window.setTimeout(() => {
 			try {
 				const inlineMap = scenarioMaps.inline;
-				// inline 场景的**数据节点是子节点**（根节点的文本是场景名，mdRaw
+				// inline 场景的**数据节点是子节点**（根节点的文本是场景名，source.raw
 				// 在子节点上）。2026-10-11 起根节点同样自绘，故旧的「根未被自绘则
 				// 回退子节点」判据会误取根（实测：预填 = "inline"）——直接取子节点。
 				const inlineNode =
@@ -2312,7 +2311,7 @@ window.setTimeout(() => {
 		const drawnPlain = nodeOf('plain');
 		const richNode = nodeOf('inline');
 		// 「让给引擎」的对照样本取 **empty 场景**（空文本节点，生产可达）：
-		// 'url' 场景自 2026-10-15 起按生产形态（mdRaw ＝ <url>）恒被自绘接管，
+		// 'url' 场景自 2026-10-15 起按生产形态（source.raw ＝ <url>）恒被自绘接管，
 		// 不再是引擎渲染节点（见 scenarios 的 empty / url 两条注释）
 		const engineNode = nodeOf('empty');
 		for (const node of [drawnPlain, richNode, engineNode]) {
@@ -2372,8 +2371,8 @@ window.setTimeout(() => {
 		for (let i = 0; i < N; i++) {
 			// 「让给引擎」侧（2026-10-11 修正；2026-10-15 澄清前提）：含文本节点一律自绘，
 			// 走引擎默认内容通道的只剩**无可见内容**的节点（空文本 / 含图）。
-			// 这里用「空文本 + hyperlink（**无 mdRaw**）」的**实验室形态**：生产里 URL 节点
-			// 恒带 mdRaw（承载链接的新建 / 覆盖路径都经 applyInlineRawMeta 补齐）⇒ 恒自绘、
+			// 这里用「空文本 + hyperlink（**无 source.raw**）」的**实验室形态**：生产里 URL 节点
+			// 恒带 source.raw（承载链接的新建 / 覆盖路径都经 applyInlineRawMeta 补齐）⇒ 恒自绘、
 			// 显示为可点地址文本，故此形态不可达；保留它只为让 A/B 的「引擎侧」仍有**文本类**
 			// 内容通道可对比（真实可达的引擎侧样本见 scenarios 的 empty / attach / 含图节点）。
 			plainChildren.push({
@@ -2385,14 +2384,13 @@ window.setTimeout(() => {
 				children: [],
 			});
 			// 自绘侧：含链接段 ⇒ 段序列非空 ⇒ 接管。
-			// text === mdDerivedText ⇒ 视为「未编辑」，渲染源取 mdRaw（含链接语法）
+			// text === source.derivedText ⇒ 视为「未编辑」，渲染源取 source.raw（含链接语法）
 			linkChildren.push({
 				data: {
 					uid: 'l-' + i,
 					text: '关于 笔记' + i + ' 的说明',
 					mdType: 'plain',
-					mdRaw: '关于 [[笔记' + i + ']] 的说明',
-					mdDerivedText: '关于 笔记' + i + ' 的说明',
+					source: { raw: '关于 [[笔记' + i + ']] 的说明', derivedText: '关于 笔记' + i + ' 的说明' },
 					mdWikiLinkpath: '[[笔记' + i + ']]',
 					mdLinkStyle: 'wiki',
 					mdLinkText: '笔记' + i + '',
@@ -2542,8 +2540,7 @@ window.setTimeout(() => {
 							uid: 'e-l-' + i,
 							text: '链接 笔记' + i,
 							mdType: 'plain',
-							mdRaw: '链接 [[笔记' + i + ']]',
-							mdDerivedText: '链接 笔记' + i,
+							source: { raw: '链接 [[笔记' + i + ']]', derivedText: '链接 笔记' + i },
 							mdWikiLinkpath: '[[笔记' + i + ']]',
 							mdLinkStyle: 'wiki',
 							mdLinkText: '笔记' + i,
@@ -2552,8 +2549,7 @@ window.setTimeout(() => {
 							uid: 'e-p-' + i,
 							text: '普通节点 ' + i,
 							mdType: 'plain',
-							mdRaw: '普通节点 ' + i,
-							mdDerivedText: '普通节点 ' + i,
+							source: { raw: '普通节点 ' + i, derivedText: '普通节点 ' + i },
 						},
 				children: [],
 			});
@@ -3157,8 +3153,7 @@ window.setTimeout(() => {
 							uid: 're-l-' + i,
 							text: '链接 笔记' + i,
 							mdType: 'plain',
-							mdRaw: '链接 [[笔记' + i + ']]',
-							mdDerivedText: '链接 笔记' + i,
+							source: { raw: '链接 [[笔记' + i + ']]', derivedText: '链接 笔记' + i },
 							mdWikiLinkpath: '[[笔记' + i + ']]',
 							mdLinkStyle: 'wiki',
 							mdLinkText: '笔记' + i,
@@ -3167,8 +3162,7 @@ window.setTimeout(() => {
 							uid: 're-p-' + i,
 							text: '普通节点 ' + i,
 							mdType: 'plain',
-							mdRaw: '普通节点 ' + i,
-							mdDerivedText: '普通节点 ' + i,
+							source: { raw: '普通节点 ' + i, derivedText: '普通节点 ' + i },
 						},
 				children: [],
 			});
@@ -3526,10 +3520,9 @@ window.setTimeout(() => {
 				grand.push({
 					data: {
 						uid: 'scale-' + c + '-' + g,
-						// 未编辑同形（mdDerivedText === text）→ 自绘路径读 mdRaw
+						// 未编辑同形（source.derivedText === text）→ 自绘路径读 source.raw
 						text: line,
-						mdDerivedText: line,
-						mdRaw: line,
+						source: { derivedText: line, raw: line },
 					},
 					children: [],
 				});
@@ -3600,8 +3593,7 @@ window.setTimeout(() => {
 							uid: 'pl-l-' + i,
 							text: '链接 笔记' + i,
 							mdType: 'plain',
-							mdRaw: '链接 [[笔记' + i + ']]',
-							mdDerivedText: '链接 笔记' + i,
+							source: { raw: '链接 [[笔记' + i + ']]', derivedText: '链接 笔记' + i },
 							mdWikiLinkpath: '[[笔记' + i + ']]',
 							mdLinkStyle: 'wiki',
 							mdLinkText: '笔记' + i,
@@ -3610,8 +3602,7 @@ window.setTimeout(() => {
 							uid: 'pl-p-' + i,
 							text: '普通节点 ' + i,
 							mdType: 'plain',
-							mdRaw: '普通节点 ' + i,
-							mdDerivedText: '普通节点 ' + i,
+							source: { raw: '普通节点 ' + i, derivedText: '普通节点 ' + i },
 						},
 				children: [],
 			});
@@ -3626,7 +3617,7 @@ window.setTimeout(() => {
 				// settings.selfDrawPlainNodes 已移除）。否则负载的编辑路径是旧口径
 				// ——编辑后 text 无链接段 ⇒ 不接管 ⇒ 切回引擎 SVG 渲染 + 逐字符测量，
 				// 测出的不是生产编辑成本（生产编辑走 applyRawToNode 重解析写回，节点回
-				// text === mdDerivedText 的未编辑态，继续自绘，见 K54）。
+				// text === source.derivedText 的未编辑态，继续自绘，见 K54）。
 				createNodeContent: (node, doc, style, lang) => {
 					gateNodeWidthHandles(node);
 					return buildInlineNodeContent(node, doc, style, lang, {
@@ -4937,7 +4928,7 @@ function checkAnchor(dom) {
  * - **超长单行（20k）必须接管 + 截断**（显示 ≤ 2000 字 + `…` + `data-truncated`
  *   + `title`）：引擎的文本换行是逐字符 + 每字一次测量的二次复杂度，把长行交给
  *   它是用户报的「白屏 / 卡死后关闭」的成因（实测 +2.8s / 20k 字）；
- * - **段落（多行）节点**：`mdRaw` 是逐字原文，故段落里的链接同样渲染为可点文本
+ * - **段落（多行）节点**：`source.raw` 是逐字原文，故段落里的链接同样渲染为可点文本
  *   （2 枚锚点）且保留多行结构（README 对外承诺，此处实测锁定）；
  * - **代码块（2026-09-28）**：围栏段渲染为 `.tmm-codeblock`（pre/code 原文 +
  *   复制按钮）：信息行剥离、缩进保留；按钮外观 100% 内联（mask/currentColor/
@@ -6662,8 +6653,7 @@ function makeNode(i) {
 				uid: 'n-' + i,
 				text: '链接 笔记' + i,
 				mdType: 'plain',
-				mdRaw: '链接 [[笔记' + i + ']]',
-				mdDerivedText: '链接 笔记' + i,
+				source: { raw: '链接 [[笔记' + i + ']]', derivedText: '链接 笔记' + i },
 				mdWikiLinkpath: '[[笔记' + i + ']]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记' + i,
@@ -6679,20 +6669,19 @@ function makeNode(i) {
 				image: IMAGE_URL,
 				imageSize: { width: 200, height: 120, custom: true },
 				mdType: 'plain',
-				mdRaw: '![[图.png]]',
-				mdDerivedText: '',
+				source: { raw: '![[图.png]]', derivedText: '' },
 			},
 			children: [],
 		};
 	}
 	if (r === 13) {
 		return {
-			data: { uid: 'n-' + i, text: LONG_TEXT, mdType: 'plain', mdRaw: LONG_TEXT, mdDerivedText: LONG_TEXT },
+			data: { uid: 'n-' + i, text: LONG_TEXT, mdType: 'plain', source: { raw: LONG_TEXT, derivedText: LONG_TEXT } },
 			children: [],
 		};
 	}
 	return {
-		data: { uid: 'n-' + i, text: '节点 ' + i + ' 内容文本', mdType: 'plain', mdRaw: '节点 ' + i + ' 内容文本', mdDerivedText: '节点 ' + i + ' 内容文本' },
+		data: { uid: 'n-' + i, text: '节点 ' + i + ' 内容文本', mdType: 'plain', source: { raw: '节点 ' + i + ' 内容文本', derivedText: '节点 ' + i + ' 内容文本' } },
 		children: [],
 	};
 }
@@ -6706,7 +6695,7 @@ function generateTree(target) {
 	for (let i = 1; i < target; i++) {
 		if (i % 50 === 1) {
 			branch = {
-				data: { uid: 'b-' + i, text: '分支 ' + i, mdType: 'heading', mdLevel: 2, mdRaw: '## 分支 ' + i, mdDerivedText: '分支 ' + i },
+				data: { uid: 'b-' + i, text: '分支 ' + i, mdType: 'heading', mdLevel: 2, source: { raw: '## 分支 ' + i, derivedText: '分支 ' + i } },
 				children: [],
 			};
 			root.children.push(branch);
@@ -7115,7 +7104,7 @@ function checkLongSessionMemory({ control, load, edits, diag }) {
 	//
 	// 读数的已知解释（2026-09-17 实测，勿误判为泄漏）：DOM 增长来自**富节点从自绘
 	// 切回引擎 SVG 渲染**——本负载用引擎级 `setNodeText`（只改 `data.text`，不同步
-	// `mdRaw` 等行内字段）⇒ 自绘判定判为非接管（与生产写回管线不同源，见 K54 的
+	// `source.raw` 等行内字段）⇒ 自绘判定判为非接管（与生产写回管线不同源，见 K54 的
 	// 编辑分流），引擎改渲染文本 + 链接
 	// 图标：实测 div −1 与 g / path / rect / text / tspan 各 +1。生产路径的原文写回
 	// 会重建行内字段（见 K54 / `view-node-actions`），不会触发该切换。

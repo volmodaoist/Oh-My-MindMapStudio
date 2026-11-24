@@ -1,5 +1,6 @@
 /** 插件正文更新仍走节点原文提交管线，不另起 Vault 保存或撤销时间线。 */
 import { readNodeDataString } from '@/src/core/node-data';
+import type { MdNodeData } from '@/src/core/node-data';
 import { t } from '@/src/core/i18n';
 import { findRenderNodeByUid, getRenderRoot, refreshNodesCustomContent, renderWithCallback } from '@/src/engine';
 import { FencedBlockConflictError, replaceFencedNodeBlock } from '@/src/markdown';
@@ -19,8 +20,8 @@ export async function commitPluginBlock(
 		if (view.mindMap === mindMap) node = findRenderNodeByUid(mindMap, nodeId);
 	}
 	if (!node) throw new Error(t(view.lang, 'pluginContent.nodeMissing'));
-	const data = node.getData?.();
-	const raw = readNodeDataString(data, 'mdRaw') || readNodeDataString(data, 'text');
+	const data = node.getData() as MdNodeData;
+	const raw = (data.source?.raw ?? '') || readNodeDataString(data, 'text');
 	try {
 		const changed = replaceFencedNodeBlock(raw, index, expected, next);
 		if (changed !== raw) applyRawNodeContent(view, node, changed);

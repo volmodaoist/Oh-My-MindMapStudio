@@ -606,8 +606,8 @@ function styleOf(el: unknown): Record<string, string> {
 function richData(): Record<string, unknown> {
 	return {
 		text: '见 重点 笔记A',
-		mdRaw: '见 **重点** [[笔记A]]',
-		mdDerivedText: '见 重点 笔记A',
+		source: { raw: '见 **重点** [[笔记A]]', derivedText: '见 重点 笔记A' },
+
 	};
 }
 
@@ -665,7 +665,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('含图节点：不接管（图片由引擎图片通道渲染，自绘会丢图）', () => {
 		const node = fakeNode({
 			image: 'attachments/a.png',
-			mdRaw: '见图 ![[a.png]] 与 [[B]]',
+			source: { raw: '见图 ![[a.png]] 与 [[B]]' },
 		});
 		expect(buildInlineNodeContent(node, asDocument(new FakeDocument()))).toBeNull();
 	});
@@ -676,8 +676,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		// 代价：这类节点没有引擎内联编辑框，双击走插件内联编辑器 / 弹窗。
 		const node = fakeNode({
 			text: '纯文本',
-			mdRaw: '纯文本',
-			mdDerivedText: '纯文本',
+			source: { raw: '纯文本', derivedText: '纯文本' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()));
 		expect(el).not.toBeNull();
@@ -686,15 +686,15 @@ describe('buildInlineNodeContent（接管判定）', () => {
 
 	it('渲染后无可见内容的行仍不接管（空文本 / 含图 / 整行只有注释）', () => {
 		const doc = () => asDocument(new FakeDocument());
-		// 空文本 / 图片独占（**无 mdRaw、无段序列**）：无内容可绘，交引擎渲染。
-		// 注意 **URL 节点不在其列**：其 `mdRaw` 为 `<url>`（承载链接的新建 / 覆盖路径
+		// 空文本 / 图片独占（**无 source.raw、无段序列**）：无内容可绘，交引擎渲染。
+		// 注意 **URL 节点不在其列**：其 `source.raw` 为 `<url>`（承载链接的新建 / 覆盖路径
 		// 统一经 applyInlineRawMeta 补齐），故恒自绘为可点地址文本——见下一条用例
 		//（2026-10-15 统一，旧注释「URL icon-only」已订正）
-		expect(buildInlineNodeContent(fakeNode({ text: '', mdRaw: '' }), doc())).toBeNull();
+		expect(buildInlineNodeContent(fakeNode({ text: '', source: { raw: '' } }), doc())).toBeNull();
 		// 含图：图片走引擎图片通道
 		expect(
 			buildInlineNodeContent(
-				fakeNode({ image: 'a.png', mdRaw: '见图 ![[a.png]]' }),
+				fakeNode({ image: 'a.png', source: { raw: '见图 ![[a.png]]' } }),
 				doc(),
 			),
 		).toBeNull();
@@ -702,25 +702,25 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		//（比让引擎按字面显示更糟）
 		expect(
 			buildInlineNodeContent(
-				fakeNode({ text: '', mdRaw: '%%只有注释%%', mdDerivedText: '' }),
+				fakeNode({ text: '', source: { raw: '%%只有注释%%', derivedText: '' },  }),
 				doc(),
 			),
 		).toBeNull();
 		// 纯空白同理（段序列为空）
 		expect(
-			buildInlineNodeContent(fakeNode({ text: ' ', mdRaw: ' ' }), doc()),
+			buildInlineNodeContent(fakeNode({ text: ' ', source: { raw: ' ' } }), doc()),
 		).toBeNull();
 	});
 
 	it('URL 单独成节点：自绘为可点地址文本（生产形态 `mdRaw` = `<url>`，2026-10-15 统一）', () => {
 		// 承载链接的新建 / 覆盖路径（insertChildNodeWithData / applyChannelOverwriteText
-		// → applyInlineRawMeta）恒补齐 mdRaw，故 URL 节点恒被接管、显示为可点地址文本；
-		// 引擎的原生链接图标不再出现（探针 'url' 的旧期望「无 mdRaw → 落引擎图标」已订正）
+		// → applyInlineRawMeta）恒补齐 source.raw，故 URL 节点恒被接管、显示为可点地址文本；
+		// 引擎的原生链接图标不再出现（探针 'url' 的旧期望「无 source.raw → 落引擎图标」已订正）
 		const node = fakeNode({
 			text: '',
 			hyperlink: 'https://example.com',
-			mdRaw: '<https://example.com>',
-			mdDerivedText: '',
+			source: { raw: '<https://example.com>', derivedText: '' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -736,8 +736,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		// 原样显示（用户实测发现）。代价与含链接节点同款：编辑入口走插件弹窗。
 		const node = fakeNode({
 			text: '重点 与 码',
-			mdRaw: '**重点** 与 `码`',
-			mdDerivedText: '重点 与 码',
+			source: { raw: '**重点** 与 `码`', derivedText: '重点 与 码' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -750,8 +750,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		// 仍须与引擎一致——`**` 未闭合 ⇒ 不产生 `<strong>`，原样字符显示
 		const node = fakeNode({
 			text: 'a **b',
-			mdRaw: 'a **b',
-			mdDerivedText: 'a **b',
+			source: { raw: 'a **b', derivedText: 'a **b' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -766,8 +766,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('转义序列：**必须接管**（引擎会把反斜杠一起显示）', () => {
 		const node = fakeNode({
 			text: '\\*a\\*',
-			mdRaw: '\\*a\\*',
-			mdDerivedText: '\\*a\\*',
+			source: { raw: '\\*a\\*', derivedText: '\\*a\\*' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -778,8 +778,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('注释：有其它可见内容时接管并隐藏注释', () => {
 		const node = fakeNode({
 			text: '可见 文本',
-			mdRaw: '可见 %%备注%% 文本',
-			mdDerivedText: '可见 文本',
+			source: { raw: '可见 %%备注%% 文本', derivedText: '可见 文本' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -793,8 +793,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('整行只有注释：不接管（否则会渲染出一个空节点）', () => {
 		const node = fakeNode({
 			text: '',
-			mdRaw: '%%只有注释%%',
-			mdDerivedText: '',
+			source: { raw: '%%只有注释%%', derivedText: '' },
+
 		});
 		expect(buildInlineNodeContent(node, asDocument(new FakeDocument()))).toBeNull();
 	});
@@ -802,8 +802,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('行内数学：接管并写字面占位，renderMath 收到 TeX / holder / display=false', () => {
 		const node = fakeNode({
 			text: '质能方程',
-			mdRaw: '$E=mc^2$',
-			mdDerivedText: '质能方程',
+			source: { raw: '$E=mc^2$', derivedText: '质能方程' },
+
 		});
 		const doc = new FakeDocument();
 		const calls: { tex: string; holder: HTMLElement; display: boolean }[] = [];
@@ -826,8 +826,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('单行 `$$…$$`：接管、占位为 `$$…$$`、renderMath 收到 display=true', () => {
 		const node = fakeNode({
 			text: '$$E=mc^2$$',
-			mdRaw: '$$E=mc^2$$',
-			mdDerivedText: '$$E=mc^2$$',
+			source: { raw: '$$E=mc^2$$', derivedText: '$$E=mc^2$$' },
+
 		});
 		const calls: { tex: string; display: boolean }[] = [];
 		const el = buildInlineNodeContent(
@@ -851,8 +851,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('围栏块：接管并渲染块级结构（容器/pre/code 原文/复制按钮 + 内联样式契约）', () => {
 		const node = fakeNode({
 			text: '```js\necho hi\n```',
-			mdRaw: '```js\necho hi\n```',
-			mdDerivedText: '```js\necho hi\n```',
+			source: { raw: '```js\necho hi\n```', derivedText: '```js\necho hi\n```' },
+
 		});
 		const el = buildInlineNodeContent(
 			node,
@@ -911,7 +911,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('围栏块：语言码写成 `<code class="language-js">`（主题/Prism 选择器口径）', () => {
 		const raw = '```js\necho hi\n```';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -928,7 +928,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const raw = '```\necho hi\n```';
 		const calls: string[] = [];
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -953,7 +953,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const tokenNode = new FakeElement();
 		tokenNode.tagName = 'span';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -979,7 +979,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const raw = '```js\necho hi\n```';
 		const calls: Array<{ code: string; lang: string }> = [];
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1002,7 +1002,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('缩进式代码块：走同一块级通道（容器/复制按钮齐备、无 language 类）', () => {
 		const raw = '    const a = 1;\n    echo hi';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1020,8 +1020,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('围栏块：aria-label 随 lang（en）', () => {
 		const node = fakeNode({
 			text: '```\nx\n```',
-			mdRaw: '```\nx\n```',
-			mdDerivedText: '```\nx\n```',
+			source: { raw: '```\nx\n```', derivedText: '```\nx\n```' },
+
 		});
 		const el = buildInlineNodeContent(
 			node,
@@ -1039,8 +1039,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		// 围栏段本身就在段序列里，与数学/纯文本同级
 		const node = fakeNode({
 			text: '```\nx = 1\n```',
-			mdRaw: '```\nx = 1\n```',
-			mdDerivedText: '```\nx = 1\n```',
+			source: { raw: '```\nx = 1\n```', derivedText: '```\nx = 1\n```' },
+
 		});
 		expect(
 			buildInlineNodeContent(node, asDocument(new FakeDocument())),
@@ -1052,7 +1052,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const svg = new FakeElement();
 		svg.tagName = 'svg';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1081,7 +1081,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		//（实机：mermaid 的 `click A "https://…"` 让整张图不渲染）
 		const raw = '```js\nfetch("https://example.com/");\nvar a = [[1,2]];\n```';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const block = childrenOf(el)[0] as FakeElement;
@@ -1099,7 +1099,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const svg = new FakeElement();
 		svg.tagName = 'svg';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1128,8 +1128,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 			const el = buildInlineNodeContent(
 				fakeNode({
 					text: raw,
-					mdRaw: raw,
-					mdDerivedText: raw,
+					source: { raw: raw, derivedText: raw },
+
 					...(fillColor ? { fillColor } : {}),
 				}),
 				asDocument(new FakeDocument()),
@@ -1155,7 +1155,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const svg = new FakeElement();
 		svg.tagName = 'svg';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw, fillColor: '#e11d48' }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  fillColor: '#e11d48' }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1170,7 +1170,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('mermaid 渲染失败（null）：**静默回落**代码块，源码仍可见可编辑', () => {
 		const raw = '```mermaid\n这不是一张图\n```';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1186,7 +1186,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		const raw = '```Mermaid\nflowchart LR\n  A-->B\n```';
 		const seen: string[] = [];
 		buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1204,8 +1204,8 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('行内数学未注入 renderMath：仍接管（占位字面显示，与引擎一致但保留通道）', () => {
 		const node = fakeNode({
 			text: '$x$',
-			mdRaw: '$x$',
-			mdDerivedText: '$x$',
+			source: { raw: '$x$', derivedText: '$x$' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
@@ -1217,7 +1217,7 @@ describe('buildInlineNodeContent（接管判定）', () => {
 		// 而含图节点在上方判据被拦下、永不接管（见「含图节点：不接管」例）。
 		// 本用例锁的是该判据之外唯一可达的退化形态：图片 token 落到段序列时
 		// 占位为显示名——**不**渲染 `<img>`（图片只走引擎图片通道）。
-		const node = fakeNode({ mdRaw: '![[a.png]]' });
+		const node = fakeNode({ source: { raw: '![[a.png]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect(el).not.toBeNull();
 		expect(childrenOf(el).map((child) => (child as FakeTextNode).text).join('')).toBe(
@@ -1228,15 +1228,15 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	it('data 为空对象 / mdRaw 与 text 均空：不接管', () => {
 		const doc = asDocument(new FakeDocument());
 		expect(buildInlineNodeContent(fakeNode({}), doc)).toBeNull();
-		expect(buildInlineNodeContent(fakeNode({ mdRaw: '', text: '' }), doc)).toBeNull();
+		expect(buildInlineNodeContent(fakeNode({ source: { raw: '' }, text: '' }), doc)).toBeNull();
 	});
 
 	it('含链接：接管，mdRaw 优先于 text 作为段序列来源', () => {
-		// mdDerivedText === text ⇒ 未编辑（rawOk 同口径）→ 用 mdRaw
-		const node = fakeNode({ text: '见 A', mdRaw: '见 [[A]]', mdDerivedText: '见 A' });
+		// source.derivedText === text ⇒ 未编辑（rawOk 同口径）→ 用 source.raw
+		const node = fakeNode({ text: '见 A', source: { raw: '见 [[A]]', derivedText: '见 A' },  });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()));
 		expect(el).not.toBeNull();
-		// 来源是 mdRaw（含链接语法），而非已被剥壳的 text
+		// 来源是 source.raw（含链接语法），而非已被剥壳的 text
 		expect(childrenOf(el!)).toHaveLength(2);
 	});
 
@@ -1248,11 +1248,11 @@ describe('buildInlineNodeContent（接管判定）', () => {
 	});
 
 	it('已编辑（text ≠ mdDerivedText）：改用 text 渲染，不吃过期的 mdRaw', () => {
-		// mdRaw 是解析期快照：用户编辑后旧内容不得再出现在节点上
+		// source.raw 是解析期快照：用户编辑后旧内容不得再出现在节点上
 		const node = fakeNode({
 			text: '见 [[新目标]]',
-			mdRaw: '见 [[旧目标]]',
-			mdDerivedText: '见 旧目标',
+			source: { raw: '见 [[旧目标]]', derivedText: '见 旧目标' },
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const anchor = childrenOf(el)[1] as FakeElement;
@@ -1291,7 +1291,7 @@ describe('轻标记（渲染期样式，不改动回写原文）', () => {
 	});
 
 	it('DOM：标记段包语义元素（strong/em/code/del）', () => {
-		const node = fakeNode({ mdRaw: '**粗** 与 `码` 与 [[A]]' });
+		const node = fakeNode({ source: { raw: '**粗** 与 `码` 与 [[A]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const children = childrenOf(el);
 		const first = children[0] as FakeElement;
@@ -1374,7 +1374,7 @@ describe('脚注引用（[^id] 徽标）', () => {
 
 	it('DOM：sup 徽标 + a[data-footnote-id]，无 href / data-href（不进链接三通道）', () => {
 		const el = buildInlineNodeContent(
-			fakeNode({ mdRaw: '见[^1]' }),
+			fakeNode({ source: { raw: '见[^1]' } }),
 			asDocument(new FakeDocument()),
 		)!;
 		const sup = childrenOf(el)[1] as FakeElement;
@@ -1401,7 +1401,7 @@ describe('脚注引用（[^id] 徽标）', () => {
 	it('表格单元格里的徽标同样可命中（同一套段管线）', () => {
 		const raw = '| 备注 |\n| --- | --- |\n| 见[^1] |';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const found: FakeElement[] = [];
@@ -1424,7 +1424,7 @@ describe('脚注引用（[^id] 徽标）', () => {
 	it('定义行不渲染：含正文的节点只剥定义行，剩余内容照常', () => {
 		const raw = '| 项 | 说明 |\n| --- | --- |\n| 甲 | 见[^1] |\n[^1]: 定义正文';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const text = textOf(el);
@@ -1437,7 +1437,7 @@ describe('脚注引用（[^id] 徽标）', () => {
 	it('纯定义节点：接管并渲染汇总 chip（不回落引擎的 data.text）', () => {
 		const raw = '[^1]: 甲\n[^2]: 乙';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		);
 		expect(el).not.toBeNull();
@@ -1450,7 +1450,7 @@ describe('脚注引用（[^id] 徽标）', () => {
 	it('重复定义的 chip：id 列表去重（索引只认首个生效）', () => {
 		const raw = '[^a]: 甲\n[^a]: 甲二\n[^b]: 乙';
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const chip = findByClass(el, FOOTNOTE_SUMMARY_CLASS);
@@ -1501,7 +1501,7 @@ describe('嵌入 token 的分流（图片 vs 文档/附件）', () => {
 
 describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的形态）', () => {
 	it('库内链接 → a.internal-link[data-href]（原始 linkpath，无 [[ ]] 包裹）', () => {
-		const node = fakeNode({ mdRaw: '见 [[目录/笔记|别名]]' });
+		const node = fakeNode({ source: { raw: '见 [[目录/笔记|别名]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		expect((el as unknown as FakeElement).className).toBe(
 			NODE_INLINE_CONTENT_CLASS,
@@ -1517,7 +1517,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 	});
 
 	it('外部链接 → a.external-link[href]（无 data-href）', () => {
-		const node = fakeNode({ mdRaw: '[站点](https://example.com)' });
+		const node = fakeNode({ source: { raw: '[站点](https://example.com)' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const anchor = childrenOf(el)[0] as FakeElement;
 		expect(anchor.className).toBe('external-link');
@@ -1533,7 +1533,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 		//
 		// 注：不带 `//` 的 `javascript:alert(1)` 会被判为**库内** linkpath（走
 		// internal 分支、本就只写 data-href），故此处必须用 `//` 形态覆盖 external。
-		const node = fakeNode({ mdRaw: '[点我](javascript://alert(1))' });
+		const node = fakeNode({ source: { raw: '[点我](javascript://alert(1))' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const anchor = childrenOf(el)[0] as FakeElement;
 		expect(anchor.className, 'scheme:// 形态按外部地址处理').toBe(
@@ -1543,7 +1543,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 	});
 
 	it('一段一元素：文本与多枚锚点按序装配（多链接内联可点）', () => {
-		const node = fakeNode({ mdRaw: '[[A]] 与 [[B]] 结束' });
+		const node = fakeNode({ source: { raw: '[[A]] 与 [[B]] 结束' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const children = childrenOf(el);
 		expect(children).toHaveLength(4); // 锚点、文本、锚点、文本
@@ -1554,7 +1554,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 	});
 
 	it('主题样式随节点传入（自绘节点跳过默认文本渲染，样式必须自带）', () => {
-		const node = fakeNode({ mdRaw: '[[A]]' });
+		const node = fakeNode({ source: { raw: '[[A]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()), {
 			fontSize: '13px',
 			color: '#333333',
@@ -1567,7 +1567,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 	});
 
 	it('样式缺省时不写入（不覆盖 CSS 默认）', () => {
-		const node = fakeNode({ mdRaw: '[[A]]' });
+		const node = fakeNode({ source: { raw: '[[A]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const style = (el as unknown as FakeElement).style;
 		expect(style.fontSize).toBeUndefined();
@@ -1576,7 +1576,7 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 	});
 
 	it('段序列为空（仅空白原文）：不接管', () => {
-		const node = fakeNode({ mdRaw: '   ' });
+		const node = fakeNode({ source: { raw: '   ' } });
 		expect(buildInlineNodeContent(node, asDocument(new FakeDocument()))).toBeNull();
 	});
 });
@@ -1592,8 +1592,8 @@ describe('buildInlineNodeContent（锚点属性契约：view-wikilink 识别的�
 describe('未解析链接（注入解析器 → 弱化形态）', () => {
 	const node = fakeNode({
 		text: '见 A',
-		mdRaw: '见 [[A]]',
-		mdDerivedText: '见 A',
+		source: { raw: '见 [[A]]', derivedText: '见 A' },
+
 	});
 
 	/** 取内容元素里的第一枚锚点 */
@@ -1639,7 +1639,7 @@ describe('未解析链接（注入解析器 → 弱化形态）', () => {
 	it('解析器按 linkpath 调用（含子路径 / 附件名）', () => {
 		const calls: string[] = [];
 		buildInlineNodeContent(
-			fakeNode({ mdRaw: '[[目录/笔记]] 与 [[报告.pdf]]' }),
+			fakeNode({ source: { raw: '[[目录/笔记]] 与 [[报告.pdf]]' } }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1656,7 +1656,7 @@ describe('未解析链接（注入解析器 → 弱化形态）', () => {
 	it('外部锚点不参与解析（http / 协议地址没有「未解析」概念）', () => {
 		const calls: string[] = [];
 		const el = buildInlineNodeContent(
-			fakeNode({ mdRaw: '[站点](https://example.com)' }),
+			fakeNode({ source: { raw: '[站点](https://example.com)' } }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1697,7 +1697,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		// 恰在上限：接管（纯文本恒自绘）但**不**截断（`overlong` 是严格大于）
 		const atLimit = 'x'.repeat(MAX_INLINE_CONTENT_CHARS);
 		const atLimitEl = buildInlineNodeContent(
-			fakeNode({ mdRaw: atLimit, text: atLimit, mdDerivedText: atLimit }),
+			fakeNode({ source: { raw: atLimit, derivedText: atLimit }, text: atLimit,  }),
 			asDocument(new FakeDocument()),
 		)!;
 		expect(atLimitEl, '恰在上限：接管').not.toBeNull();
@@ -1710,7 +1710,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		// 超上限：**接管**（长行进 HTML，绝不交给引擎的逐字符换行）+ 截断展示
 		const long = 'x'.repeat(MAX_INLINE_CONTENT_CHARS + 500);
 		const el = buildInlineNodeContent(
-			fakeNode({ mdRaw: long, text: long, mdDerivedText: long }),
+			fakeNode({ source: { raw: long, derivedText: long }, text: long,  }),
 			asDocument(new FakeDocument()),
 		)!;
 		expect(el).not.toBeNull();
@@ -1730,7 +1730,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		const raw = `\`\`\`\`tab\n${body}\n\`\`\`\``;
 		const seen: string[] = [];
 		const element = buildInlineNodeContent(
-			fakeNode({ uid: 'plugin-node', text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ uid: 'plugin-node', text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()), {}, 'zh', {
 				pluginContent: {
 					supports: language => language === 'tab',
@@ -1742,7 +1742,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		expect(seen).toEqual([body]);
 		expect(attrsOf(element).has('data-truncated')).toBe(false);
 		const ordinary = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 		)!;
 		expect(attrsOf(ordinary).get('data-truncated')).toBe('true');
@@ -1760,7 +1760,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 
 		const seen: string[] = [];
 		const el = buildInlineNodeContent(
-			fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw }),
+			fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  }),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -1784,7 +1784,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		const filler = 'x'.repeat(MAX_INLINE_CONTENT_CHARS);
 		const text = `${filler} 见 A`;
 		const el = buildInlineNodeContent(
-			fakeNode({ mdRaw: `${filler} 见 [[A]]`, text, mdDerivedText: text }),
+			fakeNode({ source: { raw: `${filler} 见 [[A]]`, derivedText: text }, text,  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const children = childrenOf(el);
@@ -1807,7 +1807,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 		expect(raw.length).toBeGreaterThan(MAX_INLINE_CONTENT_CHARS);
 
 		const el = buildInlineNodeContent(
-			fakeNode({ mdRaw: raw, text: raw, mdDerivedText: raw }),
+			fakeNode({ source: { raw: raw, derivedText: raw }, text: raw,  }),
 			asDocument(new FakeDocument()),
 		)!;
 		const children = childrenOf(el);
@@ -1822,7 +1822,7 @@ describe('渲染期缓存与超长回落（性能收口）', () => {
 
 describe('内联样式契约（导出 PNG 保真）', () => {
 	it('结构/排版样式内联在根元素上（插件 styles.css 不在导出 SVG 里生效）', () => {
-		const node = fakeNode({ mdRaw: '[[A]]' });
+		const node = fakeNode({ source: { raw: '[[A]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const style = (el as unknown as FakeElement).style;
 		// 引擎导出只注入自身 CSS + header/footer 的 cssText → 这些属性必须随元素
@@ -1835,7 +1835,7 @@ describe('内联样式契约（导出 PNG 保真）', () => {
 	});
 
 	it('锚点内联样式：可点光标 + 主题变量配色（含字面量兜底）', () => {
-		const node = fakeNode({ mdRaw: '[[库内]] 与 [外链](https://example.com)' });
+		const node = fakeNode({ source: { raw: '[[库内]] 与 [外链](https://example.com)' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const children = childrenOf(el);
 		const internal = children[0] as FakeElement;
@@ -1859,9 +1859,9 @@ describe('内联样式契约（导出 PNG 保真）', () => {
 			mdMarker: '-',
 			mdTask: 'todo',
 			mdTaskToken: '[ ]',
-			mdRaw: '[ ] 见 #项目 与 [[笔记A]]',
+			source: { raw: '[ ] 见 #项目 与 [[笔记A]]', derivedText: '见 #项目 与 笔记A' },
 			text: '见 #项目 与 笔记A',
-			mdDerivedText: '见 #项目 与 笔记A',
+
 		});
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const children = childrenOf(el);
@@ -1880,7 +1880,7 @@ describe('内联样式契约（导出 PNG 保真）', () => {
 	});
 
 	it('轻标记元素内联样式（strong / code）', () => {
-		const node = fakeNode({ mdRaw: '**粗** 与 `码` 与 [[A]]' });
+		const node = fakeNode({ source: { raw: '**粗** 与 `码` 与 [[A]]' } });
 		const el = buildInlineNodeContent(node, asDocument(new FakeDocument()))!;
 		const children = childrenOf(el);
 		expect((children[0] as FakeElement).style.fontWeight).toBe('600');
@@ -1995,7 +1995,7 @@ describe('表格段（GFM 管道表：切分 / 装配 / 内联样式）', () => 
 
 	/** 自绘必接管的表格节点数据（未编辑：text === mdDerivedText ⇒ 渲染读 mdRaw） */
 	function tableData(raw: string): Record<string, unknown> {
-		return { text: raw, mdRaw: raw, mdDerivedText: raw };
+		return { text: raw, source: { raw: raw, derivedText: raw },  };
 	}
 
 	/** 桩树里按 tagName 找第一个元素（深度优先 = 文档顺序） */
@@ -2249,8 +2249,8 @@ describe('着色节点的轻渲染派生色', () => {
 		'**粗** `码` ==高亮== ~~删~~ [[笔记A]]\n\n| 表头 | 值 |\n|---|---|\n| 粗 | 码 |\n\n```js\nconst x = 1;\n```';
 	const data = (fillColor?: string): Record<string, unknown> => ({
 		text: '粗 码 高亮 笔记A 表头 值 粗 码',
-		mdRaw: raw,
-		mdDerivedText: '粗 码 高亮 笔记A 表头 值 粗 码',
+		source: { raw: raw, derivedText: '粗 码 高亮 笔记A 表头 值 粗 码' },
+
 		...(fillColor ? { fillColor } : {}),
 	});
 
@@ -2358,7 +2358,7 @@ describe('引用块 / 标注段（`>` 前缀 + `[!type]` 头部）', () => {
 
 	/** 未编辑节点（text === mdDerivedText ⇒ 渲染源是 mdRaw，与 rawOk 同口径） */
 	function rawNode(raw: string): MindMapNode {
-		return fakeNode({ text: raw, mdRaw: raw, mdDerivedText: raw });
+		return fakeNode({ text: raw, source: { raw: raw, derivedText: raw },  });
 	}
 
 	/** 桩树里按 className 找第一个元素（className 是空格分隔的整串） */
@@ -2458,7 +2458,7 @@ describe('引用块 / 标注段（`>` 前缀 + `[!type]` 头部）', () => {
 		});
 
 		it('列表项续行形态（`- 事项` + 缩进的 `>` 行）：首行是文本、其余成标注', () => {
-			// 解析侧把续行的**行首缩进**剥进 mdRaw（`trimStart`），故 `>` 落在列 0；
+			// 解析侧把续行的**行首缩进**剥进 source.raw（`trimStart`），故 `>` 落在列 0；
 			// 这是「列表里写标注」的生产形态，锁住它不被并成一整段文本
 			const segments = buildInlineSegments('事项\n> [!note] 备注\n> 内容');
 			expect(segments.map((segment) => segment.kind)).toEqual(['text', 'quote']);
@@ -2626,8 +2626,8 @@ describe('引用块 / 标注段（`>` 前缀 + `[!type]` 头部）', () => {
 			const raw = '> [!info] 标题\n> 正文';
 			const node = fakeNode({
 				text: raw,
-				mdRaw: raw,
-				mdDerivedText: raw,
+				source: { raw: raw, derivedText: raw },
+
 				fillColor: '#cfe8ff',
 			});
 			const el = buildInlineNodeContent(node, doc())!;

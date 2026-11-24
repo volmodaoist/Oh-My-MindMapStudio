@@ -123,8 +123,8 @@ describe('标签段：pill 渲染契约', () => {
 		const node = {
 			getData: () => ({
 				text: '见 #项目',
-				mdRaw: '见 #项目',
-				mdDerivedText: '见 #项目',
+				source: { raw: '见 #项目', derivedText: '见 #项目' },
+
 			}),
 		} as unknown as MindMapNode;
 		const el = buildInlineNodeContent(
@@ -152,8 +152,8 @@ describe('标签段：pill 渲染契约', () => {
 		const node = {
 			getData: () => ({
 				text: '#项目',
-				mdRaw: '#项目',
-				mdDerivedText: '#项目',
+				source: { raw: '#项目', derivedText: '#项目' },
+
 				fillColor: '#89CFF0',
 			}),
 		} as unknown as MindMapNode;

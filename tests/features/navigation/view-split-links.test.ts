@@ -1,8 +1,9 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * view-split-links 自动拆分回归：候选捕获（编辑期节点集）与检查语义。
  *
  * 关注点（模块自身的分支，非 mock 行为）：
- * - `autoSplitNode`：设置关 / 未编辑（text === mdDerivedText）/ 编辑中 → no-op；
+ * - `autoSplitNode`：设置关 / 未编辑（text === source.derivedText）/ 编辑中 → no-op；
  *   被编辑的可拆节点 → 走真实拆分（链接抽为子节点，引擎命令逐条插入）；
  * - `captureAutoSplitCandidate` + `runAutoSplitCheck`：候选集逐个检查（与「当前
  *   激活节点」无关——编辑提交后快速切换激活也不漏拆）；编辑中**保留候选**等
@@ -55,8 +56,8 @@ vi.mock('@/src/engine', () => ({
 /** 由真实解析产物构造节点桩（getData 返回同一 data 引用，引擎语义） */
 function dataNode(md: string): MindMapNode {
 	const source = parseMdOutline(md, '根').tree.children[0]!;
-	const data = source.data as Record<string, unknown>;
-	const node: Record<string, unknown> = {
+	const data = source.data as MarkdownNodeData;
+	const node: MarkdownNodeData = {
 		isRoot: false,
 		parent: { nodeData: { children: [] } },
 		nodeData: { data },
@@ -68,7 +69,7 @@ function dataNode(md: string): MindMapNode {
 
 /** 模拟「用户编辑过该节点」（text 与解析期快照 mdDerivedText 不同） */
 function editNode(node: MindMapNode, text: string): void {
-	(node.getData() as Record<string, unknown>).text = text;
+	(node.getData() as MarkdownNodeData).text = text;
 }
 
 function makeHarness(
@@ -127,13 +128,13 @@ describe('autoSplitNode：自动拆分判定', () => {
 
 	it('K108 force（插件侧编辑通道）：text === mdDerivedText 也拆分', () => {
 		// 回归：内联编辑器 / 弹窗原文模式重解析原文时会同步刷新
-		// mdDerivedText，令「text !== mdDerivedText」判据恒不成立——此前
+		// source.derivedText，令「text !== source.derivedText」判据恒不成立——此前
 		// 默认自绘渲染下编辑混排节点**永不自动拆分**（批量命令却正常）。
 		const { view } = makeHarness();
 		const node = dataNode('- 关于 [[冬天]] 和 [[秋天]] 的问题\n');
-		// 模拟插件侧提交：text 与刷新后的 mdDerivedText 相同
-		const data = node.getData() as Record<string, unknown>;
-		data.mdDerivedText = data.text;
+		// 模拟插件侧提交：text 与刷新后的 source.derivedText 相同
+		const data = node.getData() as MarkdownNodeData;
+		(data.source ??= {}).derivedText = data.text;
 
 		expect(autoSplitNode(view, node, { force: true })).toBe(2);
 		expect(execCommandMock).toHaveBeenCalledTimes(2);

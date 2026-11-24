@@ -1,7 +1,6 @@
 /** 节点级布局纯语义：side/fold 值解析、data 投影与布局能力判定。 */
 import { describe, expect, it } from 'vitest';
 import {
-	applyNodeLayoutFields,
 	parseFoldValue,
 	parseSideValue,
 	readLayoutDirectives,
@@ -65,19 +64,11 @@ describe('readLayoutDirectives', () => {
 	});
 });
 
-describe('applyNodeLayoutFields / readNodeLayout', () => {
-	it('写入 md 字段与引擎投影，auto/展开会清除旧值', () => {
-		const data: Record<string, unknown> = {};
-		applyNodeLayoutFields(data, { side: 'left', fold: true });
-		expect(data).toMatchObject({ mdSide: 'left', dir: 'left', mdFold: true, expand: false });
-		expect(readNodeLayout(data)).toEqual({ side: 'left', fold: true });
-
-		applyNodeLayoutFields(data, { side: 'auto', fold: false });
-		expect(data).not.toHaveProperty('mdSide');
-		expect(data).not.toHaveProperty('dir');
-		expect(data).not.toHaveProperty('mdFold');
-		expect(data.expand).toBe(true);
-		expect(readNodeLayout(data)).toEqual({ side: 'auto', fold: false });
+describe('readNodeLayout', () => {
+	it('只读取持久属性，不把引擎临时 expand/dir 当作文档状态', () => {
+		expect(readNodeLayout({ attrs: { side: 'left', fold: true }, dir: 'right', expand: true }))
+			.toEqual({ side: 'left', fold: true });
+		expect(readNodeLayout({ dir: 'left', expand: false })).toEqual({ side: 'auto', fold: false });
 	});
 });
 

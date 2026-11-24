@@ -1,5 +1,5 @@
 /** 在同一个真实浏览器文档里比较 HEAD 与当前渲染器的 DOM、尺寸和注入调用。 */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** @param {string} root @param {string} baselineRoot */
@@ -12,6 +12,9 @@ export function buildNodeContentCompareSource(root, baselineRoot) {
 	].map(file => join(baselineRoot, file)).find(file => existsSync(file));
 	if (!baselineFile) throw new Error(`HEAD 快照缺少节点内容入口：${baselineRoot}`);
 	const baseline = baselineFile.replaceAll('\\', '/');
+	// 仅为历史快照构造其当时的数据契约，避免把模型迁移误判成渲染退化。
+	const sourceFile = join(baselineRoot, 'src/domain/document/source.ts');
+	const oldSourceBinding = !existsSync(sourceFile) || !readFileSync(sourceFile, 'utf8').includes('data.source');
 	const raws = [
 		'', '普通中文节点', 'React / : ? 技术体系', '长文本'.repeat(220),
 		'[[目录/笔记|别名]] 与 [站点](https://example.com)',
@@ -42,8 +45,10 @@ const fail = (message) => { throw new Error(message); };
 		let compared = 0;
 		for (const [index, raw] of raws.entries()) for (const fillColor of [undefined, '#e7e8ea', '#111827']) {
 			for (const lang of ['zh', 'en']) for (const cached of [false, true]) {
-				const data = { text: raw, mdRaw: raw, mdDerivedText: raw, mdType: 'list', mdTask: index === 10 ? 'todo' : index === 11 || index === 12 ? 'done' : undefined, image: index === 29 ? '图片.png' : undefined, fillColor, customTextWidth: index % 3 === 0 ? 280 : undefined };
+				const data = { text: raw, source: { raw: raw, derivedText: raw }, mdType: 'list', mdTask: index === 10 ? 'todo' : index === 11 || index === 12 ? 'done' : undefined, image: index === 29 ? '图片.png' : undefined, fillColor, customTextWidth: index % 3 === 0 ? 280 : undefined };
 				const node = { getData: () => data, customTextWidth: index % 7 === 0 ? 360 : undefined };
+				const beforeData = ${oldSourceBinding} ? { ...data, mdRaw: data.source.raw, mdDerivedText: data.source.derivedText } : data;
+				const beforeNode = { ...node, getData: () => beforeData };
 				const initial = JSON.stringify(data);
 				const owner = {};
 				const options = (calls) => ({
@@ -72,7 +77,7 @@ const fail = (message) => { throw new Error(message); };
 				const firstCalls = [], secondCalls = [];
 				const style = { fontSize: '15px', fontWeight: '400', color: '#334455' };
 				for (const preview of [false, true]) {
-					const first = preview ? before.buildInlineTextContent(document, raw, lang, options(firstCalls)) : before.buildInlineNodeContent(node, document, style, lang, options(firstCalls), owner);
+					const first = preview ? before.buildInlineTextContent(document, raw, lang, options(firstCalls)) : before.buildInlineNodeContent(beforeNode, document, style, lang, options(firstCalls), owner);
 					const second = preview ? after.buildInlineTextContent(document, raw, lang, options(secondCalls)) : after.buildInlineNodeContent(node, document, style, lang, options(secondCalls), owner);
 					const label = 'fixture=' + index + ', color=' + fillColor + ', lang=' + lang + ', cached=' + cached + ', preview=' + preview;
 					if ((first?.outerHTML ?? null) !== (second?.outerHTML ?? null)) fail('DOM/内联样式/测量缓存键不一致: ' + label);

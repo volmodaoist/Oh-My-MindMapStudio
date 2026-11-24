@@ -133,7 +133,7 @@ describe('gateNodeWidthHandles（每节点手柄门禁）', () => {
 	const asNode = (node: FakeNode): MindMapNode => node as unknown as MindMapNode;
 
 	it('无自绘内容（引擎文本路径节点）：门禁后手柄不可用（死手柄不再出现在画布上）', () => {
-		const node = new FakeNode({ text: 'Plain', mdRaw: 'Plain' }, false);
+		const node = new FakeNode({ text: 'Plain', source: { raw: 'Plain' } }, false);
 		expect(
 			node.checkEnableDragModifyNodeWidth(),
 			'前置：引擎门禁真值（函数本身，非布尔 true）',
@@ -148,14 +148,14 @@ describe('gateNodeWidthHandles（每节点手柄门禁）', () => {
 		// 判据只看引擎运行时事实：列表覆盖「含链接 / 轻标记 / 超长 / 自绘纯文本」
 		// 四种数据形态（纯文本自 2026-10-09 起恒接管），只要内容事实为真即可用
 		for (const data of [
-			{ text: '见 笔记A', mdDerivedText: '见 笔记A', mdRaw: '见 [[笔记A]]' },
-			{ text: '重点', mdDerivedText: '重点', mdRaw: '**重点**' },
+			{ text: '见 笔记A', source: { derivedText: '见 笔记A', raw: '见 [[笔记A]]' },  },
+			{ text: '重点', source: { derivedText: '重点', raw: '**重点**' },  },
 			{
 				text: 'L'.repeat(2001),
-				mdDerivedText: 'L'.repeat(2001),
-				mdRaw: 'L'.repeat(2001),
+				source: { derivedText: 'L'.repeat(2001), raw: 'L'.repeat(2001) },
+
 			},
-			{ text: '纯文本', mdDerivedText: '纯文本', mdRaw: '纯文本' },
+			{ text: '纯文本', source: { derivedText: '纯文本', raw: '纯文本' },  },
 		]) {
 			const node = new FakeNode(data, true);
 			gateNodeWidthHandles(asNode(node));
@@ -167,7 +167,7 @@ describe('gateNodeWidthHandles（每节点手柄门禁）', () => {
 
 	it('含图节点（引擎图片通道，无自绘内容）：手柄不可用', () => {
 		const node = new FakeNode(
-			{ text: '见图', mdRaw: '见图 ![[a.png]] 与 [[B]]', image: 'a.png' },
+			{ text: '见图', source: { raw: '见图 ![[a.png]] 与 [[B]]' }, image: 'a.png' },
 			false,
 		);
 

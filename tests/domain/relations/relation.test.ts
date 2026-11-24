@@ -6,7 +6,7 @@
  * 2. **归属**（`markdown/md-outline`）：整行只有指令的行**不产出节点**，挂到上一个
  *    节点（heading / list / plain 三条路径），且不进 text；
  * 3. **回写**（`markdown/md-serialize` + `md-line-write`）：未编辑逐字回写、编辑后
- *    由 `mdDirectiveTail` 贴回末行；
+ *    由 `source.directiveTail` 贴回末行；
  * 4. **图解析**（`resolveRelationGraph`）：id 权威性 / 悬空 / 重复 / 自环 / 边上限。
  *
  * 语法为什么是"独立指令行"而不是行内尾插，见 `domain/relations/relation` 文件头（2026-10-30
@@ -36,7 +36,7 @@ import type { MdNodeData } from '@/src/core/node-data';
 
 /** 构造一个"未编辑"的节点 data（rawOk 走 mdRaw 逐字回写） */
 function rawData(text: string, mdRaw = text): MdNodeData {
-	return { text, mdDerivedText: text, mdRaw };
+	return { text, source: { derivedText: text, raw: mdRaw },  };
 }
 
 /**
@@ -317,7 +317,7 @@ describe('状态读取', () => {
 		const md = '- 甲\n%%rel:aaaa11%%\n%%rel:bbbb22 | 依赖%%';
 		const { tree } = parseMdOutline(md, 'root');
 		expect(tree.children).toHaveLength(1);
-		expect(tree.children[0]!.data?.mdDirectiveTail).toBe(
+		expect(tree.children[0]!.data?.source?.directiveTail).toBe(
 			'%%rel:aaaa11%%\n%%rel:bbbb22 | 依赖%%',
 		);
 		expect(serializeMdBody(tree, null)).toBe(
@@ -381,8 +381,8 @@ describe('解析归属（指令行不产出节点）', () => {
 		expect(tree.children).toHaveLength(1);
 		const heading = tree.children[0]!;
 		expect(heading.data?.text).toBe('支付');
-		expect(heading.data?.mdDirectiveTail).toBe('%%id:7f3a11%%');
-		expect(heading.data?.mdRaw).toBe('支付\n%%id:7f3a11%%');
+		expect(heading.data?.source?.directiveTail).toBe('%%id:7f3a11%%');
+		expect(heading.data?.source?.raw).toBe('支付\n%%id:7f3a11%%');
 	});
 
 	it('列表项：缩进指令行挂到该项，不并进文本', () => {
@@ -393,22 +393,22 @@ describe('解析归属（指令行不产出节点）', () => {
 		expect(tree.children).toHaveLength(2);
 		const first = tree.children[0]!;
 		expect(first.data?.text).toBe('甲');
-		expect(first.data?.mdDirectiveTail).toBe('%%rel:7f3a11 | 依赖%%');
+		expect(first.data?.source?.directiveTail).toBe('%%rel:7f3a11 | 依赖%%');
 		expect(tree.children[1]!.data?.text).toBe('乙');
-		expect(tree.children[1]!.data?.mdDirectiveTail).toBeUndefined();
+		expect(tree.children[1]!.data?.source?.directiveTail).toBeUndefined();
 	});
 
 	it('列表项的无缩进指令行（用户手写）同样归到上一节点', () => {
 		const { tree } = parseMdOutline('- 甲\n%%id:7f3a11%%\n- 乙\n', 'root');
 		expect(tree.children).toHaveLength(2);
-		expect(tree.children[0]!.data?.mdDirectiveTail).toBe('%%id:7f3a11%%');
+		expect(tree.children[0]!.data?.source?.directiveTail).toBe('%%id:7f3a11%%');
 	});
 
 	it('段落：指令行不成为新节点', () => {
 		const { tree } = parseMdOutline('正文段落。\n%%id:c0de11%%\n', 'root');
 		expect(tree.children).toHaveLength(1);
 		expect(tree.children[0]!.data?.text).toBe('正文段落。');
-		expect(tree.children[0]!.data?.mdDirectiveTail).toBe('%%id:c0de11%%');
+		expect(tree.children[0]!.data?.source?.directiveTail).toBe('%%id:c0de11%%');
 	});
 
 	it('文件首部的孤立指令行按普通段落处理（没有上一个节点）', () => {
@@ -421,7 +421,7 @@ describe('解析归属（指令行不产出节点）', () => {
 
 	it('非法注释不是指令行，仍按原语义解析', () => {
 		const { tree } = parseMdOutline('正文\n%%备注%%\n', 'root');
-		expect(tree.children[0]!.data?.mdDirectiveTail).toBeUndefined();
+		expect(tree.children[0]!.data?.source?.directiveTail).toBeUndefined();
 		expect(tree.children[0]!.data?.text).toBe('正文\n%%备注%%');
 	});
 });
@@ -455,12 +455,12 @@ describe('回写', () => {
 	});
 
 	it('applyRawToNode：指令行进 tail 不进 text，mdRaw 保留全文', () => {
-		const data: MdNodeData = { text: '旧', mdDerivedText: '旧', mdRaw: '旧' };
+		const data: MdNodeData = { text: '旧', source: { derivedText: '旧', raw: '旧' },  };
 		applyRawToNode(data, '新内容\n第二行\n%%id:7f3a11%% %%rel:9c2e22 | 依赖%%');
 		expect(data.text).toBe('新内容\n第二行');
-		expect(data.mdDerivedText).toBe('新内容\n第二行');
-		expect(data.mdDirectiveTail).toBe('%%id:7f3a11%% %%rel:9c2e22 | 依赖%%');
-		expect(data.mdRaw).toBe('新内容\n第二行\n%%id:7f3a11%% %%rel:9c2e22 | 依赖%%');
+		expect(data.source?.derivedText).toBe('新内容\n第二行');
+		expect(data.source?.directiveTail).toBe('%%id:7f3a11%% %%rel:9c2e22 | 依赖%%');
+		expect(data.source?.raw).toBe('新内容\n第二行\n%%id:7f3a11%% %%rel:9c2e22 | 依赖%%');
 	});
 
 	it('空节点 + 指令行：内容行保留一行空白，指令独占末行', () => {
@@ -539,9 +539,9 @@ describe('图解析', () => {
 	it('nodeInlineSource 已编辑时补回指令行（引擎内联编辑后关系不丢）', () => {
 		const data: Record<string, unknown> = {
 			text: '改后的文本',
-			mdDerivedText: '原文本',
-			mdRaw: '原文本\n%%id:7f3a11%%',
-			mdDirectiveTail: '%%id:7f3a11%%',
+			source: { derivedText: '原文本', raw: '原文本\n%%id:7f3a11%%', directiveTail: '%%id:7f3a11%%' },
+
+
 		};
 		expect(relationStateOf(data).id).toBe('7f3a11');
 	});

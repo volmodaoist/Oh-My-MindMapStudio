@@ -230,8 +230,8 @@ function harness(): Harness {
 		{
 			uid: 'n1',
 			text: '- 见[^1] 与 [^missing]\n[^1]: 定义正文',
-			mdRaw: '- 见[^1] 与 [^missing]\n[^1]: 定义正文',
-			mdDerivedText: '- 见[^1] 与 [^missing]\n[^1]: 定义正文',
+			source: { raw: '- 见[^1] 与 [^missing]\n[^1]: 定义正文', derivedText: '- 见[^1] 与 [^missing]\n[^1]: 定义正文' },
+
 		},
 	]);
 	engine.revealNodeByUid.mockReturnValue(true);
@@ -301,13 +301,13 @@ describe('collectFootnoteReferenceIds（轻标记 / 定义续行，2026-11-12 �
 		const data = [
 			{
 				text: '**粗体引用[^1]** 与 普通[^2]',
-				mdRaw: '**粗体引用[^1]** 与 普通[^2]',
+				source: { raw: '**粗体引用[^1]** 与 普通[^2]' },
 			},
 			{
 				// 续行**必须带缩进**（相对内容起始列，2026-11-12 实机口径）：
 				// 同列的非空行在阅读视图里是另一段正文，里面的 `[^2]` 是真引用
 				text: '定义区\n[^1]: 定义一\n  续行里有 [^2] 但不是引用\n[^2]: 定义二',
-				mdRaw: '定义区\n[^1]: 定义一\n  续行里有 [^2] 但不是引用\n[^2]: 定义二',
+				source: { raw: '定义区\n[^1]: 定义一\n  续行里有 [^2] 但不是引用\n[^2]: 定义二' },
 			},
 		];
 		expect(collectFootnoteReferenceIds(data)).toEqual(['1', '2']);

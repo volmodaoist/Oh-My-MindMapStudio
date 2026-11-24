@@ -226,13 +226,13 @@ describe('双链文档图标：由画布 document 构造（popout 兼容）', ()
 			((prefix(fakeNode(data))?.el as FakeSvgEl).children[2] as FakeSvgEl)
 				.textContent;
 
-		// 纯双链节点被编辑：text 已改、mdDerivedText/mdLinkText 仍是解析时的旧显示名
+		// 纯双链节点被编辑：text 已改、source.derivedText/mdLinkText 仍是解析时的旧显示名
 		expect(
 			titleOf({
 				mdWikiLinkpath: '[[笔记|旧别名]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '旧别名',
-				mdDerivedText: '旧别名',
+				source: { derivedText: '旧别名' },
 				text: '新别名',
 			}),
 		).toBe('新别名');
@@ -243,7 +243,7 @@ describe('双链文档图标：由画布 document 构造（popout 兼容）', ()
 				mdWikiLinkpath: '[[笔记|旧别名]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '旧别名',
-				mdDerivedText: '旧别名',
+				source: { derivedText: '旧别名' },
 				text: '旧别名',
 			}),
 		).toBe('旧别名');
@@ -255,7 +255,7 @@ describe('双链文档图标：由画布 document 构造（popout 兼容）', ()
 				mdWikiLinkpath: '[[笔记]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记',
-				mdDerivedText: '说明 笔记',
+				source: { derivedText: '说明 笔记' },
 				text: '说明 笔记改',
 			}),
 		).toBe('笔记');

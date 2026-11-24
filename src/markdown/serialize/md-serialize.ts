@@ -3,15 +3,15 @@
  *
  * 与 md-outline.ts 互为逆映射（规范化保真，非逐字节）：
  * - 虚拟文档根（text=文件名）不输出任何行；
- * - 行级「未编辑检测」：节点含 mdRaw 且 data.text === data.mdDerivedText（且图片
- *   未被换）→ 整行逐字回写 mdRaw（保留全部 [[]] / ![] 包裹与格式）；用户编辑过
+ * - 行级「未编辑检测」：节点含 source.raw 且 data.text === data.source.derivedText（且图片
+ *   未被换）→ 整行逐字回写 source.raw（保留全部 [[]] / ![] 包裹与格式）；用户编辑过
  *   文本或换过图 → 走合成：文本 + 行尾单链接 token（hyperlink）／图片 token；
  * - **纯双链节点（整行只有一个双链）的编辑语义 = 改别名**：节点内显示的就是该
  *   链接的可见名（别名优先），故编辑后把新文本写成别名回写 `[[目标|新别名]]`，
  *   而不是「新文本 + 行尾链接」；判定与边界见 domain/links/wiki-display.ts 的
  *   editedWikilinkAlias（纯判定在 domain，回写与图标 tooltip 共用同一入口）。
  * - heading → `#×N 文本`；list → 缩进 + 标记 + 文本（ordered 重排编号 1..n）；
- *   plain → 原样多行文本；**新用户节点（无 mdType/mdRaw）按层级回写**——位于
+ *   plain → 原样多行文本；**新用户节点（无 mdType/source.raw）按层级回写**——位于
  *   标题上下文且第 1~6 层 → `#×级别 文本`（与解析侧「#~###### ⇄ 第 1~6 层」
  *   严格对称，K98）；**根级的起始级别取本文件实测值**（`mdHeadingStart`，
  *   从二级开始的文件新建一级节点写 `##`）；列表/段落上下文或 6 级之下 → `-`
@@ -171,7 +171,7 @@ export function renderHyperlink(data: MdNodeData): string | null {
 // ---------------------------------------------------------------------------
 
 /**
- * mdRaw 中是否已含该链接引用。
+ * source.raw 中是否已含该链接引用。
  * URL 类特征按原文出现判断（裸 URL / `<url>` / `[text](url)` 均合法）；
  * 库内双链/附件按 `[[…]]` 边界匹配——此前用裸子串，节点文本恰好含同名串时
  * 新插入的链接会被误判「未变」而丢弃。
@@ -196,7 +196,7 @@ function stripWikiAnchor(target: string): string {
 }
 
 /**
- * mdRaw 中是否已含该链接目标（rawOk 的链接判定）。
+ * source.raw 中是否已含该链接目标（rawOk 的链接判定）。
  *
  * 快路径为字符串形态（覆盖 `[[目标]]` / `[名](目标)` / 裸 URL 等常规写法）；
  * 更少见的合法形态经 tokenize 兜底：md 链接的 `<路径 带空格>` 尖括号包裹
@@ -240,11 +240,11 @@ function linkFeatureOf(data: MdNodeData): string | null {
 }
 
 /**
- * 合成路径的行内 token 列表（图片 / 链接 / 额外 token），顺序与 mdRaw 中一致。
+ * 合成路径的行内 token 列表（图片 / 链接 / 额外 token），顺序与 source.raw 中一致。
  *
  * 此前合成只输出一枚 token（`renderHyperlink() ?? renderImage()`）——图文混合
  * 或「图 + 链接」节点只要编辑过文本，图片引用就被静默丢弃（保存后文件里永久
- * 消失）。两枚 token 都必须写出；顺序按 mdRaw 中出现位置决定，新建的 token 追加
+ * 消失）。两枚 token 都必须写出；顺序按 source.raw 中出现位置决定，新建的 token 追加
  * 在已有 token 之后，保证再次保存时行结构稳定（不再改动）。
  *
  * 两枚之外的**额外 token**（多链接 / 多 URL / 多图；台账 `mdSegments` 里
@@ -256,7 +256,7 @@ function inlineTokens(data: MdNodeData, app: App | null): string[] {
 	const image = renderImage(data, app);
 	const link = renderHyperlink(data);
 	if (image && link) {
-		const raw = typeof data.mdRaw === 'string' ? data.mdRaw : '';
+		const raw = typeof data.source?.raw === 'string' ? data.source?.raw : '';
 		const imageFeature = imageVaultPath(data, app);
 		const linkFeature = linkFeatureOf(data);
 		const imageAt = imageFeature ? raw.indexOf(imageFeature) : -1;
@@ -325,35 +325,35 @@ function nodeLinkDisplay(data: MdNodeData): string | null {
 }
 
 /**
- * 行级「未编辑检测」：mdRaw 有效（文本未变、图未换、链接未新增/更新）
+ * 行级「未编辑检测」：source.raw 有效（文本未变、图未换、链接未新增/更新）
  * 时逐字回写。
- * - 文本判定：data.text === data.mdDerivedText（用户双击编辑会改写 text）；
+ * - 文本判定：data.text === data.source.derivedText（用户双击编辑会改写 text）；
  * - 图片判定：当前图片的目标特征（反查库内路径，否则 image 原文）必须已出现
- *   在 mdRaw 中——view 加载把库内路径转 app:// 是可逆标准步（视为未变），
- *   而经「插入/更换图片」新增的引用不在 mdRaw 里 → 合成回写，避免旧 mdRaw
+ *   在 source.raw 中——view 加载把库内路径转 app:// 是可逆标准步（视为未变），
+ *   而经「插入/更换图片」新增的引用不在 source.raw 里 → 合成回写，避免旧 source.raw
  *   覆盖导致新图引用丢失（mdImageTarget 可能被同步更新，不能作为比对基准）；
  *   节点带自定义尺寸（拖拽调宽）时特征扩展为 `目标|宽度`（终界 `]`/`x`），
  *   尺寸参数缺失或不符即合成回写最新尺寸；
- * - 链接判定：hyperlink 的目标特征串必须出现在 mdRaw 中（通过「插入链接」
- *   新增/更新链接 → 合成回写，避免 mdRaw 原样覆盖导致链接丢失）。
+ * - 链接判定：hyperlink 的目标特征串必须出现在 source.raw 中（通过「插入链接」
+ *   新增/更新链接 → 合成回写，避免 source.raw 原样覆盖导致链接丢失）。
  */
 function rawOk(
 	data: MdNodeData,
 	app: App | null,
-): data is MdNodeData & { mdRaw: string } {
-	const raw = data.mdRaw;
+): data is MdNodeData & { source: { raw: string } } {
+	const raw = data.source?.raw;
 	if (typeof raw !== 'string') {
 		return false;
 	}
 	// 未编辑判据的唯一实现（快照缺失按未编辑处理，见 domain/md-meta）
-	if (isNodeTextEdited(data.text, data.mdDerivedText)) {
+	if (isNodeTextEdited(data.text, data.source?.derivedText)) {
 		return false;
 	}
-	// 图片已被移除（右键「移除图片」/被引用文件被删除）：image 已清空，mdRaw 里的
+	// 图片已被移除（右键「移除图片」/被引用文件被删除）：image 已清空，source.raw 里的
 	// 图片语法必须剥离，否则逐字回写会让移除的图在下次保存时复活。两种形态都判：
 	// - md 字段残留（引擎清图等路径）：hasImageMeta 直接判定；
 	// - md 字段全清（removeNodeImage：image 与全部 md 图片字段一并清空）：
-	//   看 mdRaw **首行**是否仍有图片语法（`![[x.png]]` 按扩展名 / `![alt](url)`）。
+	//   看 source.raw **首行**是否仍有图片语法（`![[x.png]]` 按扩展名 / `![alt](url)`）。
 	//   只查首行且排除缩进代码块（与解析侧同一判定——节点字段只治理首行图片，
 	//   其余行含围栏/缩进代码里的图片语法属原文，必须逐字回写）。
 	if (
@@ -364,7 +364,7 @@ function rawOk(
 		return false;
 	}
 	if (data.image !== undefined && data.image !== null && data.image !== '') {
-		// 当前图片须已被 mdRaw 引用、且（带自定义尺寸时）尺寸参数一致。
+		// 当前图片须已被 source.raw 引用、且（带自定义尺寸时）尺寸参数一致。
 		// 等价形态与尺寸判定集中在 rawImageMatches（裸名引用 / md 图片尺寸在
 		// alt 位 / 尖括号路径都按 token 判定），本处不再自行拼字符串。
 		if (!rawImageMatches(data, raw, app)) {
@@ -383,7 +383,7 @@ function rawOk(
 		}
 	} else if (attachUrl) {
 		// 双链附件通道：attachmentUrl 可能被视图层重写为解析路径，
-		// 特征优先用原始 linkpath（与 mdRaw 中的引用一致）
+		// 特征优先用原始 linkpath（与 source.raw 中的引用一致）
 		const feature =
 			typeof data.mdAttachmentLinkpath === 'string' && data.mdAttachmentLinkpath
 				? data.mdAttachmentLinkpath
@@ -396,21 +396,21 @@ function rawOk(
 			return false; // 附件链接新增/更新，需合成
 		}
 	} else if (wikiLink) {
-		// 文档双链通道：取目标特征串（去别名）与 mdRaw 比对，与 hyperlink 同口径
+		// 文档双链通道：取目标特征串（去别名）与 source.raw 比对，与 hyperlink 同口径
 		const feature = hyperlinkFeature(wikiLink);
 		if (feature && !rawLinkMatches(raw, feature)) {
 			return false; // 文档链接新增/更新，需合成
 		}
 	} else if (data.mdType !== 'plain') {
 		// 段落（plain）节点解析时本就不携带 hyperlink（多行文本无引擎单链），
-		// 其 mdRaw 里的 [[..]]/[](url) 是原文的一部分——必须逐字回写；
+		// 其 source.raw 里的 [[..]]/[](url) 是原文的一部分——必须逐字回写；
 		// 只有可携带链接的 heading/list 节点才可能是「用户清除了链接」。
 		//
 		// 嵌入语法按「是不是本节点的图片」区分：图片嵌入（`![[图.png]]`）不是链接，
 		// 必须排除（否则图文混合行会被误判「链接已清除」而放弃逐字回写）；而
 		// **文档/附件嵌入**（`![[笔记]]` / `![[报告.pdf|300]]`）与文档双链同属
 		// 链接通道，清除链接后同样要剥离——此前用 `(?<!!)\[\[` 把嵌入一律排除，
-		// 导致「清除链接」对嵌入无效：旧 mdRaw 原样回写、链接在下次保存时复活。
+		// 导致「清除链接」对嵌入无效：旧 source.raw 原样回写、链接在下次保存时复活。
 		// 链接字段只治理**首行**（节点文本的单链接/单图）：续行里的 `[[..]]` /
 		// `[](url)` 是节点原文的一部分（引用块、callout 正文、项内围栏），不能因
 		// 「字段为空」被当成用户清除了链接——否则整段续行会被合成路径按已剥壳的
@@ -425,8 +425,8 @@ function rawOk(
 			/(?<!!)\[\[|(?<!!)\[[^\]]*\]\(/.test(firstLine) ||
 			rawHasForeignEmbed(firstLine, ownImage)
 		) {
-			// 链接已被清除（hyperlink/文档双链/附件字段全空）但 mdRaw 首行仍含
-			// 链接语法：需合成剥离为纯文本，否则旧 mdRaw 原样回写会让"清除链接"失效
+			// 链接已被清除（hyperlink/文档双链/附件字段全空）但 source.raw 首行仍含
+			// 链接语法：需合成剥离为纯文本，否则旧 source.raw 原样回写会让"清除链接"失效
 			return false;
 		}
 	}
@@ -434,7 +434,7 @@ function rawOk(
 }
 
 /**
- * mdRaw **首行**是否含图片语法（图片剥离判定用）：`![[x.png]]`（按扩展名）或
+ * source.raw **首行**是否含图片语法（图片剥离判定用）：`![[x.png]]`（按扩展名）或
  * `![alt](url)`（md 图片——语法定性即图片，不查扩展名：外链地址常无图片后缀）。
  */
 function rawHasImageInFirstLine(raw: string): boolean {
@@ -597,7 +597,7 @@ function composeFirstLineSegmented(
 		line = line ? `${line} ${tail}` : tail;
 	}
 	// 一枚都没原位定位 → 分段路径的 pending 顺序（首链先、首图后）不如
-	// `inlineTokens` 的「按 mdRaw 出现位置」权威，退回尾插路径对齐顺序
+	// `inlineTokens` 的「按 source.raw 出现位置」权威，退回尾插路径对齐顺序
 	// （纯图行插入链接即走这里：`![[a.png]] [[笔记]]` 而非反过来）。
 	return slots.length === 0 ? null : line;
 }
@@ -640,19 +640,19 @@ export function isPureLinkNode(data: MdNodeData): boolean {
  * 节点**内容**（不含 list 标记 / `#` 前缀 / 续行缩进）：多行以 `\n` 连接。
  *
  * 三态与序列化输出完全一致（避免「编辑原文」弹窗预填与实际写盘漂移）：
- * 1. 未编辑（rawOk）→ **mdRaw 全文**（含全部 `[[ ]]` 语法与续行原文）；
- * 2. 编辑过首行、续行未动 → 首行合成 + **mdRaw 的续行原文**（续行是「未编辑
+ * 1. 未编辑（rawOk）→ **source.raw 全文**（含全部 `[[ ]]` 语法与续行原文）；
+ * 2. 编辑过首行、续行未动 → 首行合成 + **source.raw 的续行原文**（续行是「未编辑
  *    行」，硬契约要求逐字回写：`text` 是剥壳显示文本，直接拿它会吞掉续行里的
  *    `[[双链]]` / `![[图]]` / 行尾指令，2026-11-12 审核定位）；
  * 3. 续行也被改过 → 首行合成 + 续行文本（用户输入优先）。
  * 序列化的 nodeLines 也走本函数（同一实现，勿在别处再抄一遍分派）。
  */
 /**
- * 续行取哪一份：**未改动的续行用 mdRaw 原文**，改过的用 `text`。
+ * 续行取哪一份：**未改动的续行用 source.raw 原文**，改过的用 `text`。
  *
  * 判据只看第 2 行起（首行已由 `rawOk` 证明变过）：与解析期快照
- * `mdDerivedText` 逐行相同 ⇒ 用户没动续行 ⇒ 逐字回写 `mdRaw` 的续行
- * （行首缩进由序列化器按树深度补，mdRaw 里存的已是 `trimStart` 形态，
+ * `source.derivedText` 逐行相同 ⇒ 用户没动续行 ⇒ 逐字回写 `source.raw` 的续行
+ * （行首缩进由序列化器按树深度补，source.raw 里存的已是 `trimStart` 形态，
  * 两边同构）。行数不同或任一行不同 ⇒ 以 `text` 为准。
  *
  * 为什么必须分这两支：`text` 是**剥壳后的显示文本**（双链只留显示名、
@@ -661,13 +661,13 @@ export function isPureLinkNode(data: MdNodeData): boolean {
 function composeContinuationLines(data: MdNodeData): string[] {
 	const rows = readNodeDataString(data, 'text').split('\n');
 	if (rows.length <= 1) {
-		// 单行节点：没有续行可保（`mdRaw` 里可能残留历史续行，但那属「已删除」）
+		// 单行节点：没有续行可保（`source.raw` 里可能残留历史续行，但那属「已删除」）
 		return [];
 	}
-	const derivedRows = readNodeDataString(data, 'mdDerivedText').split('\n');
+	const derivedRows = (data.source?.derivedText ?? '').split('\n');
 	const rawRows =
-		typeof data.mdRaw === 'string' && data.mdRaw !== ''
-			? data.mdRaw.split('\n')
+		typeof data.source?.raw === 'string' && data.source?.raw !== ''
+			? data.source?.raw.split('\n')
 			: [];
 	const unchanged =
 		rawRows.length === rows.length &&
@@ -678,15 +678,15 @@ function composeContinuationLines(data: MdNodeData): string[] {
 
 export function composeNodeContent(data: MdNodeData, app: App | null): string {
 	if (rawOk(data, app)) {
-		return data.mdRaw;
+		return data.source?.raw;
 	}
 	const rest = composeContinuationLines(data);
 	const body = [composeNodeFirstLine(data, app), ...rest].join('\n');
-	// 联系指令行（`domain/relations/relation`）永远贴在节点末行：未编辑时已包含在 mdRaw 里，
+	// 联系指令行（`domain/relations/relation`）永远贴在节点末行：未编辑时已包含在 source.raw 里，
 	// 编辑后由这里补回 —— 指令不进 text（否则显示、搜索、引擎编辑框都会被污染，
 	// 且只剥一半会让 rawOk 恒假，与任务 token 同一教训）。
 	const tail =
-		typeof data.mdDirectiveTail === 'string' ? data.mdDirectiveTail.trim() : '';
+		typeof data.source?.directiveTail === 'string' ? data.source?.directiveTail.trim() : '';
 	if (!tail) {
 		return body;
 	}
@@ -710,7 +710,7 @@ export function composeNodeFirstLine(
 	app: App | null,
 ): string {
 	if (rawOk(data, app)) {
-		return data.mdRaw.split('\n')[0]!;
+		return data.source.raw.split('\n')[0]!;
 	}
 	let body: string;
 	// 纯 token 节点（文本恰为链接/图片自身显示名）→ 只输出 token（避免旧名冗余）
@@ -721,7 +721,7 @@ export function composeNodeFirstLine(
 	} else {
 		body = composeFirstLine(data, app);
 	}
-	// 任务前缀只出现在合成路径（rawOk 分支返回的 mdRaw 已自带 token）。
+	// 任务前缀只出现在合成路径（rawOk 分支返回的 source.raw 已自带 token）。
 	// 三条合成分支（纯 token / 分段 / 尾插）都要拼回，否则「改一次文本」或
 	// 「拆分一次链接」就会把任务变成普通条目。
 	const token = data.mdTaskToken;
@@ -802,7 +802,7 @@ function serializeTrees(
 	/** 输出一个"块"，heading/plain 前插入空行分隔（首行除外） */
 	const pushBlock = (lines: string[]): void => {
 		// 块首空行不输出：空行只承担「块分隔」角色，由下方统一补一枚。否则围栏
-		// 开始前保留的空行（classifyLines 的围栏相邻 flush 并入 plain 块 mdRaw，
+		// 开始前保留的空行（classifyLines 的围栏相邻 flush 并入 plain 块 source.raw，
 		// 使其以 '\n' 开头）会与本函数补的分隔空行叠加，每趟往返多一枚、无不动
 		// 点（「`# 标题` + 空行 + 围栏」场景实测累积，2026-09-25 修复）。
 		// 只剥块首、不剥块尾：列表行不经本函数（直接 out.push，无分隔逻辑），
@@ -841,7 +841,7 @@ function serializeTrees(
 	};
 
 	/**
-	 * 节点输出行（mdRaw 未变 → 原文；否则合成）。prefix=首行前缀，restIndent=续行缩进，
+	 * 节点输出行（source.raw 未变 → 原文；否则合成）。prefix=首行前缀，restIndent=续行缩进，
 	 * `asHeading` = 本节点将写成 Markdown 标题（配色指令要挪出标题行）。
 	 * `app` 直接取外层入参（此前另立同名形参遮蔽之，四处调用全部传同一个值）。
 	 */
@@ -860,7 +860,7 @@ function serializeTrees(
 			prefix + (lines[0] ?? ''),
 			// 空行**不加** restIndent：缩进空行会写出尾随空格污染文件；空行在
 			// 围栏内是代码内容、在围栏外是块分隔，均无需缩进（2026-09-28，
-			// 列表项围栏的「空白续行并入前项 mdRaw」依赖此处保持空行为空行）
+			// 列表项围栏的「空白续行并入前项 source.raw」依赖此处保持空行为空行）
 			...lines.slice(1).map((l) => (l === '' ? '' : restIndent + l)),
 		];
 	};

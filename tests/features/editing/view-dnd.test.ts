@@ -866,10 +866,8 @@ describe('库内文件拖入：分发分支', () => {
 						? { mdEmbed: true }
 						: {}),
 					// 行级元数据补齐：附件节点原文 = 纯（嵌入）双链 token（渲染立即出锚点）
-					...(isEmbeddableAttachmentExtension(extension)
-						? { mdRaw: `![[docs/${name}]]` }
-						: { mdRaw: `[[docs/${name}]]` }),
-					mdDerivedText: name,
+					source: { raw: isEmbeddableAttachmentExtension(extension)
+						? `![[docs/${name}]]` : `[[docs/${name}]]`, derivedText: name },
 					isActive: false,
 				},
 			);
@@ -1027,8 +1025,8 @@ describe('库内文件拖入：分发分支', () => {
 					mdLinkStyle: 'wiki',
 					mdLinkText: target,
 					// 行级元数据补齐：文档链接节点原文 = 双链 token（渲染立即出锚点）
-					mdRaw: formatWikilink(target),
-					mdDerivedText: target,
+					source: { raw: formatWikilink(target), derivedText: target },
+
 					isActive: false,
 				},
 			);
@@ -1073,8 +1071,8 @@ describe('库内文件拖入：分发分支', () => {
 				mdLinkText: target,
 				hyperlinkTitle: `${target}.md`,
 				// 行级元数据补齐：原文 = 保存将写出的那一行（md 链接形态）
-				mdRaw: `[${target}](${target}.md)`,
-				mdDerivedText: target,
+				source: { raw: `[${target}](${target}.md)`, derivedText: target },
+
 				isActive: false,
 			},
 		);

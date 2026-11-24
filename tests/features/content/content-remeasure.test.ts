@@ -147,7 +147,7 @@ describe('ContentRemeasureSession（自绘内容定稿 → 尺寸同步会话）
 		expect(plugins.syncPluginContents).not.toHaveBeenCalled();
 		expect(engine.collectRenderNodeData).not.toHaveBeenCalled();
 		engine.getRenderRoot.mockReturnValue(node('root'));
-		engine.collectRenderNodeData.mockReturnValue([{ uid: 'tab', mdRaw: '原始围栏' }]);
+		engine.collectRenderNodeData.mockReturnValue([{ uid: 'tab', source: { raw: '原始围栏' } }]);
 		session.retryDeferred();
 		expect(plugins.syncPluginContents).toHaveBeenCalledWith(contentRoot, map, new Map([['tab', '原始围栏']]));
 	});

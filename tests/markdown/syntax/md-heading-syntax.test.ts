@@ -34,7 +34,7 @@ import {
 import { parseMdOutline } from '@/src/markdown/outline/md-outline';
 import { serializeMdBody } from '@/src/markdown/serialize/md-serialize';
 
-type MNode = MindMapTreeNode;
+type MNode = import('@/src/domain/document').MarkdownNode<import('@/src/core/node-data').MdNodeData>;
 
 /** 造节点：`data` 直给（text 恒有，其余按需） */
 function node(
@@ -117,7 +117,7 @@ describe('headingBlockReason（单节点可转判据）', () => {
 	it('多行内容（项内围栏 / 续行）不可转', () => {
 		expect(
 			headingBlockReason(
-				node('甲', { mdType: 'list', mdRaw: '甲\n```js\nx\n```' }).data as never,
+				node('甲', { mdType: 'list', source: { raw: '甲\n```js\nx\n```' } }).data as never,
 			),
 		).toBe('multiline');
 	});
@@ -125,12 +125,12 @@ describe('headingBlockReason（单节点可转判据）', () => {
 	it('**独立指令行不算多行**：带 id/rel/sum 的节点照转（指令随行保留）', () => {
 		const withId = node('甲', {
 			mdType: 'list',
-			mdRaw: '甲\n%%id:aaaa11%%',
+			source: { raw: '甲\n%%id:aaaa11%%' },
 		});
 		expect(headingBlockReason(withId.data as never)).toBeNull();
 		const withRel = node('乙', {
 			mdType: 'list',
-			mdRaw: '乙\n%%rel:aaaa11 | geo=right,1,right,0,73,-2,74,0%%',
+			source: { raw: '乙\n%%rel:aaaa11 | geo=right,1,right,0,73,-2,74,0%%' },
 		});
 		expect(headingBlockReason(withRel.data as never)).toBeNull();
 	});
@@ -138,7 +138,7 @@ describe('headingBlockReason（单节点可转判据）', () => {
 	it('行内颜色注释不影响判定', () => {
 		expect(
 			headingBlockReason(
-				node('甲', { mdType: 'list', mdRaw: '甲 %%#2e9e8f%%' }).data as never,
+				node('甲', { mdType: 'list', source: { raw: '甲 %%#2e9e8f%%' } }).data as never,
 			),
 		).toBeNull();
 	});
@@ -147,7 +147,7 @@ describe('headingBlockReason（单节点可转判据）', () => {
 describe('convertBranchToHeadings / convertBranchToList', () => {
 	it('整支升：层级逐级 +1、保留原标记（供转回列表恢复）、内容字段一字不改', () => {
 		const branch = listItem('甲', [listItem('甲一', [listItem('甲二')])]);
-		branch.data.mdRaw = '甲';
+		(branch.data.source ??= {}).raw = '甲';
 		const converted = convertBranchToHeadings(branch, 2);
 		expect(converted).toBe(3);
 		expect(branch.data.mdType).toBe('heading');
@@ -156,8 +156,8 @@ describe('convertBranchToHeadings / convertBranchToList', () => {
 		expect(branch.data.mdMarker).toBe('-');
 		expect(branch.children[0]!.data.mdLevel).toBe(3);
 		expect(branch.children[0]!.children[0]!.data.mdLevel).toBe(4);
-		// 内容保真：mdRaw / text 不动（保存时仍走「未编辑逐字回写」）
-		expect(branch.data.mdRaw).toBe('甲');
+		// 内容保真：source.raw / text 不动（保存时仍走「未编辑逐字回写」）
+		expect(branch.data.source?.raw).toBe('甲');
 		expect(branch.data.text).toBe('甲');
 	});
 
@@ -172,11 +172,11 @@ describe('convertBranchToHeadings / convertBranchToList', () => {
 
 	it('指令行原样保留（只改类型与级别）', () => {
 		const branch = listItem('甲');
-		branch.data.mdRaw = '甲\n%%id:aaaa11%%';
-		branch.data.mdDirectiveTail = '%%id:aaaa11%%';
+		(branch.data.source ??= {}).raw = '甲\n%%id:aaaa11%%';
+		(branch.data.source ??= {}).directiveTail = '%%id:aaaa11%%';
 		convertBranchToHeadings(branch, 1);
-		expect(branch.data.mdRaw).toBe('甲\n%%id:aaaa11%%');
-		expect(branch.data.mdDirectiveTail).toBe('%%id:aaaa11%%');
+		expect(branch.data.source?.raw).toBe('甲\n%%id:aaaa11%%');
+		expect(branch.data.source?.directiveTail).toBe('%%id:aaaa11%%');
 	});
 
 	it('6 级封顶：第 7 层起整支回落列表', () => {
@@ -203,14 +203,14 @@ describe('convertBranchToHeadings / convertBranchToList', () => {
 	});
 
 	it('降级：段落（plain）也转列表项——列表父链下段落没有层级表达', () => {
-		const branch = node('段落', { mdType: 'plain', mdRaw: '段落\n第二行' }, [
+		const branch = node('段落', { mdType: 'plain', source: { raw: '段落\n第二行' } }, [
 			node('子', { mdType: 'plain' }),
 		]);
 		expect(convertBranchToList(branch)).toBe(2);
 		expect(branch.data.mdType).toBe('list');
 		expect(branch.data.mdMarker).toBe('-');
 		// 内容（含多行原文）不动
-		expect(branch.data.mdRaw).toBe('段落\n第二行');
+		expect(branch.data.source?.raw).toBe('段落\n第二行');
 		expect(branch.children[0]!.data.mdType).toBe('list');
 	});
 });
@@ -257,7 +257,7 @@ describe('planDocumentSyntax（整篇重排）', () => {
 		// 围栏在重解析时裂成多个节点。重定级只动已是标题的节点。
 		const tree = root([
 			heading('甲', 2, [
-				node('乙', { mdType: 'list', mdMarker: '-', mdRaw: '乙\n```js\nx\n```' }),
+				node('乙', { mdType: 'list', mdMarker: '-', source: { raw: '乙\n```js\nx\n```' } }),
 			]),
 		]);
 		const plan = planDocumentSyntax(tree, 1);
@@ -273,7 +273,7 @@ describe('planDocumentSyntax（整篇重排）', () => {
 	it('组原子：某层有一个多行节点 ⇒ 整层保持列表，并点名阻挡者', () => {
 		const tree = root([
 			listItem('甲'),
-			node('代码', { mdType: 'list', mdRaw: '代码\n```js\nx\n```' }),
+			node('代码', { mdType: 'list', source: { raw: '代码\n```js\nx\n```' } }),
 			listItem('乙'),
 		]);
 		const plan = planDocumentSyntax(tree, 1);
@@ -313,8 +313,8 @@ describe('planDocumentSyntax（整篇重排）', () => {
 				heading('甲一', 2, [
 					node('段落\n第二行', {
 						mdType: 'plain',
-						mdRaw: '段落\n第二行',
-						mdDerivedText: '段落\n第二行',
+						source: { raw: '段落\n第二行', derivedText: '段落\n第二行' },
+
 					}),
 					listItem('乙'),
 				]),
@@ -404,7 +404,7 @@ describe('normalizeSiblingSyntax（编辑期守卫）', () => {
 	it('多行节点排在标题之后 → blocked upgrade，且不转换', () => {
 		const tree = root([
 			heading('甲', 1),
-			node('代码', { mdType: 'list', mdRaw: '代码\n```js\n```' }),
+			node('代码', { mdType: 'list', source: { raw: '代码\n```js\n```' } }),
 		]);
 		const result = normalizeSiblingSyntax(tree);
 		expect(result.converted).toBe(0);
@@ -415,7 +415,7 @@ describe('normalizeSiblingSyntax（编辑期守卫）', () => {
 		const tree = root([
 			heading('甲', 1),
 			listItem('乙', [
-				node('代码', { mdType: 'list', mdRaw: '代码\n```js\n```' }),
+				node('代码', { mdType: 'list', source: { raw: '代码\n```js\n```' } }),
 			]),
 		]);
 		const result = normalizeSiblingSyntax(tree);
@@ -528,7 +528,7 @@ describe('adaptSubtreesToGroup（粘贴插入前换算）', () => {
 
 	it('粘贴内容含转不了的节点 → 报 blocked（调用方放弃插入）', () => {
 		const parent = root([heading('甲', 1)]);
-		const pasted = [node('代码', { mdType: 'list', mdRaw: '代码\n```js\n```' })];
+		const pasted = [node('代码', { mdType: 'list', source: { raw: '代码\n```js\n```' } })];
 		const result = adaptSubtreesToGroup(parent, pasted);
 		expect(result.blocked).toEqual(['代码']);
 	});
@@ -536,7 +536,7 @@ describe('adaptSubtreesToGroup（粘贴插入前换算）', () => {
 	it('粘贴子树的**子孙**含围栏 → 同样 blocked（不整支硬转）', () => {
 		const parent = root([heading('甲', 1)]);
 		const pasted = [
-			listItem('乙', [node('代码', { mdType: 'list', mdRaw: '代码\n```js\n```' })]),
+			listItem('乙', [node('代码', { mdType: 'list', source: { raw: '代码\n```js\n```' } })]),
 		];
 		const result = adaptSubtreesToGroup(parent, pasted);
 		expect(result.blocked).toEqual(['代码']);
@@ -632,7 +632,7 @@ describe('独立行配色指令与层级语法互转（2026-11-11 修复回归�
 	it('headingBlockReason 不把独立配色行算作多行内容', () => {
 		const data = {
 			text: '甲',
-			mdRaw: '甲\n%%#89CFF0%%',
+			source: { raw: '甲\n%%#89CFF0%%' },
 			mdType: 'list',
 			mdMarker: '-',
 		} as const;

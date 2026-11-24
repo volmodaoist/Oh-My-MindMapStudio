@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * 任务复选框：渲染契约 + 点击交互回归。
  *
@@ -86,20 +87,20 @@ function asDocument(doc: FakeDocument): Document {
 	return doc as unknown as Document;
 }
 
-function fakeNode(data: Record<string, unknown> | null): MindMapNode {
+function fakeNode(data: MarkdownNodeData | null): MindMapNode {
 	return { getData: () => data } as unknown as MindMapNode;
 }
 
 /** 任务节点的 data（与解析侧产物同形） */
-function taskData(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function taskData(overrides: MarkdownNodeData = {}): MarkdownNodeData {
 	return {
 		mdType: 'list',
 		mdMarker: '-',
 		mdTask: 'todo',
 		mdTaskToken: '[ ]',
-		mdRaw: '[ ] 写周报',
+		source: { raw: '[ ] 写周报', derivedText: '写周报' },
 		text: '写周报',
-		mdDerivedText: '写周报',
+
 		...overrides,
 	};
 }
@@ -128,7 +129,7 @@ describe('任务复选框：渲染', () => {
 
 	it('完成态：aria-checked=true + 对勾，边框/填充内联（导出保真）', () => {
 		const el = buildInlineNodeContent(
-			fakeNode(taskData({ mdTask: 'done', mdTaskToken: '[x]', mdRaw: '[x] 写周报' })),
+			fakeNode(taskData({ mdTask: 'done', mdTaskToken: '[x]', source: { raw: '[x] 写周报' } })),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -167,7 +168,7 @@ describe('任务复选框：渲染', () => {
 				taskData({
 					mdTask: state,
 					mdTaskToken: state === 'done' ? '[x]' : '[ ]',
-					mdRaw: `${state === 'done' ? '[x]' : '[ ]'} 写周报`,
+					source: { raw: `${state === 'done' ? '[x]' : '[ ]'} 写周报` },
 					fillColor,
 				}),
 			),
@@ -216,7 +217,7 @@ describe('任务复选框：渲染', () => {
 					taskData({
 						mdTask: state,
 						mdTaskToken: state === 'done' ? '[x]' : '[ ]',
-						mdRaw: `${state === 'done' ? '[x]' : '[ ]'} 写周报`,
+						source: { raw: `${state === 'done' ? '[x]' : '[ ]'} 写周报` },
 					}),
 				),
 				asDocument(new FakeDocument()),
@@ -242,7 +243,7 @@ describe('任务复选框：渲染', () => {
 
 	it('空正文任务：仍接管并画出复选框', () => {
 		const el = buildInlineNodeContent(
-			fakeNode(taskData({ mdRaw: '[ ]', text: '', mdDerivedText: '' })),
+			fakeNode(taskData({ source: { raw: '[ ]', derivedText: '' }, text: '',  })),
 			asDocument(new FakeDocument()),
 			{},
 			'zh',
@@ -290,7 +291,7 @@ interface Listeners {
 	dblclick?: (event: unknown) => void;
 }
 
-function createHarness(data: Record<string, unknown>) {
+function createHarness(data: MarkdownNodeData) {
 	const listeners: Listeners = {};
 	const canvasEl = {
 		addEventListener: (type: string, handler: (event: unknown) => void) => {
@@ -355,7 +356,7 @@ describe('任务复选框：点击交互', () => {
 		const event = fakeEvent(fakeBox());
 		listeners.click!(event);
 		expect(event.preventDefault).toHaveBeenCalled();
-		expect(data.mdRaw).toBe('[x] 写周报');
+		expect(data.source?.raw).toBe('[x] 写周报');
 		expect(data.mdTask).toBe('done');
 		expect(data.mdTaskToken).toBe('[x]');
 		expect(data.text).toBe('写周报');
@@ -369,11 +370,11 @@ describe('任务复选框：点击交互', () => {
 
 	it('再次点击切回未完成', () => {
 		const { listeners, data } = createHarness(
-			taskData({ mdTask: 'done', mdTaskToken: '[x]', mdRaw: '[x] 写周报' }),
+			taskData({ mdTask: 'done', mdTaskToken: '[x]', source: { raw: '[x] 写周报' } }),
 		);
 		listeners.click!(fakeEvent(fakeBox()));
 		expect(data.mdTask).toBe('todo');
-		expect(data.mdRaw).toBe('[ ] 写周报');
+		expect(data.source?.raw).toBe('[ ] 写周报');
 	});
 
 	it('dblclick 命中：只吞事件，不打开编辑器', () => {

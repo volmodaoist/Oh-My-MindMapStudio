@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * Markdown ⇄ 思维导图 往返回归（导图文档渲染层核心套件）。
  *
@@ -34,8 +35,8 @@ import { ViewStateStore } from '@/src/services/view-state';
 // 辅助
 // ---------------------------------------------------------------------------
 
-/** 节点 data 的测试视图：收窄为 Record<string, unknown>，避免 any 渗进断言 */
-type MdData = Record<string, unknown>;
+/** 节点 data 的测试视图：收窄为 MarkdownNodeData，避免 any 渗进断言 */
+type MdData = MarkdownNodeData;
 
 interface MNode {
 	data: MdData;
@@ -146,7 +147,7 @@ describe('解析结构', () => {
 			),
 			'围栏内 - 行不是 list 节点',
 		).toBe(false);
-		expect(plains[0]!.node.data.mdRaw, '围栏块在 plain 节点的 mdRaw 里逐行保留').toBe(
+		expect(plains[0]!.node.data.source?.raw, '围栏块在 plain 节点的 mdRaw 里逐行保留').toBe(
 			[
 				'正文段落。',
 				'```',
@@ -315,15 +316,15 @@ describe('解析结构', () => {
 		const li = r.tree.children[0]!;
 		expect(li.children, '续行不新建节点').toHaveLength(0);
 		expect(li.data.text).toBe('第一行\n续行');
-		expect(li.data.mdDerivedText, 'mdDerivedText 与 text 同步（未被用户编辑）').toBe(
+		expect(li.data.source?.derivedText, 'mdDerivedText 与 text 同步（未被用户编辑）').toBe(
 			'第一行\n续行',
 		);
-		expect(li.data.mdRaw, 'mdRaw 存未加前缀的原始行').toBe('第一行\n续行');
+		expect(li.data.source?.raw, 'mdRaw 存未加前缀的原始行').toBe('第一行\n续行');
 	});
 
 	it('续行的**相对内容列缩进**记在 mdContinuationIndents（脚注续行判据）', () => {
 		// 内容列 = 2（`- ` 之后）：缩进 2 的续行相对 0、缩进 6 的相对 4。
-		// 渲染层据此区分「定义正文的续行」与「同节点里的下一段正文」（mdRaw 已
+		// 渲染层据此区分「定义正文的续行」与「同节点里的下一段正文」（source.raw 已
 		// trimStart，绝对缩进只剩这一份）。
 		const r = parseMdOutline(
 			'- 正文\n  [^1]: 定义\n  接着的正文\n      缩进续行\n',
@@ -354,7 +355,7 @@ describe('层级深度', () => {
 		const r = parseMdOutline(md, '根');
 		const levels: (number | undefined)[] = [];
 		collect(r.tree).forEach(({ node, depth }) => {
-			if (depth > 0) levels.push(node.data.mdLevel as number | undefined);
+			if (depth > 0) levels.push(node.data.mdLevel);
 		});
 		expect(levels.join(','), '标题链 1→6 逐级嵌套').toBe('1,2,3,4,5,6');
 		expect(
@@ -632,7 +633,7 @@ describe('往返不动点', () => {
 	});
 
 	it('幂等修复（2026-09-25 R1）：`# 标题` 后「空行 + 围栏」往返为不动点', () => {
-		// 曾有缺陷：标题后空行被围栏相邻 flush 保留为 plain 块首行（mdRaw 以
+		// 曾有缺陷：标题后空行被围栏相邻 flush 保留为 plain 块首行（source.raw 以
 		// '\n' 开头），与 serializeMdBody pushBlock 补的块分隔空行叠加 → 每趟
 		// 往返多一枚空行、无不动点。修复：pushBlock 剥块首/块尾空行（空行只
 		// 承担块分隔角色，统一补一枚）；本用例由「锁定现状」转为正向断言。
@@ -643,7 +644,7 @@ describe('往返不动点', () => {
 	});
 
 	it('幂等（R1）：围栏闭合后空行并入块尾 → 逐字保留且不累积', () => {
-		// 围栏闭合后的空行经 classifyLines 的围栏相邻 flush 并入围栏块 mdRaw
+		// 围栏闭合后的空行经 classifyLines 的围栏相邻 flush 并入围栏块 source.raw
 		// 尾部；列表行不经 pushBlock（直接输出、无分隔逻辑），块尾空行从不与
 		// 分隔叠加 → 原样逐字保留即不动点（R1 只剥块首，理由见 pushBlock 注释）。
 		const input = ['```', 'code', '```', '', '', '- 项目'].join('\n');
@@ -653,7 +654,7 @@ describe('往返不动点', () => {
 	});
 
 	it('幂等（R1）：文档以「空行 + 围栏」开头，块首空行归一不累积', () => {
-		// 与 568 行同根因：块首空行（围栏相邻 flush 并入 mdRaw）+ pushBlock
+		// 与 568 行同根因：块首空行（围栏相邻 flush 并入 source.raw）+ pushBlock
 		// 分隔叠加会累积；块首剥除后首趟归一、第二趟不动点。
 		const input = ['', '', '```', 'code', '```'].join('\n');
 		const first = roundTrip(input);
@@ -1039,7 +1040,7 @@ describe('rawOk 未编辑检测分支矩阵', () => {
 
 	it('⑦ plain 段落豁免：mdRaw 含 [[..]]/[](url) 但 hyperlink 恒空 → 逐字回写', () => {
 		// 段落节点解析时本就不携带 hyperlink（多行文本无引擎单链），
-		// 其 mdRaw 里的链接语法是原文的一部分，不能被「链接已清除」判定破坏。
+		// 其 source.raw 里的链接语法是原文的一部分，不能被「链接已清除」判定破坏。
 		const md = ['# H', '', '参见 [[设计稿|设计]] 与 [仓库](https://example.com) 说明'].join(
 			'\n',
 		);
@@ -1279,7 +1280,7 @@ describe('图片独占节点', () => {
 		expect(data.image).toBe('图.png');
 		expect(data.mdImageTarget).toBe('图.png');
 		expect(data.text, '图片独占：text 为空（纯图节点不参与文本搜索）').toBe('');
-		expect(data.mdDerivedText, 'mdDerivedText 与 text 一致 → 判定为未编辑').toBe('');
+		expect(data.source?.derivedText, 'mdDerivedText 与 text 一致 → 判定为未编辑').toBe('');
 	});
 
 	it('纯图行与图文混合行都逐字往返', () => {
@@ -1316,7 +1317,7 @@ describe('图片独占节点', () => {
 	it('移除图片（md 字段全清）：list / heading / 多图 / 外链 md 图都不复活', () => {
 		// removeNodeImage 的真实效果：image 清空 + 全部 md 图片字段与自动标记删除。
 		// 此前「图片已被移除」判定依赖 md 字段残留，字段全清后被判「未编辑」→
-		// 逐字回写 → 图片在保存后复活（2026-09-13 修复：改为看 mdRaw 首行图片
+		// 逐字回写 → 图片在保存后复活（2026-09-13 修复：改为看 source.raw 首行图片
 		// 语法——`![[…]]` 按扩展名 / `![…](…)`，与解析侧同口径）。
 		const cases: { md: string; out: string }[] = [
 			{ md: '- ![[a.png]]', out: '- ' },
@@ -1849,12 +1850,12 @@ describe('URL icon-only 与附件/文档双链', () => {
 
 	// —— 「清除链接」对嵌入必须同样生效 ——
 	// 回归：此前「链接已清除」检测用 `(?<!!)\[\[` 把**所有**嵌入排除，于是文档/附件
-	// 嵌入被清除后仍按 mdRaw 逐字回写，链接在下次保存时复活（图片嵌入则必须排除，
+	// 嵌入被清除后仍按 source.raw 逐字回写，链接在下次保存时复活（图片嵌入则必须排除，
 	// 它不是链接）。判据改为「该嵌入 token 是否属于本节点的图片」。
 	it('清除链接对**文档嵌入**生效：剥离嵌入、保留显示文本', () => {
 		const md = '- ![[笔记]]';
 		const { tree, data } = firstChild(md + '\n');
-		// 与 clearNodeHyperlink 等价：删文档双链字段（mdEmbed/mdRaw 作为解析残留保留）
+		// 与 clearNodeHyperlink 等价：删文档双链字段（mdEmbed/source.raw 作为解析残留保留）
 		delete data.mdWikiLinkpath;
 		delete data.mdLinkText;
 		expect(serializeMdBody(tree, null)).toBe('- 笔记');
@@ -2260,7 +2261,7 @@ describe('多 token 编辑后保真（尾插回落路径）', () => {
 			(segment) => segment.kind === 'image' || segment.first,
 		);
 		if (kept.length > 0) {
-			data.mdSegments = kept;
+			data.mdSegments = kept as import('@/src/domain/document').MdTokenSegment[];
 		} else {
 			delete data.mdSegments;
 		}
@@ -2329,7 +2330,7 @@ describe('多 token 原位保真（mdSegments）', () => {
 			{ kind: 'link', text: 'A', raw: '[[A]]', first: true },
 			{ kind: 'link', text: 'B', raw: '[[B]]', first: false },
 		]);
-		expect(re.children[0]!.data.mdDerivedText, '剥壳文本与新行一致').toBe(
+		expect(re.children[0]!.data.source?.derivedText, '剥壳文本与新行一致').toBe(
 			'参见 A 和 B',
 		);
 		expect(serializeMdBody(re, null), '二次往返逐字相等').toBe(out);
@@ -2486,7 +2487,7 @@ describe('视图状态（ViewStateStore）', () => {
 	});
 
 	it('flushNow：有未决变更时排空并透传 persist，无变更时返回 undefined', async () => {
-		const writes: Record<string, unknown>[] = [];
+		const writes: MarkdownNodeData[] = [];
 		const store = new ViewStateStore((state) => {
 			writes.push(state);
 			return Promise.resolve();
@@ -2567,14 +2568,14 @@ describe('列表项围栏', () => {
 		const h2 = h1.children[1]!;
 		expect(h2.data.text).toBe('二');
 		expect(h2.children.map((c) => String(c.data.mdType))).toEqual(['list']);
-		// mdRaw 逐字（信息行/围栏定界符原样，剥离发生在显示层；闭合围栏后的
-		// 空行按「空白续行并入前项」口径成为 mdRaw 尾随空行）
-		expect(String(h1.children[0]!.data.mdRaw)).toBe(
+		// source.raw 逐字（信息行/围栏定界符原样，剥离发生在显示层；闭合围栏后的
+		// 空行按「空白续行并入前项」口径成为 source.raw 尾随空行）
+		expect(String(h1.children[0]!.data.source?.raw)).toBe(
 			'```js\nconst a = 1;\n```\n',
 		);
-		// 末项后无空行（文档在此结束）→ mdRaw 不带尾随空行
-		expect(String(h2.children[0]!.data.mdRaw)).toBe('```\necho hi\n```');
-		// 无空文本节点（围栏后的空行并入前项 mdRaw，不再产空节点）
+		// 末项后无空行（文档在此结束）→ source.raw 不带尾随空行
+		expect(String(h2.children[0]!.data.source?.raw)).toBe('```\necho hi\n```');
+		// 无空文本节点（围栏后的空行并入前项 source.raw，不再产空节点）
 		expect(textsOf(tree).some((t) => t.trim() === '')).toBe(false);
 	});
 
@@ -2617,9 +2618,9 @@ describe('列表项围栏', () => {
 // ---------------------------------------------------------------------------
 // plain 行保真：行首缩进与行尾空格都是 Markdown 语义
 //
-// 旧行为：`classifyLines` 把 plain 行 `trimEnd()` 后再 `trim()` 存入 mdRaw，
+// 旧行为：`classifyLines` 把 plain 行 `trimEnd()` 后再 `trim()` 存入 source.raw，
 // 于是「4 空格缩进代码块」退化成普通段落、「行尾两空格 = 硬换行」被抹掉——
-// 未编辑保存即改动文件内容。现 `mdRaw` 走未 trim 的原文，节点显示文本仍 trim。
+// 未编辑保存即改动文件内容。现 `source.raw` 走未 trim 的原文，节点显示文本仍 trim。
 // ---------------------------------------------------------------------------
 describe('plain 行保真（缩进与行尾空格）', () => {
 	it('缩进代码块（4 空格）逐字往返，前导缩进不被吞', () => {
@@ -2631,7 +2632,7 @@ describe('plain 行保真（缩进与行尾空格）', () => {
 	it('缩进块的节点显示文本仍 trim（缩进不进节点文本）', () => {
 		const { data } = firstChild('    代码行\n');
 		expect(data.text, '显示文本去掉行首缩进').toBe('代码行');
-		expect(data.mdRaw, 'mdRaw 保留原始缩进').toBe('    代码行');
+		expect(data.source?.raw, 'mdRaw 保留原始缩进').toBe('    代码行');
 	});
 
 	it('行尾两个空格（硬换行）逐字往返', () => {

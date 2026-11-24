@@ -31,7 +31,7 @@ import type { MindMapViewContext } from '@/src/features/view/view-context';
  * 施加拆分方案（单节点路径）：改写父节点（文本 + 逐字回写依据 + 链接字段）
  * → 逐个追加子节点。
  *
- * 父节点按「未编辑原文」回写（mdRaw = 方案给出的新行）：未被抽出的 token
+ * 父节点按「未编辑原文」回写（source.raw = 方案给出的新行）：未被抽出的 token
  * 保持原文语法（如 `[[秋天.JPEG]]` 仍是链接），格式与链接都不丢。
  *
  * @returns 新增子节点数量
@@ -110,15 +110,15 @@ export function splitAllLinksInDocument(view: MindMapViewContext): void {
 /**
  * 自动触发（设置 `autoSplitMixedLinks`，**默认关**〔2026-10-09 减法：改写文件结构
  * 须用户显式开启〕）：只处理**文本已被编辑过**的
- * 节点——`text !== mdDerivedText` 是与解析期快照不同的持久信号，存量未编辑的
+ * 节点——`text !== source.derivedText` 是与解析期快照不同的持久信号，存量未编辑的
  * 混排节点绝不会被自动改写（决策 R3「仅被编辑节点」）。
  *
  * 检查对象由视图侧捕获（`captureAutoSplitCandidate`：引擎 node_text_edit_change
  * 携带节点、编辑期累积），**不是检查时刻的激活节点**——编辑提交后快速切换激活
- * 也不漏拆（2026-09-13 严格化）；`text !== mdDerivedText` 仍是最终判据（双保险）。
+ * 也不漏拆（2026-09-13 严格化）；`text !== source.derivedText` 仍是最终判据（双保险）。
  *
  * **例外**：插件侧编辑通道（内联编辑器 / 弹窗原文模式）提交的节点走 `force`
- * ——该通道重解析原文时同步刷新 `mdDerivedText`，上述判据恒不成立（K108），
+ * ——该通道重解析原文时同步刷新 `source.derivedText`，上述判据恒不成立（K108），
  * 直接凭「本次确实被编辑」拆分。
  *
  * 幂等：拆分后父节点不再含可抽链接、子节点是纯链接节点，再触发即 no-op。
@@ -141,7 +141,7 @@ export function autoSplitNode(
 	if (
 		!options.force &&
 		// 未编辑（含「无解析快照」的新建节点）不拆：判据与回写侧同一实现
-		!isNodeTextEdited(data.text, data.mdDerivedText)
+		!isNodeTextEdited(data.text, data.source?.derivedText)
 	) {
 		return 0;
 	}
@@ -156,8 +156,8 @@ export function autoSplitNode(
  * 故换代时整体丢弃。
  *
  * `forced` 是候选集的子集：来自**插件侧编辑通道**（内联编辑器 / 弹窗原文模式）
- * 提交的节点——该通道重解析原文时会同步刷新 `mdDerivedText`，令
- * 「`text !== mdDerivedText`」这条判据恒不成立（K108），故对它们显式放行。
+ * 提交的节点——该通道重解析原文时会同步刷新 `source.derivedText`，令
+ * 「`text !== source.derivedText`」这条判据恒不成立（K108），故对它们显式放行。
  */
 const autoSplitCandidates = new WeakMap<
 	MindMapViewContext,
@@ -169,9 +169,9 @@ export interface CaptureAutoSplitOptions {
 	/**
 	 * 提交来自插件侧编辑通道（内联编辑器 / 弹窗原文模式）。
 	 *
-	 * 这两条通道经 `applyRawNodeContent` 重解析原文，**会把 `mdDerivedText`
+	 * 这两条通道经 `applyRawNodeContent` 重解析原文，**会把 `source.derivedText`
 	 * 一并刷新**；而引擎编辑框只改 `text`，快照保持解析期的值。故只有后者
-	 * 能用「`text !== mdDerivedText`」判断「用户编辑过」，前者必须显式放行。
+	 * 能用「`text !== source.derivedText`」判断「用户编辑过」，前者必须显式放行。
 	 */
 	pluginChannel?: boolean;
 }

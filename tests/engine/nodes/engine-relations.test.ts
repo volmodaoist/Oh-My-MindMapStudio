@@ -76,9 +76,9 @@ function engineNode(
 describe('collectRelationTargets：孤儿 id 的唯一判定面', () => {
 	it('收集全树 `%%rel%%` 的目标（含深层子树）', () => {
 		roots.current = engineNode({ text: '根' }, [
-			engineNode({ text: '甲', mdRaw: '## 甲\n%%rel:aaaaaa | 依赖%%' }),
+			engineNode({ text: '甲', source: { raw: '## 甲\n%%rel:aaaaaa | 依赖%%' } }),
 			engineNode({ text: '乙' }, [
-				engineNode({ text: '丙', mdRaw: '## 丙\n%%rel:bbbbbb%%' }),
+				engineNode({ text: '丙', source: { raw: '## 丙\n%%rel:bbbbbb%%' } }),
 			]),
 		]);
 
@@ -90,10 +90,10 @@ describe('collectRelationTargets：孤儿 id 的唯一判定面', () => {
 	});
 
 	it('except：调用方即将改写的源节点先排除（它那条边此刻还在 data 里）', () => {
-		const from = engineNode({ text: '甲', mdRaw: '## 甲\n%%rel:aaaaaa | 依赖%%' });
+		const from = engineNode({ text: '甲', source: { raw: '## 甲\n%%rel:aaaaaa | 依赖%%' } });
 		roots.current = engineNode({ text: '根' }, [
 			from,
-			engineNode({ text: '乙', mdRaw: '## 乙\n%%rel:aaaaaa%%' }),
+			engineNode({ text: '乙', source: { raw: '## 乙\n%%rel:aaaaaa%%' } }),
 		]);
 
 		expect([...collectRelationTargets({} as never, from as never)]).toEqual([
@@ -102,7 +102,7 @@ describe('collectRelationTargets：孤儿 id 的唯一判定面', () => {
 		// 反向确认：另一条边也是同一目标时不能误判成「没人引用」
 		roots.current = engineNode({ text: '根' }, [
 			from,
-			engineNode({ text: '丙', mdRaw: '## 丙\n%%rel:cccccc%%' }),
+			engineNode({ text: '丙', source: { raw: '## 丙\n%%rel:cccccc%%' } }),
 		]);
 		expect([...collectRelationTargets({} as never, from as never)]).toEqual([
 			'cccccc',
