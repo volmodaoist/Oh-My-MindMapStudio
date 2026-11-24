@@ -1,10 +1,13 @@
 /** Markdown 文档契约；不依赖引擎、宿主或 DOM。 */
 import type { MdNodeMeta } from './node-meta';
+import type { NodeAttributes } from './node-attributes';
 
 /** 源码绑定与节点身份；额外投影字段由所属适配层提供类型。 */
 export interface MarkdownNodeData extends MdNodeMeta {
 	text?: string;
 	uid?: string;
+	/** 由源码解析的文档属性；仅通过 Markdown 提交通道更新。 */
+	attrs?: NodeAttributes;
 	[key: string]: unknown;
 }
 
