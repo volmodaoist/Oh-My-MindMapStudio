@@ -134,8 +134,8 @@ function wholeTree(): MindMapTreeNode {
 	return {
 		data: {
 			text: '文档',
-			mdRaw: '文档',
-			mdDerivedText: '文档',
+			source: { raw: '文档', derivedText: '文档' },
+
 			mdType: 'list',
 			mdMarker: '-',
 		},
@@ -156,8 +156,8 @@ function subtree(): MindMapTreeNode {
 	return {
 		data: {
 			text: '甲',
-			mdRaw: '甲',
-			mdDerivedText: '甲',
+			source: { raw: '甲', derivedText: '甲' },
+
 			mdType: 'list',
 			mdMarker: '-',
 		},

@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * 跨特性共用的公共 helpers。
  * 从 view-node-actions.ts 迁出 requireActiveNode——view-image-actions 也依赖它，
@@ -60,28 +61,28 @@ export function requireActiveNode(view: ViewNodeEditContext): MindMapNode | null
 }
 
 /**
- * 补齐**新建 / 改写链接节点**的行级元数据（`mdRaw` / `mdDerivedText`）。
+ * 补齐**新建 / 改写链接节点**的行级元数据（`source.raw` / `source.derivedText`）。
  *
  * 背景（2026-10-02 实机复现）：自绘渲染（`node-inline-content.resolveSelfDrawSource`）
- * 与序列化「未编辑」判定（`md-serialize.rawOk`）都以 `mdRaw` 为源；插入 / 覆盖路径
- * 只写链接通道字段时，`mdDerivedText` 缺失会被判「已编辑」→ 渲染源回落 `data.text`
+ * 与序列化「未编辑」判定（`md-serialize.rawOk`）都以 `source.raw` 为源；插入 / 覆盖路径
+ * 只写链接通道字段时，`source.derivedText` 缺失会被判「已编辑」→ 渲染源回落 `data.text`
  * （纯文本）→ 不生成锚点——节点不显示超链接字体、普通点击无效，直到重解析才恢复。
  *
  * 合成用 `composeNodeContent`——「保存将写出的那一行」的**唯一来源**。补齐后节点
  * 与「写盘再重解析」所得形态一致：渲染立即出锚点，`rawOk` 命中逐字回写（往返零漂移）。
  *
- * @param data      节点数据（**就地**补写 `mdRaw` / `mdDerivedText`）
+ * @param data      节点数据（**就地**补写 `source.raw` / `source.derivedText`）
  * @param text      节点最终文本（覆盖分支在 `setNodeText` 之前调用，`data.text` 尚未更新）
- * @param overwrite 覆盖分支（节点被改写为某链接的纯承载）传 true：无视已有 `mdRaw`
+ * @param overwrite 覆盖分支（节点被改写为某链接的纯承载）传 true：无视已有 `source.raw`
  *                  强制重算（旧原文已不代表节点内容）；插入路径缺省 false，已带
- *                  `mdRaw` 的数据（粘贴 / Alt 拖复制 / 拆分子节点）原样保留。
+ *                  `source.raw` 的数据（粘贴 / Alt 拖复制 / 拆分子节点）原样保留。
  */
 export function applyInlineRawMeta(
-	data: Record<string, unknown>,
+	data: MarkdownNodeData,
 	text: string,
 	overwrite = false,
 ): void {
-	if (!overwrite && typeof data['mdRaw'] === 'string' && data['mdRaw']) {
+	if (!overwrite && typeof data.source?.raw === 'string' && data.source?.raw) {
 		return;
 	}
 	// 图片节点走引擎图片通道（含图节点本就不自绘，渲染/回写由图片路径负责；
@@ -97,19 +98,19 @@ export function applyInlineRawMeta(
 	if (!wikiLink && !attachmentUrl && !hyperlink) {
 		return;
 	}
-	const source = { ...data, text } as MdNodeData;
+	const source: MdNodeData = { ...data, text, source: { ...data.source } };
 	// 覆盖分支的旧原文不代表新内容：从临时视图剥掉，强制按当前字段重新合成
 	if (overwrite) {
-		delete source['mdRaw'];
+		delete source.source?.raw;
 	}
 	if (wikiLink && text) {
 		// 显式别名（节点文本 ≠ 链接自带显示名）：按「纯双链被编辑」形态借给合成器
-		//（mdLinkText / mdDerivedText 置为链接自带显示名）——compose 的别名改写
+		//（mdLinkText / source.derivedText 置为链接自带显示名）——compose 的别名改写
 		//（editedWikilinkAlias 闸门）才能产出 `[[目标|文本]]`；闸门自身拒绝的形态
 		//（含方括号别名 / 多行）自会回落「文本 + 尾链」，与序列化行为一致。
 		const defaultDisplay = linkDisplayText(wikiLink);
 		if (text !== defaultDisplay) {
-			source['mdDerivedText'] = defaultDisplay;
+			(source.source ??= {}).derivedText = defaultDisplay;
 			source['mdLinkText'] = defaultDisplay;
 		}
 	} else if (attachmentUrl && !wikiLink && data['mdEmbed'] === true) {
@@ -127,8 +128,8 @@ export function applyInlineRawMeta(
 				: attachmentUrl;
 		source['mdWikiLinkpath'] = formatWikilink(linkpath);
 	}
-	data['mdRaw'] = composeNodeContent(source, null);
-	data['mdDerivedText'] = text;
+	(data.source ??= {}).raw = composeNodeContent(source, null);
+	(data.source ??= {}).derivedText = text;
 }
 
 /**
@@ -147,7 +148,7 @@ export function applyInlineRawMeta(
 export function insertChildNodeWithData(
 	view: MindMapViewContext,
 	parent: MindMapNode | null,
-	data: Record<string, unknown>,
+	data: MarkdownNodeData,
 	options: { openEdit?: boolean } = {},
 ): boolean {
 	if (!parent) {
@@ -158,8 +159,8 @@ export function insertChildNodeWithData(
 		return false;
 	}
 	// 新建节点补行级元数据：链接节点立即按原文渲染出锚点、保存 rawOk 逐字回写
-	//（粘贴 / Alt 拖复制 / 拆分子节点已带 mdRaw 的原样保留，见 applyInlineRawMeta）
-	const initial: Record<string, unknown> = { ...data };
+	//（粘贴 / Alt 拖复制 / 拆分子节点已带 source.raw 的原样保留，见 applyInlineRawMeta）
+	const initial: MarkdownNodeData = { ...data };
 	applyInlineRawMeta(
 		initial,
 		typeof data['text'] === 'string' ? data['text'] : '',

@@ -28,14 +28,14 @@ import {
 
 /**
  * 文档双链节点的最小数据面。
- * 默认形态＝「已编辑的纯双链」：`text`（新别名）≠ `mdDerivedText`（解析期显示名）。
+ * 默认形态＝「已编辑的纯双链」：`text`（新别名）≠ `source.derivedText`（解析期显示名）。
  */
 function docNode(over: Partial<WikiAliasSource> = {}): WikiAliasSource {
 	return {
 		mdLinkStyle: 'wiki',
 		mdWikiLinkpath: '[[笔记]]',
 		mdLinkText: '笔记',
-		mdDerivedText: '笔记',
+		source: { derivedText: '笔记' },
 		text: '新别名',
 		...over,
 	};
@@ -59,7 +59,7 @@ describe('editedWikilinkAlias（逐道闸门）', () => {
 		expect(
 			editedWikilinkAlias({ mdLinkStyle: 'wiki', mdWikiLinkpath: '[[笔记]]' }),
 		).toBeNull();
-		expect(editedWikilinkAlias(docNode({ mdDerivedText: '' }))).toBeNull();
+		expect(editedWikilinkAlias(docNode({ source: { derivedText: '' } }))).toBeNull();
 	});
 
 	it('闸门③ 多行文本 → null：无「唯一别名」语义，回落旧合成', () => {
@@ -68,7 +68,7 @@ describe('editedWikilinkAlias（逐道闸门）', () => {
 
 	it('闸门④ 非纯双链（原文除链接外还有别的文字）→ null', () => {
 		// 文档通道要求 mdLinkText（解析期可见名）=== derived；不等即说明行内还有内容
-		expect(editedWikilinkAlias(docNode({ mdDerivedText: '说明 笔记' }))).toBeNull();
+		expect(editedWikilinkAlias(docNode({ source: { derivedText: '说明 笔记' } }))).toBeNull();
 	});
 
 	it('闸门⑤ 附件嵌入（mdEmbed 且无文档通道）→ null：管道位是尺寸不是别名', () => {
@@ -78,7 +78,7 @@ describe('editedWikilinkAlias（逐道闸门）', () => {
 				mdEmbed: true,
 				attachmentUrl: '报告.pdf',
 				attachmentName: '报告',
-				mdDerivedText: '报告',
+				source: { derivedText: '报告' },
 				text: '新名',
 			}),
 		).toBeNull();
@@ -90,7 +90,7 @@ describe('editedWikilinkAlias（逐道闸门）', () => {
 				mdLinkStyle: 'wiki',
 				attachmentUrl: '报告.pdf',
 				attachmentName: '报告',
-				mdDerivedText: '报告',
+				source: { derivedText: '报告' },
 				text: '新名',
 			}),
 		).toBe('新名');
@@ -114,7 +114,7 @@ describe('editedWikilinkAlias（逐道闸门）', () => {
 		expect(
 			editedWikilinkAlias({
 				mdLinkStyle: 'wiki',
-				mdDerivedText: '笔记',
+				source: { derivedText: '笔记' },
 				text: '新别名',
 			}),
 		).toBeNull();
@@ -155,10 +155,10 @@ describe('effectiveDocWikiLink（回写与可见名共用的生效链接）', ()
 describe('docWikiLinkDisplay（节点可见名 / 文档页图标 tooltip 口径）', () => {
 	it('非文档双链（无 mdWikiLinkpath / 空串）→ null', () => {
 		expect(
-			docWikiLinkDisplay({ mdLinkStyle: 'wiki', mdDerivedText: 'x', text: 'y' }),
+			docWikiLinkDisplay({ mdLinkStyle: 'wiki', source: { derivedText: 'x' }, text: 'y' }),
 		).toBeNull();
 		expect(
-			docWikiLinkDisplay({ mdWikiLinkpath: '', mdDerivedText: 'x', text: 'y' }),
+			docWikiLinkDisplay({ mdWikiLinkpath: '', source: { derivedText: 'x' }, text: 'y' }),
 		).toBeNull();
 	});
 
@@ -170,7 +170,7 @@ describe('docWikiLinkDisplay（节点可见名 / 文档页图标 tooltip 口径�
 					text: '笔记',
 					mdWikiLinkpath: '[[子目录/笔记.md]]',
 					mdLinkText: '笔记',
-					mdDerivedText: '笔记',
+					source: { derivedText: '笔记' },
 				}),
 			),
 		).toBe('笔记');
@@ -187,7 +187,7 @@ describe('docWikiLinkDisplay（节点可见名 / 文档页图标 tooltip 口径�
 					text: '旧别名',
 					mdWikiLinkpath: '[[笔记|旧别名]]',
 					mdLinkText: '旧别名',
-					mdDerivedText: '旧别名',
+					source: { derivedText: '旧别名' },
 				}),
 			),
 		).toBe('旧别名');
@@ -200,7 +200,7 @@ describe('docWikiLinkDisplay（节点可见名 / 文档页图标 tooltip 口径�
 					text: ' 笔记 ',
 					mdWikiLinkpath: '[[笔记|旧别名]]',
 					mdLinkText: '旧别名',
-					mdDerivedText: '旧别名',
+					source: { derivedText: '旧别名' },
 				}),
 			),
 		).toBe('笔记');

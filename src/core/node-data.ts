@@ -7,6 +7,7 @@
  */
 import type { MindMapNodeData } from './engine-types';
 import type { MarkdownNodeData } from '@/src/domain/document';
+import { readNodeLayout } from '@/src/domain/document';
 
 /**
  * 引擎节点 data + md 元数据的合并视图。
@@ -25,6 +26,14 @@ import type { MarkdownNodeData } from '@/src/domain/document';
  * 先红灯，而不是让「清标记」「帧内预览」静默失效。
  */
 export type MdNodeData = MindMapNodeData & MarkdownNodeData;
+
+/** 持久布局 → 引擎投影；在解析/提交完成后调用，不改变 attrs 或源码。 */
+export function projectNodeLayout(data: MdNodeData): void {
+	const { side, fold } = readNodeLayout(data);
+	if (side === 'auto') delete data.dir;
+	else data.dir = side;
+	data.expand = !fold;
+}
 
 /**
  * 节点 data 上可能承载「库内文件引用」的字段（引擎字段 + 插件回写字段）。

@@ -14,17 +14,15 @@
  *      显示文本（别名优先，其次目标名），图片 token 不占文本（节点图即内容，
  *      多余图片剥壳为文本占位）；
  *    - 首个链接 token → hyperlink 字段（引擎单链：可点跳转），首个图片 → image；
- *    - 原文存 data.mdRaw、剥壳结果存 data.mdDerivedText：serialize 时若用户未
- *      编辑文本（text === mdDerivedText）整行逐字回写（mdRaw），编辑后走合成；
+ *    - 原文存 data.source.raw、剥壳结果存 data.source.derivedText：serialize 时若用户未
+ *      编辑文本（text === source.derivedText）整行逐字回写（source.raw），编辑后走合成；
  *      合成按 data.mdSegments（显示文本 ↔ 原文对齐表）把有显示名的 token 写回
  *      **原位**，对不上/无对齐信息者才尾插（见 domain/md-meta.MdTokenSegment）。
  * 3) 行内轻标记（** * ` ~~ HTML）不剥离，原样保留（无损往返）。
  */
 
-import type { MarkdownDocument, MarkdownNode, MarkdownSource } from '@/src/domain/document';
+import type { MarkdownDocument, MarkdownNode, MarkdownSource, NodeSource } from '@/src/domain/document';
 import {
-	applyNodeLayoutFields,
-	readLayoutDirectives,
 	walkTree,
 } from '@/src/domain/document';
 import {
@@ -38,12 +36,12 @@ import { parseTaskPrefix, stripTaskPrefix } from '@/src/domain/content';
 import { isIndentedCodeLine } from '@/src/core/constants';
 import {
 	isDirectiveLine,
-	parseDirectiveLines,
 	stripTrailingSegments,
 } from '@/src/domain/relations';
 import { isColorDirectiveLine } from '@/src/domain/color';
 import type { MdTokenSegment } from '@/src/domain/document';
 import type { MdNodeData } from '@/src/core/node-data';
+import { projectNodeLayout } from '@/src/core/node-data';
 import { isFootnoteDefinition } from '@/src/markdown/syntax/md-footnote';
 import { parseNodeAttributes } from '@/src/markdown/syntax/node-attributes';
 import { classifyLines, leadingSpaces } from './md-outline-lines';
@@ -99,7 +97,7 @@ export const INLINE_LINK_FIELDS = [
  * 段落此前完全不承载图片字段 → 行内 `![[图.png]]` 在地图上永远不渲染，
  * 往段落插图后保存会被静默丢弃（回写分支只写文本）。现改为与 list/heading
  * 同构地承载首行图片。**链接字段仍不采纳**：段落里的链接语法属原文，
- * 未编辑时随 mdRaw 逐字回写（见 docs/markdown-mindmap-standard.md §3.1）。
+ * 未编辑时随 source.raw 逐字回写（见 docs/markdown-mindmap-standard.md §3.1）。
  */
 export const PLAIN_IMAGE_FIELDS = [
 	'image',
@@ -114,7 +112,7 @@ export const PLAIN_IMAGE_FIELDS = [
 
 /**
  * 剥离**行内兼容形态**的联系指令（`标题 %%rel:xxxxxx%%`）：显示文本去掉该段，
- * 原文进 `mdDirectiveTail`，回写时归一为独立指令行。
+ * 原文进 `source.directiveTail`，回写时归一为独立指令行。
  *
  * **整行就是指令行**时按字面文本处理（`parseMdOutline` 只把「上一节点存在」的
  * 指令行归属于上一节点；文件首部的孤立指令行仍是一个显示 `%%id:…%%` 的段落，
@@ -145,13 +143,12 @@ function pickImageMeta(inline: MdNodeData): MdNodeData {
 /** buildInlineData 的稳定字段（text/mdRaw/mdDerivedText 恒为 string） */
 export interface InlineData extends MdNodeData {
 	text: string;
-	mdRaw: string;
-	mdDerivedText: string;
+	source: NodeSource & { raw: string; derivedText: string };
 }
 
 /**
  * 单行行内处理（方案 A）：
- * @returns data 含 text（剥壳显示文本）、mdRaw（原文）、mdDerivedText（=text，
+ * @returns data 含 text（剥壳显示文本）、source.raw（原文）、source.derivedText（=text，
  *   供 serialize 判断文本是否被用户编辑），以及首链接/首图字段。
  *
  * export 供 links-split 复用：拆分后的父文本重建必须与解析侧**同一口径**
@@ -167,18 +164,18 @@ export function buildInlineData(raw: string): InlineData {
 		const joined = raw.replace(/[ \t]{2,}/g, ' ').trim();
 		const tailSplit = splitInlineDirectiveTail(raw, joined);
 		const display = tailSplit.text.trimEnd();
-		const data: InlineData = { text: display, mdRaw: raw, mdDerivedText: display };
-		// 行内兼容形态的**指令段**（`标题 %%rel:x%%`）：剥进 mdDirectiveTail，
+		const data: InlineData = { text: display, source: { raw: raw, derivedText: display },  };
+		// 行内兼容形态的**指令段**（`标题 %%rel:x%%`）：剥进 source.directiveTail，
 		// 显示 / 搜索 / 引擎编辑框都不该看到它们（标准形态是独立指令行）
 		if (tailSplit.segments.length > 0) {
-			data.mdDirectiveTail = tailSplit.segments.join(' ');
+			data.source.directiveTail = tailSplit.segments.join(' ');
 		}
 		return data;
 	}
 	const data: InlineData = {
 		text: '',
-		mdRaw: raw,
-		mdDerivedText: '',
+		source: { raw: raw, derivedText: '' },
+
 	};
 	let firstLink = false;
 	let firstImg = false;
@@ -393,19 +390,19 @@ export function buildInlineData(raw: string): InlineData {
 	// 使「删文字后图片独占节点」无法在往返中保持）。
 	// 代价：纯图节点不参与文本搜索（图片文件名仍可经引擎 hover 查看）。
 	// URL token（icon-only）剥离后相邻文本可能留下连续空格，折叠为单空格
-	//（HTML 渲染语义本就折叠空白；原文由 mdRaw 保真，不受影响）。
+	//（HTML 渲染语义本就折叠空白；原文由 source.raw 保真，不受影响）。
 	const joined = pieces
 		.join('')
 		.replace(/[ \t]{2,}/g, ' ')
 		.trim();
-	// 行内兼容形态的指令段同样剥进 mdDirectiveTail（见上方快路径的同款处理）
+	// 行内兼容形态的指令段同样剥进 source.directiveTail（见上方快路径的同款处理）
 	const tailSplit = splitInlineDirectiveTail(raw, joined);
 	const display = tailSplit.text.trimEnd();
 	if (tailSplit.segments.length > 0) {
-		data.mdDirectiveTail = tailSplit.segments.join(' ');
+		data.source.directiveTail = tailSplit.segments.join(' ');
 	}
 	data.text = display;
-	data.mdDerivedText = display;
+	data.source.derivedText = display;
 	return data;
 }
 
@@ -459,7 +456,7 @@ export function isLinkReferenceDefinition(content: string): boolean {
 function buildLineInlineData(raw: string): InlineData {
 	if (isLinkReferenceDefinition(raw)) {
 		const text = raw.trim();
-		return { text, mdRaw: raw, mdDerivedText: text };
+		return { text, source: { raw: raw, derivedText: text },  };
 	}
 	return buildInlineData(raw);
 }
@@ -589,16 +586,16 @@ export function parseMdOutline(
 	let listStack: { node: ParsedNode; indent: number; contentColumn: number }[] =
 		[];
 	/**
-	 * 等待合并的相邻 plain 文本行：`raw` 是未 trim 的原文（写进 mdRaw，保逐字回写），
+	 * 等待合并的相邻 plain 文本行：`raw` 是未 trim 的原文（写进 source.raw，保逐字回写），
 	 * `text` 是 trim 后的显示文本（进节点文本、参与行内 token 解析）。
-	 * `directive` = 该行是**指令行**（整行只有联系指令）：只进 mdRaw，不进 text。
+	 * `directive` = 该行是**指令行**（整行只有联系指令）：只进 source.raw，不进 text。
 	 */
 	let plainBuffer: { raw: string; text: string; directive?: boolean }[] = [];
 	/**
 	 * 文档序上最近产出的节点（heading / list / plain）。
 	 *
 	 * 唯一的消费方是**指令行归属**（2026-10-30）：`%%id:xxxxxx%%` 这类整行只有指令的
-	 * 行不产出节点，而是挂到上一个节点的 mdRaw 末行。标题节点尤其需要——行内尾插会
+	 * 行不产出节点，而是挂到上一个节点的 source.raw 末行。标题节点尤其需要——行内尾插会
 	 * 让 Obsidian 的 heading 文本变成 `支付 %%id:…%%`，`[[#标题]]` 与 `^block-id` 全废。
 	 */
 	let lastNode: ParsedNode | null = null;
@@ -610,21 +607,21 @@ export function parseMdOutline(
 		}
 		const line = rawLine.trim();
 		const data = lastNode.data;
-		const prevRaw = typeof data.mdRaw === 'string' ? data.mdRaw : '';
+		const prevRaw = typeof data.source?.raw === 'string' ? data.source?.raw : '';
 		// 内容为空（空标题 / 空列表项）时**保留一个空内容行**：指令占的是下一行，
 		// 写成 `%%id%%` 单行会让序列化把它当成内容贴到标记后面（`- %%id:…%%`）
-		data.mdRaw = prevRaw === '' ? `\n${line}` : `${prevRaw}\n${line}`;
+		(data.source ??= {}).raw = prevRaw === '' ? `\n${line}` : `${prevRaw}\n${line}`;
 		const prevTail =
-			typeof data.mdDirectiveTail === 'string' ? data.mdDirectiveTail.trim() : '';
-		data.mdDirectiveTail = prevTail ? `${prevTail}\n${line}` : line;
+			typeof data.source?.directiveTail === 'string' ? data.source?.directiveTail.trim() : '';
+		(data.source ??= {}).directiveTail = prevTail ? `${prevTail}\n${line}` : line;
 		return true;
 	};
 
 	/**
-	 * 把**整行只有配色指令**的注释挂到上一个节点（只动 mdRaw，不产出节点）。
+	 * 把**整行只有配色指令**的注释挂到上一个节点（只动 source.raw，不产出节点）。
 	 *
 	 * 与 `attachDirectiveLine` 分开：配色指令不是 `key: value` 段，不能进
-	 * `mdDirectiveTail`——联系 / 概要写回会整体替换那个块，会把颜色段抹掉。
+	 * `source.directiveTail`——联系 / 概要写回会整体替换那个块，会把颜色段抹掉。
 	 * 标题节点依赖它与「独立行」写法配合（行尾形态会污染 heading 缓存，K174）。
 	 */
 	const attachColorDirectiveLine = (rawLine: string): boolean => {
@@ -633,8 +630,8 @@ export function parseMdOutline(
 		}
 		const line = rawLine.trim();
 		const data = lastNode.data;
-		const prevRaw = typeof data.mdRaw === 'string' ? data.mdRaw : '';
-		data.mdRaw = prevRaw === '' ? `\n${line}` : `${prevRaw}\n${line}`;
+		const prevRaw = typeof data.source?.raw === 'string' ? data.source?.raw : '';
+		(data.source ??= {}).raw = prevRaw === '' ? `\n${line}` : `${prevRaw}\n${line}`;
 		return true;
 	};
 
@@ -642,7 +639,7 @@ export function parseMdOutline(
 		if (plainBuffer.length === 0) {
 			return;
 		}
-		// mdRaw 用**未 trim 的原文**整块保留（缩进/行尾空格是 Markdown 语义）；
+		// source.raw 用**未 trim 的原文**整块保留（缩进/行尾空格是 Markdown 语义）；
 		// 显示文本仍走 trim 后的 text，行首缩进不进节点文本
 		const raw = plainBuffer.map((line) => line.raw).join('\n');
 		// 段落按行 token 化（保留行独立性）：**每行只解析一次**，首行的完整结果
@@ -659,20 +656,20 @@ export function parseMdOutline(
 			const d = buildLineInlineData(line.text);
 			firstLineData ??= d;
 			derived.push(d.text);
-			if (d.mdDirectiveTail) {
-				tails.push(d.mdDirectiveTail);
+			if (d.source?.directiveTail) {
+				tails.push(d.source?.directiveTail);
 			}
 		}
 		// 首行图片进节点字段（缩进代码块的首行属代码内容，不采纳）；
-		// 其余行与链接语法仍靠 mdRaw 逐字保真。
+		// 其余行与链接语法仍靠 source.raw 逐字保真。
 		// 指令行只会在缓冲**已有内容**时入列（见调用点），故首行恒是内容行。
 		const first = plainBuffer[0]!;
 		const imageMeta =
 			isIndentedCodeLine(first.raw) || !firstLineData
 				? {}
 				: pickImageMeta(firstLineData);
-		// `text` 与 `mdDerivedText` 在**解析期恒等**（两者都取自 derived），
-		// 差异只出现在用户编辑之后：`text` 变、`mdDerivedText` 保留为解析快照
+		// `text` 与 `source.derivedText` 在**解析期恒等**（两者都取自 derived），
+		// 差异只出现在用户编辑之后：`text` 变、`source.derivedText` 保留为解析快照
 		// （`editedWikilinkAlias` 等闸门正是靠这个不等判定「被编辑过」，
 		// 见 domain/md-meta.ts 契约）。故这里 join 一次复用同一字符串，
 		// 避免同一份内容拼两遍（大文档的段落节点是逐个 flushPlain，此处省的是
@@ -680,13 +677,13 @@ export function parseMdOutline(
 		const derivedText = derived.join('\n');
 		const data: MdNodeData = {
 			text: derivedText,
-			mdRaw: raw,
-			mdDerivedText: derivedText,
+			source: { raw: raw, derivedText: derivedText },
+
 			mdType: 'plain',
 			...imageMeta,
 		};
 		if (tails.length > 0) {
-			data.mdDirectiveTail = tails.join('\n');
+			(data.source ??= {}).directiveTail = tails.join('\n');
 		}
 		const node: ParsedNode = { data, children: [] };
 		contentParent.children.push(node);
@@ -713,13 +710,13 @@ export function parseMdOutline(
 			listStack.length > 0
 				? listStack[listStack.length - 1]!.node
 				: contentParent;
-		// 任务列表项（GFM task）：token 留在 mdRaw（逐字回写依据），显示文本
+		// 任务列表项（GFM task）：token 留在 source.raw（逐字回写依据），显示文本
 		// 与派生文本一起剥——只剥一个会让 rawOk 恒假、整篇任务节点被合成回写
 		const inline = buildLineInlineData(rawText);
 		const task = parseTaskPrefix(rawText);
 		if (task) {
 			inline.text = stripTaskPrefix(inline.text);
-			inline.mdDerivedText = inline.text;
+			inline.source.derivedText = inline.text;
 			inline.mdTask = task.state;
 			inline.mdTaskToken = task.token;
 		}
@@ -812,7 +809,7 @@ export function parseMdOutline(
 			}
 			// list 项的续行（缩进大于栈顶 list 且当前处于 list 区）→ 并入文本。
 			// **空白续行**（围栏闭合后的分隔空行，classifyLines 仅在围栏相邻时保留）
-			// 同样并入前项 mdRaw——否则会产出一个空文本节点（2026-09-28 修）；
+			// 同样并入前项 source.raw——否则会产出一个空文本节点（2026-09-28 修）；
 			// 并入后**结束列表区**（空行结束 list 的既有语义不变，后续同级项不嵌套）。
 			const isBlankLine =
 				line.text.trim() === '' && (line.raw ?? '').trim() === '';
@@ -826,24 +823,24 @@ export function parseMdOutline(
 				// 解析产物携带 md* 元数据，按渲染层合并视图收窄（引擎类型未声明）
 				const topData = top.data;
 				const prevText = topData.text ?? '';
-				const prevDerived = topData.mdDerivedText ?? '';
-				const prevRaw = topData.mdRaw ?? '';
+				const prevDerived = topData.source?.derivedText ?? '';
+				const prevRaw = topData.source?.raw ?? '';
 				topData.text = `${prevText}\n${inline.text}`;
-				topData.mdDerivedText = `${prevDerived}\n${inline.text}`;
+				(topData.source ??= {}).derivedText = `${prevDerived}\n${inline.text}`;
 				// 续行里的行内兼容指令（`续行 %%rel:x%%` 极罕见但可能）随主行一起归并
-				if (inline.mdDirectiveTail) {
+				if (inline.source?.directiveTail) {
 					const prevTail =
-						typeof topData.mdDirectiveTail === 'string'
-							? topData.mdDirectiveTail
+						typeof topData.source?.directiveTail === 'string'
+							? topData.source?.directiveTail
 							: '';
-					topData.mdDirectiveTail = prevTail
-						? `${prevTail}\n${inline.mdDirectiveTail}`
-						: inline.mdDirectiveTail;
+					(topData.source ??= {}).directiveTail = prevTail
+						? `${prevTail}\n${inline.source?.directiveTail}`
+						: inline.source?.directiveTail;
 				}
 				// 续行只保留**行尾**原文（行首缩进由序列化器按树深度补 restIndent，
 				// 两者都留会写出双份缩进）；text 仍用 trim 后的显示文本
-				topData.mdRaw = `${prevRaw}\n${(line.raw ?? line.text).trimStart()}`;
-				// 相对内容起始列的缩进（mdRaw 已 trimStart，绝对缩进就此丢失）：
+				(topData.source ??= {}).raw = `${prevRaw}\n${(line.raw ?? line.text).trimStart()}`;
+				// 相对内容起始列的缩进（source.raw 已 trimStart，绝对缩进就此丢失）：
 				// 渲染层据此区分「上一段的续行」与「同节点里的下一段」（脚注定义
 				// 续行判据，见 `MdNodeMeta.mdContinuationIndents`）。空白续行记 0。
 				const relIndent = isBlankLine
@@ -867,7 +864,7 @@ export function parseMdOutline(
 			plainBuffer.push({ raw: line.raw ?? line.text, text: line.text });
 			continue;
 		}
-		// list 行：传 marker 后的原文（含行尾空白），`mdRaw` 才能逐字回写
+		// list 行：传 marker 后的原文（含行尾空白），`source.raw` 才能逐字回写
 		attachList(
 			line.rawContent ?? line.text,
 			line.marker ?? '-',
@@ -884,22 +881,15 @@ export function parseMdOutline(
 /**
  * 解析完成后把 `%%side%%` / `%%fold%%` 指令投影到节点 data。
  *
- * 指令行本身已由 `attachDirectiveLine` 收进 `mdDirectiveTail`（逐字保真）；
- * 这里只读语义并写 `mdSide` / `mdFold`（供菜单与再次写回）以及引擎投影
+ * 指令行本身已由 `attachDirectiveLine` 收进 `source.directiveTail`（逐字保真）；
+ * 这里只读语义并写 `attrs.side` / `attrs.fold`（供菜单与再次写回）以及引擎投影
  * `dir` / `expand`。没有任何布局指令的节点保持原样（默认自动 + 展开）。
  */
 function applyNodeLayouts(root: ParsedNode): void {
 	walkTree(root, (node) => {
-		const attrs = parseNodeAttributes(node.data.mdRaw ?? '', node.data.mdDirectiveTail ?? '');
+		const attrs = parseNodeAttributes(node.data.source?.raw ?? '', node.data.source?.directiveTail ?? '');
 		if (Object.keys(attrs).length) node.data.attrs = attrs;
-		const tail = node.data.mdDirectiveTail;
-		if (typeof tail !== 'string' || !tail) {
-			return;
-		}
-		const layout = readLayoutDirectives(parseDirectiveLines(tail));
-		if (layout) {
-			applyNodeLayoutFields(node.data, layout);
-		}
+		if (attrs.side !== undefined || attrs.fold !== undefined) projectNodeLayout(node.data);
 	});
 }
 
@@ -915,7 +905,7 @@ function applyNodeLayouts(root: ParsedNode): void {
  *   序列化按它逐字写回，粘进来的 `5.` 不会在落盘后变成 `1.`。新插入的有序项
  *   才按「前一项 + 1」现算。
  *
- * 解析本身（frontmatter 剥除、行内 token、`mdRaw` 逐字原文）完全复用
+ * 解析本身（frontmatter 剥除、行内 token、`source.raw` 逐字原文）完全复用
  * `parseMdOutline`：层级规则写第二份必然与文档往返漂移（硬规则 5）。
  *
  * @returns 片段顶层节点（可直接作为 `INSERT_MULTI_CHILD_NODE` 的 childList）

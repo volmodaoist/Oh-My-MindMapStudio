@@ -2,18 +2,18 @@
  * 文件重命名后的导图树引用更新（**字段 + 渲染源**双层）。
  *
  * 为什么不是直接调 links-tree：`updateReferencesOnRename` 只改写链接通道字段
- * （mdWikiLinkpath / hyperlink / attachmentUrl），而自绘节点的渲染源是 `mdRaw`
+ * （mdWikiLinkpath / hyperlink / attachmentUrl），而自绘节点的渲染源是 `source.raw`
  * （node-inline-content 按行内 token 重建锚点）——只改字段时 `replaceMindMapData`
  * 全量重渲染，屏上锚点仍指向旧目标，直到重开文件（2026-10-02 复查发现，F2）。
  *
- * 本模块在字段改写之后做第二遍遍历，对「**未编辑**（text === mdDerivedText，与
- * serialize 的 rawOk 文本判据同源）且 mdRaw 仍含旧目标」的节点：
+ * 本模块在字段改写之后做第二遍遍历，对「**未编辑**（text === source.derivedText，与
+ * serialize 的 rawOk 文本判据同源）且 source.raw 仍含旧目标」的节点：
  *
  * 1. 用解析侧同一扫描器（`tokenizeInline`）定位行内 token——代码 span / 数学 /
  *    转义里的同名串天然不会被误改（links-tree 曾因裸子串匹配误命中的同类教训）；
  * 2. wiki / 非图片嵌入 / md 链接 token 按 links-tree 同一改写规则重写切片
  *    （renamedWikilink / renamedMdLinkDest：保留 #区块、|别名 与路径前缀写法）；
- * 3. `buildInlineData(newRaw)` 重建**渲染源四字段**（text / mdRaw / mdDerivedText /
+ * 3. `buildInlineData(newRaw)` 重建**渲染源四字段**（text / source.raw / source.derivedText /
  *    mdSegments，外加同源于解析的 mdLinkText）——**通道字段一律保留第一遍的
  *    改写结果**：它们是悬停 / Ctrl+点击 / 序列化回退的权威，且解析态的
  *    attachmentUrl 是裸 linkpath（资源地址是加载期解析），照搬会打断回形针通道。
@@ -24,7 +24,7 @@
  * - 已编辑节点跳过：其渲染源是 data.text（无锚点语义，字段改写 + 保存合成已覆盖）；
  * - 移入回收站：links-tree 退化为清除语义（K55，保留未解析引用），渲染源同步
  *   保持原状；
- * - 幂等：重建后 mdRaw 不再含旧目标，二次运行 no-op。
+ * - 幂等：重建后 source.raw 不再含旧目标，二次运行 no-op。
  */
 import { App, TFile } from 'obsidian';
 import { isRenderableImageTarget } from '@/src/core/constants';
@@ -70,8 +70,8 @@ export function renameReferencesInTree(
 }
 
 /**
- * 单节点渲染源重建：mdRaw 里的旧链接 token 重写为新形态，再按新行重建
- * text / mdRaw / mdDerivedText / mdSegments（/ mdLinkText）。无命中即 no-op。
+ * 单节点渲染源重建：source.raw 里的旧链接 token 重写为新形态，再按新行重建
+ * text / source.raw / source.derivedText / mdSegments（/ mdLinkText）。无命中即 no-op。
  */
 function rebuildRenamedRaw(
 	data: MdNodeData | undefined,
@@ -82,13 +82,13 @@ function rebuildRenamedRaw(
 	if (!data) {
 		return;
 	}
-	const raw = data.mdRaw;
+	const raw = data.source?.raw;
 	if (typeof raw !== 'string' || !raw) {
 		return;
 	}
 	// 未编辑守卫（与 serialize.rawOk 共用同一判据，见 domain/md-meta.isNodeTextEdited）：
 	// 已编辑节点的渲染源是 data.text，其链接要么已随编辑改写、要么本就由保存侧合成承载
-	if (isNodeTextEdited(data.text, data.mdDerivedText)) {
+	if (isNodeTextEdited(data.text, data.source?.derivedText)) {
 		return;
 	}
 	let spliced = '';
@@ -109,8 +109,8 @@ function rebuildRenamedRaw(
 	spliced += raw.slice(cursor);
 	const rebuilt = buildInlineData(spliced);
 	data.text = rebuilt.text;
-	data.mdRaw = rebuilt.mdRaw;
-	data.mdDerivedText = rebuilt.mdDerivedText;
+	(data.source ??= {}).raw = rebuilt.source?.raw;
+	(data.source ??= {}).derivedText = rebuilt.source?.derivedText;
 	if (rebuilt.mdSegments) {
 		data.mdSegments = rebuilt.mdSegments;
 	} else {
@@ -118,7 +118,7 @@ function rebuildRenamedRaw(
 	}
 	// 链接的可见名同步为新行解析值（`[[旧名]]` → `[[新名]]` 的 mdLinkText 应为
 	// 「新名」，否则用户下次改别名时 editedWikilinkAlias 的「通道自带可见名」
-	// 闸门对不上（mdLinkText !== mdDerivedText）而拒绝改写
+	// 闸门对不上（mdLinkText !== source.derivedText）而拒绝改写
 	if (typeof rebuilt.mdLinkText === 'string') {
 		data.mdLinkText = rebuilt.mdLinkText;
 	} else {

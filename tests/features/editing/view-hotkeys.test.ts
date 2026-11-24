@@ -262,7 +262,7 @@ describe('handleEditNodeHotkey（F2 编辑当前节点）', () => {
 		const pure = {
 			getData: () => ({
 				text: '笔记A',
-				mdDerivedText: '笔记A',
+				source: { derivedText: '笔记A' },
 				mdWikiLinkpath: '[[笔记A]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记A',

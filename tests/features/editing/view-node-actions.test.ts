@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * view-node-actions 回归：节点操作编排（链接三通道分流 / 删除兜底 / 视图剪贴板 /
  * 自兜错误）与 view-common 的两个前置守卫。
@@ -209,15 +210,15 @@ function callArgs(spy: { mock: { calls: unknown[][] } }, index = 0): unknown[] {
  */
 function fakeNode(
 	options: {
-		data?: Record<string, unknown>;
+		data?: MarkdownNodeData;
 		isRoot?: boolean;
 		parent?: unknown;
 		/** false = 模拟无 getData 的节点（走 nodeData.data 兜底读法） */
 		withGetData?: boolean;
 	} = {},
 ): MindMapNode {
-	const data: Record<string, unknown> = { text: '', ...options.data };
-	const node: Record<string, unknown> = {
+	const data: MarkdownNodeData = { text: '', ...options.data };
+	const node: MarkdownNodeData = {
 		isRoot: options.isRoot ?? false,
 		parent:
 			options.parent === undefined
@@ -233,8 +234,8 @@ function fakeNode(
 }
 
 /** 节点数据对象（与 getData() 返回的是同一个引用） */
-function dataOf(node: MindMapNode): Record<string, unknown> {
-	return (node as unknown as { nodeData: { data: Record<string, unknown> } })
+function dataOf(node: MindMapNode): MarkdownNodeData {
+	return (node as unknown as { nodeData: { data: MarkdownNodeData } })
 		.nodeData.data;
 }
 
@@ -352,7 +353,7 @@ describe('insertChildNodeWithData（插入子节点的唯一入口）', () => {
 
 		insertChildNodeWithData(view, parent, { text: '子', isActive: true });
 		const [, , , payload] = callArgs(execCommand);
-		expect((payload as Record<string, unknown>)['isActive']).toBe(false);
+		expect((payload as MarkdownNodeData)['isActive']).toBe(false);
 	});
 
 	it('父节点缺失：返回 false 且不调用引擎', () => {
@@ -409,7 +410,7 @@ interface LinkChannelCase {
 	 */
 	written?: string;
 	/** 覆盖写入后应补齐的行级原文（applyInlineRawMeta 产出，渲染源/rawOk 共同前提） */
-	mdRaw: string;
+	source: { raw: string };
 }
 
 const LINK_CHANNEL_CASES: LinkChannelCase[] = [
@@ -419,7 +420,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		resolved: null,
 		channel: 'wiki',
 		display: '新笔记',
-		mdRaw: '[[新笔记]]',
+		source: { raw: '[[新笔记]]' },
 	},
 	{
 		name: '文档双链带别名 → 可见名取别名',
@@ -427,7 +428,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		resolved: null,
 		channel: 'wiki',
 		display: '别名',
-		mdRaw: '[[笔记|别名]]',
+		source: { raw: '[[笔记|别名]]' },
 	},
 	{
 		name: '带区块引用且已解析到库内 .md → mdWikiLinkpath',
@@ -439,7 +440,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		written: '[[笔记#小节]]',
 		// 可见文本取 linkpath 末段（区块引用保留在文本里），解析才用去掉 # 的 target
 		display: '笔记#小节',
-		mdRaw: '[[笔记#小节]]',
+		source: { raw: '[[笔记#小节]]' },
 	},
 	{
 		name: '附件双链（[[报告.pdf]]）→ attachmentUrl（回形针）',
@@ -448,7 +449,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		channel: 'attachment',
 		display: '报告.pdf',
 		url: '报告.pdf',
-		mdRaw: '[[报告.pdf]]',
+		source: { raw: '[[报告.pdf]]' },
 	},
 	{
 		name: '附件双链带别名 → 回形针标题与节点文本都用别名',
@@ -457,7 +458,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		channel: 'attachment',
 		display: '说明',
 		url: '报告.pdf',
-		mdRaw: '[[报告.pdf|说明]]',
+		source: { raw: '[[报告.pdf|说明]]' },
 	},
 	{
 		name: '无扩展名目标但库内实际是图片：按真实扩展名走附件通道',
@@ -466,7 +467,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		channel: 'attachment',
 		display: '插图',
 		url: '插图',
-		mdRaw: '[[插图]]',
+		source: { raw: '[[插图]]' },
 	},
 	{
 		name: '库内路径（非双链）→ attachmentUrl，目标取整串路径',
@@ -475,7 +476,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		channel: 'attachment',
 		display: '图.png',
 		url: 'assets/图.png',
-		mdRaw: '[[assets/图.png]]',
+		source: { raw: '[[assets/图.png]]' },
 	},
 	{
 		name: 'http 外链 → 引擎 hyperlink（原生链接图标）',
@@ -483,8 +484,8 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		resolved: null,
 		channel: 'hyperlink',
 		display: '',
-		// hyperlink 分支的 mdRaw 断言在下方动态构造（`<url>`）；此处仅为类型完整
-		mdRaw: '<https://example.com/a>',
+		// hyperlink 分支的 source.raw 断言在下方动态构造（`<url>`）；此处仅为类型完整
+		source: { raw: '<https://example.com/a>' },
 	},
 	{
 		name: 'obsidian:// 协议链接 → 引擎 hyperlink',
@@ -492,7 +493,7 @@ const LINK_CHANNEL_CASES: LinkChannelCase[] = [
 		resolved: null,
 		channel: 'hyperlink',
 		display: '',
-		mdRaw: '<obsidian://open?vault=v&file=n>',
+		source: { raw: '<obsidian://open?vault=v&file=n>' },
 	},
 ];
 
@@ -529,8 +530,8 @@ describe('addLinkToActiveNode：链接通道分流（表驱动）', () => {
 			expect(data.mdLinkText).toBeUndefined();
 			// 行级元数据补齐：空文本 URL 节点的原文 = autolink `<url>`
 			//（与「URL 建为子节点」/粘贴路径及重解析后的呈现同口径）
-			expect(data.mdRaw).toBe(`<${testCase.link}>`);
-			expect(data.mdDerivedText).toBe('');
+			expect(data.source?.raw).toBe(`<${testCase.link}>`);
+			expect(data.source?.derivedText).toBe('');
 			// 节点文本不被 URL 污染，也不需要本地重绘
 			expect(setNodeTextMock).not.toHaveBeenCalled();
 			expect(render).not.toHaveBeenCalled();
@@ -565,8 +566,8 @@ describe('addLinkToActiveNode：链接通道分流（表驱动）', () => {
 		// 覆盖分支的行级元数据（渲染源与 rawOk 逐字回写的共同前提）：五条通道
 		// 写入路径必须同口径补齐——applyAttachmentLink 曾在 R4 修订与 2026-10-02
 		// 行级元数据修复中两度漏步，本断言防第三次
-		expect(data.mdRaw).toBe(testCase.mdRaw);
-		expect(data.mdDerivedText).toBe(testCase.display);
+		expect(data.source?.raw).toBe(testCase.source?.raw);
+		expect(data.source?.derivedText).toBe(testCase.display);
 		});
 });
 
@@ -636,8 +637,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdLinkStyle: 'wiki',
 				mdLinkText: '新笔记',
 				// 行级元数据补齐：新子节点立即按原文渲染出锚点（不再等重解析）
-				mdRaw: '[[新笔记]]',
-				mdDerivedText: '新笔记',
+				source: { raw: '[[新笔记]]', derivedText: '新笔记' },
+
 				isActive: false,
 			},
 		]);
@@ -665,8 +666,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdWikiLinkpath: '[[新笔记]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '新笔记',
-				mdRaw: '[[新笔记]]',
-				mdDerivedText: '新笔记',
+				source: { raw: '[[新笔记]]', derivedText: '新笔记' },
+
 				isActive: false,
 			},
 		]);
@@ -694,8 +695,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdLinkText: 'https://new.example.com',
 				hyperlinkTitle: 'https://new.example.com',
 				// URL 子节点（无显示名）的原文形态是 autolink；重解析亦得同形
-				mdRaw: '<https://new.example.com>',
-				mdDerivedText: '',
+				source: { raw: '<https://new.example.com>', derivedText: '' },
+
 				isActive: false,
 			},
 		]);
@@ -722,8 +723,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdLinkStyle: 'md',
 				mdLinkText: 'https://new.example.com',
 				hyperlinkTitle: 'https://new.example.com',
-				mdRaw: '<https://new.example.com>',
-				mdDerivedText: '',
+				source: { raw: '<https://new.example.com>', derivedText: '' },
+
 				isActive: false,
 			},
 		]);
@@ -750,8 +751,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdLinkStyle: 'md',
 				mdLinkText: 'https://example.com',
 				hyperlinkTitle: 'https://example.com',
-				mdRaw: '<https://example.com>',
-				mdDerivedText: '',
+				source: { raw: '<https://example.com>', derivedText: '' },
+
 				isActive: false,
 			},
 		]);
@@ -775,8 +776,8 @@ describe('addLinkToActiveNode：可见名与可见文本同步规则', () => {
 				mdWikiLinkpath: '[[笔记]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记',
-				mdRaw: '[[笔记]]',
-				mdDerivedText: '笔记',
+				source: { raw: '[[笔记]]', derivedText: '笔记' },
+
 				isActive: false,
 			},
 		]);
@@ -899,8 +900,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		expect(data.mdWikiLinkpath, '不写双链通道字段').toBeUndefined();
 		// md 形态行的原文一并补齐（hyperlink 字段直写 + 行级元数据重算）
 		expect(data.hyperlink).toBe('folder/笔记.md');
-		expect(data.mdRaw).toBe('[别名](folder/笔记.md)');
-		expect(data.mdDerivedText).toBe('别名');
+		expect(data.source?.raw).toBe('[别名](folder/笔记.md)');
+		expect(data.source?.derivedText).toBe('别名');
 		expect(setNodeTextMock).toHaveBeenCalledWith(view.mindMap, node, '别名');
 	});
 
@@ -914,8 +915,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		expect(data.mdWikiLinkpath).toBe('[[folder/笔记]]');
 		expect(data.hyperlink).toBeUndefined();
 		// 行级元数据同步补齐（渲染源 / rawOk 未编辑判定的共同前提）
-		expect(data.mdRaw).toBe('[[folder/笔记]]');
-		expect(data.mdDerivedText).toBe('笔记');
+		expect(data.source?.raw).toBe('[[folder/笔记]]');
+		expect(data.source?.derivedText).toBe('笔记');
 	});
 
 	it('applyDocWikiLink（完全空白节点）：覆盖为纯双链节点（便捷路径保留）', () => {
@@ -929,8 +930,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		expect(data.mdLinkStyle).toBe('wiki');
 		expect(data.mdLinkText).toBe('别名');
 		// 行级元数据同步补齐（渲染源 / rawOk 未编辑判定的共同前提）
-		expect(data.mdRaw).toBe('[[笔记|别名]]');
-		expect(data.mdDerivedText).toBe('别名');
+		expect(data.source?.raw).toBe('[[笔记|别名]]');
+		expect(data.source?.derivedText).toBe('别名');
 		expect(setNodeTextMock).toHaveBeenCalledWith(view.mindMap, node, '别名');
 		expect(execCommand, '空白节点不建子节点').not.toHaveBeenCalled();
 		expect(scheduleSave).toHaveBeenCalled();
@@ -945,8 +946,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		const data = dataOf(node);
 		// 纯双链语义「节点文本即别名」：原文行 = [[目标|文本]]（别名改写走
 		// editedWikilinkAlias 权威闸门，经 composeNodeContent 唯一来源合成）
-		expect(data.mdRaw).toBe('[[笔记|自定义名]]');
-		expect(data.mdDerivedText).toBe('自定义名');
+		expect(data.source?.raw).toBe('[[笔记|自定义名]]');
+		expect(data.source?.derivedText).toBe('自定义名');
 	});
 
 	it('applyDocWikiLink（节点有链接）：链接建为子节点，原字段与文字不动（R4 修订）', () => {
@@ -969,8 +970,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				mdWikiLinkpath: '[[笔记|别名]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '别名',
-				mdRaw: '[[笔记|别名]]',
-				mdDerivedText: '别名',
+				source: { raw: '[[笔记|别名]]', derivedText: '别名' },
+
 				isActive: false,
 			},
 		]);
@@ -1007,8 +1008,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				mdWikiLinkpath: '[[笔记]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记',
-				mdRaw: '[[笔记]]',
-				mdDerivedText: '笔记',
+				source: { raw: '[[笔记]]', derivedText: '笔记' },
+
 				isActive: false,
 			},
 		]);
@@ -1032,8 +1033,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				mdWikiLinkpath: '[[笔记]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '',
-				mdRaw: '[[笔记]]',
-				mdDerivedText: '',
+				source: { raw: '[[笔记]]', derivedText: '' },
+
 				isActive: false,
 			},
 		]);
@@ -1072,8 +1073,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				// PDF 可嵌入 → 写嵌入语法 `![[报告.pdf]]`（与 Obsidian 拖放一致）
 				mdEmbed: true,
 				// 附件嵌入的原文 = 纯嵌入 token（此前合成会退化成「文本 + 尾链」重复）
-				mdRaw: '![[附件/报告.pdf]]',
-				mdDerivedText: '报告.pdf',
+				source: { raw: '![[附件/报告.pdf]]', derivedText: '报告.pdf' },
+
 				isActive: false,
 			},
 		]);
@@ -1123,8 +1124,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				mdLinkText: 'a b.pdf',
 				hyperlinkTitle: 'file:///D:/a%20b.pdf',
 				// 带显示名的 md 链接原文 = `[名](url)`（无原始空格/括号不加尖括号）
-				mdRaw: '[a b.pdf](file:///D:/a%20b.pdf)',
-				mdDerivedText: 'a b.pdf',
+				source: { raw: '[a b.pdf](file:///D:/a%20b.pdf)', derivedText: 'a b.pdf' },
+
 				isActive: false,
 			},
 		]);
@@ -1160,8 +1161,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		// 不可嵌入 ⇒ 无 mdEmbed：回写为 `[[归档.zip]]`（Obsidian 对这类文件也只插链接）
 		expect(data.mdEmbed).toBeUndefined();
 		// 行级元数据同步补齐：原文 = 纯双链 token
-		expect(data.mdRaw).toBe('[[附件/归档.zip]]');
-		expect(data.mdDerivedText).toBe('归档.zip');
+		expect(data.source?.raw).toBe('[[附件/归档.zip]]');
+		expect(data.source?.derivedText).toBe('归档.zip');
 	});
 
 	it('applyNodeAttachment（完全空白节点）：覆盖为附件链接（便捷路径保留）', () => {
@@ -1179,8 +1180,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 		// PDF 可嵌入 → 嵌入语法（保存后文件里是 `![[报告.pdf]]`）
 		expect(data.mdEmbed).toBe(true);
 		// 行级元数据同步补齐：原文 = 纯嵌入 token（不再是「文本 + 尾链」重复形态）
-		expect(data.mdRaw).toBe('![[附件/报告.pdf]]');
-		expect(data.mdDerivedText).toBe('报告.pdf');
+		expect(data.source?.raw).toBe('![[附件/报告.pdf]]');
+		expect(data.source?.derivedText).toBe('报告.pdf');
 		expect(setNodeTextMock).toHaveBeenCalledWith(view.mindMap, node, '报告.pdf');
 		expect(execCommand, '空白节点不建子节点').not.toHaveBeenCalled();
 		expect(scheduleSave).toHaveBeenCalled();
@@ -1207,8 +1208,8 @@ describe('applyDocWikiLink / applyNodeAttachment（导出通道写入）', () =>
 				mdAttachmentLinkpath: '附件/报告.pdf',
 				mdLinkStyle: 'wiki',
 				mdEmbed: true,
-				mdRaw: '![[附件/报告.pdf]]',
-				mdDerivedText: '报告.pdf',
+				source: { raw: '![[附件/报告.pdf]]', derivedText: '报告.pdf' },
+
 				isActive: false,
 			},
 		]);
@@ -1625,7 +1626,7 @@ describe('createImageChildNode（图片建节点的唯一入口）', () => {
 		await createImageChildNode(view, parent, fakeFile('a.png', 'png'));
 
 		const [, , , payload] = callArgs(execCommand);
-		expect((payload as Record<string, unknown>)['mdImageStyle']).toBe('md');
+		expect((payload as MarkdownNodeData)['mdImageStyle']).toBe('md');
 	});
 
 	it('探测尺寸期间引擎被重建：不插入、不保存、返回 false（静默丢失守卫）', async () => {
@@ -1680,7 +1681,7 @@ describe('editNodeTextInModal（弹窗备选入口）', () => {
 		fakeNode({
 			data: {
 				text: '笔记A',
-				mdDerivedText: '笔记A',
+				source: { derivedText: '笔记A' },
 				mdWikiLinkpath: '[[笔记A]]',
 				mdLinkStyle: 'wiki',
 				mdLinkText: '笔记A',
@@ -1692,8 +1693,8 @@ describe('editNodeTextInModal（弹窗备选入口）', () => {
 		fakeNode({
 			data: {
 				text: '说明 [[链接]]',
-				mdDerivedText: '说明 [[链接]]',
-				mdRaw: '说明 [[链接]]',
+				source: { derivedText: '说明 [[链接]]', raw: '说明 [[链接]]' },
+
 			},
 		});
 

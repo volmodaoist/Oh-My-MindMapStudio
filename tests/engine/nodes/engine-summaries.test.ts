@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * 概要的**数据落地**回归（`engine/mindmap-summaries`）。
  *
@@ -31,9 +32,9 @@ function node(
 	text: string,
 	sum?: { count: number; text: string }[],
 ): MindMapTreeNode {
-	const data: Record<string, unknown> = { text, mdRaw: text };
+	const data: MarkdownNodeData = { text, source: { raw: text } };
 	if (sum?.length) {
-		data.mdRaw = `${text}\n${sum
+		(data.source ??= {}).raw = `${text}\n${sum
 			.map((entry) => `%%sum:${entry.count} | ${entry.text}%%`)
 			.join('\n')}`;
 	}
@@ -42,11 +43,11 @@ function node(
 
 /** 父节点 + 它的子节点 */
 function parent(children: MindMapTreeNode[]): MindMapTreeNode {
-	return { data: { text: '父', mdRaw: '父' }, children };
+	return { data: { text: '父', source: { raw: '父' } }, children };
 }
 
 /** 引擎节点桩：`getData()` 返回活引用，`children` 即子树 */
-function engineNode(data: Record<string, unknown>, children: unknown[] = []): unknown {
+function engineNode(data: MarkdownNodeData, children: unknown[] = []): unknown {
 	return {
 		getData: (key?: string) => (key ? data[key] : data),
 		children,
@@ -81,7 +82,7 @@ describe('规划 → 引擎条目', () => {
 
 describe('applySummaryPlan', () => {
 	it('写入 / 等价不重写 / 空删除键', () => {
-		const data: Record<string, unknown> = {};
+		const data: MarkdownNodeData = {};
 		expect(
 			applySummaryPlan(data, [{ uid: 'sum-1', text: '甲', range: [0, 1] }]),
 		).toBe(true);
@@ -99,7 +100,7 @@ describe('applySummaryPlan', () => {
 	});
 
 	it('内容变了才是变（文字 / 范围 / uid）', () => {
-		const data: Record<string, unknown> = {
+		const data: MarkdownNodeData = {
 			[KEY]: [{ uid: 'sum-1', text: '甲', range: [0, 1] }],
 		};
 		expect(
@@ -118,11 +119,11 @@ describe('applySummariesToTree（建引擎前）', () => {
 	it('父节点按子节点的 sum 段生成 generalization', () => {
 		const tree = parent([node('甲', [{ count: 2, text: '核心' }]), node('乙'), node('丙')]);
 		applySummariesToTree(tree);
-		expect((tree.data as Record<string, unknown>)[KEY]).toEqual([
+		expect((tree.data as MarkdownNodeData)[KEY]).toEqual([
 			{ uid: 'sum-1', text: '核心', range: [0, 1] },
 		]);
 		// 声明者自己（甲）不写 generalization：概要在引擎里挂在**父节点**上
-		expect((tree.children[0]!.data as Record<string, unknown>)[KEY]).toBeUndefined();
+		expect((tree.children[0]!.data as MarkdownNodeData)[KEY]).toBeUndefined();
 	});
 
 	it('多个父节点：uid 文档内唯一且不重复', () => {
@@ -131,10 +132,10 @@ describe('applySummariesToTree（建引擎前）', () => {
 			parent([node('丙', [{ count: 2, text: 'b' }]), node('丁')]),
 		]);
 		applySummariesToTree(tree);
-		const first = (tree.children[0]!.data as Record<string, unknown>)[KEY] as {
+		const first = (tree.children[0]!.data as MarkdownNodeData)[KEY] as {
 			uid: string;
 		}[];
-		const second = (tree.children[1]!.data as Record<string, unknown>)[KEY] as {
+		const second = (tree.children[1]!.data as MarkdownNodeData)[KEY] as {
 			uid: string;
 		}[];
 		expect(first[0]?.uid).not.toBe(second[0]?.uid);
@@ -143,16 +144,16 @@ describe('applySummariesToTree（建引擎前）', () => {
 	it('没有概要时不产生该键（普通文档零改动）', () => {
 		const tree = parent([node('甲'), node('乙')]);
 		applySummariesToTree(tree);
-		expect(KEY in (tree.data as Record<string, unknown>)).toBe(false);
+		expect(KEY in (tree.data as MarkdownNodeData)).toBe(false);
 	});
 
 	it('叶节点上的 generalization 会被清掉（正文删掉概要之后）', () => {
 		const leaf = node('甲');
-		(leaf.data as Record<string, unknown>)[KEY] = [
+		(leaf.data as MarkdownNodeData)[KEY] = [
 			{ uid: 'sum-1', text: '旧', range: [0, 0] },
 		];
 		applySummariesToTree(parent([leaf]));
-		expect(KEY in (leaf.data as Record<string, unknown>)).toBe(false);
+		expect(KEY in (leaf.data as MarkdownNodeData)).toBe(false);
 	});
 });
 
@@ -160,10 +161,10 @@ describe('syncLiveSummaries（渲染后）', () => {
 	it('从引擎树重算；没变化返回 false', () => {
 		const child = engineNode({
 			text: '甲',
-			mdRaw: '甲\n%%sum:2 | 核心%%',
+			source: { raw: '甲\n%%sum:2 | 核心%%' },
 		});
-		const sibling = engineNode({ text: '乙', mdRaw: '乙' });
-		const parentData: Record<string, unknown> = { text: '父', mdRaw: '父' };
+		const sibling = engineNode({ text: '乙', source: { raw: '乙' } });
+		const parentData: MarkdownNodeData = { text: '父', source: { raw: '父' } };
 		const root = engineNode(parentData, [child, sibling]);
 		roots.current = root;
 

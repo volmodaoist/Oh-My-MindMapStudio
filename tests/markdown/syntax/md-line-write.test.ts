@@ -5,7 +5,7 @@
  * 只剩剥壳名、外链 icon-only 完全不可见）。锁定三件事：
  * ① **整体重建**行内字段——旧通道值（旧附件/旧 hyperlink/旧台账）不残留，
  *    否则会写出「旧链接 + 新文本」这类错行；
- * ② 写完后处于**未编辑**状态（`text === mdDerivedText` + `mdRaw`）⇒ 保存时逐字
+ * ② 写完后处于**未编辑**状态（`text === source.derivedText` + `source.raw`）⇒ 保存时逐字
  *    写回用户输入（与「从文件重新加载这一行」等价），这是「写入原文件再渲染」的兑现；
  * ③ 结构字段（`mdType`/`mdLevel`）不被文本编辑牵动。
  *
@@ -19,7 +19,7 @@ import type { MdNodeData } from '@/src/core/node-data';
 
 /** 一个「list 节点」的起始数据（模拟解析产物后用户改原文） */
 function baseData(patch: MdNodeData = {}): MdNodeData {
-	return { text: '', mdRaw: '', mdDerivedText: '', mdType: 'list', ...patch };
+	return { text: '', source: { raw: '', derivedText: '' },  mdType: 'list', ...patch };
 }
 
 describe('applyRawToNode（原文写入）', () => {
@@ -29,8 +29,8 @@ describe('applyRawToNode（原文写入）', () => {
 		applyRawToNode(data, raw);
 
 		expect(data.text).toBe('见 笔记A 与 **重点** 和');
-		expect(data.mdDerivedText).toBe(data.text);
-		expect(data.mdRaw).toBe(raw);
+		expect(data.source?.derivedText).toBe(data.text);
+		expect(data.source?.raw).toBe(raw);
 		expect(composeNodeContent(data, null), '下次写盘 = 用户输入').toBe(raw);
 	});
 
@@ -89,7 +89,7 @@ describe('applyRawToNode（原文写入）', () => {
 		applyRawToNode(data, '首行 [[A]]\n  续行 **文本**\n第二续行');
 
 		expect(data.text).toBe('首行 A\n续行 **文本**\n第二续行');
-		expect(data.mdRaw, '续行行首空白按解析侧口径 trimStart').toBe(
+		expect(data.source?.raw, '续行行首空白按解析侧口径 trimStart').toBe(
 			'首行 [[A]]\n续行 **文本**\n第二续行',
 		);
 		expect(composeNodeContent(data, null)).toBe(

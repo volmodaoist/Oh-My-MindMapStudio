@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * links-tree 回归测试：文件重命名/删除后，导图树内图片/附件/双链引用的更新。
  *
@@ -33,7 +34,7 @@ function file(path: string): TFile {
 
 /** 构造导图节点：data 为引擎节点数据（AnyObject，可承载任意引用字段） */
 function node(
-	data: Record<string, unknown>,
+	data: MarkdownNodeData,
 	children: MindMapTreeNode[] = [],
 ): MindMapTreeNode {
 	return { data, children };
@@ -45,7 +46,7 @@ function tree(...children: MindMapTreeNode[]): MindMapTreeNode {
 }
 
 /** 读取引用字段：引擎 data 为 AnyObject，读回 unknown 便于断言任意键 */
-function dataOf(n: MindMapTreeNode): Record<string, unknown> {
+function dataOf(n: MindMapTreeNode): MarkdownNodeData {
 	return n.data;
 }
 
@@ -480,7 +481,7 @@ describe('removeReferencesOnDelete：删除后清除引用', () => {
 		const { app } = fakeApp([gone]);
 		const attach = node({
 			text: '见 报 告.pdf 的说明',
-			mdDerivedText: '见 报 告.pdf 的说明',
+			source: { derivedText: '见 报 告.pdf 的说明' },
 			attachmentUrl: `${RESOURCE_PREFIX}files/报 告.pdf`,
 			attachmentName: '报 告.pdf',
 			mdAttachmentLinkpath: 'files/报 告.pdf',
@@ -491,7 +492,7 @@ describe('removeReferencesOnDelete：删除后清除引用', () => {
 		expect(data.attachmentName).toBeUndefined();
 		expect(data.mdAttachmentLinkpath).toBeUndefined();
 		expect(data.text, '可见名去掉、双空格归一').toBe('见 的说明');
-		expect(data.mdDerivedText, '保留旧派生值 ⇒ 视为已编辑 ⇒ 走合成').toBe(
+		expect(data.source?.derivedText, '保留旧派生值 ⇒ 视为已编辑 ⇒ 走合成').toBe(
 			'见 报 告.pdf 的说明',
 		);
 	});
@@ -622,7 +623,7 @@ describe('removeReferencesOnDelete：删除后清除引用', () => {
 		const bad = node({
 			text: '畸形',
 			hyperlink: '[[旧名', // 未闭合：parseWikilink 返回 null
-			mdWikiLinkpath: 42, // 非字符串：typeof 收窄后跳过
+			mdWikiLinkpath: 42 as unknown as string, // 非字符串：typeof 收窄后跳过
 		});
 		expect(removeReferencesOnDelete(tree(bad), gone, app)).toBe(false);
 		expect(dataOf(bad).hyperlink).toBe('[[旧名');

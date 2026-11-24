@@ -1,3 +1,4 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * view-node-relation 回归：**删线**、**删节点**与**改标签**的入口。
  *
@@ -199,7 +200,7 @@ function zh(key: Parameters<typeof t>[1]): string {
 }
 
 /** 节点桩：`getData()` 返回活引用（与引擎单节点 `getData()` 同语义） */
-function nodeOf(data: Record<string, unknown>): MindMapNode {
+function nodeOf(data: MarkdownNodeData): MindMapNode {
 	return {
 		isRoot: false,
 		getData: (key?: string) => (key === undefined ? data : data[key]),
@@ -210,8 +211,8 @@ function nodeOf(data: Record<string, unknown>): MindMapNode {
 function sourceNode(): MindMapNode {
 	return nodeOf({
 		text: '支付',
-		mdDerivedText: '支付',
-		mdRaw: '## 支付\n%%rel:aaaaaa | 依赖%%',
+		source: { derivedText: '支付', raw: '## 支付\n%%rel:aaaaaa | 依赖%%' },
+
 	});
 }
 
@@ -219,9 +220,8 @@ function sourceNode(): MindMapNode {
 function geoSourceNode(): MindMapNode {
 	return nodeOf({
 		text: '支付',
-		mdDerivedText: '支付',
-		mdRaw:
-			'## 支付\n%%rel:aaaaaa | 依赖 | geo=right,0,left,8,12,0,-30,-12%%',
+		source: { derivedText: '支付', raw: '## 支付\n%%rel:aaaaaa | 依赖 | geo=right,0,left,8,12,0,-30,-12%%' },
+
 	});
 }
 
@@ -229,8 +229,8 @@ function geoSourceNode(): MindMapNode {
 function coloredSourceNode(color = '#ff0000'): MindMapNode {
 	return nodeOf({
 		text: '支付',
-		mdDerivedText: '支付',
-		mdRaw: `## 支付\n%%rel:aaaaaa | 依赖 | color=${color}%%`,
+		source: { derivedText: '支付', raw: `## 支付\n%%rel:aaaaaa | 依赖 | color=${color}%%` },
+
 	});
 }
 
@@ -238,8 +238,8 @@ function coloredSourceNode(color = '#ff0000'): MindMapNode {
 function targetNode(): MindMapNode {
 	return nodeOf({
 		text: '结算',
-		mdDerivedText: '结算',
-		mdRaw: '## 结算\n%%id:aaaaaa%%',
+		source: { derivedText: '结算', raw: '## 结算\n%%id:aaaaaa%%' },
+
 	});
 }
 
@@ -355,7 +355,7 @@ describe('removeActiveRelationLine（Delete / Backspace 删线）', () => {
 
 	it('目标节点没有 id（正文里本就没有这条边）：仍消费按键，但不写半截指令', () => {
 		const { view } = makeView();
-		const to = nodeOf({ text: '结算', mdDerivedText: '结算', mdRaw: '## 结算' });
+		const to = nodeOf({ text: '结算', source: { derivedText: '结算', raw: '## 结算' },  });
 		mocks.activeRelationLine.mockReturnValue({ from: sourceNode(), to });
 
 		expect(removeActiveRelationLine(view)).toBe(true);
@@ -378,12 +378,12 @@ describe('删除节点（stripInboundRelations）', () => {
 	/** 带身份的节点桩（`data` 是活引用，断言直接读它） */
 	function nodeDataOf(raw: string): {
 		node: MindMapNode;
-		data: Record<string, unknown>;
+		data: MarkdownNodeData;
 	} {
-		const data: Record<string, unknown> = {
+		const data: MarkdownNodeData = {
 			text: raw.split('\n')[0]!.replace(/^#+\s*/u, ''),
-			mdDerivedText: raw.split('\n')[0]!.replace(/^#+\s*/u, ''),
-			mdRaw: raw,
+			source: { derivedText: raw.split('\n')[0]!.replace(/^#+\s*/u, ''), raw: raw },
+
 		};
 		return { node: nodeOf(data), data };
 	}
@@ -392,8 +392,8 @@ describe('删除节点（stripInboundRelations）', () => {
 	function doomedNode(): MindMapNode {
 		return nodeOf({
 			text: '被删',
-			mdDerivedText: '被删',
-			mdRaw: '## 被删',
+			source: { derivedText: '被删', raw: '## 被删' },
+
 		});
 	}
 
@@ -409,8 +409,8 @@ describe('删除节点（stripInboundRelations）', () => {
 			state: { id: 'aaaaaa', refs: [] },
 		});
 
-		expect(fromData.mdRaw).toBe('## 支付');
-		expect(fromData.mdDirectiveTail).toBeUndefined();
+		expect(fromData.source?.raw).toBe('## 支付');
+		expect(fromData.source?.directiveTail).toBeUndefined();
 	});
 
 	/**
@@ -428,8 +428,8 @@ describe('删除节点（stripInboundRelations）', () => {
 			state: { id: null, refs: [{ target: 'aaaaaa', label: '' }] },
 		});
 
-		expect(toData.mdRaw).toBe('## 结算');
-		expect(toData.mdDirectiveTail).toBeUndefined();
+		expect(toData.source?.raw).toBe('## 结算');
+		expect(toData.source?.directiveTail).toBeUndefined();
 	});
 
 	it('目标仍有别的入边：id 保留，一字不动', () => {
@@ -443,7 +443,7 @@ describe('删除节点（stripInboundRelations）', () => {
 			state: { id: null, refs: [{ target: 'aaaaaa', label: '' }] },
 		});
 
-		expect(toData.mdRaw).toBe('## 结算\n%%id:aaaaaa%%');
+		expect(toData.source?.raw).toBe('## 结算\n%%id:aaaaaa%%');
 	});
 
 	/**
@@ -457,8 +457,8 @@ describe('删除节点（stripInboundRelations）', () => {
 		const { node: to, data: toData } = nodeDataOf('## 汇合\n%%id:bbbb01%%');
 		const doomed = nodeOf({
 			text: '源二',
-			mdDerivedText: '源二',
-			mdRaw: '## 源二\n%%rel:bbbb01 | 乙%%',
+			source: { derivedText: '源二', raw: '## 源二\n%%rel:bbbb01 | 乙%%' },
+
 		});
 		mocks.getRenderRoot.mockReturnValue(treeOf(doomed, to));
 		// 真实语义：排除被删节点后，全树已无人指向 bbbb01
@@ -472,8 +472,8 @@ describe('删除节点（stripInboundRelations）', () => {
 		// 判定面收到身份排除参数
 		expect(mocks.collectRelationTargets).toHaveBeenCalledWith(view.mindMap, doomed);
 		// 被删节点自己不再被改写（已不在树上）
-		expect(doomed.getData('mdRaw')).toBe('## 源二\n%%rel:bbbb01 | 乙%%');
-		expect(toData.mdRaw).toBe('## 汇合');
+		expect((doomed.getData('source') as import('@/src/domain/document').NodeSource).raw).toBe('## 源二\n%%rel:bbbb01 | 乙%%');
+		expect(toData.source?.raw).toBe('## 汇合');
 	});
 
 	/** 同一节点既指向被删节点、自己又是孤儿：一次改写同时摘掉 ref 与 id */
@@ -490,8 +490,8 @@ describe('删除节点（stripInboundRelations）', () => {
 			state: { id: 'aaaaaa', refs: [{ target: 'bbbbbb', label: '' }] },
 		});
 
-		expect(data.mdRaw).toBe('## 双料');
-		expect(data.mdDirectiveTail).toBeUndefined();
+		expect(data.source?.raw).toBe('## 双料');
+		expect(data.source?.directiveTail).toBeUndefined();
 	});
 });
 
@@ -816,13 +816,13 @@ describe('几何回写（拖完端点：data → 正文）', () => {
 			};
 			const from = nodeOf({
 				text: '支付',
-				mdDerivedText: '支付',
-				mdRaw: '## 支付\n%%rel:aaaaaa | 依赖 | color=#ff8800%%',
+				source: { derivedText: '支付', raw: '## 支付\n%%rel:aaaaaa | 依赖 | color=#ff8800%%' },
+
 			});
 			const to = nodeOf({
 				text: '结算',
-				mdDerivedText: '结算',
-				mdRaw: '## 结算\n%%id:aaaaaa%%',
+				source: { derivedText: '结算', raw: '## 结算\n%%id:aaaaaa%%' },
+
 				uid: 'u1',
 			});
 			mocks.getRenderRoot.mockReturnValue(treeOf(from, to));
@@ -862,13 +862,13 @@ describe('几何回写（拖完端点：data → 正文）', () => {
 			setupRelationInteractions(view);
 			const from = nodeOf({
 				text: '支付',
-				mdDerivedText: '支付',
-				mdRaw: '## 支付',
+				source: { derivedText: '支付', raw: '## 支付' },
+
 			});
 			const to = nodeOf({
 				text: '结算',
-				mdDerivedText: '结算',
-				mdRaw: '## 结算\n%%id:aaaaaa%%',
+				source: { derivedText: '结算', raw: '## 结算\n%%id:aaaaaa%%' },
+
 				uid: 'u1',
 			});
 			mocks.getRenderRoot.mockReturnValue(treeOf(from, to));

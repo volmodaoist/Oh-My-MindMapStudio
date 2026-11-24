@@ -1,3 +1,4 @@
+import { nodeInlineSource } from '@/src/domain/document';
 /**
  * 自绘内容「定稿 → 尺寸同步」会话（P4 / K88 / K104 / K116）。
  *
@@ -239,7 +240,7 @@ export class ContentRemeasureSession {
 				const sources = new Map<string, string>();
 				for (const data of collectRenderNodeData(owner)) {
 					if (typeof data.uid === 'string') sources.set(data.uid,
-						typeof data.mdRaw === 'string' ? data.mdRaw : typeof data.text === 'string' ? data.text : '');
+						nodeInlineSource(data));
 				}
 				syncPluginContents(root as HTMLElement, owner, sources);
 			}

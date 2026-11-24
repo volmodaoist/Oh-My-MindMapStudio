@@ -128,7 +128,7 @@ export async function applyNodeImage(
 	const oldName = oldTarget.split('/').pop() ?? '';
 	if (oldName && text === oldName) {
 		data.text = mdTarget ? (mdTarget.split('/').pop() ?? '') : '';
-		data.mdDerivedText = data.text;
+		(data.source ??= {}).derivedText = data.text;
 	}
 	if (mdTarget) {
 		data.mdImageTarget = mdTarget;

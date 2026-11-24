@@ -45,8 +45,8 @@ function listNode(
 ): MindMapTreeNode {
 	const data: Record<string, unknown> = {
 		text,
-		mdRaw: text,
-		mdDerivedText: text,
+		source: { raw: text, derivedText: text },
+
 		mdType: 'list',
 		mdMarker: options.marker ?? '-',
 	};
@@ -61,8 +61,8 @@ function headingNode(
 ): MindMapTreeNode {
 	const data: Record<string, unknown> = {
 		text,
-		mdRaw: text,
-		mdDerivedText: text,
+		source: { raw: text, derivedText: text },
+
 		mdType: 'heading',
 		mdLevel: level,
 	};
@@ -148,8 +148,8 @@ describe('serializeSubtreesToOutline（复制出去的形态）', () => {
 		const paragraph: MindMapTreeNode = {
 			data: {
 				text: '首行\n次行',
-				mdRaw: '首行\n次行',
-				mdDerivedText: '首行\n次行',
+				source: { raw: '首行\n次行', derivedText: '首行\n次行' },
+
 				mdType: 'plain',
 			},
 			children: [],

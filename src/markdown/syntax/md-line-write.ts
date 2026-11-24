@@ -7,7 +7,7 @@
  * **文件里的那一行**：
  * - 预填：`md-serialize.composeNodeContent`（下次写盘会写出的内容，含 `[[ ]]` / URL / 续行）；
  * - 提交：本模块——**重解析**首行 → 清空并回填全部行内字段 → 三个文本字段由解析
- *   结果写就，于是 `text === mdDerivedText`（**未编辑**状态）⇒ 保存时逐字写回
+ *   结果写就，于是 `text === source.derivedText`（**未编辑**状态）⇒ 保存时逐字写回
  *   用户输入，与「从文件重新加载这一行」等价。
  *
  * ## 为什么必须整体重建字段（先清后填）
@@ -22,8 +22,8 @@ import {
 	PLAIN_IMAGE_FIELDS,
 } from '@/src/markdown/outline/md-outline';
 import { parseTaskPrefix, stripTaskPrefix } from '@/src/domain/content';
-import { applyNodeLayoutFields, readLayoutDirectives } from '@/src/domain/document';
-import { isDirectiveLine, parseDirectiveLines } from '@/src/domain/relations';
+import { isDirectiveLine } from '@/src/domain/relations';
+import { projectNodeLayout } from '@/src/core/node-data';
 import type { MdNodeData } from '@/src/core/node-data';
 import { parseNodeAttributes } from './node-attributes';
 
@@ -43,20 +43,19 @@ const REBUILT_FIELDS = [
 	'mdTask',
 	'mdTaskToken',
 	// 联系指令行同样由新原文重新判定（用户可能删掉/改写它）
-	'mdDirectiveTail',
 ] as const;
 
 /**
  * 把「行内容原文」写入节点数据（原文模式提交）。
  *
  * 多行（列表续行 / 段落）：**首行**进解析，其余行按**纯文本**接在 `text` 之后
- * （与解析侧「续行并入文本」同口径：续行不承载链接字段）。`mdRaw` 存**完整原文**
+ * （与解析侧「续行并入文本」同口径：续行不承载链接字段）。`source.raw` 存**完整原文**
  * （含续行），序列化时按树深度补续行缩进。续行行首空白按解析侧口径 `trimStart`
  * ——缩进由序列化器补，留两份会写出双缩进。
  *
  * 末尾的**联系指令行**（`domain/relations/relation.isDirectiveLine`）不进 `text`：它们只落
- * `mdDirectiveTail`，与 `mdRaw` 一起构成「逐字回写 + 指令可改」的两份数据。剥不干净
- * 会让 `text` 与 `mdDerivedText` 口径不一致（`rawOk` 恒假 ⇒ 整篇节点被合成回写）。
+ * `source.directiveTail`，与 `source.raw` 一起构成「逐字回写 + 指令可改」的两份数据。剥不干净
+ * 会让 `text` 与 `source.derivedText` 口径不一致（`rawOk` 恒假 ⇒ 整篇节点被合成回写）。
  *
  * 结构字段（`mdType` / `mdLevel`）不动：行类型与层级由树决定，不因改文本而变化。
  */
@@ -79,29 +78,26 @@ export function applyRawToNode(data: MdNodeData, raw: string): void {
 		data.mdTaskToken = task.token;
 	}
 	// 续行按 trimStart 归一（行首缩进由序列化器按树深度补）；含指令行——
-	// mdRaw 要留**全部**行，text 只吃内容行
+	// source.raw 要留**全部**行，text 只吃内容行
 	const restLines = lines.slice(1).map((line) => line.trimStart());
 	const contentLines = restLines.slice(0, tailStart - 1);
-	// 任务 token 只在 mdRaw（逐字回写依据）里保留；显示文本与派生文本一起剥
+	// 任务 token 只在 source.raw（逐字回写依据）里保留；显示文本与派生文本一起剥
 	const firstText = task ? stripTaskPrefix(parsed.text) : parsed.text;
 	const text =
 		contentLines.length > 0 ? [firstText, ...contentLines].join('\n') : firstText;
 	data.text = text;
-	data.mdDerivedText = text;
-	data.mdRaw = [firstLine, ...restLines].join('\n');
+	(data.source ??= {}).derivedText = text;
+	(data.source ??= {}).raw = [firstLine, ...restLines].join('\n');
 	const tails = [
-		parsed.mdDirectiveTail ?? '',
+		parsed.source?.directiveTail ?? '',
 		...lines.slice(tailStart).map((line) => line.trim()),
 	].filter(Boolean);
 	if (tails.length > 0) {
-		data.mdDirectiveTail = tails.join('\n');
+		(data.source ??= {}).directiveTail = tails.join('\n');
 	}
 	// 布局指令随原文整体重算：删掉 `%%side%%` / `%%fold%%` 后不能残留旧方向或折叠态
-	const layout = readLayoutDirectives(
-		parseDirectiveLines(data.mdDirectiveTail ?? ''),
-	);
-	applyNodeLayoutFields(data, layout ?? { side: 'auto', fold: false });
-	const attrs = parseNodeAttributes(data.mdRaw, data.mdDirectiveTail ?? '');
+	const attrs = parseNodeAttributes(data.source?.raw ?? '', data.source?.directiveTail ?? '');
 	if (Object.keys(attrs).length) data.attrs = attrs;
 	else delete data.attrs;
+	projectNodeLayout(data);
 }

@@ -21,17 +21,17 @@ describe('side/fold 解析', () => {
 		const react = front.children[0]!;
 		const back = tree.children[1]!;
 
-		expect(front.data).toMatchObject({ mdSide: 'left', dir: 'left' });
-		expect(front.data.mdFold).toBeUndefined();
+		expect(front.data).toMatchObject({ attrs: { side: 'left' }, dir: 'left' });
+		expect(front.data.attrs?.fold).toBeUndefined();
 		expect(react.data).toMatchObject({
-			mdSide: 'right',
+			attrs: { side: 'right', fold: true },
 			dir: 'right',
-			mdFold: true,
+
 			expand: false,
 		});
-		expect(react.children[0]!.data.mdFold).toBeUndefined();
-		expect(back.data.mdSide).toBeUndefined();
-		expect(back.data).toMatchObject({ mdFold: true, expand: false });
+		expect(react.children[0]!.data.attrs?.fold).toBeUndefined();
+		expect(back.data.attrs?.side).toBeUndefined();
+		expect(back.data).toMatchObject({ attrs: { fold: true }, expand: false });
 	});
 
 	it('未编辑时逐字保留指令，重开布局一致', () => {
@@ -50,26 +50,26 @@ describe('原文写回', () => {
 		const data = parseMdOutline(SOURCE, '导图').tree.children[0]!.data;
 		applyRawToNode(data, '前端改\n%%side:left%%');
 		expect(data.text).toBe('前端改');
-		expect(data).toMatchObject({ mdSide: 'left', dir: 'left' });
+		expect(data).toMatchObject({ attrs: { side: 'left' }, dir: 'left' });
 	});
 
 	it('删除指令后清除方向与折叠投影', () => {
 		const data = parseMdOutline(SOURCE, '导图').tree.children[0]!.data;
 		applyRawToNode(data, '前端改\n%%side:left,fold:1%%');
-		expect(data).toMatchObject({ mdSide: 'left', mdFold: true, expand: false });
+		expect(data).toMatchObject({ attrs: { side: 'left', fold: true },  expand: false });
 
 		applyRawToNode(data, '前端改');
-		expect(data).not.toHaveProperty('mdSide');
+		expect(data).not.toHaveProperty('attrs.side');
 		expect(data).not.toHaveProperty('dir');
-		expect(data).not.toHaveProperty('mdFold');
+		expect(data).not.toHaveProperty('attrs.fold');
 		expect(data.expand).toBe(true);
 	});
 
 	it('非法值保留指令行但不产生布局语义', () => {
 		const data = parseMdOutline('# 甲\n%%side:center%%\n', '导图').tree.children[0]!
 			.data;
-		expect(data.mdSide).toBeUndefined();
+		expect(data.attrs?.side).toBeUndefined();
 		expect(data.dir).toBeUndefined();
-		expect(data.mdDirectiveTail).toBe('%%side:center%%');
+		expect(data.source?.directiveTail).toBe('%%side:center%%');
 	});
 });

@@ -15,7 +15,7 @@
  * 不适用形态）都会让另一侧静默失配。改这里，不要改调用方。
  */
 
-import { isNodeTextEdited, type MdNodeMeta } from '@/src/domain/document';
+import { isNodeTextEdited, type MarkdownNodeData } from '@/src/domain/document';
 import {
 	formatWikilink,
 	linkDisplayText,
@@ -29,7 +29,7 @@ import {
  * `no-restricted-imports` 拦截 `../*`），而 `MdNodeData`（= MindMapNodeData
  * & MdNodeMeta）天然满足本接口，调用方可直接传入。
  */
-export interface WikiAliasSource extends MdNodeMeta {
+export interface WikiAliasSource extends MarkdownNodeData {
 	/** 节点文本（引擎字段）：与 `mdDerivedText` 不等即「被用户编辑过」 */
 	text?: string;
 	/** 附件通道（引擎字段） */
@@ -52,7 +52,7 @@ const UNSAFE_ALIAS_RE = /[[\]]/;
  * 1. wiki 双链（`mdLinkStyle === 'wiki'`，URL/md 链接无别名概念，不适用）；
  * 2. 文本已被编辑（`md-meta.isNodeTextEdited`；未编辑整行逐字回写，本就不需要改写）；
  * 3. 单行文本（多行没有「唯一别名」的语义，回落旧的合成行为，不丢数据）；
- * 4. 纯双链：通道自带的可见名与 `mdDerivedText` 相等，即原文除该链接外别无内容
+ * 4. 纯双链：通道自带的可见名与 `source.derivedText` 相等，即原文除该链接外别无内容
  *    （文档双链看 `mdLinkText`，附件双链看 `attachmentName`）；
  * 5. 排除**附件**嵌入语法 `![[附件]]`（`mdEmbed` 且无 `mdWikiLinkpath`）：其管道位
  *    是尺寸参数（`![[报告.pdf|300]]`），不承载别名。**文档**嵌入（`![[笔记]]`、
@@ -68,7 +68,7 @@ export function editedWikilinkAlias(data: WikiAliasSource): string | null {
 		return null;
 	}
 	const text = data.text;
-	const derived = data.mdDerivedText;
+	const derived = data.source?.derivedText;
 	if (typeof text !== 'string' || typeof derived !== 'string' || !derived) {
 		return null;
 	}

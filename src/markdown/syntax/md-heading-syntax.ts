@@ -20,17 +20,17 @@
  *
  * ## 四条口径
  * - **只动 md 字段**（`mdType` / `mdLevel` / `mdMarker` / 根的 `mdHeadingStart`）：
- *   `text` / `mdRaw` 一字不改 ⇒ 行尾注释、链接、图片、独立指令行全部随行保留，
+ *   `text` / `source.raw` 一字不改 ⇒ 行尾注释、链接、图片、独立指令行全部随行保留，
  *   保存时仍走「未编辑逐字回写」。
  * - **段落随列表父链降级**：`plain` 节点写成无前缀行，列表父链下解析不到原层
  *   级 ⇒ `convertBranchToList` 把它一并转成列表项（K170）。
  * - **`mdMarker` 转标题后保留**（标题行不写它）：`*` / `+` 在转回列表时恢复原
  *   标记，不退化成 `-`（K170）；有序编号由 `mdOrderedNumber` 保真。
- * - **独立指令行不算内容**：`%%id:…%%` / `%%rel:…%%` / `%%sum:…%%` 让 `mdRaw`
+ * - **独立指令行不算内容**：`%%id:…%%` / `%%rel:…%%` / `%%sum:…%%` 让 `source.raw`
  *   天然多行（解析时挂在上一节点末行，见 `md-outline.attachDirectiveLine`），
  *   但它们属于结构数据、**可以跟在标题行后面**（库里 `连线A-同列.md` 就是
  *   `# 甲` + `%%rel:…%%`）。故判据是「去掉末尾指令行后仍是单行」，不是
- *   「`mdRaw` 没有换行」——否则带概要/联系/块 id 的节点全被挡，还会拖累整层。
+ *   「`source.raw` 没有换行」——否则带概要/联系/块 id 的节点全被挡，还会拖累整层。
  */
 import type { MarkdownNode } from '@/src/domain/document';
 import { readNodeDataString, type MdNodeData } from '@/src/core/node-data';
@@ -132,7 +132,7 @@ export function seedHeadingStart(
 
 /** 提示文案里的节点名（首行、截断；`text` 为空时回落原文——图片独占节点即如此，空引号「」等于没说清） */
 export function labelOf(data: MdNodeData): string {
-	const raw = readNodeDataString(data, 'text') || readNodeDataString(data, 'mdRaw');
+	const raw = readNodeDataString(data, 'text') || (data.source?.raw ?? '');
 	const line = (raw.split('\n')[0] ?? '').trim();
 	return line.length > 20 ? `${line.slice(0, 20)}…` : line;
 }
@@ -152,7 +152,7 @@ export function headingBlockReason(data: MdNodeData): HeadingBlockReason | null 
 	}
 	// 单行判据：多行内容（项内围栏 / 续行）写成标题会撕裂成多个节点——
 	// 标题行后面跟围栏时，围栏被解析成独立段落节点（`#` 只吃首行）
-	const raw = readNodeDataString(data, 'mdRaw') || readNodeDataString(data, 'text');
+	const raw = (data.source?.raw ?? '') || readNodeDataString(data, 'text');
 	// 去掉末尾独立指令行（id/rel/sum 与独立行配色）后仍是单行才算可转
 	if (splitDirectiveTail(stripTrailingColorDirectiveLines(raw)).content.includes('\n')) {
 		return 'multiline';
@@ -276,7 +276,7 @@ export function relevelHeadingBranch(
  *
  * **段落（`plain`）也一并降级**：列表父链下段落行没有层级表达（无前缀行会被
  * 解析到最近的标题 / 根），不转就会在写盘后丢层、并连带提升后续兄弟。转成
- * `- ` 列表项后，`mdRaw` 的多行续行按列表续行表达，树形可往返。
+ * `- ` 列表项后，`source.raw` 的多行续行按列表续行表达，树形可往返。
  */
 export function convertBranchToList(node: MarkdownNode<MdNodeData>): number {
 	let converted = 0;

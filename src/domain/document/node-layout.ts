@@ -21,6 +21,8 @@
  * 引擎渲染与文件写回分别由各自收口点负责。
  */
 
+import type { MarkdownNodeData } from './model';
+
 /** 分支生长方向；`auto` 表示交给布局自行决定 */
 export type BranchSide = 'left' | 'right' | 'auto';
 
@@ -86,39 +88,12 @@ export function parseFoldValue(value: string): boolean | null {
 }
 
 /** 读取节点 data 上已投影的布局（解析 / 原文写回后由 `applyNodeLayoutFields` 写入） */
-export function readNodeLayout(data: Record<string, unknown>): NodeLayout {
-	const side = data.mdSide;
+export function readNodeLayout(data: MarkdownNodeData): NodeLayout {
+	const side = data.attrs?.side;
 	return {
 		side: side === 'left' || side === 'right' ? side : 'auto',
-		fold: data.mdFold === true,
+		fold: data.attrs?.fold === true,
 	};
-}
-
-/**
- * 把布局写进节点 data。
- *
- * - `mdSide` / `mdFold`：解析结果（供菜单勾选态与再次写回）；
- * - `dir` / `expand`：引擎投影。`auto` 删除 `dir`（让布局自行交替），展开删除
- *   `mdFold` 并恢复 `expand: true`。
- */
-export function applyNodeLayoutFields(
-	data: Record<string, unknown>,
-	layout: NodeLayout,
-): void {
-	if (layout.side === 'auto') {
-		delete data.mdSide;
-		delete data.dir;
-	} else {
-		data.mdSide = layout.side;
-		data.dir = layout.side;
-	}
-	if (layout.fold) {
-		data.mdFold = true;
-		data.expand = false;
-	} else {
-		delete data.mdFold;
-		data.expand = true;
-	}
 }
 
 /**

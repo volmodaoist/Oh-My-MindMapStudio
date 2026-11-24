@@ -11,7 +11,7 @@ vi.mock('@/src/platform/rendering/plugins/bridge', () => ({ preparePluginContent
 
 const original = '````tab\ntab: A\nhello\n````\n';
 function context() {
-	const map = {}; const node = { getData: () => ({ mdRaw: original }) };
+	const map = {}; const node = { getData: () => ({ source: { raw: original } }) };
 	const state = { mindMap: map, lang: 'zh' };
 	const view = state as unknown as ViewNodeEditContext;
 	return { map, node, view, state };

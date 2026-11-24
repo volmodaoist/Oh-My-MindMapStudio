@@ -9,7 +9,7 @@
  * - 右键菜单（`view-context-menu`）：方向子菜单与折叠/展开；
  * - 引擎自带的折叠按钮：画布 **capture** 阶段接管 `.smm-expand-btn` 的点击，
  *   改成一次原文写回。若放给引擎处理，它走 `SET_NODE_EXPAND` 命令——只改
- *   `data.expand` 并记一条引擎历史，保存时 `mdRaw` 逐字回写，折叠状态就丢了。
+ *   `data.expand` 并记一条引擎历史，保存时 `source.raw` 逐字回写，折叠状态就丢了。
  */
 import { Notice } from 'obsidian';
 import type { MindMapNode } from '@/src/core/engine-types';
@@ -17,7 +17,6 @@ import { elementFromTarget } from '@/src/core/event-binder';
 import { t } from '@/src/core/i18n';
 import type { MdNodeData } from '@/src/core/node-data';
 import {
-	applyNodeLayoutFields,
 	readNodeLayout,
 	supportsBranchSide,
 	type BranchSide,
@@ -131,9 +130,7 @@ function writeNodeLayout(
 	const raw = rawWithLayout(data, view.app, next);
 	// 布局变化不是正文文本编辑：不触发中心主题改名 / 自动拆链等提交后编排
 	applyRawNodeContents(view, [{ node, raw }], { afterCommit: false });
-	// applyRawToNode 已按新指令重算 mdSide/mdFold/dir/expand；这里只补一次
-	// 防御式投影，保证没有正文行可写时（理论上不会走到）也不会残留旧状态。
-	applyNodeLayoutFields(data, next);
+	// 解析与引擎投影都由原文提交管线在渲染/历史之前完成，不能收尾后再改数据。
 	return true;
 }
 

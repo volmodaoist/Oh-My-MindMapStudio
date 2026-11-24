@@ -46,8 +46,8 @@ function headingData(extra: Record<string, unknown> = {}): Record<string, unknow
 		text: '前端',
 		mdType: 'heading',
 		mdLevel: 1,
-		mdRaw: '前端',
-		mdDerivedText: '前端',
+		source: { raw: '前端', derivedText: '前端' },
+
 		...extra,
 	};
 }
@@ -83,10 +83,10 @@ describe('写回', () => {
 	it('折叠节点即使没有渲染子节点也能展开，保留方向与正文', () => {
 		mocks.applyRawNodeContents.mockClear();
 		const node = makeNode(headingData({
-			mdRaw: '前端\n%%side:left,fold:1%%',
-			mdDirectiveTail: '%%side:left,fold:1%%',
-			mdSide: 'left',
-			mdFold: true,
+			source: { raw: '前端\n%%side:left,fold:1%%', directiveTail: '%%side:left,fold:1%%' },
+
+			attrs: { side: 'left', fold: true },
+
 			expand: false,
 		}), { children: 1, renderedChildren: 0 });
 		expect(toggleNodeFold(makeView(), node)).toBe(true);
@@ -99,9 +99,9 @@ describe('写回', () => {
 		mocks.applyRawNodeContents.mockClear();
 		const node = makeNode(
 			headingData({
-				// 解析期 mdRaw 含指令行（与 md-outline.attachDirectiveLine 同口径）
-				mdRaw: '前端\n%%sum:2 | 核心结论%%',
-				mdDirectiveTail: '%%sum:2 | 核心结论%%',
+				// 解析期 source.raw 含指令行（与 md-outline.attachDirectiveLine 同口径）
+				source: { raw: '前端\n%%sum:2 | 核心结论%%', directiveTail: '%%sum:2 | 核心结论%%' },
+
 			}),
 		);
 		expect(setBranchSide(makeView(), node, 'left')).toBe(true);

@@ -2,12 +2,24 @@
 import type { MdNodeMeta } from './node-meta';
 import type { NodeAttributes } from './node-attributes';
 
+/** 节点源码绑定；新建节点可以尚未绑定，解析器保证 raw 和 derivedText 同源。 */
+export interface NodeSource {
+	/** 原始内容（不含标题/列表前缀），含续行和指令；不能用显示文本替代。 */
+	raw?: string;
+	/** 与 raw 同次解析的显示文本基线。 */
+	derivedText?: string;
+	/** 从显示文本剥离的尾部指令，正文编辑后仍需保留。 */
+	directiveTail?: string;
+}
+
 /** 源码绑定与节点身份；额外投影字段由所属适配层提供类型。 */
 export interface MarkdownNodeData extends MdNodeMeta {
 	text?: string;
 	uid?: string;
 	/** 由源码解析的文档属性；仅通过 Markdown 提交通道更新。 */
 	attrs?: NodeAttributes;
+	/** 原文与解析基线随节点身份和历史快照一起传递。 */
+	source?: NodeSource;
 	[key: string]: unknown;
 }
 

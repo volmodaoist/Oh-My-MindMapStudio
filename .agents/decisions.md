@@ -56,6 +56,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
 - **节点持久属性**
   - 入口：`domain/document/node-attributes` + `markdown/syntax/node-attributes`
   - 决策：节点的 `attrs` 使用 Markdown key（id/side/fold/color/rel/sum），联系与概要是数组；值校验复用各领域模块。解析和原文提交同步重建，非法段仅保留源码。
+  - 源码绑定：`source.raw/derivedText/directiveTail` 成对更新；临时编辑副本独立拷贝 source。布局投影只在解析/提交之后完成，业务收尾不重复改引擎字段。
 
 - **模块依赖矩阵（谁可依赖谁）**
   - 入口：`scripts/module-boundaries.mjs`
@@ -158,7 +159,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
 
 - **脚注渲染（引用 `[^id]` / 定义 `[^id]: 内容`）**
   - 入口：判定 `markdown/syntax/md-footnote.ts`（**唯一**：`parseFootnoteDefinition` / `isFootnoteDefinition`；解析侧 `md-outline.isLinkReferenceDefinition` 的 `^` 分支**委托**它）；段型 `features/content/node-inline-tokenize`（`kind: 'footnote'`，`(?!:)` 让定义行保持字面）；装配 `features/content/node-inline-html`（`buildFootnoteRef`）；交互 `features/content/view-footnote.ts`（视图与只读嵌入共用）
-  - 决策：**只做读侧**：定义行仍是普通 `plain` 节点，`text` / `mdRaw` 一字不动（硬规则 4），索引由 `collectFootnoteDefinitions` 从**引擎渲染树**现算（`engine.collectRenderNodeData` 的文档序 data 快照 + `node_tree_render_end` 失效缓存）——**会话权威树没有 uid**（uid 是 `ensureUniqueUids` 补在建引擎前的克隆上的），读会话树会让「按 uid 跳转」全部落空。**徽标只承载 id、不承载正文**：段序列按原文寻址缓存，正文在事件发生时现查（点击跳转定义节点 / 悬停浮层预览）——这是「同一原文 → 同一段序列」的前提。
+  - 决策：**只做读侧**：定义行仍是普通 `plain` 节点，`text` / `source.raw` 一字不动（硬规则 4），索引由 `collectFootnoteDefinitions` 从**引擎渲染树**现算（`engine.collectRenderNodeData` 的文档序 data 快照 + `node_tree_render_end` 失效缓存）——**会话权威树没有 uid**（uid 是 `ensureUniqueUids` 补在建引擎前的克隆上的），读会话树会让「按 uid 跳转」全部落空。**徽标只承载 id、不承载正文**：段序列按原文寻址缓存，正文在事件发生时现查（点击跳转定义节点 / 悬停浮层预览）——这是「同一原文 → 同一段序列」的前提。
   - 详细边界：K197；函数级规则与回归见对应源码和测试。
 
 - **列表缩进单位（Tab / 4 空格 / `空格+Tab` 混合）**
@@ -173,7 +174,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
 
 - **任务列表项（`- [ ]` / `- [x]` / `- [X]`）**
   - 入口：判定/合成 `domain/content/md-task`；渲染 `features/content/node-inline-html`（`span.mindmap-node-task`）；交互 `features/content/view-node-task`；原文写回 `features/content/node-content-write.applyRawNodeContent`
-  - 决策：**只认列表项首行**（`mdType === 'list'` 且 `^\[[ xX]\](?=[ \t]|$)`；`[ ]foo` 不是任务）。**token 留在 `mdRaw`、`text` 与 `mdDerivedText` 一起剥**——只剥一半会让 `rawOk` 恒假，整篇任务节点被当成「已编辑」合成回写；三条合成路径（纯 token / 分段 / 尾插）都要拼回 `mdTaskToken`（大小写原样，`[X]` 不归一）。
+  - 决策：**只认列表项首行**（`mdType === 'list'` 且 `^\[[ xX]\](?=[ \t]|$)`；`[ ]foo` 不是任务）。**token 留在 `source.raw`、`text` 与 `source.derivedText` 一起剥**——只剥一半会让 `rawOk` 恒假，整篇任务节点被当成「已编辑」合成回写；三条合成路径（纯 token / 分段 / 尾插）都要拼回 `mdTaskToken`（大小写原样，`[X]` 不归一）。
   - 详细边界：K151；函数级规则与回归见对应源码和测试。
 
 - **标签 `#tag`（可点）**
@@ -288,7 +289,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
 
 - **标注（callout）/ 引用块（`> [!type]` 与普通 `>` 引用）**
   - 入口：判定 `domain/content/callout.ts`（**唯一**）；段型与扫描 `features/content/node-inline-tokenize`（`kind: 'quote'` + `scanQuoteBlocks`）；装配 `ui/node-content/content-quote`（`buildQuoteElement` 只分派 → `buildCalloutShell` / `buildPlainQuoteShell` + `appendQuoteBody`，标题行 `buildCalloutTitle`）；图标 `platform/rendering/callout-icon`（`getIcon` 收口，经 `node-content-factory` 注入）；导出变量 `platform/export-svg-postprocess`
-  - 决策：**显示层特性**：`>` 行在解析层是 `plain` 行（标准 §2.1），`text` / `mdDerivedText` / `mdRaw` **一字不动**，前缀只在该层剥。**块级顺序即契约**：引用 → 围栏 → 表格 → 行内（`scanQuoteBlocks` 在最外层）——围栏先切会把「引用块内的围栏」（`> ```js`）从中间抽走、标注只剩首行；反向由 `protectedRanges` 挡住围栏 / 数学 / 注释里的 `> ` 行；**同层 `[!type]` 头部行恒起新块**（解析层吃掉空行 ⇒ 不断块会让第二个标注退化成前一个的正文文字，2026-11-11 实机修复）。
+  - 决策：**显示层特性**：`>` 行在解析层是 `plain` 行（标准 §2.1），`text` / `source.derivedText` / `source.raw` **一字不动**，前缀只在该层剥。**块级顺序即契约**：引用 → 围栏 → 表格 → 行内（`scanQuoteBlocks` 在最外层）——围栏先切会把「引用块内的围栏」（`> ```js`）从中间抽走、标注只剩首行；反向由 `protectedRanges` 挡住围栏 / 数学 / 注释里的 `> ` 行；**同层 `[!type]` 头部行恒起新块**（解析层吃掉空行 ⇒ 不断块会让第二个标注退化成前一个的正文文字，2026-11-11 实机修复）。
   - 详细边界：K196；函数级规则与回归见对应源码和测试。
 
 - **小地图刷新时机（样式立即 / 布局等渲染落地）**
@@ -395,7 +396,7 @@ Markdown 数据语义以 [标准](../docs/markdown-mindmap-standard.md) 为准�
 
 ## 节点级布局（K224）
 
-- 语义在 `domain/document/node-layout.ts`：值解析、指令段读取、`mdSide`/`mdFold` 与引擎 `dir`/`expand` 投影。
+- 语义在 `domain/document/node-layout.ts`：值解析、指令段读取、`attrs.side`/`attrs.fold` 与引擎 `dir`/`expand` 投影。
 - 解析与原文写回在 markdown 层统一调用；指令行本身仍由通用指令体系保存，未编辑逐字回写。
 - 交互在 `features/canvas/view-node-layout.ts`：右键方向/折叠 + 接管引擎折叠按钮（capture），写入走 `applyRawNodeContents`，一次渲染/保存/撤销。
 - 方向仅首层分支与 mindMap/timeline/fishbone；`auto` 与展开不写属性，避免冗余指令。

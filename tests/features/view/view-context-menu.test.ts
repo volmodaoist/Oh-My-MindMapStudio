@@ -1217,7 +1217,7 @@ describe('showNodeContextMenu（节点菜单，表驱动形态矩阵）', () => 
 describe('节点右键「配色」：写 Markdown 颜色指令', () => {
 	/** 节点桩 + 行数据（text/mdDerivedText 相等 = 「未编辑」，原文取 mdRaw） */
 	function colorNode(raw: string, text = '项目') {
-		const node = fakeNode({ text, mdDerivedText: text, mdRaw: raw });
+		const node = fakeNode({ text, source: { derivedText: text, raw: raw },  });
 		return { ...node, parent: null, children: [] };
 	}
 
@@ -1651,7 +1651,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 
 	it('写指令后挂「渲染落地补画」（当场采样只有旧色；不刷就得等 30s 节拍）', () => {
 		const view = makeColorView();
-		const node = colorNode({ text: '项目', mdRaw: '项目', mdDerivedText: '项目' });
+		const node = colorNode({ text: '项目', source: { raw: '项目', derivedText: '项目' },  });
 		applyNodeColor(view, [node], '#89cff0');
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
 			view,
@@ -1665,8 +1665,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		const view = makeColorView();
 		const node = colorNode({
 			text: '标题',
-			mdRaw: '标题',
-			mdDerivedText: '标题',
+			source: { raw: '标题', derivedText: '标题' },
+
 			mdType: 'heading',
 		});
 		applyNodeColor(view, [node], '#89cff0');
@@ -1680,8 +1680,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 	it('多选上色：多个节点合并成**一次**批量落地（渲染 / 存盘 / 历史各一次）', () => {
 		// 逐节点落地时，选 10 个节点就是整树重渲 10 次（大图上十几秒冻结）。
 		const view = makeColorView();
-		const a = colorNode({ text: '甲', mdRaw: '甲', mdDerivedText: '甲' });
-		const b = colorNode({ text: '乙', mdRaw: '乙', mdDerivedText: '乙' });
+		const a = colorNode({ text: '甲', source: { raw: '甲', derivedText: '甲' },  });
+		const b = colorNode({ text: '乙', source: { raw: '乙', derivedText: '乙' },  });
 		applyNodeColor(view, [a, b], '#89cff0');
 		expect(applyRawNodeContentsMock).toHaveBeenCalledTimes(1);
 		expect(applyRawNodeContentsMock).toHaveBeenCalledWith(
@@ -1699,8 +1699,8 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		const view = makeColorView();
 		const node = colorNode({
 			text: '项目',
-			mdRaw: '项目 %%#89cff0%%',
-			mdDerivedText: '项目',
+			source: { raw: '项目 %%#89cff0%%', derivedText: '项目' },
+
 		});
 		applyNodeColor(view, [node], '#89cff0');
 		expect(applyRawNodeContentsMock).not.toHaveBeenCalled();
@@ -1714,9 +1714,9 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 		const tail = '%%rel:7f3a11 | 依赖%%';
 		const node = colorNode({
 			text: '支付',
-			mdRaw: `支付\n${tail}`,
-			mdDerivedText: '支付',
-			mdDirectiveTail: tail,
+			source: { raw: `支付\n${tail}`, derivedText: '支付', directiveTail: tail },
+
+
 		});
 
 		applyNodeColor(view, [node], '#89cff0');
@@ -1747,7 +1747,7 @@ describe('applyNodeColor（写正文 + 小地图等落地补画）', () => {
 	): MindMapNode {
 		return {
 			isRoot: false,
-			getData: () => ({ text: display, mdRaw: raw, mdDerivedText: display }),
+			getData: () => ({ text: display, source: { raw: raw, derivedText: display },  }),
 			children,
 		} as unknown as MindMapNode;
 	}
@@ -2003,11 +2003,11 @@ describe('空白右键「配色」：按分支自动上色', () => {
 
 	it('有分支：出现该项；点一下按顺序把主色批量写进各分支', () => {
 		const first = {
-			...fakeNode({ text: '甲', mdRaw: '甲', mdDerivedText: '甲' }),
+			...fakeNode({ text: '甲', source: { raw: '甲', derivedText: '甲' },  }),
 			parent: null,
 		};
 		const second = {
-			...fakeNode({ text: '乙', mdRaw: '乙', mdDerivedText: '乙' }),
+			...fakeNode({ text: '乙', source: { raw: '乙', derivedText: '乙' },  }),
 			parent: null,
 		};
 		getRenderRootMock.mockReturnValue({ children: [first, second] });
@@ -2031,16 +2031,16 @@ describe('空白右键「配色」：按分支自动上色', () => {
 
 	it('作用范围「仅本节点」：分支的子节点同样补哨兵（两个上色入口共用一份定义）', () => {
 		const child = {
-			...fakeNode({ text: '子', mdRaw: '子', mdDerivedText: '子' }),
+			...fakeNode({ text: '子', source: { raw: '子', derivedText: '子' },  }),
 			parent: null,
 		};
 		const first = {
-			...fakeNode({ text: '甲', mdRaw: '甲', mdDerivedText: '甲' }),
+			...fakeNode({ text: '甲', source: { raw: '甲', derivedText: '甲' },  }),
 			parent: null,
 			children: [child],
 		};
 		const second = {
-			...fakeNode({ text: '乙', mdRaw: '乙', mdDerivedText: '乙' }),
+			...fakeNode({ text: '乙', source: { raw: '乙', derivedText: '乙' },  }),
 			parent: null,
 			children: [],
 		};

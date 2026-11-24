@@ -1,13 +1,14 @@
+import type { MarkdownNodeData } from '@/src/domain/document';
 /**
  * links-rename 回归测试：文件重命名后，导图树引用更新的**字段 + 渲染源**双层。
  *
  * links-tree.updateReferencesOnRename 只改链接通道字段；自绘节点的渲染源是
- * mdRaw（node-inline-content 按行内 token 重建锚点）——本文件钉住包装函数
+ * source.raw（node-inline-content 按行内 token 重建锚点）——本文件钉住包装函数
  * renameReferencesInTree 的第二遍「渲染源重建」：
- * - mdRaw 里的旧链接 token 重写为新形态（保留 #区块 / |别名 / 路径前缀写法）；
- * - text / mdRaw / mdDerivedText / mdSegments（/ mdLinkText）按新行解析值整体
+ * - source.raw 里的旧链接 token 重写为新形态（保留 #区块 / |别名 / 路径前缀写法）；
+ * - text / source.raw / source.derivedText / mdSegments（/ mdLinkText）按新行解析值整体
  *   重建，通道字段（attachmentUrl 资源地址等）保留字段层改写结果；
- * - 未编辑守卫（text === mdDerivedText）、回收站退化守卫（K55）、幂等。
+ * - 未编辑守卫（text === source.derivedText）、回收站退化守卫（K55）、幂等。
  *
  * app 桩与文件工厂沿用 links-tree.test.ts 的同款形态（getResourcePath 前缀 +
  * fileLookupIndex 单例失效）。
@@ -30,7 +31,7 @@ function file(path: string): TFile {
 }
 
 function node(
-	data: Record<string, unknown>,
+	data: MarkdownNodeData,
 	children: MindMapTreeNode[] = [],
 ): MindMapTreeNode {
 	return { data, children };
@@ -40,7 +41,7 @@ function tree(...children: MindMapTreeNode[]): MindMapTreeNode {
 	return node({ text: '根' }, children);
 }
 
-function dataOf(n: MindMapTreeNode): Record<string, unknown> {
+function dataOf(n: MindMapTreeNode): MarkdownNodeData {
 	return n.data;
 }
 
@@ -68,8 +69,8 @@ function docLinkNode(
 ): MindMapTreeNode {
 	return node({
 		text: display,
-		mdRaw: raw,
-		mdDerivedText: display,
+		source: { raw: raw, derivedText: display },
+
 		mdWikiLinkpath: field ?? raw,
 		mdLinkStyle: 'wiki',
 		mdLinkText: display,
@@ -94,10 +95,10 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		const data = dataOf(link);
 		// 字段层（links-tree）：通道字段改指向新位置
 		expect(data.mdWikiLinkpath).toBe('[[新名]]');
-		// 渲染源层：mdRaw 与按新行解析的字段同步重建（屏上锚点立即更新）
-		expect(data.mdRaw).toBe('[[新名]]');
+		// 渲染源层：source.raw 与按新行解析的字段同步重建（屏上锚点立即更新）
+		expect(data.source?.raw).toBe('[[新名]]');
 		expect(data.text).toBe('新名');
-		expect(data.mdDerivedText).toBe('新名');
+		expect(data.source?.derivedText).toBe('新名');
 		expect(data.mdLinkText).toBe('新名');
 		expect(data.mdSegments).toEqual([
 			{ kind: 'link', text: '新名', raw: '[[新名]]', first: true },
@@ -114,9 +115,9 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 
 		const data = dataOf(link);
 		expect(data.mdWikiLinkpath).toBe('[[新名|自定义]]');
-		expect(data.mdRaw).toBe('[[新名|自定义]]');
+		expect(data.source?.raw).toBe('[[新名|自定义]]');
 		expect(data.text).toBe('自定义');
-		expect(data.mdDerivedText).toBe('自定义');
+		expect(data.source?.derivedText).toBe('自定义');
 		expect(data.mdLinkText).toBe('自定义');
 	});
 
@@ -130,7 +131,7 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 
 		const data = dataOf(link);
 		expect(data.mdWikiLinkpath).toBe('[[新名#小节]]');
-		expect(data.mdRaw).toBe('[[新名#小节]]');
+		expect(data.source?.raw).toBe('[[新名#小节]]');
 		expect(data.text).toBe('新名#小节');
 	});
 
@@ -143,9 +144,9 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		renameReferencesInTree(root, renamed, '旧名.md', app);
 
 		const data = dataOf(link);
-		expect(data.mdRaw).toBe('说明 [[新名]] 尾');
+		expect(data.source?.raw).toBe('说明 [[新名]] 尾');
 		expect(data.text).toBe('说明 新名 尾');
-		expect(data.mdDerivedText).toBe('说明 新名 尾');
+		expect(data.source?.derivedText).toBe('说明 新名 尾');
 	});
 
 	it('嵌入附件：mdRaw 重写为嵌入语法，通道字段保留字段层的资源地址', () => {
@@ -153,8 +154,8 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		const { app } = fakeApp([renamed]);
 		const attach = node({
 			text: '',
-			mdRaw: '![[附件/旧报告.pdf]]',
-			mdDerivedText: '',
+			source: { raw: '![[附件/旧报告.pdf]]', derivedText: '' },
+
 			attachmentUrl: `${RESOURCE_PREFIX}附件/旧报告.pdf`,
 			attachmentName: '旧报告.pdf',
 			mdAttachmentLinkpath: '附件/旧报告.pdf',
@@ -166,14 +167,14 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		renameReferencesInTree(root, renamed, '附件/旧报告.pdf', app);
 
 		const data = dataOf(attach);
-		expect(data.mdRaw).toBe('![[附件/新报告.pdf]]');
+		expect(data.source?.raw).toBe('![[附件/新报告.pdf]]');
 		// 通道字段保留字段层改写结果：attachmentUrl 是新的**资源地址**（解析态
 		// 的裸 linkpath 照搬会打断回形针通道），mdAttachmentLinkpath 为新路径
 		expect(data.attachmentUrl).toBe(`${RESOURCE_PREFIX}附件/新报告.pdf`);
 		expect(data.mdAttachmentLinkpath).toBe('附件/新报告.pdf');
 		// 附件嵌入不占节点文本、无台账（与解析侧同口径）
 		expect(data.text).toBe('');
-		expect(data.mdDerivedText).toBe('');
+		expect(data.source?.derivedText).toBe('');
 		expect(data.mdSegments).toBeUndefined();
 	});
 
@@ -182,8 +183,8 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		const { app } = fakeApp([renamed]);
 		const link = node({
 			text: '说明',
-			mdRaw: '[说明](旧名.md)',
-			mdDerivedText: '说明',
+			source: { raw: '[说明](旧名.md)', derivedText: '说明' },
+
 			hyperlink: '旧名.md',
 			mdLinkStyle: 'md',
 			mdLinkText: '说明',
@@ -194,9 +195,9 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 
 		const data = dataOf(link);
 		expect(data.hyperlink).toBe('新名.md');
-		expect(data.mdRaw).toBe('[说明](新名.md)');
+		expect(data.source?.raw).toBe('[说明](新名.md)');
 		expect(data.text).toBe('说明');
-		expect(data.mdDerivedText).toBe('说明');
+		expect(data.source?.derivedText).toBe('说明');
 	});
 
 	it('已编辑节点（text ≠ mdDerivedText）：渲染源不动，仅字段层改写', () => {
@@ -204,8 +205,8 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		const { app } = fakeApp([renamed]);
 		const link = node({
 			text: '我的说明',
-			mdRaw: '[[旧名]]',
-			mdDerivedText: '旧名',
+			source: { raw: '[[旧名]]', derivedText: '旧名' },
+
 			mdWikiLinkpath: '[[旧名]]',
 			mdLinkStyle: 'wiki',
 			mdLinkText: '旧名',
@@ -218,7 +219,7 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		// 字段层照常改指向新位置（保存由合成路径承载）
 		expect(data.mdWikiLinkpath).toBe('[[新名]]');
 		// 渲染源保持原状：编辑态的渲染源是 data.text，字段 + 保存合成已覆盖
-		expect(data.mdRaw).toBe('[[旧名]]');
+		expect(data.source?.raw).toBe('[[旧名]]');
 		expect(data.text).toBe('我的说明');
 	});
 
@@ -235,7 +236,7 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		// tokenizeInline 不感知行内代码上下文——解析侧本就把 code span 里的
 		// `[[..]]` 当链接 token、反引号作为相邻 prose 保留，重建与其保持
 		// **同一行为**（重解析后亦同形）
-		expect(data.mdRaw).toBe('看 `[[新名]]` 与 [[新名]]');
+		expect(data.source?.raw).toBe('看 `[[新名]]` 与 [[新名]]');
 		expect(data.text).toBe('看 `新名` 与 新名');
 	});
 
@@ -249,8 +250,8 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		renameReferencesInTree(root, renamed, 'a/旧.md', app);
 
 		// 改写形态跟用户走（renamedWikilink 口径）：裸名 → 裸名，前缀 → 新目录
-		expect(dataOf(bare).mdRaw).toBe('[[新]]');
-		expect(dataOf(prefixed).mdRaw).toBe('[[b/新]]');
+		expect(dataOf(bare).source?.raw).toBe('[[新]]');
+		expect(dataOf(prefixed).source?.raw).toBe('[[b/新]]');
 	});
 
 	it('幂等：第二次运行无变更（返回 false，树不再变动）', () => {
@@ -272,8 +273,8 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 		const { app } = fakeApp([trashed]);
 		const attach = node({
 			text: '',
-			mdRaw: '![[附件/旧报告.pdf]]',
-			mdDerivedText: '',
+			source: { raw: '![[附件/旧报告.pdf]]', derivedText: '' },
+
 			attachmentUrl: `${RESOURCE_PREFIX}附件/旧报告.pdf`,
 			attachmentName: '旧报告.pdf',
 			mdAttachmentLinkpath: '附件/旧报告.pdf',
@@ -289,7 +290,7 @@ describe('renameReferencesInTree：渲染源重建（字段 + mdRaw 双层）', 
 
 		const data = dataOf(link);
 		expect(data.mdWikiLinkpath).toBe('[[附件/旧报告.pdf]]');
-		expect(data.mdRaw).toBe('[[附件/旧报告.pdf]]');
+		expect(data.source?.raw).toBe('[[附件/旧报告.pdf]]');
 		expect(data.text).toBe('附件/旧报告.pdf');
 	});
 });

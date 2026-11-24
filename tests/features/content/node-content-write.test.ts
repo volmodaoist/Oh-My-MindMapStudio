@@ -20,7 +20,7 @@ function fixture() {
 	} as unknown as ViewNodeEditContext;
 	mocks.layout.mockImplementation(() => calls.push('layout'));
 	mocks.history.mockImplementation(() => calls.push('history'));
-	const data: MdNodeData = { text: '旧文本', mdType: 'list', mdLevel: 2, mdRaw: '旧文本' };
+	const data: MdNodeData = { text: '旧文本', mdType: 'list', mdLevel: 2, source: { raw: '旧文本' } };
 	const node = { getData: () => data } as unknown as MindMapNode;
 	return { view, data, node, render, calls };
 }
