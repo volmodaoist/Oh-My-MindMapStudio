@@ -57,10 +57,18 @@
       - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
       - [selection.ts](../src/engine/nodes/selection.ts)
+      - [split-links.ts](../src/engine/nodes/split-links.ts)
   - `features/`
     - `canvas/`
       - [canvas.ts](../src/features/canvas/canvas.ts)
       - [index.ts](../src/features/canvas/index.ts)
+    - `commands/`
+      - [commands.ts](../src/features/commands/commands.ts)
+      - [ids.ts](../src/features/commands/ids.ts)
+      - [index.ts](../src/features/commands/index.ts)
+    - `creation/`
+      - [document.ts](../src/features/creation/document.ts)
+      - [index.ts](../src/features/creation/index.ts)
     - `embed/`
       - [embed.ts](../src/features/embed/embed.ts)
       - [index.ts](../src/features/embed/index.ts)
@@ -249,6 +257,7 @@
       - [note-filter.test.ts](../tests/domain/content/note-filter.test.ts)
       - [note-format.test.ts](../tests/domain/content/note-format.test.ts)
       - [paste-link.test.ts](../tests/domain/content/paste-link.test.ts)
+      - [split-wiki.test.ts](../tests/domain/content/split-wiki.test.ts)
       - [split.test.ts](../tests/domain/content/split.test.ts)
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
@@ -275,11 +284,14 @@
       - [numbering.test.ts](../tests/engine/nodes/numbering.test.ts)
       - [root-sibling.test.ts](../tests/engine/nodes/root-sibling.test.ts)
       - [selection.test.ts](../tests/engine/nodes/selection.test.ts)
+      - [split-links.test.ts](../tests/engine/nodes/split-links.test.ts)
       - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
   - `features/`
     - `canvas/`
       - [pdf.test.ts](../tests/features/canvas/pdf.test.ts)
       - [search-match.test.ts](../tests/features/canvas/search-match.test.ts)
+    - `creation/`
+      - [document.test.ts](../tests/features/creation/document.test.ts)
     - `guide/`
       - [skill.test.ts](../tests/features/guide/skill.test.ts)
     - `table/`
@@ -356,13 +368,13 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11145 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11152 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 940 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 946 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3148 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3136 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |

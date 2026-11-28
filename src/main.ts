@@ -1,4 +1,6 @@
 import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";
+import { registerStudioCommands } from "@/src/features/commands/commands";
+import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/features/creation";
 import { ContentRenderer } from "@/src/platform/rendering";
 import { OutlineSidebar } from "@/src/platform/workspace";
 import { DocumentRegistry } from "@/src/services/document";
@@ -472,6 +474,7 @@ export default class MindMapPlugin extends Plugin {
         );
     });
     this.registerCommands();
+    registerStudioCommands(this);
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
@@ -1056,9 +1059,7 @@ export default class MindMapPlugin extends Plugin {
   // ---------- 视图切换 ----------
 
   isMindMapFile(path: string): boolean {
-    const fm = this.app.metadataCache.getCache(path)?.frontmatter;
-    const v: unknown = fm?.[FRONTMATTER_KEY];
-    return v === true || v === "true" || (typeof v === "string" && v.length > 0 && v !== "false");
+    return isMindmapPath(path);
   }
 
   private patchSetViewState(): void {
@@ -1172,15 +1173,14 @@ export default class MindMapPlugin extends Plugin {
   private mdSpot = new Map<string, { mode: "source" | "preview"; scroll: number; cursor: EditorPosition | null }>();
 
   /**
-   * remember 为真时往 frontmatter 写 mindmap: true（和列表图标），以后都用脑图打开；
-   * 否则只把这个标签页换成脑图视图，不动文件
+   * Markdown 与导图之间的临时视图切换不写 frontmatter。
    */
   /** 和脑图视图右上角的「以 Markdown 打开」对称：带 mindmap: true 的笔记在 Markdown 里显示时给一个回脑图的按钮 */
   private syncMapButtons(): void {
     const live = new Set<MarkdownView>();
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof MarkdownView) || !view.file || !this.isMindMapFile(view.file.path)) continue;
+      if (!(view instanceof MarkdownView) || !view.file || view.file.extension !== "md") continue;
       live.add(view);
       if (this.mapButtons.has(view)) continue;
       const el = view.addAction(MINDMAP_ICON, t("menu.openAsMindMap"), () => {
@@ -1715,15 +1715,7 @@ export default class MindMapPlugin extends Plugin {
     return true;
   }
 
-  async openAsMindMap(file: TFile, leaf: WorkspaceLeaf, remember = this.settings.rememberView): Promise<void> {
-    const icon = this.settings.listIcon;
-    const needsIcon = !!icon && !this.app.metadataCache.getCache(file.path)?.frontmatter?.[ICON_KEY];
-    if (remember && (!this.isMindMapFile(file.path) || needsIcon)) {
-      await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-        fm[FRONTMATTER_KEY] = true;
-        if (needsIcon) fm[ICON_KEY] = icon;
-      });
-    }
+  async openAsMindMap(file: TFile, leaf: WorkspaceLeaf): Promise<void> {
     // 从 Markdown 切过来：选中眼前那一行所在的节点（中心主题那行不算，回到上次的位置更有用）。
     // 编辑模式看光标，光标被滚出画面了就看画面中间那一行；阅读模式没有光标，看画面中间那一行
     const from = leaf.view;
@@ -1752,7 +1744,7 @@ export default class MindMapPlugin extends Plugin {
     if (!file) return;
     const side = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l !== view.leaf && l.view instanceof MindMapView && l.view.file === file);
     if (!side) {
-      await this.openAsMindMap(file, view.leaf, false);
+      await this.openAsMindMap(file, view.leaf);
       return;
     }
     const line = view.getMode() === "preview" ? previewFocusLine(view, this.previewPick.get(view)?.path === file.path ? this.previewPick.get(view) : undefined) : view.editor.getCursor().line;
@@ -1916,7 +1908,7 @@ export default class MindMapPlugin extends Plugin {
     let leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l.view instanceof MindMapView && l.view.file === file);
     if (!leaf) {
       leaf = this.app.workspace.getLeaf("tab");
-      await this.openAsMindMap(file, leaf, false);
+      await this.openAsMindMap(file, leaf);
     }
     await this.app.workspace.revealLeaf(leaf);
     this.app.workspace.setActiveLeaf(leaf, { focus: true });
@@ -2009,7 +2001,6 @@ export default class MindMapPlugin extends Plugin {
       callback: () => void this.createMindMap(),
     });
 
-    this.addRibbonIcon(MINDMAP_ICON, t("command.newMindMap"), () => void this.createMindMap());
 
     this.addCommand({
       id: "open-guide",
@@ -2184,15 +2175,13 @@ export default class MindMapPlugin extends Plugin {
   }
 
   /** 不传文件夹就按 Obsidian 的新建笔记位置设置来 */
-  private async createMindMap(target?: TFolder): Promise<void> {
+  async createMindMap(target?: TFolder): Promise<void> {
     const active = this.app.workspace.getActiveFile();
     const folder: TFolder = target ?? this.app.fileManager.getNewFileParent(active?.path ?? "");
     const base = t("newFile.baseName");
-    let name = `${base}.md`;
-    for (let i = 1; this.app.vault.getAbstractFileByPath(joinPath(folder.path, name)); i++) name = `${base} ${i}.md`;
-    const title = name.replace(/\.md$/, "");
+    const { path, title } = newMindmapPath(folder.path, base, path => !!this.app.vault.getAbstractFileByPath(path));
     const content = (await this.templateContent(title)) ?? this.defaultContent(title);
-    const file = await this.app.vault.create(joinPath(folder.path, name), content);
+    const file = await this.app.vault.create(path, content);
     const leaf = this.app.workspace.getLeaf(false);
     await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
     new Notice(t("notice.created", { path: file.path }));
@@ -2226,9 +2215,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** 内置的起始内容：跟随界面语言；只影响新建的文件 */
   private defaultContent(title: string): string {
-    const iconLine = this.settings.listIcon ? `${ICON_KEY}: ${this.settings.listIcon}\n` : "";
-    const topics = [1, 2, 3].map((n) => `## ${t("newFile.topic", { n })}\n`).join("\n");
-    return `---\n${FRONTMATTER_KEY}: true\n${iconLine}---\n\n# ${title}\n\n${topics}`;
+    return newMindmapContent(title, this.settings.listIcon);
   }
 
   /** 设置里指定了模板笔记就用它；没设返回 null，设了但找不到也提示一下再用内置内容 */
@@ -2426,6 +2413,7 @@ export default class MindMapPlugin extends Plugin {
       widthHandleOnHover: () => this.settings.widthHandleOnHover,
       newNodeName: () => this.settings.newNodeName,
       autoNumber: () => this.settings.numberByTyping,
+      autoSplitMixedLinks: () => this.settings.autoSplitMixedLinks,
       copyPlain: () => this.settings.copyPlain,
       showNodebar: () => this.settings.showNodebar,
       nodebarLayout: () => mergeLayout(this.settings.nodebarLayout, nodebarDefault(Platform.isMobile)),
