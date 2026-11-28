@@ -18,7 +18,7 @@ export function attributesFromCanvas(node: MindNode): NodeAttributes {
   assign(attrs, "fold", node.folded || (attrs.fold === false ? false : undefined));
   assign(attrs, "side", node.side ?? (attrs.side === "auto" ? "auto" : undefined));
   assign(attrs, "color", persistentColor(node.color) ?? (attrs.color === "none" ? "none" : undefined));
-  assign(attrs, "note", node.note);
+  assign(attrs, "note", node.annotation);
   assign(attrs, "pos", node.float && { ...node.float });
   assign(attrs, "layout", node.layout ?? (attrs.layout && !isBranchLayout(attrs.layout) ? attrs.layout : undefined));
   assign(attrs, "width", node.width);
@@ -54,6 +54,7 @@ export function nodeFromCanvas(node: MindNode): MarkdownNode {
   const data: MarkdownNodeData = { uid: node.id, text, attrs, source: {
     ...(unchanged ? previous : {}), raw: unchanged ? previous.raw : markdown + (tail ? `\n${tail}` : ""), derivedText: text,
     ...(!unchanged && tail ? { directiveTail: tail } : {}),
+    body: node.body || undefined,
     kind: node.kind, level: node.level, bullet: node.bullet,
     ...(node.lead ? { lead: node.lead } : {}), ...(node.tail ? { tail: node.tail } : {}),
     ...(node.hardBreak ? { hardBreak: true } : {}), ...(node.markerGap ? { markerGap: node.markerGap } : {}),
@@ -67,7 +68,7 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
   const result = createNode({ parent, id: data.uid, documentData: data, text: isNodeTextEdited(data) ? data.text : nodeMarkdown(source).trimEnd(),
     kind: source.kind, level: source.level, bullet: source.bullet, lead: source.lead, tail: source.tail,
     hardBreak: source.hardBreak, markerGap: source.markerGap, blockId: source.blockId,
-    note: attrs.note, anchor: attrs.id, folded: attrs.fold, side: attrs.side === "auto" ? undefined : attrs.side,
+    body: source.body, annotation: attrs.note, anchor: attrs.id, folded: attrs.fold, side: attrs.side === "auto" ? undefined : attrs.side,
     color: attrs.color === "none" ? undefined : attrs.color, float: attrs.pos && { ...attrs.pos },
     layout: attrs.layout && isBranchLayout(attrs.layout) ? attrs.layout : undefined, width: attrs.width,
     box: attrs.box && { span: attrs.box.count, title: attrs.box.title },
@@ -86,7 +87,7 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
 export function documentFromCanvas(doc: MindDoc): MarkdownDocument {
   const roots = doc.rootFromHeading ? [doc.root] : allChildren(doc.root).filter(node => node.kind === "heading" && node.level === 1);
   const source = doc.source ?? { frontmatter: doc.frontmatter || null, gap: "\n", body: "" };
-  const raw = doc.preamble || (!doc.rootFromHeading ? doc.root.note : "");
+  const raw = doc.preamble || (!doc.rootFromHeading ? doc.root.body : "");
   return { source, frontmatter: doc.frontmatter || null, style: { ...doc.style }, blocks: [
     ...(raw ? [{ kind: "raw" as const, raw }] : []), ...roots.map(root => ({ kind: "tree" as const, root: nodeFromCanvas(root) })),
   ] };

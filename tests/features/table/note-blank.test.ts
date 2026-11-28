@@ -11,9 +11,9 @@ test("包成标注块的列表备注后面空一行：子节点、兄弟、上�
   const doc = parseMarkdown("# T\n\n- 根\n\t- A\n\t- A 兄弟\n\t\t- 子\n\t- 上一层\n- 顶层\n\t- 顶层子\n", {  });
   const [root, top] = doc.root.children;
   const [a, sib] = root.children;
-  a.note = "- 列表备注";
-  sib.children[0].note = "# 标题备注";
-  top.note = "- y";
+  a.body = "- 列表备注";
+  sib.children[0].body = "# 标题备注";
+  top.body = "- y";
   const md = serializeMarkdown(doc);
   assert.equal(
     md,
@@ -22,16 +22,16 @@ test("包成标注块的列表备注后面空一行：子节点、兄弟、上�
   // 读回来结构、备注都不变，空行不进备注；再写一遍一字不差
   const back = parseMarkdown(md, {  });
   assert.deepEqual(back.root.children[0].children.map((n) => n.text), ["A", "A 兄弟", "上一层"]);
-  assert.equal(unescapeNote(back.root.children[0].children[0].note), "- 列表备注");
-  assert.equal(unescapeNote(back.root.children[0].children[1].children[0].note), "# 标题备注");
+  assert.equal(unescapeNote(back.root.children[0].children[0].body), "- 列表备注");
+  assert.equal(unescapeNote(back.root.children[0].children[1].children[0].body), "# 标题备注");
   assert.deepEqual(back.root.children[1].children.map((n) => n.text), ["顶层子"]);
   assert.equal(serializeMarkdown(back), md);
 });
 
 test("普通备注不加空行；标注块备注在最后时文件末尾也不多空行", () => {
   const doc = parseMarkdown("- 甲\n\t- 乙\n- 丙\n", {  });
-  doc.root.children[0].note = "普通备注";
-  doc.root.children[1].note = "- 列表";
+  doc.root.children[0].body = "普通备注";
+  doc.root.children[1].body = "- 列表";
   assert.equal(serializeMarkdown(doc), "- 甲\n\t普通备注\n\t- 乙\n- 丙\n\t> [!note]\n\t> - 列表\n");
 });
 
@@ -45,6 +45,6 @@ test("已有笔记没有这个空行：没改到的地方原样保留", () => {
 
 test("复制节点：剪贴板里的标注块备注后面也空一行", () => {
   const doc = parseMarkdown("- A\n\t- B\n", {  });
-  doc.root.children[0].note = "- x";
+  doc.root.children[0].body = "- x";
   assert.equal(subtreeToList(doc.root.children[0]), "- A\n\t> [!note]\n\t> - x\n\t\n\t- B\n");
 });

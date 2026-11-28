@@ -121,7 +121,7 @@ test("只把标题当节点：列表算进标题的备注，写回一字不动",
   const doc = parseMarkdown(HEADINGS, { headingsOnly: true });
   assert.deepEqual(texts(doc.root), ["第一章", "第二章"]);
   assert.deepEqual(texts(find(doc.root, "第一章")), ["1.1 小节"]);
-  assert.ok(find(doc.root, "第一章").note.includes("- 要点一\n\t- 细节"));
+  assert.ok(find(doc.root, "第一章").body.includes("- 要点一\n\t- 细节"));
   roundTrip(HEADINGS, { headingsOnly: true });
   // 和隐藏一起用
   roundTrip("# R\n## 藏 %%hidden:1%%\n- x\n## 看得见\n- y\n", { headingsOnly: true });

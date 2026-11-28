@@ -557,7 +557,7 @@ export class ReviewView extends ItemView {
       const q = body.createDiv({ cls: "ggmm-rv-q" });
       await this.md(q, displayText(n.text), file.path);
       for (const m of q.querySelectorAll("mark")) m.addClass(back ? "ggmm-rv-reveal" : "ggmm-rv-mask");
-      if (back && n.note) await this.extra(body, n.note, file.path);
+      if (back && n.body) await this.extra(body, n.body, file.path);
     } else if (card.kind === "answer") {
       const parent = n.parent as MindNode;
       const q = body.createDiv({ cls: "ggmm-rv-q" });
@@ -584,7 +584,7 @@ export class ReviewView extends ItemView {
         await this.md(txt, displayText(o.text), file.path);
         if (back) await this.subtree(txt, o, file.path);
       }
-      if (back && n.note) await this.extra(body, n.note, file.path);
+      if (back && n.body) await this.extra(body, n.body, file.path);
     }
     // 读完再换，翻面时不闪
     el.replaceChildren(body);
@@ -592,7 +592,7 @@ export class ReviewView extends ItemView {
 
   /** 子节点（和备注）按缩进列在答案下面，小一号、灰一点 */
   private async subtree(el: HTMLElement, n: MindNode, path: string): Promise<void> {
-    if (n.note) await this.extra(el, n.note, path);
+    if (n.body) await this.extra(el, n.body, path);
     if (!n.children.length) return;
     const list = n.children.map((c) => subtreeToList(c, "\t", true)).join("");
     const box = el.createDiv({ cls: "ggmm-rv-extra" });

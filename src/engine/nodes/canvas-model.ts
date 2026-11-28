@@ -34,8 +34,10 @@ export interface MindNode {
   id: string;
   /** 标签的原始行内 Markdown（不含 %% 标记） */
   text: string;
-  /** 标签下面的备注（原始 Markdown，已去掉首尾空行），无则为空串 */
-  note: string;
+  /** 标签下面的 Markdown 正文，无则为空串；展开、编辑和插件渲染只使用 body。 */
+  body: string;
+  /** 独立悬停批注，映射 attrs.note；不参与正文卡片布局。 */
+  annotation?: string;
   /** 子节点之后的段落：标题是列表子节点之后、下一个标题之前；列表项是子列表之后、同样缩进的段落 */
   tail: string;
   /**
@@ -217,7 +219,8 @@ export function createNode(init: Partial<MindNode> & { parent: MindNode | null }
     documentData: init.documentData,
     id: init.id ?? newId(),
     text: init.text ?? "",
-    note: init.note ?? "",
+    body: init.body ?? "",
+    annotation: init.annotation,
     tail: init.tail ?? "",
     lead: init.lead ?? "",
     hardBreak: init.hardBreak,
@@ -912,7 +915,8 @@ export function cloneTree(node: MindNode, parent: MindNode | null = null): MindN
     documentData: node.documentData,
     parent,
     text: node.text,
-    note: node.note,
+    body: node.body,
+    annotation: node.annotation,
     tail: node.tail,
     lead: node.lead,
     hardBreak: node.hardBreak,

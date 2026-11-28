@@ -13,7 +13,7 @@ test("SKILL.md 的脑图笔记示例：节点、备注、标记都按说明读�
   assert.ok(src);
   const doc = parseMarkdown(src, {  });
   assert.equal(doc.root.text, "Product launch");
-  assert.equal(doc.root.note, "The launch plan for Q3.");
+  assert.equal(doc.root.body, "The launch plan for Q3.");
   const [goals, timeline, risks, owners, next] = doc.root.children;
   assert.deepEqual(doc.root.children.map((n) => n.text), ["Goals", "Timeline", "Risks", "Owners", "Next steps"]);
   assert.equal(goals.color, "#8edbf7");
@@ -23,9 +23,9 @@ test("SKILL.md 的脑图笔记示例：节点、备注、标记都按说明读�
   assert.deepEqual(timeline.children[1].children.map((n) => n.text), ["Blog post", "Newsletter"]);
   assert.equal(risks.color, "#f9a3a3");
   assert.equal(risks.folded, true);
-  assert.equal(risks.children[0].note, "Approval can take up to three weeks.");
+  assert.equal(risks.children[0].body, "Approval can take up to three weeks.");
   assert.equal(risks.children[1].children.length, 0);
-  assert.equal(unescapeNote(risks.children[1].note), "- Load test in week 2\n- Autoscaling as a fallback");
+  assert.equal(unescapeNote(risks.children[1].body), "- Load test in week 2\n- Autoscaling as a fallback");
   assert.equal(owners.summary?.text, "Weekly sync on Mondays");
   // 有序列表：子节点带编号，写回还是 1. 2. 3.
   assert.deepEqual(next.children.map((n) => n.text), ["Sign the contract", "Hire a designer", "Book the venue"]);

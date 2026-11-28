@@ -9,8 +9,8 @@ export function subtreeToList(node: MindNode, indent = "\t", plain = false): str
   const walk = (n: MindNode, depth: number) => {
     // 单独复制概要主题：粘到别处就是普通节点，不带 summary-topic
     lines.push(`${indent.repeat(depth)}- ${n.text}${plain ? "" : formatMarker(n, depth === 0 && isSummaryTopic(n))}`.trimEnd());
-    if (n.note) {
-      const note = normalizeNote(n.note);
+    if (n.body) {
+      const note = normalizeNote(n.body);
       for (const l of note.split("\n")) lines.push(l === "" ? "" : `${indent.repeat(depth + 1)}${l}`);
       if (isEscapedNote(note)) lines.push(indent.repeat(depth + 1));
     }
@@ -32,8 +32,8 @@ export function parseClipboard(text: string): MindNode[] {
     return [doc.root];
   }
   const nodes: MindNode[] = [];
-  if (doc.root.note) {
-    for (const line of doc.root.note.split("\n")) {
+  if (doc.root.body) {
+    for (const line of doc.root.body.split("\n")) {
       const t = line.trim();
       if (t) nodes.push(createNode({ parent: null, text: t, kind: "list" }));
     }
@@ -112,7 +112,7 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
     }
     const note = rest.join("\n").trim();
     if (!title && !note) continue;
-    nodes.push(createNode({ parent: null, text: title || note.split("\n")[0], kind: "list", note: note && title ? normalizeNote(note) : "" }));
+    nodes.push(createNode({ parent: null, text: title || note.split("\n")[0], kind: "list", body: note && title ? normalizeNote(note) : "" }));
   }
   return nodes.length ? nodes : null;
 }

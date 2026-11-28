@@ -571,7 +571,7 @@ export function xmindSheetToDoc(sheet: XmindSheet, style: Partial<DocStyle> = {}
     const node = createNode({
       parent,
       text: withImage(t.title, t.image, t.image && imageLink ? imageLink(t.image.src) : null),
-      note: t.note ?? "",
+      body: t.note ?? "",
       color: t.color,
       folded: !!t.folded,
       box: t.box && { ...t.box },

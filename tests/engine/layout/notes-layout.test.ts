@@ -78,10 +78,10 @@ test("展开的备注：四种结构下不压到节点、标注、连线，也�
     for (const wide of [false, true]) {
       const doc = parseMarkdown(md);
       walk(doc.root, (n) => {
-        if (["中心主题", "A", "a2", "C", "c11", "D"].includes(n.text)) n.note = `备注 ${n.text}`;
+        if (["中心主题", "A", "a2", "C", "c11", "D"].includes(n.text)) n.body = `备注 ${n.text}`;
       });
       const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, undefined, undefined, undefined, (n) =>
-        n.note ? { w: wide ? 260 : 18, h: 50 } : null,
+        n.body ? { w: wide ? 260 : 18, h: 50 } : null,
       );
       assert.equal(res.notes.length, 6, structure);
       checkNotes(res, structure, `${structure}${wide ? "（宽）" : ""}`);
@@ -93,7 +93,7 @@ test("展开的备注：没传 measureNote 时布局和以前一模一样", () =
   const md = "# R\n\n## A\n- a1\n- a2\n\n## B\n";
   for (const structure of STRUCTURES) {
     const doc = parseMarkdown(md);
-    walk(doc.root, (n) => (n.note = "x"));
+    walk(doc.root, (n) => (n.body = "x"));
     const before = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure });
     const after = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, undefined, undefined, undefined, () => null);
     assert.deepEqual([...after.placed.values()].map((p) => [p.x, p.y]), [...before.placed.values()].map((p) => [p.x, p.y]), structure);
@@ -122,7 +122,7 @@ test("展开的备注：随机树压力测试（含标注、自由主题）", ()
     const callouts = new Map<string, Size>();
     walk(doc.root, (n: MindNode) => {
       if (rand() < 0.4) {
-        n.note = "x";
+        n.body = "x";
         sizes.set(n.id, { w: 60 + Math.floor(rand() * 280), h: 20 + Math.floor(rand() * 200) });
       }
       if (rand() < 0.15) {

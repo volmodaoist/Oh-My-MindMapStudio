@@ -44,13 +44,13 @@ test("新加一张空表：放在备注前面；备注里有列表时包成标�
 test("节点表格改完写回整篇：列表项下面缩进，读回来一字不差", () => {
   const doc = parse("# T\n\n- 根\n\t- 同步 %%table:1%%\n");
   const n = doc.root.children[0].children[0];
-  n.note = addTable(n.note, true, 2, 2);
-  const t = noteTable(n.note)!.table;
-  n.note = withTable(n.note, setCell(setCell(t, 0, 0, "平台"), 1, 0, "Mac|Win"), true);
+  n.body = addTable(n.body, true, 2, 2);
+  const t = noteTable(n.body)!.table;
+  n.body = withTable(n.body, setCell(setCell(t, 0, 0, "平台"), 1, 0, "Mac|Win"), true);
   const md = serializeMarkdown(doc);
   assert.equal(md, "# T\n\n- 根\n\t- 同步 %%table:1%%\n\t\t\n\t\t| 平台 |  |\n\t\t| --- | --- |\n\t\t| Mac\\|Win |  |\n");
   const back = parse(md).root.children[0].children[0];
-  assert.deepEqual(noteTable(back.note)!.table.cells, [["平台", ""], ["Mac|Win", ""]]);
+  assert.deepEqual(noteTable(back.body)!.table.cells, [["平台", ""], ["Mac|Win", ""]]);
   assert.equal(serializeMarkdown(parse(md)), md);
 });
 
@@ -60,7 +60,7 @@ test("列表项下面的节点表格前面空一行（没装表格插件时阅�
   const md = serializeMarkdown(parse(old));
   assert.equal(md, "# T\n\n- 同步 %%table:1%%\n\t\n\t| a | b |\n\t| --- | --- |\n- 下一项\n");
   const back = parse(md);
-  assert.equal(back.root.children[0].note.startsWith("| a | b |"), true);
+  assert.equal(back.root.children[0].body.startsWith("| a | b |"), true);
   assert.equal(back.root.children[1].text, "下一项");
   assert.equal(serializeMarkdown(back), md);
   // 没有 %%table%% 的照旧不加空行

@@ -33,7 +33,7 @@ test("标题之间空一行的笔记（插件新建的就是这样）：新增�
 
 test("紧凑写法里：中心主题后面、备注后面的标题照样空一行", () => {
   const doc = parseMarkdown("# 根\n## A\n## B\n");
-  doc.root.children[0].note = "备注";
+  doc.root.children[0].body = "备注";
   addSibling(last(doc), "C");
   assert.equal(serializeMarkdown(doc), "# 根\n\n## A\n\n备注\n\n## B\n## C\n");
 });

@@ -86,6 +86,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         seenRoot = true;
         root.documentData = parsed.documentData;
         root.text = text;
+        root.annotation = parsed.annotation;
         root.color = marker.color;
         root.folded = marker.folded;
         root.box = marker.box;
@@ -113,7 +114,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       } else {
         while (headingStack.length > 1 && headingStack[headingStack.length - 1].level >= tok.level) headingStack.pop();
         const parent = headingStack[headingStack.length - 1];
-        const node = createNode({ parent, documentData: parsed.documentData, kind: "heading", level: tok.level, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
+        const node = createNode({ parent, documentData: parsed.documentData, kind: "heading", level: tok.level, text, annotation: parsed.annotation, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
         node.documentData = { ...parsed.documentData!, uid: node.id };
         if (markerGap) node.markerGap = markerGap;
         parent.children.push(node);
@@ -141,7 +142,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       const parsed = nodeToCanvas({ data: parseNodeSource(record.raw, { kind: "list", level: 0, bullet: tok.bullet }, "pending"), children: [] });
       const { text } = parsed;
       const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
-      const node = createNode({ parent, kind: "list", level: 0, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic, bullet: tok.bullet, blockId });
+      const node = createNode({ parent, kind: "list", level: 0, text, annotation: parsed.annotation, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic, bullet: tok.bullet, blockId });
       node.documentData = { ...parsed.documentData!, uid: node.id };
       if (/\S {2,}$/.test(tok.text)) node.hardBreak = true;
       // 父节点的子节点后面先来了一段文字、接着又来列表项：那段文字夹在两个列表项之间，是这一项的前置段落
@@ -204,8 +205,8 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   // 把缓冲区落到节点上
   const finalize = (node: MindNode) => {
     const n = noteBuf.get(node);
-    if (n) node.note = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
-    if (node.note && node.kind === "list" && opts.quoteListNotes) node.note = unquoteListNote(node.note);
+    if (n) node.body = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
+    if (node.body && node.kind === "list" && opts.quoteListNotes) node.body = unquoteListNote(node.body);
     // 列表项的 tail / lead 带着所在层的缩进，去掉；标题下的不缩进
     const plain = (lines: string[], inList: boolean) => joinNote(inList ? dedent(trimBlankLines(lines)) : lines);
     const t = tailBuf.get(node);

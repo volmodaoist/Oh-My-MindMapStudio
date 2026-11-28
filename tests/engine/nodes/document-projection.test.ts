@@ -28,3 +28,21 @@ test("文件名合成根不进入持久文档，H1 保存为有序独立树", ()
   assert.deepEqual(doc.blocks.map(block => block.kind === "tree" ? block.root.data.text : block.raw), ["A", "B"]);
   assert(!JSON.stringify(doc).includes("文件名"));
 });
+
+test("正文与批注独立投影，清除任一内容不会清除另一项", () => {
+  const node = createNode({ parent: null, text: "Topic", kind: "heading", level: 1, body: "```tikz\nsource\n```", annotation: "**Review** this topic" });
+  const data = nodeFromCanvas(node);
+  assert.equal(data.data.source.body, node.body);
+  assert.equal(data.data.attrs.note, node.annotation);
+  const restored = nodeToCanvas(data);
+  restored.body = "";
+  const withoutBody = nodeFromCanvas(restored);
+  assert.equal(withoutBody.data.source.body, undefined);
+  assert.equal(withoutBody.data.attrs.note, node.annotation);
+  const other = nodeToCanvas(data);
+  other.annotation = undefined;
+  const withoutAnnotation = nodeFromCanvas(other);
+  assert.equal(withoutAnnotation.data.attrs.note, undefined);
+  assert.equal(withoutAnnotation.data.source.body, node.body);
+  assert(!withoutAnnotation.data.source.raw.includes("note:"));
+});

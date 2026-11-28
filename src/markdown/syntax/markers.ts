@@ -45,7 +45,7 @@ export const DEFAULT_STYLE: DocStyle = {
 
 /** UI projection of the public attributes; never interprets the upstream bare-word protocol. */
 export interface Marker {
-  color?: string; folded: boolean; box?: Boundary; summary?: Summary; width?: number;
+  annotation?: string; color?: string; folded: boolean; box?: Boundary; summary?: Summary; width?: number;
   side?: "left" | "right"; layout?: BranchLayout; review?: boolean; reviewId?: string;
   float?: FloatPos; callout?: string; calloutColor?: string; hidden?: boolean;
   table?: boolean; num?: boolean; anchor?: string; rels?: Relation[]; summaryTopic?: number;
@@ -58,7 +58,7 @@ export function splitMarker(raw: string): { text: string; marker: Marker } {
   if (!match || !Object.keys(attrs).length) return { text: raw.trimEnd(), marker: { folded: false } };
   const node = nodeToCanvas({ data: { uid: "marker", text: "", source: { raw: "", derivedText: "", kind: "list", level: 0, bullet: "" }, attrs }, children: [] });
   const marker: Marker = { folded: node.folded };
-  const mapping = { color: "color", box: "box", summary: "summary", width: "width", side: "side", layout: "layout", review: "review", reviewId: "reviewId", float: "float", callout: "callout", calloutColor: "calloutColor", hidden: "hidden", table: "table", num: "numbered", anchor: "anchor", rels: "rels", summaryTopic: "topicSpan" } as const;
+  const mapping = { annotation: "annotation", color: "color", box: "box", summary: "summary", width: "width", side: "side", layout: "layout", review: "review", reviewId: "reviewId", float: "float", callout: "callout", calloutColor: "calloutColor", hidden: "hidden", table: "table", num: "numbered", anchor: "anchor", rels: "rels", summaryTopic: "topicSpan" } as const;
   for (const [key, field] of Object.entries(mapping)) {
     const value = node[field as keyof typeof node];
     if (value !== undefined) (marker as unknown as Record<string, unknown>)[key] = value;

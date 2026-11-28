@@ -120,7 +120,7 @@ export class OutlinePanel {
       if (num) text.prepend(createSpan({ cls: "mm-num", text: `${num} ` }));
       row.append(text);
 
-      if (node.note) {
+      if (node.body) {
         const n = createSpan();
         n.className = "mm-outline-note";
         n.textContent = "≡";

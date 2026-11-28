@@ -20,7 +20,7 @@ function field(attrs: NodeAttributes, key: AttributeKey): string[] {
   if (key === "sum") return (attrs.sum ?? []).filter(s => !s.topic).map(s => line(`${s.count}${s.text ? ` | ${encodeText(s.text)}` : ""}${s.width ? ` | width=${s.width}` : ""}`));
   if (key === "pos") return [line(position(attrs.pos!))];
   if (key === "box") return [line(`${attrs.box!.count}${attrs.box!.title ? ` | ${encodeText(attrs.box!.title)}` : ""}`)];
-  if (key === "callout") return [line(encodeText(attrs.callout!))];
+  if (key === "note" || key === "callout") return [line(encodeText(attrs[key]!))];
   return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? [line(value === true ? "1" : String(value))] : [];
 }
 /** 只改实际变化的属性；未知/非法段和未改属性继续保留，不做加载迁移。 */

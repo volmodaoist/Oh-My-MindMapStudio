@@ -3,7 +3,7 @@ import test from "node:test";
 import { isPdfCrop, setImageWidth } from "@/src/ui/rendering";
 import { parseClipboard } from "@/src/markdown";
 
-const texts = (text: string) => parseClipboard(text).map((n) => [n.text, n.note]);
+const texts = (text: string) => parseClipboard(text).map((n) => [n.text, n.body]);
 
 test("粘贴 PDF++ 默认复制的标注块：合成一个节点，原文做文字、链接到那段选区", () => {
   const clip = "> [!PDF|] [[reading.pdf#page=1&selection=9,0,9,116|reading, p.1]]\n> > Skilled readers do not read blindly, but purposely.\n> \n> \n";
@@ -38,7 +38,7 @@ test("粘贴普通引用和标注：一块一个节点，不再拆出只有 > �
   assert.deepEqual(texts("> [!note] 标题\n> 正文"), [["标题", "正文"]]);
   assert.deepEqual(texts("> [!tip]\n> 只有正文"), [["tip", "只有正文"]]);
   // 不是整段引用：照旧按普通 Markdown 解析
-  assert.deepEqual(texts("甲\n> 引用"), parseClipboard("甲\n> 引用").map((n) => [n.text, n.note]));
+  assert.deepEqual(texts("甲\n> 引用"), parseClipboard("甲\n> 引用").map((n) => [n.text, n.body]));
   assert.deepEqual(texts("- 甲\n- 乙"), [["甲", ""], ["乙", ""]]);
 });
 

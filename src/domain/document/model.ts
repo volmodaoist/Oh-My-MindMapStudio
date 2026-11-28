@@ -34,7 +34,7 @@ export interface NodeAttributes {
   color?: string;
   rel?: RelationRef[];
   sum?: SummaryEntry[];
-  /** 备注正文是普通 Markdown 块，作为节点内容保存。 */
+  /** 悬停批注的 Markdown 内容，保存为 %%note:"…"%%；不控制正文展开。 */
   note?: string;
   pos?: Position;
   layout?: string;
@@ -50,6 +50,8 @@ export interface NodeAttributes {
   summaryTopic?: number;
 }
 export interface NodeSource {
+  /** 节点标签下面的 Markdown 正文；代码块、表格与插件内容均存于此。 */
+  body?: string;
   /** 原始节点内容，不含标题/列表前缀；包含隐藏的指令行。 */
   raw: string;
   /** 与 raw 同次解析的显示文本基线，不能用它替换原文。 */
