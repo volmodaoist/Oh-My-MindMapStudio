@@ -1,7 +1,8 @@
+import { DocumentSession, type DocumentChange } from "@/src/services/document";
 import { HoverPopover, Menu, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
 import { buildSvg, svgToPdf, svgToPng } from "@/src/features/export";
-import { mergeExternal, preserveFormat } from "@/src/markdown/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 import { under } from "@/src/review/service";
 import { blankBeforeNodeTables } from "@/src/features/table";
 import { type MapReviewDriver, MindMapCanvas, NodeCommand } from "@/src/features/canvas";
@@ -12,14 +13,13 @@ import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
 import { parseColorList, type InlineFormat } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";
 import { OutlinePanel } from "@/src/ui/outline";
-import { History } from "@/src/core/history";
 import { isStructure, Structure } from "@/src/engine/layout";
 import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, parseNodeColors, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "@/src/markdown";
-import { pathOf, walk, type MindDoc, adoptIds } from "@/src/engine/nodes";
+import { pathOf, walk, type MindDoc, documentToCanvas, documentFromCanvas } from "@/src/engine/nodes";
 import type { EdgeOptions, ThemeId } from "@/src/ui/themes";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
 import type MindMapPlugin from "@/src/main";
-import type { ExcerptTarget } from "@/src/pdf-excerpt";
+import type { ExcerptTarget } from "@/src/features/pdf-excerpt";
 import { indentString, type SavedViewport, ToolbarPosition } from "@/src/features/settings";
 
 /**
@@ -49,7 +49,10 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   /** 大纲自己的折叠状态（#49），关掉再开面板还在 */
   private outlineFolded = new Set<string>();
   private outlineHost: HTMLElement | null = null;
-  private history = new History();
+  private session: DocumentSession | null = null;
+  private sessionFile: TFile | null = null;
+  private unsubscribeSession: (() => void) | null = null;
+  private loadEpoch = 0;
   private doc: MindDoc | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: MindMapPlugin) {
@@ -482,7 +485,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.rememberViewportNow();
     this.canvas?.flush();
     this.flushImageSweep();
-    return super.onUnloadFile(file);
+    ++this.loadEpoch;
+    const session = this.session;
+    await session?.flush();
+    await super.onUnloadFile(file);
+    this.unsubscribeSession?.(); this.unsubscribeSession = null;
+    this.session = null; this.sessionFile = null;
+    if (session) await this.plugin.documents.release(file, session);
   }
 
   /** 今天这张图的到期数（工具栏「复习 N」、小绿点、右键「复习这个分支」用） */
@@ -666,32 +675,25 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 有没有还没写盘的改动 */
   hasUnsavedChanges(): boolean {
-    return (this as unknown as { dirty?: boolean }).dirty === true;
+    return this.session?.dirty ?? false;
   }
 
   getViewData(): string {
     // 自动保存可能发生在输入途中：先把正在输入的标签/备注同步进树，再交出数据
     this.canvas?.syncPending();
-    return this.data;
+    return this.session?.text ?? this.data;
   }
 
   /** 脑图这边的文本。文件在外部变了时，Obsidian 调 setViewData 之前已经把 this.data 换成磁盘内容，本地版本靠这个找回 */
   private local = "";
-  /** 上次读入或写盘时磁盘上的文本，外部改动和本地没落盘的编辑合并时的基准 */
-  private disk: string | null = null;
 
   /**
    * 写盘。库外的笔记（Obsidian 能直接打开库外的 md，路径是 file:/…）：写盘时 Obsidian 发的 modify 事件早于内容就绪，
    * 旁边开着它的 Markdown 读到的还是旧内容、一直不刷新（#30）。写完再通知一次；库内的笔记不受影响
    */
-  async save(clear?: boolean): Promise<void> {
-    const file = this.file;
-    const saving = super.save(clear);
-    // TextFileView 在真正写盘前就同步记下了要写的文本（没变、正在写的不记）
-    const saved = (this as unknown as { lastSavedData: string | null }).lastSavedData;
-    if (saved !== null) this.disk = saved;
-    await saving;
-    if (file && file.path.startsWith("file:") && this.app.vault.getAbstractFileByPath(file.path)) this.app.vault.trigger("modify", file);
+  async save(_clear?: boolean): Promise<void> {
+    this.canvas?.syncPending();
+    await this.session?.flush();
   }
 
   setViewData(data: string, clear: boolean): void {
@@ -726,46 +728,46 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     return saved;
   }
 
-  private applyViewData(data: string, clear: boolean): void {
-    if (clear) this.history.reset();
-    if (!clear && this.canvas) {
-      const merged = this.mergeWithLocal(data);
-      this.disk = data;
-      if (merged !== data) {
-        if (merged !== this.data) {
-          this.data = this.local = merged;
-          this.reparse();
-        }
-        this.requestSave();
-        return;
-      }
+  private applyViewData(_data: string, clear: boolean): void {
+    const file = this.file;
+    if (!file) return;
+    if (this.session && this.sessionFile === file) {
+      // TextFileView may deliver a stale read. Confirm disk instead of using its unlabelled payload.
+      const session = this.session;
+      void session.refresh(() => this.app.vault.read(file)).catch(error => console.error("mindmap-studio: document refresh", error));
+      this.data = this.local = session.text;
+      return;
     }
-    this.disk = data;
-    this.data = this.local = data;
-    const prev = this.doc;
-    this.doc = this.parseText(data);
-    // 内容变了（不是打开文件）：没变的节点沿用编号，画布只重建改了的
-    if (!clear && prev) adoptIds(prev.root, this.doc.root);
+    const epoch = ++this.loadEpoch;
+    void (async () => {
+      const existing = this.plugin.documents.get(file);
+      const text = existing?.text ?? await this.app.vault.read(file);
+      if (epoch !== this.loadEpoch || this.file !== file || !this.canvas) return;
+      this.sessionFile = file;
+      this.session = this.plugin.documents.attach(file, text);
+      this.unsubscribeSession = this.session.subscribe(change => this.receiveSession(change));
+      this.showSession(clear);
+    })().catch(error => { console.error("mindmap-studio: document load", error); new Notice(String(error)); });
+  }
+
+  private receiveSession(change: DocumentChange): void {
+    // Flush the old projection against its old baseline before replacing it. A merged edit emits a newer event.
+    if (change.origin !== this) this.canvas?.syncPending();
+    if (change.text !== this.session?.text) return;
+    this.data = this.local = change.text;
+    if (change.recoveredDraft) new Notice(t("notice.externalConflict", { file: this.file?.basename ?? "" }));
+    if (change.origin !== this) this.showSession(false);
+    this.imagesChanged();
+  }
+
+  private showSession(clear: boolean): void {
+    if (!this.session) return;
+    this.data = this.local = this.session.text;
+    this.doc = documentToCanvas(this.session.document, this.plugin.showHidden);
     this.lastFolds = foldedSignature(this.doc);
     this.applyFrontmatterOptions(this.doc);
-    // 打开文件（不是文件内容变了）时恢复上次的视口和选中
-    const file = clear ? this.file : null;
-    let saved: SavedViewport | undefined;
-    try {
-      saved = this.restoreFileState(file);
-      this.canvas?.setDoc(this.doc);
-    } catch (e) {
-      if (!file) throw e;
-      // 按路径记下的状态（视口、锁定、备注……）坏了让图打不开：丢掉这些记录，按默认样子再打开一次。
-      // 文件内容一点不动（B 站 FORMORE 2026-11-11：复杂的图点开就闪退，建个副本就能打开）
-      console.error("gogoga-mindmap: saved view state of", file.path, "broke opening it; reset", e);
-      this.restoringViewport = false;
-      this.plugin.forgetFileState(file.path);
-      this.canvas?.resetView();
-      saved = this.restoreFileState(file);
-      this.canvas?.setDoc(this.doc);
-      new Notice(t("notice.viewStateReset", { file: file.basename }));
-    }
+    const saved = this.restoreFileState(clear ? this.file : null);
+    this.canvas?.setDoc(this.doc, false);
     const sub = this.pendingSubpath;
     this.pendingSubpath = null;
     const line = this.pendingLine;
@@ -777,38 +779,19 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   /**
-   * 文件在外部变了：脑图这边没落盘的编辑（已经进了文本的，和画布上还没提交的）和磁盘上的改动合到一起。
-   * 两边改到同一处时以脑图这边为准，提示一下；磁盘上那次改动会被下次保存覆盖
-   */
-  private mergeWithLocal(disk: string): string {
-    const base = this.disk;
-    this.data = this.local;
-    // 提交画布上的编辑；这里可能顺手存一次盘（折叠跟随），基准得在这之前取
-    this.canvas?.flush();
-    const ours = this.data;
-    if (base === null) return ours;
-    const merged = mergeExternal(base, ours, disk);
-    if (merged !== null) return merged;
-    new Notice(t("notice.externalConflict", { file: this.file?.basename ?? "" }));
-    return ours;
-  }
-
-  /**
    * 旁边的 Markdown 编辑器正在改同一个文件：不等它落盘（约 2 秒），直接跟上。
    * 脑图这边有没提交的编辑时跳过，等落盘后走 setViewData 的正常合并。
    * path 是那段文字所属的文件：脑图这时已经换了别的文件就不收，免得把一篇笔记的内容存进另一篇（#30）
    */
   syncFromEditor(text: string, path: string): void {
     if (!this.canvas || !this.file || this.file.path !== path || text === this.data || this.canvas.isBusy()) return;
-    this.data = text;
-    this.setViewData(text, false);
+    this.session?.submitText(text, this.session.text);
   }
 
   clear(): void {
     this.data = this.local = "";
-    this.disk = null;
     this.doc = null;
-    this.history.reset();
+    this.loadEpoch++;
   }
 
   private applyFrontmatterOptions(doc: MindDoc): void {
@@ -865,8 +848,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // 标题的标记从行末挪到下一行后，标题文字变了：别的笔记里指向旧标题（带着 %%标记%%）的链接跟着改
     if (this.file && next !== this.data) this.plugin.fixHeadingLinks(this.file, strippedMarkerRenames(this.data, next));
     if (next === this.data) return;
-    this.history.push(this.data);
-    this.data = this.local = next;
+    if (!this.session) return;
+    this.session.submitText(next, this.local, this, documentFromCanvas(doc));
+    this.data = this.local = this.session.text;
     this.imagesChanged();
     // 「Markdown 跟着脑图折叠」：折叠状态变了就马上存，不等 Obsidian 两秒的延迟保存，Markdown 那边才跟得上
     const folds = this.plugin.settings.foldFollow ? foldedSignature(doc) : null;
@@ -904,24 +888,10 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   private undo(): void {
-    // 锁定编辑时撤销重做也不动文件
-    if (this.canvas?.isLocked()) return;
-    const prev = this.history.undo(this.data);
-    if (prev === null) return;
-    this.data = this.local = prev;
-    this.reparse();
-    this.imagesChanged();
-    this.requestSave();
+    if (!this.canvas?.isLocked() && this.session?.undo()) this.requestSave();
   }
-
   private redo(): void {
-    if (this.canvas?.isLocked()) return;
-    const next = this.history.redo(this.data);
-    if (next === null) return;
-    this.data = this.local = next;
-    this.reparse();
-    this.imagesChanged();
-    this.requestSave();
+    if (!this.canvas?.isLocked() && this.session?.redo()) this.requestSave();
   }
 
   /** 影响解析结果的设置变了（比如中心主题规则）：按当前文本重新解析 */
@@ -929,7 +899,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (!this.doc) return;
     // 画布上还没落盘的编辑先交出来，再按新规则重新解析，不然就丢了
     this.canvas?.flush();
-    this.reparse();
+    this.session?.reparse();
   }
 
   /** 按这个视图的规则解析一段文本（文件名作兜底标题、中心主题规则、新节点的写法） */
@@ -941,12 +911,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     });
   }
 
-  private reparse(): void {
-    const prev = this.doc;
-    this.doc = this.parseText(this.data);
-    if (prev) adoptIds(prev.root, this.doc.root);
-    this.applyFrontmatterOptions(this.doc);
-    this.canvas?.setDoc(this.doc);
-  }
+
 
 }

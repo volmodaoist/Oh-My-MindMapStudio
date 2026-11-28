@@ -11,6 +11,9 @@
 
 - `src/`
   - `core/`
+    - `concurrency/`
+      - [index.ts](../src/core/concurrency/index.ts)
+      - [serial.ts](../src/core/concurrency/serial.ts)
     - `content/`
       - [index.ts](../src/core/content/index.ts)
       - [markers.ts](../src/core/content/markers.ts)
@@ -35,6 +38,7 @@
       - [split.ts](../src/domain/content/split.ts)
       - [tokens.ts](../src/domain/content/tokens.ts)
     - `document/`
+      - [identity.ts](../src/domain/document/identity.ts)
       - [index.ts](../src/domain/document/index.ts)
       - [model.ts](../src/domain/document/model.ts)
       - [source.ts](../src/domain/document/source.ts)
@@ -64,6 +68,9 @@
     - `guide/`
       - [guide.ts](../src/features/guide/guide.ts)
       - [index.ts](../src/features/guide/index.ts)
+    - `pdf-excerpt/`
+      - [index.ts](../src/features/pdf-excerpt/index.ts)
+      - [pdf-excerpt.ts](../src/features/pdf-excerpt/pdf-excerpt.ts)
     - `settings/`
       - [index.ts](../src/features/settings/index.ts)
       - [settings.ts](../src/features/settings/settings.ts)
@@ -113,7 +120,6 @@
       - [tokens.ts](../src/markdown/syntax/tokens.ts)
       - [whitespace.ts](../src/markdown/syntax/whitespace.ts)
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
-  - [pdf-excerpt.ts](../src/pdf-excerpt.ts)
   - `platform/`
     - `files/`
       - [attachment-cleanup.ts](../src/platform/files/attachment-cleanup.ts)
@@ -135,6 +141,11 @@
     - [mindmap-cards.ts](../src/review/mindmap-cards.ts)
     - [service.ts](../src/review/service.ts)
     - [view.ts](../src/review/view.ts)
+  - `services/`
+    - `document/`
+      - [index.ts](../src/services/document/index.ts)
+      - [registry.ts](../src/services/document/registry.ts)
+      - [session.ts](../src/services/document/session.ts)
   - `table/`
     - `core/`
       - [clipboard.ts](../src/table/core/clipboard.ts)
@@ -284,6 +295,10 @@
     - `core/`
       - [review-core.test.ts](../tests/review/core/review-core.test.ts)
     - [review-cards.test.ts](../tests/review/review-cards.test.ts)
+  - `services/`
+    - `document/`
+      - [registry.test.ts](../tests/services/document/registry.test.ts)
+      - [session.test.ts](../tests/services/document/session.test.ts)
   - `table/`
     - [table-sync.test.ts](../tests/table/table-sync.test.ts)
   - `ui/`
@@ -315,9 +330,9 @@
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 301 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1347 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 952 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 916 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3163 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3168 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |

@@ -5,3 +5,4 @@ export type {
   RelationRef, SummaryEntry,
 } from "./model";
 export { isNodeTextEdited, nodeMarkdown } from "./source";
+export { adoptDocumentIds } from "./identity";

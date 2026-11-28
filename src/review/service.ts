@@ -15,6 +15,7 @@ import { assignReviewIds, deckIdOf, extractCards, type MapCard, newReviewId, REV
 
 export interface ReviewHost {
   app: App;
+  processDocument(file: TFile, update: (text: string) => string): Promise<void>;
   /** 插件文件夹（.obsidian/plugins/gogoga-mindmap） */
   dir: string;
   prefs(): ReviewPrefs;
@@ -160,7 +161,7 @@ export class ReviewService {
       const dupDeck = parsed.deckId && ids.get(parsed.deckId) !== file.path;
       const needCards = parsed.cards.some((c) => !c.id);
       if (parsed.deckId && !dupDeck && !needCards) continue;
-      await this.host.app.vault.process(file, (text) => {
+      await this.host.processDocument(file, (text) => {
         const doc = this.parse(text, file);
         let changed = assignReviewIds(doc);
         let deckId = deckIdOf(doc.frontmatter);
@@ -184,7 +185,7 @@ export class ReviewService {
    */
   async setFileReview(file: TFile, on: boolean): Promise<number> {
     let cards = 0;
-    await this.host.app.vault.process(file, (text) => {
+    await this.host.processDocument(file, (text) => {
       const doc = this.parse(text, file);
       const clear = (n: MindDoc["root"]) => {
         n.review = undefined;
