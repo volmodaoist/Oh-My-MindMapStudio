@@ -11,7 +11,8 @@
     "test": "node scripts/run-tests.mjs",
     "install-vault": "node scripts/install-vault.mjs",
     "gen-bench": "node scripts/gen-bench.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check:gates": "node scripts/check-gates.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",
