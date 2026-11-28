@@ -9,7 +9,26 @@ export interface BarItem {
 }
 
 /** 浮动工具栏：颜色一整组算一项，文字颜色是一个按钮（点开选颜色）；后面五个是可选的，默认不显示 */
-export const NODEBAR_DEFAULT = ["colors", "textColor", "highlight", "child", "sibling", "marker", "note", "!media", "box", "link", "copy", "paste", "trash", "!rel", "!table", "!fold", "!moveUp", "!moveDown"];
+export const NODEBAR_DEFAULT = [
+  "colors",
+  "textColor",
+  "highlight",
+  "child",
+  "sibling",
+  "marker",
+  "note",
+  "!media",
+  "box",
+  "link",
+  "copy",
+  "paste",
+  "trash",
+  "!rel",
+  "!table",
+  "!fold",
+  "!moveUp",
+  "!moveDown",
+];
 /** 手机上默认多开「插入图片或视频」：手机上没法往节点里粘贴、拖文件（#40）；电脑上默认关着，要的自己开 */
 export const NODEBAR_DEFAULT_MOBILE = NODEBAR_DEFAULT.map((id) => (id === "!media" ? "media" : id));
 export function nodebarDefault(mobile: boolean): string[] {
@@ -52,27 +71,35 @@ export const TOOLBAR_DEFAULT = [
 /** 嵌入的脑图选「自定义」时的按钮：默认只留「打开 / 编辑」；「大窗口编辑」（代码块才有）也在清单里，默认关 */
 export const EMBED_TOOLBAR_DEFAULT = ["embed", "!expand", ...TOOLBAR_DEFAULT.map((id) => `!${id}`)];
 
-const parse = (s: string): BarItem => (s.startsWith("!") ? { id: s.slice(1), on: false } : { id: s, on: true });
+const parse = (s: string): BarItem =>
+  s.startsWith("!") ? { id: s.slice(1), on: false } : { id: s, on: true };
 
 export function isSep(id: string): boolean {
   return /^sep\d+$/.test(id);
 }
 
 /** 存的清单 + 默认清单 → 完整的按钮列表（顺序、显示与否） */
-export function mergeLayout(saved: readonly string[] | undefined, defaults: readonly string[]): BarItem[] {
+export function mergeLayout(
+  saved: readonly string[] | undefined,
+  defaults: readonly string[],
+): BarItem[] {
   const defs = defaults.map(parse);
   const known = new Set(defs.map((d) => d.id));
   const out: BarItem[] = [];
   const seen = new Set<string>();
   for (const s of saved ?? []) {
     const it = parse(s);
-    if (!known.has(it.id) || seen.has(it.id)) continue;
+    if (!known.has(it.id) || seen.has(it.id)) {
+      continue;
+    }
     seen.add(it.id);
     out.push(it);
   }
   // 没存过的（新版本加的）：插在默认清单里它前面那一项的后面，没有就放最前
   defs.forEach((d, i) => {
-    if (seen.has(d.id)) return;
+    if (seen.has(d.id)) {
+      return;
+    }
     let at = 0;
     for (let j = i - 1; j >= 0; j--) {
       const k = out.findIndex((x) => x.id === defs[j].id);
@@ -100,7 +127,9 @@ export function sameAsDefault(items: readonly BarItem[], defaults: readonly stri
 /** 挪一格：dir = -1 往前，1 往后 */
 export function moveItem(items: readonly BarItem[], index: number, dir: -1 | 1): BarItem[] {
   const j = index + dir;
-  if (j < 0 || j >= items.length) return [...items];
+  if (j < 0 || j >= items.length) {
+    return [...items];
+  }
   const out = [...items];
   [out[index], out[j]] = [out[j], out[index]];
   return out;
@@ -109,7 +138,9 @@ export function moveItem(items: readonly BarItem[], index: number, dir: -1 | 1):
 /** 拖动：from 那一项挪到 to 的位置 */
 export function moveTo(items: readonly BarItem[], from: number, to: number): BarItem[] {
   const out = [...items];
-  if (from < 0 || from >= out.length) return out;
+  if (from < 0 || from >= out.length) {
+    return out;
+  }
   const [it] = out.splice(from, 1);
   out.splice(Math.max(0, Math.min(out.length, to)), 0, it);
   return out;
@@ -120,12 +151,22 @@ export function visibleSeps(kinds: readonly ("sep" | "tool" | "gone")[]): boolea
   const show = kinds.map(() => false);
   let toolBefore = false;
   for (let i = 0; i < kinds.length; i++) {
-    if (kinds[i] === "tool") toolBefore = true;
-    if (kinds[i] !== "sep") continue;
+    if (kinds[i] === "tool") {
+      toolBefore = true;
+    }
+    if (kinds[i] !== "sep") {
+      continue;
+    }
     let toolAfter = false;
-    for (let j = i + 1; j < kinds.length && kinds[j] !== "sep"; j++) if (kinds[j] === "tool") toolAfter = true;
+    for (let j = i + 1; j < kinds.length && kinds[j] !== "sep"; j++) {
+      if (kinds[j] === "tool") {
+        toolAfter = true;
+      }
+    }
     show[i] = toolBefore && toolAfter;
-    if (show[i]) toolBefore = false;
+    if (show[i]) {
+      toolBefore = false;
+    }
   }
   return show;
 }

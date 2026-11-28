@@ -14,7 +14,11 @@ test("默认平移时 Cmd/Ctrl 拖拽框选，默认框选时修饰键拖拽平�
 test("Shift 始终框选，触摸和非左键不进入鼠标框选", () => {
   for (const mode of [false, true]) {
     assert.equal(selectionDrag({ ...mouse, shiftKey: true, metaKey: true }, mode), true);
-    for (const pointerType of ["touch", "pen"]) assert.equal(selectionDrag({ ...mouse, pointerType, shiftKey: true }, mode), false);
-    for (const button of [1, 2]) assert.equal(selectionDrag({ ...mouse, button, metaKey: true }, mode), false);
+    for (const pointerType of ["touch", "pen"]) {
+      assert.equal(selectionDrag({ ...mouse, pointerType, shiftKey: true }, mode), false);
+    }
+    for (const button of [1, 2]) {
+      assert.equal(selectionDrag({ ...mouse, button, metaKey: true }, mode), false);
+    }
   }
 });

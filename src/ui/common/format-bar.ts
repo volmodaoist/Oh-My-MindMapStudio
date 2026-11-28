@@ -3,7 +3,16 @@
  * 脑图的节点编辑框和 Markdown 笔记的实时预览共用这一个，按钮、颜色、写进文件的格式都一样
  */
 
-import { type ColorKind, type ColorMemory, colorFormat, createColorSplit, createPalette, paintColor, refreshColorSplit, THEME_HIGHLIGHT } from "./color-palette";
+import {
+  type ColorKind,
+  type ColorMemory,
+  colorFormat,
+  createColorSplit,
+  createPalette,
+  paintColor,
+  refreshColorSplit,
+  THEME_HIGHLIGHT,
+} from "./color-palette";
 
 import { type InlineFormat } from "@/src/domain/content";
 import { paletteText, t } from "@/src/core/i18n";
@@ -41,7 +50,12 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     ev.stopPropagation();
   });
   bar.addEventListener("mousedown", (ev) => ev.preventDefault());
-  const btn = (cls: string, title: string, fmt: InlineFormat, fill?: (b: HTMLButtonElement) => void) => {
+  const btn = (
+    cls: string,
+    title: string,
+    fmt: InlineFormat,
+    fill?: (b: HTMLButtonElement) => void,
+  ) => {
     const b = doc.createElement("button");
     b.className = `mm-format-btn ${cls}`;
     b.type = "button";
@@ -63,7 +77,12 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
   btn("is-bold", t("format.bold"), { kind: "bold" }, (b) => (b.textContent = "B"));
   btn("is-italic", t("format.italic"), { kind: "italic" }, (b) => (b.textContent = "I"));
   btn("is-strike", t("format.strike"), { kind: "strike" }, (b) => (b.textContent = "S"));
-  btn("is-underline", t("format.underline", { key: o.underlineKey }), { kind: "underline" }, (b) => (b.textContent = "U"));
+  btn(
+    "is-underline",
+    t("format.underline", { key: o.underlineKey }),
+    { kind: "underline" },
+    (b) => (b.textContent = "U"),
+  );
   sep();
   // 文字颜色、荧光笔：左半边套用上次的颜色，▾ 打开色板（和节点浮动工具栏一样）
   const local: Record<string, string> = {};
@@ -73,7 +92,8 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     remember: (k, c) => (local[k] = c),
   };
   const common = (kind: "text" | "bg") => (kind === "text" ? o.textColors : o.highlightColors);
-  const current = (kind: "text" | "bg") => mem.last(kind) ?? common(kind)[0] ?? (kind === "bg" ? THEME_HIGHLIGHT : null);
+  const current = (kind: "text" | "bg") =>
+    mem.last(kind) ?? common(kind)[0] ?? (kind === "bg" ? THEME_HIGHLIGHT : null);
   let open: { kind: ColorKind | "split"; el: HTMLElement } | null = null;
   const closePalette = () => {
     open?.el.remove();
@@ -86,15 +106,20 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
       title: kind === "text" ? t("bar.textColor") : t("bar.highlight"),
       caretTitle: kind === "text" ? t("palette.textMore") : t("palette.bgMore"),
       face: (f) => {
-        if (kind === "text") f.textContent = "A";
-        else f.append(o.icon("highlighter"));
+        if (kind === "text") {
+          f.textContent = "A";
+        } else {
+          f.append(o.icon("highlighter"));
+        }
       },
       current: () => current(kind),
       paintBar: (b, c) => paintColor(b, c, kind),
       tip: o.tip,
       onApply: () => {
         const c = current(kind);
-        if (!c) return;
+        if (!c) {
+          return;
+        }
         closePalette();
         o.onFormat(colorFormat(kind, c));
       },
@@ -106,7 +131,9 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
         closePalette();
         const pick = (c: string | null, apply: (fmt: InlineFormat) => void = o.onFormat) => {
           closePalette();
-          if (c !== null) mem.remember(kind, c);
+          if (c !== null) {
+            mem.remember(kind, c);
+          }
           refreshColorSplit(anchor);
           apply(colorFormat(kind, c));
         };
@@ -121,7 +148,13 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
           noneLabel: kind === "text" ? t("palette.noText") : t("palette.noHighlight"),
           extras:
             kind === "bg" && !common("bg").includes(THEME_HIGHLIGHT)
-              ? [{ value: THEME_HIGHLIGHT, label: t("palette.themeHighlight"), paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg") }]
+              ? [
+                  {
+                    value: THEME_HIGHLIGHT,
+                    label: t("palette.themeHighlight"),
+                    paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg"),
+                  },
+                ]
               : [],
           onPick: (c) => pick(c),
           onCustom: () => {
@@ -169,7 +202,9 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     b.append(o.icon("split"));
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      if (open?.kind === "split") return closePalette();
+      if (open?.kind === "split") {
+        return closePalette();
+      }
       closePalette();
       const menu = doc.createElement("div");
       menu.className = "mm-palette mm-format-palette mm-split-menu";

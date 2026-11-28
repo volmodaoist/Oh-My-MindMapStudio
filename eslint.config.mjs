@@ -4,7 +4,9 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 
 export default defineConfig([
   // 上游测试原在被排除的 scripts/ 内；迁移到 tests/ 后保持原检查范围，类型仍由 tsc 检查。
-  { ignores: ["dist/", "node_modules/", ".venv-docs/", "scripts/", "tests/", "esbuild.config.mjs"] },
+  {
+    ignores: ["dist/", "node_modules/", ".venv-docs/", "scripts/", "tests/", "esbuild.config.mjs"],
+  },
   ...obsidianmd.configs.recommended,
   {
     languageOptions: {

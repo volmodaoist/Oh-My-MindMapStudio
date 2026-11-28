@@ -40,14 +40,18 @@ export function emptyDeck(path: string): DeckData {
 }
 
 export function parseDeck(text: string | null, path: string): DeckData {
-  if (!text) return emptyDeck(path);
+  if (!text) {
+    return emptyDeck(path);
+  }
   try {
     const raw = JSON.parse(text) as Partial<DeckData>;
     return {
       v: 1,
       path: typeof raw.path === "string" ? raw.path : path,
       cards: raw.cards && typeof raw.cards === "object" ? raw.cards : {},
-      log: Array.isArray(raw.log) ? raw.log.filter((e) => e && typeof e.c === "string" && typeof e.t === "number") : [],
+      log: Array.isArray(raw.log)
+        ? raw.log.filter((e) => e && typeof e.c === "string" && typeof e.t === "number")
+        : [],
     };
   } catch {
     return emptyDeck(path);
@@ -63,7 +67,9 @@ export class ReviewStore {
 
   async deck(id: string, path: string): Promise<DeckData> {
     const have = this.decks.get(id);
-    if (have) return have;
+    if (have) {
+      return have;
+    }
     let p = this.loading.get(id);
     if (!p) {
       p = this.io.read(`${id}.json`).then((text) => {
@@ -85,11 +91,18 @@ export class ReviewStore {
   /** 写回：同一个牌组排队写，后一次带的是最新内容 */
   save(id: string): Promise<void> {
     const d = this.decks.get(id);
-    if (!d) return Promise.resolve();
-    if (d.log.length > MAX_LOG) d.log.splice(0, d.log.length - MAX_LOG);
+    if (!d) {
+      return Promise.resolve();
+    }
+    if (d.log.length > MAX_LOG) {
+      d.log.splice(0, d.log.length - MAX_LOG);
+    }
     const prev = this.writing.get(id) ?? Promise.resolve();
     const next = prev.then(() => this.io.write(`${id}.json`, JSON.stringify(d)));
-    this.writing.set(id, next.catch(() => undefined));
+    this.writing.set(
+      id,
+      next.catch(() => undefined),
+    );
     return next;
   }
 
@@ -97,10 +110,14 @@ export class ReviewStore {
   async index(): Promise<Map<string, string>> {
     const out = new Map<string, string>();
     for (const name of await this.io.list()) {
-      if (!name.endsWith(".json")) continue;
+      if (!name.endsWith(".json")) {
+        continue;
+      }
       const id = name.slice(0, -5);
       const d = this.decks.get(id) ?? parseDeck(await this.io.read(name), "");
-      if (d.path) out.set(id, d.path);
+      if (d.path) {
+        out.set(id, d.path);
+      }
     }
     return out;
   }
@@ -112,18 +129,27 @@ export class ReviewStore {
 }
 
 /** 这个牌组今天已经学了几张新卡、复习了几张（按评分前的状态，同一张卡只算一次） */
-export function todayCounts(d: DeckData, now: number, startHour: number): { newDone: number; reviewDone: number } {
+export function todayCounts(
+  d: DeckData,
+  now: number,
+  startHour: number,
+): { newDone: number; reviewDone: number } {
   const today = dayNumber(now, startHour);
   const fresh = new Set<string>();
   const reviewed = new Set<string>();
   for (let i = d.log.length - 1; i >= 0; i--) {
     const e = d.log[i];
     if (dayNumber(e.t, startHour) !== today) {
-      if (e.t < now) break;
+      if (e.t < now) {
+        break;
+      }
       continue;
     }
-    if (e.st === State.New) fresh.add(e.c);
-    else if (e.st === State.Review) reviewed.add(e.c);
+    if (e.st === State.New) {
+      fresh.add(e.c);
+    } else if (e.st === State.Review) {
+      reviewed.add(e.c);
+    }
   }
   return { newDone: fresh.size, reviewDone: reviewed.size };
 }

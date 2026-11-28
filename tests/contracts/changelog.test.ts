@@ -18,7 +18,15 @@ test("更新日志：当前版本两种语言都写了（发版前必须先写�
 test("更新日志：中英文版本一一对应，都有比较链接", () => {
   assert.deepEqual(versions(zh), versions(en));
   for (const v of versions(en)) {
-    assert.match(en, new RegExp(`^\\[${v.replace(/\./g, "\\.")}\\]: https://`, "m"), `CHANGELOG.md 缺 ${v} 的链接`);
-    assert.match(zh, new RegExp(`^\\[${v.replace(/\./g, "\\.")}\\]: https://`, "m"), `CHANGELOG.zh-CN.md 缺 ${v} 的链接`);
+    assert.match(
+      en,
+      new RegExp(`^\\[${v.replace(/\./g, "\\.")}\\]: https://`, "m"),
+      `CHANGELOG.md 缺 ${v} 的链接`,
+    );
+    assert.match(
+      zh,
+      new RegExp(`^\\[${v.replace(/\./g, "\\.")}\\]: https://`, "m"),
+      `CHANGELOG.zh-CN.md 缺 ${v} 的链接`,
+    );
   }
 });

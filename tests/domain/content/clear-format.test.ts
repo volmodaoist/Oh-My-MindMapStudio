@@ -12,8 +12,16 @@ function run(marked: string): string {
 }
 
 test("清除格式（#45）：选中的整段，各种格式都去掉", () => {
-  assert.equal(run("[**粗** 和 *斜* 和 ~~删~~ 和 ==亮== 和 <u>下</u>]"), "[粗 和 斜 和 删 和 亮 和 下]");
-  assert.equal(run('[<span style="color:#e03e3e">红</span> <mark style="background:#ffd43b">黄</mark> ==🔴彩==]'), "[红 黄 彩]");
+  assert.equal(
+    run("[**粗** 和 *斜* 和 ~~删~~ 和 ==亮== 和 <u>下</u>]"),
+    "[粗 和 斜 和 删 和 亮 和 下]",
+  );
+  assert.equal(
+    run(
+      '[<span style="color:#e03e3e">红</span> <mark style="background:#ffd43b">黄</mark> ==🔴彩==]',
+    ),
+    "[红 黄 彩]",
+  );
   // 套在一起的
   assert.equal(run("[***粗斜***]"), "[粗斜]");
   assert.equal(run("[**粗*斜*粗**]"), "[粗斜粗]");
@@ -34,12 +42,21 @@ test("清除格式：只选中一段格式中间的一截，两头断开，没�
   assert.equal(run("前**甲[乙** 中 *丙]丁*后"), "前**甲**[乙 中 丙]*丁*后");
   // 套着的也按里外层顺序收尾、接上
   assert.equal(run("**甲*乙[丙*丁]戊**"), "**甲*乙***[丙丁]**戊**");
-  assert.equal(run('<span style="color:#e03e3e">甲[乙]丙</span>'), '<span style="color:#e03e3e">甲</span>[乙]<span style="color:#e03e3e">丙</span>');
+  assert.equal(
+    run('<span style="color:#e03e3e">甲[乙]丙</span>'),
+    '<span style="color:#e03e3e">甲</span>[乙]<span style="color:#e03e3e">丙</span>',
+  );
   // 选的正好是套在一起的几层格式里面的字（编辑框里标签藏着）：几层都整个去掉，不补空标签
-  assert.equal(run('甲<span style="color:#e03e3e"><mark style="background:#ffd43b99">[乙丙]</mark></span>丁'), "甲[乙丙]丁");
+  assert.equal(
+    run('甲<span style="color:#e03e3e"><mark style="background:#ffd43b99">[乙丙]</mark></span>丁'),
+    "甲[乙丙]丁",
+  );
   assert.equal(run("前***[粗斜]***后"), "前[粗斜]后");
   // 外层还有别的字：外层保留、里层去掉
-  assert.equal(run('<span style="color:#e03e3e">甲<mark style="background:#ffd43b">[乙]</mark></span>'), '<span style="color:#e03e3e">甲</span>[乙]');
+  assert.equal(
+    run('<span style="color:#e03e3e">甲<mark style="background:#ffd43b">[乙]</mark></span>'),
+    '<span style="color:#e03e3e">甲</span>[乙]',
+  );
 });
 
 test("清除格式：选区外的格式、行内代码、链接不动；跨行", () => {

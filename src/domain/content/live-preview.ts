@@ -26,7 +26,14 @@ export interface FormatSpan {
 }
 
 /** TOKEN_RE 里带格式的分组：分组号 → 种类、收尾标记的长度、里面能不能再套格式 */
-const GROUPS: { group: number; kind: SpanKind; close: number; nested: boolean; colorGroup?: number; html?: boolean }[] = [
+const GROUPS: {
+  group: number;
+  kind: SpanKind;
+  close: number;
+  nested: boolean;
+  colorGroup?: number;
+  html?: boolean;
+}[] = [
   { group: 10, kind: "strong", close: 2, nested: true },
   { group: 11, kind: "strong", close: 2, nested: true },
   { group: 12, kind: "code", close: 1, nested: false },
@@ -54,11 +61,21 @@ export function formatSpans(text: string): FormatSpan[] {
     const flat = text.replace(/\n/g, "\u0000");
     for (const m of flat.matchAll(TOKEN_RE)) {
       const g = GROUPS.find((x) => m[x.group] !== undefined);
-      if (!g?.html || !m[0].includes("\u0000")) continue;
+      if (!g?.html || !m[0].includes("\u0000")) {
+        continue;
+      }
       const from = m.index ?? 0;
       const to = from + m[0].length;
       const innerTo = to - g.close;
-      out.push({ kind: g.kind, from, to, innerFrom: innerTo - m[g.group].length, innerTo, ...(g.colorGroup ? { color: m[g.colorGroup] } : {}), html: true });
+      out.push({
+        kind: g.kind,
+        from,
+        to,
+        innerFrom: innerTo - m[g.group].length,
+        innerTo,
+        ...(g.colorGroup ? { color: m[g.colorGroup] } : {}),
+        html: true,
+      });
     }
     out.sort((x, y) => x.from - y.from || y.to - x.to);
   }
@@ -68,7 +85,9 @@ export function formatSpans(text: string): FormatSpan[] {
 function scan(text: string, offset: number, out: FormatSpan[]): void {
   for (const m of text.matchAll(TOKEN_RE)) {
     const g = GROUPS.find((x) => m[x.group] !== undefined);
-    if (!g) continue;
+    if (!g) {
+      continue;
+    }
     const hc = g.group === 14 ? highlightColor(m[g.group]) : null;
     const inner = hc ? m[g.group].slice(hc.length) : m[g.group];
     const from = offset + (m.index ?? 0);
@@ -85,7 +104,9 @@ function scan(text: string, offset: number, out: FormatSpan[]): void {
       ...(hc ? { highlight: hc.color } : {}),
       ...(g.html ? { html: true } : {}),
     });
-    if (g.nested) scan(inner, innerFrom, out);
+    if (g.nested) {
+      scan(inner, innerFrom, out);
+    }
   }
 }
 
@@ -94,10 +115,19 @@ function scan(text: string, offset: number, out: FormatSpan[]): void {
  * 一头落在这一段里（含紧贴两头）时露出，从点进去到拖选一直露着，不会忽开忽收；
  * 选区把整段都包进去（比如进入编辑时的全选）时不露，看到的仍是效果
  */
-export function revealed(span: FormatSpan, ranges: readonly { from: number; to: number }[]): boolean {
-  if (span.html) return false;
+export function revealed(
+  span: FormatSpan,
+  ranges: readonly { from: number; to: number }[],
+): boolean {
+  if (span.html) {
+    return false;
+  }
   const inside = (p: number) => p >= span.from && p <= span.to;
-  return ranges.some((r) => (r.from === r.to ? inside(r.from) : !(r.from <= span.from && r.to >= span.to) && (inside(r.from) || inside(r.to))));
+  return ranges.some((r) =>
+    r.from === r.to
+      ? inside(r.from)
+      : !(r.from <= span.from && r.to >= span.to) && (inside(r.from) || inside(r.to)),
+  );
 }
 
 /** 编辑框里的一处改动：把 [from, to) 换成 insert */
@@ -129,15 +159,31 @@ export function guardHiddenMarks(
     [s.from, s.innerFrom],
     [s.innerTo, s.to],
   ];
-  const hits = (a: number, b: number) => hidden.some((s) => marks(s).some(([x, y]) => y > x && a < y && x < b && !(a <= s.from && b >= s.to)));
+  const hits = (a: number, b: number) =>
+    hidden.some((s) =>
+      marks(s).some(([x, y]) => y > x && a < y && x < b && !(a <= s.from && b >= s.to)),
+    );
   // 只删字（不打字）把某段里面的字删光了：标记也得删
   const empties = (e: TextEdit) =>
-    !e.insert && hidden.some((s) => s.innerTo > s.innerFrom && e.from <= s.innerFrom && e.to >= s.innerTo && !(e.from <= s.from && e.to >= s.to));
+    !e.insert &&
+    hidden.some(
+      (s) =>
+        s.innerTo > s.innerFrom &&
+        e.from <= s.innerFrom &&
+        e.to >= s.innerTo &&
+        !(e.from <= s.from && e.to >= s.to),
+    );
   const needs = (e: TextEdit) => e.to > e.from && (hits(e.from, e.to) || empties(e));
-  if (!edits.some(needs)) return null;
+  if (!edits.some(needs)) {
+    return null;
+  }
   const covered = (pieces: [number, number][], a: number, b: number) => {
     let p = a;
-    for (const [x, y] of pieces) if (x <= p && y > p) p = y;
+    for (const [x, y] of pieces) {
+      if (x <= p && y > p) {
+        p = y;
+      }
+    }
     return p >= b;
   };
   const merge = (pieces: [number, number][]) => {
@@ -145,8 +191,11 @@ export function guardHiddenMarks(
     const out: [number, number][] = [];
     for (const [a, b] of pieces) {
       const last = out[out.length - 1];
-      if (last && a <= last[1]) last[1] = Math.max(last[1], b);
-      else if (b > a) out.push([a, b]);
+      if (last && a <= last[1]) {
+        last[1] = Math.max(last[1], b);
+      } else if (b > a) {
+        out.push([a, b]);
+      }
     }
     return out;
   };
@@ -160,14 +209,18 @@ export function guardHiddenMarks(
     const keep = hidden.filter((s) => !(e.from <= s.from && e.to >= s.to)).flatMap(marks);
     let pieces: [number, number][] = [[e.from, e.to]];
     for (const [x, y] of keep) {
-      if (y <= x) continue;
+      if (y <= x) {
+        continue;
+      }
       pieces = pieces.flatMap(([a, b]): [number, number][] =>
         b <= x || a >= y
           ? [[a, b]]
-          : ([
-              [a, x],
-              [y, b],
-            ] as [number, number][]).filter(([p, q]) => q > p),
+          : (
+              [
+                [a, x],
+                [y, b],
+              ] as [number, number][]
+            ).filter(([p, q]) => q > p),
       );
     }
     if (!pieces.length && !e.insert && backward !== null) {
@@ -175,20 +228,30 @@ export function guardHiddenMarks(
       const all = hidden.flatMap(marks).filter(([x, y]) => y > x);
       if (backward) {
         let p = e.from;
-        for (let m = all.find(([, y]) => y === p); m; m = all.find(([, y]) => y === p)) p = m[0];
-        if (p > 0) pieces = [[prevBreak(p), p]];
+        for (let m = all.find(([, y]) => y === p); m; m = all.find(([, y]) => y === p)) {
+          p = m[0];
+        }
+        if (p > 0) {
+          pieces = [[prevBreak(p), p]];
+        }
       } else {
         let p = e.to;
-        for (let m = all.find(([x]) => x === p); m; m = all.find(([x]) => x === p)) p = m[1];
-        if (p < text.length) pieces = [[p, nextBreak(p)]];
+        for (let m = all.find(([x]) => x === p); m; m = all.find(([x]) => x === p)) {
+          p = m[1];
+        }
+        if (p < text.length) {
+          pieces = [[p, nextBreak(p)]];
+        }
       }
     }
     // 里面的字删光了：两头的标记一起删（外层的也可能跟着空掉，所以反复看）。打字替换时不删，字落在原来的格式里
-    for (let grew = !e.insert; grew; ) {
+    for (let grew = !e.insert; grew;) {
       grew = false;
       pieces = merge(pieces);
       for (const s of hidden) {
-        if (covered(pieces, s.from, s.to)) continue;
+        if (covered(pieces, s.from, s.to)) {
+          continue;
+        }
         if (s.innerTo > s.innerFrom && covered(pieces, s.innerFrom, s.innerTo)) {
           pieces.push([s.from, s.to]);
           grew = true;
@@ -197,7 +260,9 @@ export function guardHiddenMarks(
     }
     pieces = merge(pieces);
     if (!pieces.length) {
-      if (e.insert) out.push({ from: e.from, to: e.from, insert: e.insert });
+      if (e.insert) {
+        out.push({ from: e.from, to: e.from, insert: e.insert });
+      }
       continue;
     }
     pieces.forEach(([a, b], i) => out.push({ from: a, to: b, insert: i === 0 ? e.insert : "" }));
@@ -211,27 +276,49 @@ export function guardHiddenMarks(
  * 选区边缘切在标记符中间时挪到整个标记符外面
  */
 export function balancedSlice(text: string, from: number, to: number): string {
-  if (from >= to) return "";
+  if (from >= to) {
+    return "";
+  }
   const spans = formatSpans(text);
   for (const s of spans) {
     // 选区边缘切在标记符中间：开头的标记要么整个带上要么整个不带
-    if (from > s.from && from < s.innerFrom) from = s.from;
-    if (from > s.innerTo && from < s.to) from = s.to;
-    if (to > s.from && to < s.innerFrom) to = s.from;
-    if (to > s.innerTo && to < s.to) to = s.to;
+    if (from > s.from && from < s.innerFrom) {
+      from = s.from;
+    }
+    if (from > s.innerTo && from < s.to) {
+      from = s.to;
+    }
+    if (to > s.from && to < s.innerFrom) {
+      to = s.from;
+    }
+    if (to > s.innerTo && to < s.to) {
+      to = s.to;
+    }
   }
-  if (from >= to) return "";
+  if (from >= to) {
+    return "";
+  }
   const pre: FormatSpan[] = [];
   const post: FormatSpan[] = [];
   for (const s of spans) {
     // 选中的文字和这段格式里面的字有交集
-    if (!(from < s.innerTo && to > s.innerFrom)) continue;
-    if (from > s.from) pre.push(s);
-    if (to < s.to) post.push(s);
+    if (!(from < s.innerTo && to > s.innerFrom)) {
+      continue;
+    }
+    if (from > s.from) {
+      pre.push(s);
+    }
+    if (to < s.to) {
+      post.push(s);
+    }
   }
   pre.sort((a, b) => a.from - b.from);
   post.sort((a, b) => b.from - a.from);
-  return pre.map((s) => text.slice(s.from, s.innerFrom)).join("") + text.slice(from, to) + post.map((s) => text.slice(s.innerTo, s.to)).join("");
+  return (
+    pre.map((s) => text.slice(s.from, s.innerFrom)).join("") +
+    text.slice(from, to) +
+    post.map((s) => text.slice(s.innerTo, s.to)).join("")
+  );
 }
 
 /**
@@ -239,8 +326,14 @@ export function balancedSlice(text: string, from: number, to: number): string {
  * 节点里按 <br> 分行显示、Markdown 里都认得出来。返回要插入的文字
  */
 export function breakInsideFormats(text: string, pos: number): string {
-  const spans = formatSpans(text).filter((s) => s.innerFrom <= pos && pos <= s.innerTo && s.innerFrom < s.innerTo);
+  const spans = formatSpans(text).filter(
+    (s) => s.innerFrom <= pos && pos <= s.innerTo && s.innerFrom < s.innerTo,
+  );
   const outer = [...spans].sort((a, b) => a.from - b.from);
   const inner = [...spans].sort((a, b) => b.from - a.from);
-  return inner.map((s) => text.slice(s.innerTo, s.to)).join("") + "\n" + outer.map((s) => text.slice(s.from, s.innerFrom)).join("");
+  return (
+    inner.map((s) => text.slice(s.innerTo, s.to)).join("") +
+    "\n" +
+    outer.map((s) => text.slice(s.from, s.innerFrom)).join("")
+  );
 }

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 
-const parse = (t: string) => parseMarkdown(t, {  });
+const parse = (t: string) => parseMarkdown(t, {});
 
 test("关联线：id 和 rel 读出来，写回一字不差", () => {
-  const src = "# T\n\n## 甲\n%%color:#8edbf7,rel:r1 | 依赖 | bend=40,-60,rel:r2%%\n\n## 乙\n%%id:r1%%\n\n- 丙 %%id:r2,rel:r1%%\n";
+  const src =
+    "# T\n\n## 甲\n%%color:#8edbf7,rel:r1 | 依赖 | bend=40,-60,rel:r2%%\n\n## 乙\n%%id:r1%%\n\n- 丙 %%id:r2,rel:r1%%\n";
   const doc = parse(src);
   const [a, b] = doc.root.children;
   assert.equal(a.color, "#8edbf7");
@@ -28,9 +29,25 @@ test("关联线更新保留引号、百分号、标签和小数坐标", async ()
   const doc = parse("# T\n\n- 甲\n- 乙\n");
   const [a, b] = doc.root.children;
   b.anchor = "r1";
-  a.rels = [{ to: "r1", label: '他说"好"，100%%，a|b,color:red', c: { x: 12.4, y: -3.6 }, color: "#aabbcc", shape: "curve" }];
+  a.rels = [
+    {
+      to: "r1",
+      label: '他说"好"，100%%，a|b,color:red',
+      c: { x: 12.4, y: -3.6 },
+      color: "#aabbcc",
+      shape: "curve",
+    },
+  ];
   const parsed = parseDocument(serializeDocument(documentFromCanvas(doc)));
-  assert.deepEqual(documentRoots(parsed)[0].children[0].data.attrs.rel, [{ target: "r1", label: '他说"好"，100%%，a|b,color:red', bend: { x: 12.4, y: -3.6 }, color: "#aabbcc", line: "curve" }]);
+  assert.deepEqual(documentRoots(parsed)[0].children[0].data.attrs.rel, [
+    {
+      target: "r1",
+      label: '他说"好"，100%%，a|b,color:red',
+      bend: { x: 12.4, y: -3.6 },
+      color: "#aabbcc",
+      line: "curve",
+    },
+  ]);
 });
 
 test("未知或非法关联指令不产生关系，源码继续保留", () => {
@@ -61,12 +78,16 @@ test("关联线几何：两端落在节点外面，文字在弧顶，c 就是弧
 import { relGeometry } from "@/src/engine/layout";
 
 test("两个控制点：c1= c2= 读出来，写回一字不差；旧的 c= 照旧", () => {
-  const src = "# T\n\n- 甲 %%rel:r1 | 依赖 | geo=auto,0,auto,0,40,-60,-30,-50,rel:r2 | bend=10,20%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
+  const src =
+    "# T\n\n- 甲 %%rel:r1 | 依赖 | geo=auto,0,auto,0,40,-60,-30,-50,rel:r2 | bend=10,20%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
-  assert.deepEqual(doc.root.children[0].rels?.map(({ geo: _geo, ...rest }) => rest), [
-    { to: "r1", label: "依赖", c1: { x: 40, y: -60 }, c2: { x: -30, y: -50 } },
-    { to: "r2", label: "", c: { x: 10, y: 20 } },
-  ]);
+  assert.deepEqual(
+    doc.root.children[0].rels?.map(({ geo: _geo, ...rest }) => rest),
+    [
+      { to: "r1", label: "依赖", c1: { x: 40, y: -60 }, c2: { x: -30, y: -50 } },
+      { to: "r2", label: "", c: { x: 10, y: 20 } },
+    ],
+  );
   assert.equal(serializeMarkdown(doc), src);
 });
 
@@ -76,7 +97,10 @@ test("拖过手柄（有 c1、c2）就不再写旧的 c=", () => {
   rel.c1 = { x: 1, y: 2 };
   rel.c2 = { x: 3, y: 4 };
   rel.c = undefined;
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲\n\t%%rel:r1 | geo=auto,0,auto,0,1,2,3,4%%\n- 乙 %%id:r1%%\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# T\n\n- 甲\n\t%%rel:r1 | geo=auto,0,auto,0,1,2,3,4%%\n- 乙 %%id:r1%%\n",
+  );
 });
 
 test("只有一个 c1 没有 c2：按旧样子画、不写（半截的不认）", () => {
@@ -96,7 +120,10 @@ test("两个控制点的线：三次曲线，控制点跟着各自节点；文�
   assert.ok(g.e.y < 0);
   assert.ok(g.top.y < -40 && Math.abs(g.top.x - 200) < 1);
   // 节点挪了，控制点跟着挪
-  const g2 = relGeometry(a, { ...b, y: 200 }, undefined, { c1: { x: 0, y: -100 }, c2: { x: 0, y: -100 } });
+  const g2 = relGeometry(a, { ...b, y: 200 }, undefined, {
+    c1: { x: 0, y: -100 },
+    c2: { x: 0, y: -100 },
+  });
   assert.deepEqual(g2.h2, { x: 350, y: 120 });
 });
 
@@ -105,12 +132,19 @@ test("一个控制点的线也给出画同一条线的两个手柄位置（拖�
   const b = { x: 300, y: 0, w: 100, h: 40 };
   const q = relGeometry(a, b, { x: 0, y: -60 });
   // 二次升三次：手柄在起点、终点到二次控制点的 2/3 处，它们的 t=0.5 点就是弧顶
-  const mid = { x: (q.s.x + 3 * q.h1.x + 3 * q.h2.x + q.e.x) / 8, y: (q.s.y + 3 * q.h1.y + 3 * q.h2.y + q.e.y) / 8 };
-  assert.ok(Math.abs(mid.x - q.top.x) < 0.01 && Math.abs(mid.y - q.top.y) < 0.01, JSON.stringify([mid, q.top]));
+  const mid = {
+    x: (q.s.x + 3 * q.h1.x + 3 * q.h2.x + q.e.x) / 8,
+    y: (q.s.y + 3 * q.h1.y + 3 * q.h2.y + q.e.y) / 8,
+  };
+  assert.ok(
+    Math.abs(mid.x - q.top.x) < 0.01 && Math.abs(mid.y - q.top.y) < 0.01,
+    JSON.stringify([mid, q.top]),
+  );
 });
 
 test("线形（#53）：line= 跟在 rel 后面，读出来、写回一字不差；没有 rel 的 line= 不认", () => {
-  const src = "# T\n\n- 甲 %%rel:r1 | 依赖 | line=straight,rel:r2 | geo=auto,0,auto,0,40,-60,-40,-60 | line=elbow%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
+  const src =
+    "# T\n\n- 甲 %%rel:r1 | 依赖 | line=straight,rel:r2 | geo=auto,0,auto,0,40,-60,-40,-60 | line=elbow%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
   const a = doc.root.children[0];
   assert.equal(a.rels?.[0].shape, "straight");
@@ -133,7 +167,16 @@ test("直线：两头在节点外、朝着对方，文字在中点，箭头沿�
   assert.equal(g.top.y, 20);
   assert.equal(Math.round(g.top.x), Math.round((g.s.x + g.e.x) / 2));
   // 有弯曲（c、c1/c2）也照样画直线
-  assert.equal(relGeometry(a, b, { x: 0, y: -80 }, { c1: { x: 50, y: -60 }, c2: { x: -50, y: -60 } }, "straight").d, g.d);
+  assert.equal(
+    relGeometry(
+      a,
+      b,
+      { x: 0, y: -80 },
+      { c1: { x: 50, y: -60 }, c2: { x: -50, y: -60 } },
+      "straight",
+    ).d,
+    g.d,
+  );
 });
 
 test("直角折线：左右分开时横—竖—横，上下分开时竖—横—竖，文字在中间那段", async () => {

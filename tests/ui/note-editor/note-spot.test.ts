@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { locateSnippet } from "@/src/ui/note-editor";
 
-const src = "第一段写了一些**重点**内容。\n\n- 列表里也有重点内容\n- 第二项\n\n最后一段：重点内容在这里";
+const src =
+  "第一段写了一些**重点**内容。\n\n- 列表里也有重点内容\n- 第二项\n\n最后一段：重点内容在这里";
 
 test("鼠标前后的字在原文里连着：找到那个位置", () => {
   // 渲染后「第一段写了一些」是一个文字节点，点在「写了」后面

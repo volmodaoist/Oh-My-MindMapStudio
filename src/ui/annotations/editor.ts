@@ -23,21 +23,40 @@ export class AnnotationEditor {
     actions.className = "mm-annotation-actions";
     const button = (text: string, run: () => void) => {
       const el = actions.appendChild(doc.createElement("button"));
-      el.type = "button"; el.textContent = text; el.addEventListener("click", run); return el;
+      el.type = "button";
+      el.textContent = text;
+      el.addEventListener("click", run);
+      return el;
     };
     const save = () => {
-      try { commit(initial, input.value); this.close(); }
-      catch { status.textContent = t("annotation.conflict"); }
+      try {
+        commit(initial, input.value);
+        this.close();
+      } catch {
+        status.textContent = t("annotation.conflict");
+      }
     };
     button(t("annotation.cancel"), () => this.close());
     button(t("annotation.save"), save).classList.add("mod-cta");
-    for (const type of ["pointerdown", "click", "dblclick", "wheel"]) panel.addEventListener(type, event => event.stopPropagation());
-    panel.addEventListener("keydown", event => {
+    for (const type of ["pointerdown", "click", "dblclick", "wheel"]) {
+      panel.addEventListener(type, (event) => event.stopPropagation());
+    }
+    panel.addEventListener("keydown", (event) => {
       event.stopPropagation();
-      if (event.key === "Escape") { event.preventDefault(); this.close(); }
-      else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); save(); }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.close();
+      } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        save();
+      }
     });
-    this.el = panel; this.parent.append(panel); input.focus();
+    this.el = panel;
+    this.parent.append(panel);
+    input.focus();
   }
-  close(): void { this.el?.remove(); this.el = null; }
+  close(): void {
+    this.el?.remove();
+    this.el = null;
+  }
 }

@@ -8,12 +8,20 @@ const NOTE_CALLOUT = "> [!note]";
  */
 /** listsOk：只把标题当节点时，标题备注里的列表读回来还是备注，不用包起来 */
 export function noteNeedsEscape(note: string, inList = true, listsOk = false): boolean {
-  if (!note) return false;
+  if (!note) {
+    return false;
+  }
   const tokens = tokenize(note.split("\n"));
   return tokens.some((t, i) => {
-    if (t.t === "heading") return true;
-    if (t.t !== "list" || listsOk) return false;
-    if (inList || !cannotInterrupt(t, tokens[i - 1])) return true;
+    if (t.t === "heading") {
+      return true;
+    }
+    if (t.t !== "list" || listsOk) {
+      return false;
+    }
+    if (inList || !cannotInterrupt(t, tokens[i - 1])) {
+      return true;
+    }
     tokens[i] = { t: "line", raw: t.raw };
     return false;
   });
@@ -27,7 +35,9 @@ const CALLOUT_HEAD = /^> ?\[!/;
 
 /** 备注 → 写进文件的引用块：每行前加 >（空行写成单独一个 >） */
 export function quoteListNote(note: string): string {
-  if (!note || isEscapedNote(note) || CALLOUT_HEAD.test(note)) return note;
+  if (!note || isEscapedNote(note) || CALLOUT_HEAD.test(note)) {
+    return note;
+  }
   return note
     .split("\n")
     .map((l) => (l === "" ? ">" : `> ${l}`))
@@ -37,7 +47,9 @@ export function quoteListNote(note: string): string {
 /** 文件里整段都是 > 开头的列表项备注 → 去掉一层 >（标注块 > [!type] 不算，原样留着） */
 export function unquoteListNote(note: string): string {
   const lines = note.split("\n");
-  if (!lines.length || CALLOUT_HEAD.test(lines[0]) || !lines.every((l) => l.startsWith(">"))) return note;
+  if (!lines.length || CALLOUT_HEAD.test(lines[0]) || !lines.every((l) => l.startsWith(">"))) {
+    return note;
+  }
   return lines.map((l) => l.replace(/^> ?/, "")).join("\n");
 }
 
@@ -55,21 +67,33 @@ export function blankAfterQuotedNotes(text: string, original: string): string {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     out.push(l);
-    if (FENCE_RE.test(l)) fence = !fence;
-    if (fence || !quote(l) || quote(lines[i + 1])) continue;
+    if (FENCE_RE.test(l)) {
+      fence = !fence;
+    }
+    if (fence || !quote(l) || quote(lines[i + 1])) {
+      continue;
+    }
     const next = lines[i + 1];
-    if (next === undefined || !LIST_RE.test(next)) continue;
+    if (next === undefined || !LIST_RE.test(next)) {
+      continue;
+    }
     let j = i;
-    while (j > 0 && quote(lines[j - 1])) j--;
+    while (j > 0 && quote(lines[j - 1])) {
+      j--;
+    }
     // 补的是和引用块同样缩进的空白行，不是真正的空行（见 serializeMarkdown 里的说明）
-    if (lines.slice(j, i + 1).some((x) => !old.has(x)) || !old.has(next)) out.push(l.match(/^[ \t]*/)![0]);
+    if (lines.slice(j, i + 1).some((x) => !old.has(x)) || !old.has(next)) {
+      out.push(l.match(/^[ \t]*/)![0]);
+    }
   }
   return out.join("\n");
 }
 
 export function isEscapedNote(note: string): boolean {
   const lines = note.split("\n");
-  return lines[0]?.trim() === NOTE_CALLOUT && lines.slice(1).every((l) => l === "" || l.startsWith(">"));
+  return (
+    lines[0]?.trim() === NOTE_CALLOUT && lines.slice(1).every((l) => l === "" || l.startsWith(">"))
+  );
 }
 
 export function escapeNote(plain: string): string {
@@ -78,7 +102,9 @@ export function escapeNote(plain: string): string {
 
 /** 存储形式 → 用户看到的原文 */
 export function unescapeNote(note: string): string {
-  if (!isEscapedNote(note)) return note;
+  if (!isEscapedNote(note)) {
+    return note;
+  }
   return note
     .split("\n")
     .slice(1)

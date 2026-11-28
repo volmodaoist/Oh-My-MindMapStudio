@@ -3,7 +3,10 @@
 import guide from "@/examples/Mind Map 使用指南.md";
 import codeBlockExample from "@/examples/脑图代码块嵌入示例.md";
 
-export interface GuideFile { name: string; text: string }
+export interface GuideFile {
+  name: string;
+  text: string;
+}
 
 /** 第一篇是使用指南本身（命令最后打开它），后面是它链接到的笔记 */
 export const GUIDE_FILES: GuideFile[] = [

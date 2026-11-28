@@ -61,12 +61,22 @@ let found: BaseCtor | null | undefined;
 
 /** Obsidian 的 Markdown 编辑器类：开一个看不见的 Markdown 嵌入、切到编辑模式，从它的原型链上取 */
 function editorClass(app: App): BaseCtor | null {
-  if (found !== undefined) return found;
+  if (found !== undefined) {
+    return found;
+  }
   found = null;
   try {
-    const registry = (app as unknown as { embedRegistry?: { embedByExtension?: Record<string, (ctx: object, file: null, sub: string) => unknown> } }).embedRegistry;
+    const registry = (
+      app as unknown as {
+        embedRegistry?: {
+          embedByExtension?: Record<string, (ctx: object, file: null, sub: string) => unknown>;
+        };
+      }
+    ).embedRegistry;
     const make = registry?.embedByExtension?.md;
-    if (!make) return null;
+    if (!make) {
+      return null;
+    }
     const embed = make({ app, containerEl: createDiv(), state: {} }, null, "") as {
       load(): void;
       unload(): void;
@@ -78,24 +88,50 @@ function editorClass(app: App): BaseCtor | null {
     embed.editable = true;
     embed.showEditor();
     const mode = embed.editMode;
-    const ctor = mode ? (Object.getPrototypeOf(Object.getPrototypeOf(mode)) as { constructor: BaseCtor }).constructor : null;
+    const ctor = mode
+      ? (Object.getPrototypeOf(Object.getPrototypeOf(mode)) as { constructor: BaseCtor })
+          .constructor
+      : null;
     embed.unload();
-    const proto = typeof ctor === "function" ? (ctor.prototype as Partial<Record<"set" | "buildLocalExtensions", unknown>>) : null;
-    if (ctor && proto && typeof proto.set === "function" && typeof proto.buildLocalExtensions === "function") found = ctor;
+    const proto =
+      typeof ctor === "function"
+        ? (ctor.prototype as Partial<Record<"set" | "buildLocalExtensions", unknown>>)
+        : null;
+    if (
+      ctor &&
+      proto &&
+      typeof proto.set === "function" &&
+      typeof proto.buildLocalExtensions === "function"
+    ) {
+      found = ctor;
+    }
   } catch (e) {
     console.warn("[gogoga-mindmap] 找不到 Obsidian 的编辑器，备注改用普通输入框", e);
   }
   return found;
 }
 
-export function createLiveNoteEditor(app: App, parent: HTMLElement, o: LiveNoteEditorOptions): LiveNoteEditor | null {
+export function createLiveNoteEditor(
+  app: App,
+  parent: HTMLElement,
+  o: LiveNoteEditorOptions,
+): LiveNoteEditor | null {
   const Base = editorClass(app);
-  if (!Base) return null;
+  if (!Base) {
+    return null;
+  }
   const ws = app.workspace as unknown as { activeEditor: unknown };
   try {
     // 宿主（owner）：编辑器从它那里拿文件（图片、链接的位置）、模式；获得焦点时当成 Obsidian 的「当前编辑器」，
     // ⌘B、[[ 补全这些 Obsidian 自己的编辑功能才作用在它上面
-    const owner: { app: App; file: TFile | null; editor?: unknown; editMode?: unknown; getMode: () => string; onMarkdownScroll: () => void } = {
+    const owner: {
+      app: App;
+      file: TFile | null;
+      editor?: unknown;
+      editMode?: unknown;
+      getMode: () => string;
+      onMarkdownScroll: () => void;
+    } = {
       app,
       file: o.file,
       getMode: () => "source",
@@ -129,15 +165,21 @@ export function createLiveNoteEditor(app: App, parent: HTMLElement, o: LiveNoteE
       }
       onUpdate(update: unknown, changed: boolean): void {
         super.onUpdate(update, changed);
-        if (changed) o.onChange();
+        if (changed) {
+          o.onChange();
+        }
       }
     }
-    const box = parent.createDiv({ cls: "mm-note-live markdown-source-view mod-cm6 is-live-preview" });
+    const box = parent.createDiv({
+      cls: "mm-note-live markdown-source-view mod-cm6 is-live-preview",
+    });
     const ed = new Live(app, box, owner);
     // 库的默认编辑模式是源码模式时，这个编辑器也会跟着是源码模式：表格、标题、加粗全显示成 Markdown 原文（群友反馈）。
     // 这个编辑框按设置就是「所见即所得」，切回实时预览；只切这一个编辑器，不改库的设置
     const modes = ed as unknown as { sourceMode?: boolean; toggleSource?: () => void };
-    if (modes.sourceMode && typeof modes.toggleSource === "function") modes.toggleSource();
+    if (modes.sourceMode && typeof modes.toggleSource === "function") {
+      modes.toggleSource();
+    }
     owner.editor = ed.editor;
     owner.editMode = ed;
     ed.set(o.text, true);
@@ -145,14 +187,19 @@ export function createLiveNoteEditor(app: App, parent: HTMLElement, o: LiveNoteE
     // 光标：双击进来的放在双击的字那里，否则和普通输入框一样放在最后接着写
     const len = cm.state.doc.length;
     const anchor = o.caret !== undefined ? Math.max(0, Math.min(len, o.caret)) : len;
-    cm.dispatch({ selection: { anchor }, effects: o.caretY !== undefined ? EditorView.scrollIntoView(anchor, { y: "center" }) : [] });
+    cm.dispatch({
+      selection: { anchor },
+      effects: o.caretY !== undefined ? EditorView.scrollIntoView(anchor, { y: "center" }) : [],
+    });
     // 排好版后把光标那一行挪到鼠标原来的高度：滚动的是外面包着编辑器的那层（box），编辑器自己不滚
     if (o.caretY !== undefined) {
       const y = o.caretY;
       cm.requestMeasure({
         read: () => cm.coordsAtPos(anchor),
         write: (c) => {
-          if (c) box.scrollTop += (c.top + c.bottom) / 2 - y;
+          if (c) {
+            box.scrollTop += (c.top + c.bottom) / 2 - y;
+          }
         },
       });
     }
@@ -170,10 +217,22 @@ export function createLiveNoteEditor(app: App, parent: HTMLElement, o: LiveNoteE
         const old = cm.state.doc.toString();
         // 只换中间变了的那段：光标、滚动位置不乱跳
         let a = 0;
-        while (a < old.length && a < text.length && old[a] === text[a]) a++;
+        while (a < old.length && a < text.length && old[a] === text[a]) {
+          a++;
+        }
         let b = 0;
-        while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
-        cm.dispatch({ changes: { from: a, to: old.length - b, insert: text.slice(a, text.length - b) }, selection: EditorSelection.range(start, end), scrollIntoView: true });
+        while (
+          b < old.length - a &&
+          b < text.length - a &&
+          old[old.length - 1 - b] === text[text.length - 1 - b]
+        ) {
+          b++;
+        }
+        cm.dispatch({
+          changes: { from: a, to: old.length - b, insert: text.slice(a, text.length - b) },
+          selection: EditorSelection.range(start, end),
+          scrollIntoView: true,
+        });
       },
       insert(text) {
         cm.dispatch(cm.state.replaceSelection(text));
@@ -185,11 +244,17 @@ export function createLiveNoteEditor(app: App, parent: HTMLElement, o: LiveNoteE
         return cm.hasFocus;
       },
       destroy() {
-        if (destroyed) return;
+        if (destroyed) {
+          return;
+        }
         destroyed = true;
-        if (ws.activeEditor === owner) ws.activeEditor = prevActive;
+        if (ws.activeEditor === owner) {
+          ws.activeEditor = prevActive;
+        }
         try {
-          if (ed._loaded) ed.unload();
+          if (ed._loaded) {
+            ed.unload();
+          }
           ed.destroy();
         } catch {
           // Obsidian 内部的清理出错不影响备注（文字已经存好了）

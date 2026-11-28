@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseMarkdown } from "@/src/markdown";
 import { adoptIds } from "@/src/engine/nodes";
 
-const parse = (t: string) => parseMarkdown(t, {  });
+const parse = (t: string) => parseMarkdown(t, {});
 
 test("重新解析后没变的节点沿用编号，改了文字的、新加的是新编号，编号不重复", () => {
   const a = parse("# T\n\n- 甲\n\t- 甲一\n\t- 甲二\n- 乙\n- 乙\n");

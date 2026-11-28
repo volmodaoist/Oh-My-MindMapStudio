@@ -3,17 +3,32 @@ import test from "node:test";
 import { formatSpans, guardHiddenMarks, revealed, type TextEdit } from "@/src/domain/content";
 
 /** 每段写成「种类:中间的文字」，方便看 */
-const show = (text: string) => formatSpans(text).map((s) => `${s.kind}:${text.slice(s.innerFrom, s.innerTo)}${s.color ? `@${s.color}` : ""}`);
+const show = (text: string) =>
+  formatSpans(text).map(
+    (s) => `${s.kind}:${text.slice(s.innerFrom, s.innerTo)}${s.color ? `@${s.color}` : ""}`,
+  );
 
 test("常用格式：认出种类和中间的文字", () => {
-  assert.deepEqual(show("a **粗** b *斜* c ==亮== d ~~删~~ e `码`"), ["strong:粗", "em:斜", "mark:亮", "del:删", "code:码"]);
+  assert.deepEqual(show("a **粗** b *斜* c ==亮== d ~~删~~ e `码`"), [
+    "strong:粗",
+    "em:斜",
+    "mark:亮",
+    "del:删",
+    "code:码",
+  ]);
   assert.deepEqual(show("__粗__ _斜_ <mark>亮</mark>"), ["strong:粗", "em:斜", "mark:亮"]);
 });
 
 test("颜色：带上颜色值，里面还能套格式", () => {
-  assert.deepEqual(show('<span style="color:#e03e3e">红**粗**</span>'), ["color:红**粗**@#e03e3e", "strong:粗"]);
+  assert.deepEqual(show('<span style="color:#e03e3e">红**粗**</span>'), [
+    "color:红**粗**@#e03e3e",
+    "strong:粗",
+  ]);
   assert.deepEqual(show('<mark style="background:#ffd43b99">黄</mark>'), ["bg:黄@#ffd43b99"]);
-  assert.deepEqual(show('**<span style="color:red">蓝</span>**'), ["strong:<span style=\"color:red\">蓝</span>", "color:蓝@red"]);
+  assert.deepEqual(show('**<span style="color:red">蓝</span>**'), [
+    'strong:<span style="color:red">蓝</span>',
+    "color:蓝@red",
+  ]);
 });
 
 test("标记符的位置：两头各自占的范围", () => {
@@ -51,7 +66,11 @@ test("Markdown 标记：光标或选区一头落在段里（含贴着两头）�
 });
 
 test("HTML 颜色标签和 <mark>：始终藏着，光标在里面也不露", () => {
-  for (const text of ['a <span style="color:red">红</span> b', 'a <mark style="background:#ffd43b">黄</mark> b', "a <mark>亮</mark> b"]) {
+  for (const text of [
+    'a <span style="color:red">红</span> b',
+    'a <mark style="background:#ffd43b">黄</mark> b',
+    "a <mark>亮</mark> b",
+  ]) {
     const [s] = formatSpans(text);
     assert.equal(s.html, true, text);
     assert.equal(revealed(s, [at(s.innerFrom)]), false, text);
@@ -76,13 +95,19 @@ test("Obsidian 彩色高亮：emoji 算在开头的标记符里，带上颜色",
 function edit(text: string, e: TextEdit, backward: boolean | null, onlyHtml = false): string {
   const hidden = formatSpans(text).filter((s) => !onlyHtml || s.html);
   // tsconfig 的 lib 是 ES2020，没有 Segmenter 的类型；Node 里有
-  const Seg = (Intl as unknown as { Segmenter: new () => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+  const Seg = (
+    Intl as unknown as {
+      Segmenter: new () => { segment(s: string): Iterable<{ segment: string }> };
+    }
+  ).Segmenter;
   const seg = (s: string) => [...new Seg().segment(s)].map((x) => x.segment);
   const prev = (p: number) => p - (seg(text.slice(0, p)).pop()?.length ?? 1);
   const next = (p: number) => p + (seg(text.slice(p))[0]?.length ?? 1);
   const fixed = guardHiddenMarks(text, hidden, [e], backward, prev, next) ?? [e];
   let out = text;
-  for (const f of [...fixed].sort((a, b) => b.from - a.from)) out = out.slice(0, f.from) + f.insert + out.slice(f.to);
+  for (const f of [...fixed].sort((a, b) => b.from - a.from)) {
+    out = out.slice(0, f.from) + f.insert + out.slice(f.to);
+  }
   return out;
 }
 const RED = '<span style="color: red">红字</span>';
@@ -104,7 +129,10 @@ test("删到颜色字里一个字都不剩：整段标签一起删", () => {
 test("颜色字前面按 Delete：删第一个字", () => {
   const t = `前${RED}后`;
   const open = '<span style="color: red">';
-  assert.equal(edit(t, { from: 1, to: 1 + open.length, insert: "" }, false, true), '前<span style="color: red">字</span>后');
+  assert.equal(
+    edit(t, { from: 1, to: 1 + open.length, insert: "" }, false, true),
+    '前<span style="color: red">字</span>后',
+  );
 });
 
 test("颜色字开头往前退格：删前面那个字", () => {
@@ -116,23 +144,49 @@ test("颜色字开头往前退格：删前面那个字", () => {
 test("选区从颜色字中间拖到外面再删：只删看得见的字", () => {
   const t = `前${RED}后面`;
   const from = t.indexOf("字");
-  assert.equal(edit(t, { from, to: t.length - 1, insert: "" }, null, true), '前<span style="color: red">红</span>面');
+  assert.equal(
+    edit(t, { from, to: t.length - 1, insert: "" }, null, true),
+    '前<span style="color: red">红</span>面',
+  );
 });
 
 test("选区跨过标签打字：字落在选区开头，标签成对", () => {
   const t = `前${RED}后面`;
   const from = t.indexOf("字");
-  assert.equal(edit(t, { from, to: t.length - 1, insert: "z" }, null, true), '前<span style="color: red">红z</span>面');
+  assert.equal(
+    edit(t, { from, to: t.length - 1, insert: "z" }, null, true),
+    '前<span style="color: red">红z</span>面',
+  );
 });
 
 test("整段都选中再删：照常整个删掉", () => {
   const t = `前${RED}后`;
-  assert.equal(guardHiddenMarks(t, formatSpans(t), [{ from: 1, to: t.length - 1, insert: "" }], null, (p) => p - 1, (p) => p + 1), null);
+  assert.equal(
+    guardHiddenMarks(
+      t,
+      formatSpans(t),
+      [{ from: 1, to: t.length - 1, insert: "" }],
+      null,
+      (p) => p - 1,
+      (p) => p + 1,
+    ),
+    null,
+  );
 });
 
 test("没碰到标记的改动：不管", () => {
   const t = `前${RED}后`;
-  assert.equal(guardHiddenMarks(t, formatSpans(t), [{ from: 0, to: 1, insert: "" }], true, (p) => p - 1, (p) => p + 1), null);
+  assert.equal(
+    guardHiddenMarks(
+      t,
+      formatSpans(t),
+      [{ from: 0, to: 1, insert: "" }],
+      true,
+      (p) => p - 1,
+      (p) => p + 1,
+    ),
+    null,
+  );
 });
 
 test("藏着的 ** 和 ==：退格删字，标记成对", () => {
@@ -158,7 +212,17 @@ test("组合表情当一个字删", () => {
 
 test("在最前面往前退格：什么都不删", () => {
   const t = "**粗**后";
-  assert.deepEqual(guardHiddenMarks(t, formatSpans(t), [{ from: 0, to: 2, insert: "" }], true, (p) => p - 1, (p) => p + 1), []);
+  assert.deepEqual(
+    guardHiddenMarks(
+      t,
+      formatSpans(t),
+      [{ from: 0, to: 2, insert: "" }],
+      true,
+      (p) => p - 1,
+      (p) => p + 1,
+    ),
+    [],
+  );
 });
 
 test("编辑器自己删掉了段里最后一个字（没碰到标记）：两头的标记一起删", () => {
@@ -171,9 +235,22 @@ test("编辑器自己删掉了段里最后一个字（没碰到标记）：两�
 test("选中段里的字整个打字替换：字留在原来的格式里", () => {
   const t = '前<span style="color: red">红字</span>后';
   const a = t.indexOf("红");
-  assert.equal(guardHiddenMarks(t, formatSpans(t), [{ from: a, to: a + 2, insert: "z" }], null, (p) => p - 1, (p) => p + 1), null);
+  assert.equal(
+    guardHiddenMarks(
+      t,
+      formatSpans(t),
+      [{ from: a, to: a + 2, insert: "z" }],
+      null,
+      (p) => p - 1,
+      (p) => p + 1,
+    ),
+    null,
+  );
   // 从段里第一个字拖到段外再打字：字落在段里
-  assert.equal(edit(t, { from: a, to: t.length, insert: "z" }, null, true), '前<span style="color: red">z</span>');
+  assert.equal(
+    edit(t, { from: a, to: t.length, insert: "z" }, null, true),
+    '前<span style="color: red">z</span>',
+  );
 });
 
 test("下划线 <u>：认成 u，标签藏着，里面还能套格式", () => {

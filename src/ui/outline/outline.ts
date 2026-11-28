@@ -71,7 +71,9 @@ export class OutlinePanel {
   destroy(): void {
     this.editing?.editor.destroy();
     this.editing = null;
-    for (const d of this.disposers) d();
+    for (const d of this.disposers) {
+      d();
+    }
     this.el.replaceChildren();
     this.el.classList.remove("mm-outline");
   }
@@ -79,8 +81,12 @@ export class OutlinePanel {
   /** 按当前树重建所有行；折叠的子树不显示 */
   refresh(): void {
     const doc = this.canvas.getDoc();
-    if (!doc) return;
-    if (this.editing) return; // 改名途中不重建，免得丢焦点
+    if (!doc) {
+      return;
+    }
+    if (this.editing) {
+      return;
+    } // 改名途中不重建，免得丢焦点
     const scroll = this.list.scrollTop;
     this.list.replaceChildren();
     this.rows.clear();
@@ -90,12 +96,19 @@ export class OutlinePanel {
       row.className = "mm-outline-row";
       row.dataset.id = node.id;
       row.style.setProperty("--depth", String(node.depth - (doc.root.virtual ? 1 : 0)));
-      if (node === primary) row.classList.add("is-selected");
+      if (node === primary) {
+        row.classList.add("is-selected");
+      }
       // 概要主题按 Markdown 里的位置列在它括住的兄弟后面，标一下是概要
-      if (isSummaryTopic(node)) row.classList.add("is-summary-topic");
+      if (isSummaryTopic(node)) {
+        row.classList.add("is-summary-topic");
+      }
 
       const chevron = createSpan();
-      chevron.className = "mm-outline-chevron" + (node.children.length ? "" : " is-leaf") + (this.isFolded(node) ? " is-folded" : "");
+      chevron.className =
+        "mm-outline-chevron" +
+        (node.children.length ? "" : " is-leaf") +
+        (this.isFolded(node) ? " is-folded" : "");
       if (node.children.length) {
         setIcon(chevron, "chevron-down");
         chevron.setAttribute("aria-label", t("canvas.foldTip", { key: "" }));
@@ -110,17 +123,24 @@ export class OutlinePanel {
         const dot = createSpan();
         dot.className = "mm-outline-dot";
         dot.dataset.color = node.color;
-        if (!/^[a-z]+$/.test(node.color)) dot.style.background = node.color;
+        if (!/^[a-z]+$/.test(node.color)) {
+          dot.style.background = node.color;
+        }
         row.append(dot);
       }
 
       const text = createSpan();
       text.className = "mm-outline-text";
-      if (plainText(node.text)) this.canvas.renderOutlineText(text, node.text);
-      else text.textContent = isTreeRoot(node) ? t("canvas.centralTopic") : "";
+      if (plainText(node.text)) {
+        this.canvas.renderOutlineText(text, node.text);
+      } else {
+        text.textContent = isTreeRoot(node) ? t("canvas.centralTopic") : "";
+      }
       // 同级编号：和脑图里一样显示在前面
       const num = numberLabel(node);
-      if (num) text.prepend(createSpan({ cls: "mm-num", text: `${num} ` }));
+      if (num) {
+        text.prepend(createSpan({ cls: "mm-num", text: `${num} ` }));
+      }
       row.append(text);
 
       if (node.body) {
@@ -143,10 +163,17 @@ export class OutlinePanel {
       });
       this.list.append(row);
       this.rows.set(node.id, row);
-      for (const c of withTopics(this.shownChildren(node))) visit(c);
+      for (const c of withTopics(this.shownChildren(node))) {
+        visit(c);
+      }
     };
-    if (doc.root.virtual) for (const root of doc.root.children) visit(root);
-    else visit(doc.root);
+    if (doc.root.virtual) {
+      for (const root of doc.root.children) {
+        visit(root);
+      }
+    } else {
+      visit(doc.root);
+    }
     this.list.scrollTop = scroll;
   }
 
@@ -163,22 +190,30 @@ export class OutlinePanel {
       this.canvas.toggleFold(node);
       return;
     }
-    if (!this.fold.folded.delete(node.id)) this.fold.folded.add(node.id);
+    if (!this.fold.folded.delete(node.id)) {
+      this.fold.folded.add(node.id);
+    }
     this.refresh();
   }
 
   /** 大纲只显示到第 level 层（null = 全部展开）；同步模式下就是脑图的「显示到第 N 层」 */
   setLevel(level: number | null): void {
     const doc = this.canvas.getDoc();
-    if (!doc) return;
+    if (!doc) {
+      return;
+    }
     if (this.fold.sync()) {
       this.canvas.setFoldLevel(level);
       return;
     }
     this.fold.folded.clear();
-    if (level !== null) walkMap(doc.root, (n) => {
-      if (n.children.length && n.depth >= level) this.fold.folded.add(n.id);
-    });
+    if (level !== null) {
+      walkMap(doc.root, (n) => {
+        if (n.children.length && n.depth >= level) {
+          this.fold.folded.add(n.id);
+        }
+      });
+    }
     this.refresh();
   }
 
@@ -186,8 +221,12 @@ export class OutlinePanel {
     const menu = new Menu();
     menu.addItem((i) => i.setTitle(t("canvas.expandAll")).onClick(() => this.setLevel(null)));
     menu.addItem((i) => i.setTitle(t("canvas.mainTopicsOnly")).onClick(() => this.setLevel(1)));
-    menu.addItem((i) => i.setTitle(t("canvas.showToLevel", { n: 2 })).onClick(() => this.setLevel(2)));
-    menu.addItem((i) => i.setTitle(t("canvas.showToLevel", { n: 3 })).onClick(() => this.setLevel(3)));
+    menu.addItem((i) =>
+      i.setTitle(t("canvas.showToLevel", { n: 2 })).onClick(() => this.setLevel(2)),
+    );
+    menu.addItem((i) =>
+      i.setTitle(t("canvas.showToLevel", { n: 3 })).onClick(() => this.setLevel(3)),
+    );
     menu.addSeparator();
     menu.addItem((i) =>
       i
@@ -202,28 +241,47 @@ export class OutlinePanel {
   }
 
   syncSelection(primary: MindNode | null): void {
-    for (const row of this.rows.values()) row.classList.remove("is-selected");
-    if (!primary) return;
+    for (const row of this.rows.values()) {
+      row.classList.remove("is-selected");
+    }
+    if (!primary) {
+      return;
+    }
     // 选中的节点在大纲里收着：高亮最近的那个露出来的上级
     let shown: MindNode | null = primary;
-    while (shown && !this.rows.has(shown.id)) shown = shown.parent;
-    if (!shown) return;
+    while (shown && !this.rows.has(shown.id)) {
+      shown = shown.parent;
+    }
+    if (!shown) {
+      return;
+    }
     const row = this.rows.get(shown.id);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     row.classList.add("is-selected");
     row.scrollIntoView({ block: "nearest" });
   }
 
   private visibleNodes(): MindNode[] {
     const doc = this.canvas.getDoc();
-    if (!doc) return [];
+    if (!doc) {
+      return [];
+    }
     const out: MindNode[] = [];
     const visit = (n: MindNode) => {
       out.push(n);
-      for (const c of withTopics(this.shownChildren(n))) visit(c);
+      for (const c of withTopics(this.shownChildren(n))) {
+        visit(c);
+      }
     };
-    if (doc.root.virtual) for (const root of doc.root.children) visit(root);
-    else visit(doc.root);
+    if (doc.root.virtual) {
+      for (const root of doc.root.children) {
+        visit(root);
+      }
+    } else {
+      visit(doc.root);
+    }
     return out;
   }
 
@@ -244,8 +302,11 @@ export class OutlinePanel {
         ev.preventDefault();
         const node = this.editing.node;
         this.commitRename();
-        if (ev.shiftKey) this.canvas.outdentNode(node);
-        else this.canvas.indentNode(node);
+        if (ev.shiftKey) {
+          this.canvas.outdentNode(node);
+        } else {
+          this.canvas.indentNode(node);
+        }
       }
       ev.stopPropagation();
       return;
@@ -262,7 +323,8 @@ export class OutlinePanel {
           this.canvas.moveSibling(node, ev.key === "ArrowUp" ? -1 : 1);
           return;
         }
-        const next = list[ev.key === "ArrowUp" ? Math.max(0, idx - 1) : Math.min(list.length - 1, idx + 1)];
+        const next =
+          list[ev.key === "ArrowUp" ? Math.max(0, idx - 1) : Math.min(list.length - 1, idx + 1)];
         if (next) {
           this.canvas.select(next);
           this.canvas.centerOn(next);
@@ -271,29 +333,46 @@ export class OutlinePanel {
       }
       case "Tab":
         ev.preventDefault();
-        if (!node) return;
-        if (ev.shiftKey) this.canvas.outdentNode(node);
-        else this.canvas.indentNode(node);
+        if (!node) {
+          return;
+        }
+        if (ev.shiftKey) {
+          this.canvas.outdentNode(node);
+        } else {
+          this.canvas.indentNode(node);
+        }
         return;
       case "Enter": {
         ev.preventDefault();
-        if (!node) return;
-        const created = node.parent ? this.canvas.insertSibling(node) : this.canvas.insertChild(node);
-        if (created) this.startRename(created, true);
+        if (!node) {
+          return;
+        }
+        const created = node.parent
+          ? this.canvas.insertSibling(node)
+          : this.canvas.insertChild(node);
+        if (created) {
+          this.startRename(created, true);
+        }
         return;
       }
       case "Delete":
       case "Backspace":
         ev.preventDefault();
-        if (node) this.canvas.deleteNode(node);
+        if (node) {
+          this.canvas.deleteNode(node);
+        }
         return;
       case " ":
         ev.preventDefault();
-        if (node?.children.length) this.toggle(node);
+        if (node?.children.length) {
+          this.toggle(node);
+        }
         return;
       case "F2":
         ev.preventDefault();
-        if (node) this.startRename(node);
+        if (node) {
+          this.startRename(node);
+        }
         return;
       default:
         return;
@@ -301,11 +380,17 @@ export class OutlinePanel {
   }
 
   startRename(node: MindNode, isNew = false): void {
-    if (!this.canvas.isEditable()) return;
-    if (this.editing) this.commitRename();
+    if (!this.canvas.isEditable()) {
+      return;
+    }
+    if (this.editing) {
+      this.commitRename();
+    }
     const row = this.rows.get(node.id);
     const text = row?.querySelector<HTMLElement>(".mm-outline-text");
-    if (!row || !text) return;
+    if (!row || !text) {
+      return;
+    }
     this.canvas.select(node);
     row.classList.add("is-editing");
     const editor: InlineEditor = new InlineEditor(text, {
@@ -320,7 +405,9 @@ export class OutlinePanel {
         return ev.defaultPrevented;
       },
       onBlur: () => {
-        if (this.editing?.editor === editor) this.commitRename();
+        if (this.editing?.editor === editor) {
+          this.commitRename();
+        }
       },
     });
     this.editing = { node, editor, isNew };
@@ -328,7 +415,9 @@ export class OutlinePanel {
 
   commitRename(cancel = false): void {
     const e = this.editing;
-    if (!e) return;
+    if (!e) {
+      return;
+    }
     this.editing = null;
     const raw = e.editor.savedText.replace(/\s*\n\s*/g, " ").trim();
     e.editor.destroy();
@@ -337,8 +426,11 @@ export class OutlinePanel {
       this.el.focus({ preventScroll: true });
       return;
     }
-    if (!cancel && raw !== e.node.text) this.canvas.renameNode(e.node, raw);
-    else this.refresh();
+    if (!cancel && raw !== e.node.text) {
+      this.canvas.renameNode(e.node, raw);
+    } else {
+      this.refresh();
+    }
     this.el.focus({ preventScroll: true });
   }
 }

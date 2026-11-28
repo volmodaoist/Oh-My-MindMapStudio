@@ -5,7 +5,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { plainText } from "@/src/domain/content";
-import { edgeNbspToSpaces, edgeSpacesToNbsp, fromEditableText, toEditableText } from "@/src/ui/rendering";
+import {
+  edgeNbspToSpaces,
+  edgeSpacesToNbsp,
+  fromEditableText,
+  toEditableText,
+} from "@/src/ui/rendering";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 
 test("编辑框里的首尾空格 → 文件里的 &nbsp;，中间的空格不动", () => {
@@ -36,7 +41,8 @@ test("搜索、测量用的纯文本里 &nbsp; 是空格", () => {
 });
 
 test("带 &nbsp; 的脑图读进来再写回，一字不差；节点文字里留着 &nbsp;", () => {
-  const src = "# 中心\n\n## &nbsp;&nbsp;标题&nbsp;\n- &nbsp;列表项&nbsp;&nbsp;\n\t- 子&nbsp;节点 %%fold:1%%\n";
+  const src =
+    "# 中心\n\n## &nbsp;&nbsp;标题&nbsp;\n- &nbsp;列表项&nbsp;&nbsp;\n\t- 子&nbsp;节点 %%fold:1%%\n";
   const doc = parseMarkdown(src);
   assert.equal(serializeMarkdown(doc), src);
   const h = doc.root.children[0];

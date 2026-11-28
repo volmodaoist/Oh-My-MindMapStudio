@@ -1,6 +1,12 @@
 import { t } from "@/src/core/i18n";
 import { LayoutOptions } from "@/src/engine/layout";
-import { CUSTOM_PREFIX, getCustomTheme, getCustomThemes, SPACING_LAYOUT, tierOf } from "./custom-theme";
+import {
+  CUSTOM_PREFIX,
+  getCustomTheme,
+  getCustomThemes,
+  SPACING_LAYOUT,
+  tierOf,
+} from "./custom-theme";
 
 export type ThemeName = "snow" | "rainbow" | "business" | "warm" | "mono" | "line" | "forest";
 export type EdgeStyle = "curve" | "elbow" | "straight";
@@ -53,7 +59,9 @@ export type ThemeId = ThemeName | `${typeof CUSTOM_PREFIX}${string}`;
 
 /** 这一层（相对布局根的深度）是不是下划线式 */
 export function isUnderlineAt(theme: Theme, rel: number): boolean {
-  if (theme.underlineTiers) return !!theme.underlineTiers[tierOf(rel)];
+  if (theme.underlineTiers) {
+    return !!theme.underlineTiers[tierOf(rel)];
+  }
   return theme.underlineFromDepth !== null && rel >= theme.underlineFromDepth;
 }
 
@@ -125,9 +133,13 @@ export const THEME_LIST: Theme[] = Object.values(THEMES);
 
 /** 主题的行为：内置的直接取；自定义的按它的设置拼出来；找不到（比如设置没同步过来）退回雪松 */
 export function resolveTheme(id: ThemeId): Theme {
-  if (isThemeName(id)) return THEMES[id];
+  if (isThemeName(id)) {
+    return THEMES[id];
+  }
   const c = getCustomTheme(id);
-  if (!c) return THEMES.snow;
+  if (!c) {
+    return THEMES.snow;
+  }
   return {
     name: c.base,
     rootEdge: c.edge,
@@ -143,12 +155,16 @@ export function resolveTheme(id: ThemeId): Theme {
 
 /** 画布根元素上 data-theme 用的内置主题（自定义主题取它的基础主题，配色兜底） */
 export function baseThemeOf(id: ThemeId): ThemeName {
-  if (isThemeName(id)) return id;
+  if (isThemeName(id)) {
+    return id;
+  }
   return getCustomTheme(id)?.base ?? "snow";
 }
 
 export function isThemeId(v: unknown): v is ThemeId {
-  return isThemeName(v) || (typeof v === "string" && v.startsWith(CUSTOM_PREFIX) && !!getCustomTheme(v));
+  return (
+    isThemeName(v) || (typeof v === "string" && v.startsWith(CUSTOM_PREFIX) && !!getCustomTheme(v))
+  );
 }
 
 /** 菜单里列出的全部主题：内置在前，自定义在后 */
@@ -158,13 +174,17 @@ export function themeIds(): ThemeId[] {
 
 /** 主题的短名（雪松 / Snow），用在工具栏提示里；用到时才查字典，跟随界面语言 */
 export function themeShortLabel(name: ThemeId): string {
-  if (!isThemeName(name)) return getCustomTheme(name)?.name ?? t("theme.custom.missing");
+  if (!isThemeName(name)) {
+    return getCustomTheme(name)?.name ?? t("theme.custom.missing");
+  }
   return t(`theme.${name}`);
 }
 
 /** 菜单和设置里显示的完整名字：短名 · 一句说明 */
 export function themeLabel(name: ThemeId): string {
-  if (!isThemeName(name)) return t("theme.label", { name: themeShortLabel(name), desc: t("theme.custom.desc") });
+  if (!isThemeName(name)) {
+    return t("theme.label", { name: themeShortLabel(name), desc: t("theme.custom.desc") });
+  }
   return t("theme.label", { name: themeShortLabel(name), desc: t(`theme.${name}.desc`) });
 }
 

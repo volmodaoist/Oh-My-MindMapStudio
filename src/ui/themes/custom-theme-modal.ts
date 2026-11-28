@@ -1,6 +1,13 @@
 import { App, Modal, Setting } from "obsidian";
 import { MindMapCanvas } from "@/src/features/canvas";
-import { CustomTheme, PREVIEW_ID, setPreviewTheme, Spacing, TierStyle, toHex } from "./custom-theme";
+import {
+  CustomTheme,
+  PREVIEW_ID,
+  setPreviewTheme,
+  Spacing,
+  TierStyle,
+  toHex,
+} from "./custom-theme";
 import { t } from "@/src/core/i18n";
 import { parseMarkdown } from "@/src/markdown";
 import { EdgeStyle, isUnderlineAt, THEME_LIST, themeShortLabel, ThemeName, THEMES } from "./theme";
@@ -30,7 +37,9 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
   const th = THEMES[base];
   const body = document.body;
   const wasDark = body.classList.contains("theme-dark");
-  if (wasDark) body.classList.replace("theme-dark", "theme-light");
+  if (wasDark) {
+    body.classList.replace("theme-dark", "theme-light");
+  }
   const root = createDiv({ cls: "gg-mm-root" });
   root.dataset.theme = base;
   root.dataset.branchColors = th.branchColors ? "true" : "false";
@@ -44,7 +53,9 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
       const node = root.createDiv({ cls: "gg-mm-node" });
       node.dataset.depth = String(depth);
       const underline = depth > 0 && isUnderlineAt(th, depth);
-      if (underline) node.addClass("is-underline");
+      if (underline) {
+        node.addClass("is-underline");
+      }
       node.createDiv({ cls: "mm-label", text: "Aa" });
       const path = createSvg("path", { cls: "mm-edge" });
       path.dataset.depth = String(Math.max(1, depth));
@@ -53,7 +64,12 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
       const ps = getComputedStyle(path);
       const bg = cs.backgroundColor;
       const transparent = !bg || bg === "transparent" || /rgba\([^)]*,\s*0\)$/.test(bg);
-      const borderStyle = cs.borderTopStyle === "dashed" ? "dashed" : cs.borderTopStyle === "none" || parseFloat(cs.borderTopWidth) === 0 ? "none" : "solid";
+      const borderStyle =
+        cs.borderTopStyle === "dashed"
+          ? "dashed"
+          : cs.borderTopStyle === "none" || parseFloat(cs.borderTopWidth) === 0
+            ? "none"
+            : "solid";
       tiers.push({
         fontSize: Math.round(parseFloat(cs.fontSize)) || 14,
         bold: Number(cs.fontWeight) >= 600,
@@ -73,11 +89,25 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
     }
   } finally {
     root.remove();
-    if (wasDark) body.classList.replace("theme-light", "theme-dark");
+    if (wasDark) {
+      body.classList.replace("theme-light", "theme-dark");
+    }
   }
   // 彩虹类主题的主主题底色来自分支色，量不到；给一个中性色，关掉彩虹时能用
-  if (th.branchColors && !tiers[1].fill) tiers[1].fill = "#e9e9ef";
-  return { id, name, base, edge: th.edge, sharp: false, dashed: false, branchColors: th.branchColors, spacing: "normal", tiers };
+  if (th.branchColors && !tiers[1].fill) {
+    tiers[1].fill = "#e9e9ef";
+  }
+  return {
+    id,
+    name,
+    base,
+    edge: th.edge,
+    sharp: false,
+    dashed: false,
+    branchColors: th.branchColors,
+    spacing: "normal",
+    tiers,
+  };
 }
 
 export class CustomThemeModal extends Modal {
@@ -108,13 +138,20 @@ export class CustomThemeModal extends Modal {
     const host = previewWrap.createDiv({ cls: "mm-theme-preview-canvas" });
     this.updatePreviewTheme();
     host.tabIndex = -1;
-    this.canvas = new MindMapCanvas(host, { structure: "logic-right", theme: PREVIEW_ID, editable: false, embedded: true });
+    this.canvas = new MindMapCanvas(host, {
+      structure: "logic-right",
+      theme: PREVIEW_ID,
+      editable: false,
+      embedded: true,
+    });
     host.tabIndex = -1;
-    this.canvas.setDoc(parseMarkdown(SAMPLE, {  }));
+    this.canvas.setDoc(parseMarkdown(SAMPLE, {}));
     window.setTimeout(() => this.canvas?.fit(), 50);
 
     const footer = this.contentEl.createDiv({ cls: "modal-button-container" });
-    footer.createEl("button", { text: t("customTheme.cancel") }).addEventListener("click", () => this.close());
+    footer
+      .createEl("button", { text: t("customTheme.cancel") })
+      .addEventListener("click", () => this.close());
     const save = footer.createEl("button", { text: t("customTheme.save"), cls: "mod-cta" });
     save.addEventListener("click", () => {
       this.onSave({ ...this.draft, name: this.draft.name.trim() || t("customTheme.untitled") });
@@ -124,7 +161,9 @@ export class CustomThemeModal extends Modal {
   }
 
   onClose(): void {
-    if (this.relayout) window.cancelAnimationFrame(this.relayout);
+    if (this.relayout) {
+      window.cancelAnimationFrame(this.relayout);
+    }
     this.plugin.openThemeEditors.delete(this);
     this.canvas?.destroy();
     this.canvas = null;
@@ -149,14 +188,18 @@ export class CustomThemeModal extends Modal {
       this.canvas.setTheme(PREVIEW_ID);
       this.canvas.fit();
       // 保险：下一帧再量一次，样式哪怕晚到一步布局也能跟上
-      if (this.relayout) window.cancelAnimationFrame(this.relayout);
+      if (this.relayout) {
+        window.cancelAnimationFrame(this.relayout);
+      }
       this.relayout = window.requestAnimationFrame(() => {
         this.relayout = 0;
         this.canvas?.render();
         this.canvas?.fit();
       });
     }
-    if (rerenderControls) this.renderControls();
+    if (rerenderControls) {
+      this.renderControls();
+    }
   }
 
   private renderControls(): void {
@@ -176,7 +219,9 @@ export class CustomThemeModal extends Modal {
       .setDesc(t("customTheme.baseDesc"))
       .addDropdown((x) =>
         x
-          .addOptions(Object.fromEntries(THEME_LIST.map((th) => [th.name, themeShortLabel(th.name)])))
+          .addOptions(
+            Object.fromEntries(THEME_LIST.map((th) => [th.name, themeShortLabel(th.name)])),
+          )
           .setValue(d.base)
           .onChange((v) => {
             const fresh = themeFromBase(v as ThemeName, d.name, d.id);
@@ -188,7 +233,11 @@ export class CustomThemeModal extends Modal {
     el.createDiv({ cls: "mm-theme-section", text: t("customTheme.overall") });
     new Setting(el).setName(t("customTheme.edge")).addDropdown((x) =>
       x
-        .addOptions({ curve: t("edge.curve"), elbow: t("edge.elbow"), straight: t("edge.straight") })
+        .addOptions({
+          curve: t("edge.curve"),
+          elbow: t("edge.elbow"),
+          straight: t("edge.straight"),
+        })
         .setValue(d.edge)
         .onChange((v) => {
           d.edge = v as EdgeStyle;
@@ -219,23 +268,31 @@ export class CustomThemeModal extends Modal {
       .setDesc(t("customTheme.canvasBgDesc"))
       .addDropdown((x) =>
         x
-          .addOptions({ theme: t("customTheme.canvasBg.theme"), custom: t("customTheme.canvasBg.custom") })
+          .addOptions({
+            theme: t("customTheme.canvasBg.theme"),
+            custom: t("customTheme.canvasBg.custom"),
+          })
           .setValue(d.canvasBg ? "custom" : "theme")
           .onChange((v) => {
             d.canvasBg = v === "custom" ? (d.canvasBg ?? "#f7f5ef") : null;
             this.changed(true);
           }),
       );
-    if (d.canvasBg)
+    if (d.canvasBg) {
       new Setting(el).setName(t("customTheme.canvasBgColor")).addColorPicker((x) =>
         x.setValue(d.canvasBg ?? "#f7f5ef").onChange((v) => {
           d.canvasBg = v;
           this.changed();
         }),
       );
+    }
     new Setting(el).setName(t("customTheme.spacing")).addDropdown((x) =>
       x
-        .addOptions({ compact: t("customTheme.spacing.compact"), normal: t("customTheme.spacing.normal"), loose: t("customTheme.spacing.loose") })
+        .addOptions({
+          compact: t("customTheme.spacing.compact"),
+          normal: t("customTheme.spacing.normal"),
+          loose: t("customTheme.spacing.loose"),
+        })
         .setValue(d.spacing)
         .onChange((v) => {
           d.spacing = v as Spacing;
@@ -245,7 +302,12 @@ export class CustomThemeModal extends Modal {
 
     el.createDiv({ cls: "mm-theme-section", text: t("customTheme.byLevel") });
     const tabs = el.createDiv({ cls: "mm-theme-tiers" });
-    [t("customTheme.tier0"), t("customTheme.tier1"), t("customTheme.tier2"), t("customTheme.tier3")].forEach((label, i) => {
+    [
+      t("customTheme.tier0"),
+      t("customTheme.tier1"),
+      t("customTheme.tier2"),
+      t("customTheme.tier3"),
+    ].forEach((label, i) => {
       const b = tabs.createEl("button", { text: label, cls: i === this.tier ? "is-active" : "" });
       b.addEventListener("click", () => {
         this.tier = i;
@@ -255,12 +317,21 @@ export class CustomThemeModal extends Modal {
 
     const tier = d.tiers[this.tier];
     // 滑块旁边带一个数字框：拖滑块粗调，直接输入精确值（不受步长限制，超出范围会夹回去）
-    const slider = (s: Setting, min: number, max: number, step: number, get: () => number, set: (v: number) => void) => {
+    const slider = (
+      s: Setting,
+      min: number,
+      max: number,
+      step: number,
+      get: () => number,
+      set: (v: number) => void,
+    ) => {
       let num: HTMLInputElement | null = null;
       s.addSlider((x) => {
         const sync = (v: number) => {
           set(v);
-          if (num) num.value = String(v);
+          if (num) {
+            num.value = String(v);
+          }
           this.changed();
         };
         x.setLimits(min, max, step).setValue(get()).onChange(sync);
@@ -284,7 +355,9 @@ export class CustomThemeModal extends Modal {
             }
             const v = Math.min(max, Math.max(min, Math.round(raw * 10) / 10));
             num!.value = String(v);
-            if (v === get()) return;
+            if (v === get()) {
+              return;
+            }
             set(v);
             x.setValue(v);
             this.changed();
@@ -307,7 +380,14 @@ export class CustomThemeModal extends Modal {
         }),
       );
 
-    slider(new Setting(el).setName(t("customTheme.fontSize")), 10, 40, 1, () => tier.fontSize, (v) => (tier.fontSize = v));
+    slider(
+      new Setting(el).setName(t("customTheme.fontSize")),
+      10,
+      40,
+      1,
+      () => tier.fontSize,
+      (v) => (tier.fontSize = v),
+    );
     new Setting(el).setName(t("customTheme.bold")).addToggle((x) =>
       x.setValue(tier.bold).onChange((v) => {
         tier.bold = v;
@@ -320,12 +400,20 @@ export class CustomThemeModal extends Modal {
         this.changed();
       }),
     );
-    color(new Setting(el).setName(t("customTheme.textColor")), () => tier.color, (v) => (tier.color = v));
+    color(
+      new Setting(el).setName(t("customTheme.textColor")),
+      () => tier.color,
+      (v) => (tier.color = v),
+    );
 
     const shape = tier.underline ? "underline" : tier.fill ? "fill" : "none";
     new Setting(el).setName(t("customTheme.shape")).addDropdown((x) =>
       x
-        .addOptions({ fill: t("customTheme.shape.fill"), none: t("customTheme.shape.none"), underline: t("customTheme.shape.underline") })
+        .addOptions({
+          fill: t("customTheme.shape.fill"),
+          none: t("customTheme.shape.none"),
+          underline: t("customTheme.shape.underline"),
+        })
         .setValue(shape)
         .onChange((v) => {
           tier.underline = v === "underline";
@@ -333,12 +421,29 @@ export class CustomThemeModal extends Modal {
           this.changed(true);
         }),
     );
-    if (shape === "fill") color(new Setting(el).setName(t("customTheme.fill")), () => tier.fill ?? "#f1f1f4", (v) => (tier.fill = v));
+    if (shape === "fill") {
+      color(
+        new Setting(el).setName(t("customTheme.fill")),
+        () => tier.fill ?? "#f1f1f4",
+        (v) => (tier.fill = v),
+      );
+    }
     if (shape !== "underline") {
-      slider(new Setting(el).setName(t("customTheme.radius")), 0, 30, 1, () => tier.radius, (v) => (tier.radius = v));
+      slider(
+        new Setting(el).setName(t("customTheme.radius")),
+        0,
+        30,
+        1,
+        () => tier.radius,
+        (v) => (tier.radius = v),
+      );
       new Setting(el).setName(t("customTheme.border")).addDropdown((x) =>
         x
-          .addOptions({ none: t("customTheme.border.none"), solid: t("customTheme.border.solid"), dashed: t("customTheme.border.dashed") })
+          .addOptions({
+            none: t("customTheme.border.none"),
+            solid: t("customTheme.border.solid"),
+            dashed: t("customTheme.border.dashed"),
+          })
           .setValue(tier.borderStyle)
           .onChange((v) => {
             tier.borderStyle = v as TierStyle["borderStyle"];
@@ -346,8 +451,19 @@ export class CustomThemeModal extends Modal {
           }),
       );
       if (tier.borderStyle !== "none") {
-        slider(new Setting(el).setName(t("customTheme.borderWidth")), 0.5, 4, 0.5, () => tier.borderWidth, (v) => (tier.borderWidth = v));
-        color(new Setting(el).setName(t("customTheme.borderColor")), () => tier.borderColor, (v) => (tier.borderColor = v));
+        slider(
+          new Setting(el).setName(t("customTheme.borderWidth")),
+          0.5,
+          4,
+          0.5,
+          () => tier.borderWidth,
+          (v) => (tier.borderWidth = v),
+        );
+        color(
+          new Setting(el).setName(t("customTheme.borderColor")),
+          () => tier.borderColor,
+          (v) => (tier.borderColor = v),
+        );
       }
     }
     new Setting(el)
@@ -358,11 +474,21 @@ export class CustomThemeModal extends Modal {
           .addOptions({ auto: t("customTheme.width.auto"), custom: t("customTheme.width.custom") })
           .setValue(tier.maxWidth ? "custom" : "auto")
           .onChange((v) => {
-            tier.maxWidth = v === "custom" ? (tier.maxWidth ?? (this.tier === 0 ? 440 : 300)) : null;
+            tier.maxWidth =
+              v === "custom" ? (tier.maxWidth ?? (this.tier === 0 ? 440 : 300)) : null;
             this.changed(true);
           }),
       );
-    if (tier.maxWidth) slider(new Setting(el).setName(t("customTheme.widthPx")), 60, 1200, 10, () => tier.maxWidth ?? 300, (v) => (tier.maxWidth = v));
+    if (tier.maxWidth) {
+      slider(
+        new Setting(el).setName(t("customTheme.widthPx")),
+        60,
+        1200,
+        10,
+        () => tier.maxWidth ?? 300,
+        (v) => (tier.maxWidth = v),
+      );
+    }
     new Setting(el)
       .setName(t("customTheme.align"))
       .setDesc(t("customTheme.alignDesc"))
@@ -373,8 +499,19 @@ export class CustomThemeModal extends Modal {
         }),
       );
     if (this.tier > 0) {
-      color(new Setting(el).setName(t("customTheme.lineColor")), () => tier.lineColor, (v) => (tier.lineColor = v));
-      slider(new Setting(el).setName(t("customTheme.lineWidth")), 0.5, 6, 0.5, () => tier.lineWidth, (v) => (tier.lineWidth = v));
+      color(
+        new Setting(el).setName(t("customTheme.lineColor")),
+        () => tier.lineColor,
+        (v) => (tier.lineColor = v),
+      );
+      slider(
+        new Setting(el).setName(t("customTheme.lineWidth")),
+        0.5,
+        6,
+        0.5,
+        () => tier.lineWidth,
+        (v) => (tier.lineWidth = v),
+      );
     }
     el.scrollTop = scroll;
   }
@@ -393,7 +530,9 @@ export class ConfirmModal extends Modal {
   onOpen(): void {
     this.contentEl.createEl("p", { text: this.message });
     const footer = this.contentEl.createDiv({ cls: "modal-button-container" });
-    footer.createEl("button", { text: t("customTheme.cancel") }).addEventListener("click", () => this.close());
+    footer
+      .createEl("button", { text: t("customTheme.cancel") })
+      .addEventListener("click", () => this.close());
     const yes = footer.createEl("button", { text: t("customTheme.delete"), cls: "mod-warning" });
     yes.addEventListener("click", () => {
       this.onYes();

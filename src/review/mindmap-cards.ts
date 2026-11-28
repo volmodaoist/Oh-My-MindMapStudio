@@ -34,9 +34,13 @@ export function hasCloze(text: string): boolean {
 /** frontmatter 里的牌组 id；没加入复习返回 null，写的是 true（手写的）返回 "" */
 export function deckIdOf(frontmatter: string): string | null {
   const v = frontmatterValue(frontmatter, REVIEW_KEY);
-  if (v === null) return null;
+  if (v === null) {
+    return null;
+  }
   const s = v.trim().replace(/^["']|["']$/g, "");
-  if (!s || s === "false") return null;
+  if (!s || s === "false") {
+    return null;
+  }
   return /^[a-z0-9]{4,32}$/i.test(s) && s !== "true" ? s : "";
 }
 
@@ -44,9 +48,15 @@ export function deckIdOf(frontmatter: string): string | null {
 export function reviewBranches(doc: MindDoc): MindNode[] | null {
   const out: MindNode[] = [];
   const walk = (n: MindNode) => {
-    if (n.review) out.push(n);
-    for (const c of n.children) walk(c);
-    if (n.summary?.topic) walk(n.summary.topic);
+    if (n.review) {
+      out.push(n);
+    }
+    for (const c of n.children) {
+      walk(c);
+    }
+    if (n.summary?.topic) {
+      walk(n.summary.topic);
+    }
   };
   walk(doc.root);
   return out.length ? out : null;
@@ -61,8 +71,12 @@ export function extractCards(doc: MindDoc): MapCard[] {
   const add = (kind: CardKind, node: MindNode) => {
     let id = node.reviewId ? `${node.reviewId}:${KIND_CODE[kind]}` : null;
     // 复制粘贴出来的节点带着同一个 rv：后出现的当成还没有，补 id 时换新的
-    if (id && seen.has(id)) id = null;
-    if (id) seen.add(id);
+    if (id && seen.has(id)) {
+      id = null;
+    }
+    if (id) {
+      seen.add(id);
+    }
     out.push({ kind, node, id, order: order++ });
   };
   // inside：在 🙈 答案或选择题选项下面（这些内容是别的卡的背面，里面的高亮、题目不单独出）
@@ -71,13 +85,23 @@ export function extractCards(doc: MindDoc): MapCard[] {
     const answer = isAnswer(n.text);
     const option = !!n.parent && !!taskState(n.text);
     if (scope && !inside) {
-      if (isQuestion(n)) add("choice", n);
-      if (answer && n.parent) add("answer", n);
-      if (!answer && !option && hasCloze(n.text)) add("cloze", n);
+      if (isQuestion(n)) {
+        add("choice", n);
+      }
+      if (answer && n.parent) {
+        add("answer", n);
+      }
+      if (!answer && !option && hasCloze(n.text)) {
+        add("cloze", n);
+      }
     }
     const deeper = inside || answer || option;
-    for (const c of n.children) walk(c, scope, deeper);
-    if (n.summary?.topic) walk(n.summary.topic, scope, deeper);
+    for (const c of n.children) {
+      walk(c, scope, deeper);
+    }
+    if (n.summary?.topic) {
+      walk(n.summary.topic, scope, deeper);
+    }
   };
   walk(doc.root, branches === null, false);
   return out;
@@ -97,7 +121,9 @@ export function isMultiChoice(n: MindNode): boolean {
 export function newReviewId(taken: Set<string>): string {
   for (;;) {
     let s = "";
-    for (let i = 0; i < 6; i++) s += "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)];
+    for (let i = 0; i < 6; i++) {
+      s += "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)];
+    }
     if (!taken.has(s)) {
       taken.add(s);
       return s;
@@ -110,9 +136,13 @@ export function assignReviewIds(doc: MindDoc): boolean {
   const cards = extractCards(doc);
   const taken = new Set<string>();
   const walk = (n: MindNode) => {
-    if (n.reviewId) taken.add(n.reviewId);
+    if (n.reviewId) {
+      taken.add(n.reviewId);
+    }
     n.children.forEach(walk);
-    if (n.summary?.topic) walk(n.summary.topic);
+    if (n.summary?.topic) {
+      walk(n.summary.topic);
+    }
   };
   walk(doc.root);
   // 同一个节点可能有两张卡（题目里又有高亮）：一个节点只换一次
@@ -138,7 +168,9 @@ export function displayText(text: string): string {
 /** 顶栏的路径：中心主题 › … › 上级（纯文字） */
 export function crumbOf(node: MindNode): string[] {
   const out: string[] = [];
-  for (let p = node.parent; p; p = p.parent) out.unshift(plain(displayText(p.text)));
+  for (let p = node.parent; p; p = p.parent) {
+    out.unshift(plain(displayText(p.text)));
+  }
   return out;
 }
 

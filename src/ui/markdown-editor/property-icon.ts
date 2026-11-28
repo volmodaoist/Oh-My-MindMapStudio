@@ -29,7 +29,9 @@ export class PropertyIconDecorator {
 
   /** 合并短时间内的多次触发 */
   schedule(): void {
-    if (this.timer !== null) return;
+    if (this.timer !== null) {
+      return;
+    }
     this.timer = window.setTimeout(() => {
       this.timer = null;
       this.run();
@@ -37,7 +39,9 @@ export class PropertyIconDecorator {
   }
 
   destroy(): void {
-    if (this.timer !== null) window.clearTimeout(this.timer);
+    if (this.timer !== null) {
+      window.clearTimeout(this.timer);
+    }
     this.timer = null;
     for (const el of this.docs().flatMap((d) => Array.from(d.querySelectorAll(`.${MARK}`)))) {
       el.classList.remove(MARK);
@@ -48,8 +52,12 @@ export class PropertyIconDecorator {
   private run(): void {
     try {
       for (const doc of this.docs()) {
-        const rows = doc.querySelectorAll<HTMLElement>(`.metadata-property[data-property-key="${KEY}"]`);
-        for (const row of Array.from(rows)) this.decorate(row);
+        const rows = doc.querySelectorAll<HTMLElement>(
+          `.metadata-property[data-property-key="${KEY}"]`,
+        );
+        for (const row of Array.from(rows)) {
+          this.decorate(row);
+        }
       }
     } catch {
       // 内部结构变了就当没这回事
@@ -60,18 +68,26 @@ export class PropertyIconDecorator {
   private fileOf(row: HTMLElement): TFile | null {
     let found: TFile | null = null;
     this.app.workspace.iterateAllLeaves((leaf) => {
-      if (found) return;
+      if (found) {
+        return;
+      }
       const view = leaf.view as { containerEl?: HTMLElement; file?: TFile };
-      if (view.file && view.containerEl?.contains(row)) found = view.file;
+      if (view.file && view.containerEl?.contains(row)) {
+        found = view.file;
+      }
     });
     return found ?? this.app.workspace.getActiveFile();
   }
 
   private pick(row: HTMLElement): void {
     const file = this.fileOf(row);
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     new IconPickerModal(this.app, (choice) => {
-      if (!choice) return;
+      if (!choice) {
+        return;
+      }
       void this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
         fm[KEY] = storedValue(choice);
       });
@@ -80,7 +96,9 @@ export class PropertyIconDecorator {
 
   private decorate(row: HTMLElement): void {
     const valueEl = row.querySelector<HTMLElement>(".metadata-property-value");
-    if (!valueEl) return;
+    if (!valueEl) {
+      return;
+    }
     const raw = (valueEl.textContent ?? "").trim();
     let preview = valueEl.querySelector<HTMLElement>(".mm-icon-prop-preview");
     if (!raw) {
@@ -100,27 +118,36 @@ export class PropertyIconDecorator {
         this.pick(row);
       });
       preview.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Enter" && ev.key !== " ") return;
+        if (ev.key !== "Enter" && ev.key !== " ") {
+          return;
+        }
         ev.preventDefault();
         this.pick(row);
       });
       valueEl.prepend(preview);
     }
-    if (preview.dataset.value === raw) return;
+    if (preview.dataset.value === raw) {
+      return;
+    }
     preview.dataset.value = raw;
     // 静态时只留图标，取值放进提示里，仍然看得到
     setTooltip(preview, t("propertyIcon.chooseCurrent", { value: raw }), { placement: "top" });
     // empty() 会连事件一起清掉？不会，只清子节点；监听挂在 preview 本身
     preview.empty();
     preview.toggleClass("is-emoji", isEmojiValue(raw));
-    if (isEmojiValue(raw)) preview.setText(displayEmoji(raw));
-    else {
+    if (isEmojiValue(raw)) {
+      preview.setText(displayEmoji(raw));
+    } else {
       const id = iconIdOf(raw);
-      if (id) setIcon(preview, id);
+      if (id) {
+        setIcon(preview, id);
+      }
     }
     // 没渲染出东西就别占位，也别去掉链接样式（可能真是个链接）
     const ok = preview.childElementCount > 0 || !!preview.textContent;
     row.classList.toggle(MARK, ok);
-    if (!ok) preview.remove();
+    if (!ok) {
+      preview.remove();
+    }
   }
 }

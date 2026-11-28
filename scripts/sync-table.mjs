@@ -10,18 +10,32 @@ import path from "node:path";
 export const TABLE_SRC = path.resolve("../gogoga-table");
 export const PARTS = ["core", "editor"];
 /** 两个插件共用、源头在脑图的文件：先从脑图 src/ 复制到表格的 src/core/，再随表格同步回 src/table/core/ */
-export const SHARED = ["format.ts", "format-apply.ts", "tokens.ts", "live-preview.ts", "cm-format.ts", "color-palette.ts"];
+export const SHARED = [
+  "format.ts",
+  "format-apply.ts",
+  "tokens.ts",
+  "live-preview.ts",
+  "cm-format.ts",
+  "color-palette.ts",
+];
 export const SHARED_SOURCES = {
-  "format.ts": "src/domain/content/format.ts", "format-apply.ts": "src/domain/content/format-apply.ts",
-  "tokens.ts": "src/domain/content/tokens.ts", "live-preview.ts": "src/domain/content/live-preview.ts",
-  "cm-format.ts": "src/ui/node-editor/cm-format.ts", "color-palette.ts": "src/ui/common/color-palette.ts",
+  "format.ts": "src/domain/content/format.ts",
+  "format-apply.ts": "src/domain/content/format-apply.ts",
+  "tokens.ts": "src/domain/content/tokens.ts",
+  "live-preview.ts": "src/domain/content/live-preview.ts",
+  "cm-format.ts": "src/ui/node-editor/cm-format.ts",
+  "color-palette.ts": "src/ui/common/color-palette.ts",
 };
 /** Standalone table copies use local imports; this project uses its capability entry points. */
 export function portableSharedSource(name, source) {
-  const target = name === "cm-format.ts" ? "./live-preview" : name === "color-palette.ts" ? "./format" : null;
-  return target ? source.replace(/from ["']@\/src\/domain\/content["']/g, `from "${target}"`) : source;
+  const target =
+    name === "cm-format.ts" ? "./live-preview" : name === "color-palette.ts" ? "./format" : null;
+  return target
+    ? source.replace(/from ["']@\/src\/domain\/content["']/g, `from "${target}"`)
+    : source;
 }
-export const CSS_BEGIN = "/* ==== gogoga-table 同步开始（scripts/sync-table.mjs 生成，别直接改） ==== */";
+export const CSS_BEGIN =
+  "/* ==== gogoga-table 同步开始（scripts/sync-table.mjs 生成，别直接改） ==== */";
 export const CSS_END = "/* ==== gogoga-table 同步结束 ==== */";
 
 /** 表格插件的 styles.css → 要放进脑图 styles.css 的那一段 */
@@ -33,23 +47,36 @@ export function tableCss(src) {
 export function withTableCss(styles, css) {
   const a = styles.indexOf(CSS_BEGIN);
   const b = styles.indexOf(CSS_END);
-  if (a >= 0 && b > a) return styles.slice(0, a) + css + styles.slice(b + CSS_END.length);
+  if (a >= 0 && b > a) {
+    return styles.slice(0, a) + css + styles.slice(b + CSS_END.length);
+  }
   return `${styles.trimEnd()}\n\n${css}\n`;
 }
 
 function main() {
-  for (const f of SHARED) writeFileSync(path.join(TABLE_SRC, "src", "core", f), portableSharedSource(f, readFileSync(SHARED_SOURCES[f], "utf8")));
+  for (const f of SHARED) {
+    writeFileSync(
+      path.join(TABLE_SRC, "src", "core", f),
+      portableSharedSource(f, readFileSync(SHARED_SOURCES[f], "utf8")),
+    );
+  }
   for (const part of PARTS) {
     const from = path.join(TABLE_SRC, "src", part);
     const to = path.join("src/table", part);
     rmSync(to, { recursive: true, force: true });
     mkdirSync(to, { recursive: true });
-    for (const f of readdirSync(from).filter((x) => x.endsWith(".ts"))) copyFileSync(path.join(from, f), path.join(to, f));
+    for (const f of readdirSync(from).filter((x) => x.endsWith(".ts"))) {
+      copyFileSync(path.join(from, f), path.join(to, f));
+    }
   }
   const css = tableCss(readFileSync(path.join(TABLE_SRC, "styles.css"), "utf8"));
   writeFileSync("styles.css", withTableCss(readFileSync("styles.css", "utf8"), css));
-  console.log(`shared ${SHARED.join(", ")} → gogoga-table/src/core; synced gogoga-table → src/table, styles.css`);
+  console.log(
+    `shared ${SHARED.join(", ")} → gogoga-table/src/core; synced gogoga-table → src/table, styles.css`,
+  );
 }
 
 // 只在 `node scripts/sync-table.mjs` 直接运行时同步（测试会把本文件打包进去，那时不能动文件）
-if (path.basename(process.argv[1] ?? "") === "sync-table.mjs") main();
+if (path.basename(process.argv[1] ?? "") === "sync-table.mjs") {
+  main();
+}

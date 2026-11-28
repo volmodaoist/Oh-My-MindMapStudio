@@ -43,11 +43,15 @@ export function placeInCreateGroup(item: MenuItem): void {
   item.setSection("");
   const owner = item as unknown as { menu?: { items?: unknown[] } };
   const items = owner.menu?.items;
-  if (!Array.isArray(items)) return;
+  if (!Array.isArray(items)) {
+    return;
+  }
   const at = items.indexOf(item);
   // 分隔符没有 titleEl，MenuItem 才有
   const sep = items.findIndex((it) => !(it as { titleEl?: unknown } | null)?.titleEl);
-  if (at < 0 || sep < 0 || sep >= at) return;
+  if (at < 0 || sep < 0 || sep >= at) {
+    return;
+  }
   items.splice(at, 1);
   items.splice(sep, 0, item);
 }
@@ -69,12 +73,16 @@ export function registerNotebookNavigatorMenus(app: App, handlers: NnMenuHandler
 
   const attach = (): boolean => {
     const api = menusApi(app);
-    if (!api) return false;
+    if (!api) {
+      return false;
+    }
     try {
       const asMenu = (addItem: NnAddItem): MenuLike => ({ addItem: (cb) => addItem(cb) });
       if (api.registerFolderMenu) {
         offs.push(
-          api.registerFolderMenu((ctx) => handlers.folder(asMenu(ctx.addItem), ctx.folder, placeInCreateGroup)),
+          api.registerFolderMenu((ctx) =>
+            handlers.folder(asMenu(ctx.addItem), ctx.folder, placeInCreateGroup),
+          ),
         );
       }
       if (api.registerFileMenu) {
@@ -89,7 +97,9 @@ export function registerNotebookNavigatorMenus(app: App, handlers: NnMenuHandler
   if (!attach()) {
     // NN 可能比我们晚启用；它建视图时会触发 layout-change，借这个再试一次
     const ref = app.workspace.on("layout-change", () => {
-      if (disposed || attach()) app.workspace.offref(ref);
+      if (disposed || attach()) {
+        app.workspace.offref(ref);
+      }
     });
     offs.push(() => app.workspace.offref(ref));
   }

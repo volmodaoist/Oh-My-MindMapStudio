@@ -10,8 +10,10 @@ export function plainText(text: string): string {
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_: string, a: string, b?: string) => b ?? a)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`|~~(.+?)~~|==(.+?)==/g, (_: string, a?: string, b?: string, c?: string, d?: string, e?: string) =>
-      a ?? b ?? c ?? d ?? (e !== undefined ? e.slice(highlightColor(e)?.length ?? 0) : ""),
+    .replace(
+      /\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`|~~(.+?)~~|==(.+?)==/g,
+      (_: string, a?: string, b?: string, c?: string, d?: string, e?: string) =>
+        a ?? b ?? c ?? d ?? (e !== undefined ? e.slice(highlightColor(e)?.length ?? 0) : ""),
     )
     .replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }

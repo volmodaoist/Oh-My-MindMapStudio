@@ -5,7 +5,16 @@
  * - 撤销回到上一张，排期、记录、队列都恢复
  */
 import type { FSRS } from "ts-fsrs";
-import { answer, type CardRecord, dayEnd, dayNumber, type Grade, previewAll, type ReviewPrefs, State } from "./schedule";
+import {
+  answer,
+  type CardRecord,
+  dayEnd,
+  dayNumber,
+  type Grade,
+  previewAll,
+  type ReviewPrefs,
+  State,
+} from "./schedule";
 import { type DeckData, todayCounts } from "./store";
 
 /** 题目来源给的一张卡：牌组、卡片 id、在图里的先后（新卡按它出） */
@@ -38,19 +47,36 @@ export interface Counts {
 }
 
 /** 一张卡现在算哪一类；暂停的、今天搁置的、还没到期的返回 null */
-export function classify(rec: CardRecord | undefined, now: number, prefs: ReviewPrefs): { kind: Kind; due: number } | null {
+export function classify(
+  rec: CardRecord | undefined,
+  now: number,
+  prefs: ReviewPrefs,
+): { kind: Kind; due: number } | null {
   const today = dayNumber(now, prefs.dayStartHour);
-  if (rec?.susp) return null;
-  if (rec?.bury !== undefined && rec.bury >= today) return null;
-  if (!rec || rec.st === State.New) return { kind: "new", due: 0 };
+  if (rec?.susp) {
+    return null;
+  }
+  if (rec?.bury !== undefined && rec.bury >= today) {
+    return null;
+  }
+  if (!rec || rec.st === State.New) {
+    return { kind: "new", due: 0 };
+  }
   const end = dayEnd(today, prefs.dayStartHour);
-  if (rec.st === State.Learning || rec.st === State.Relearning) return rec.due < end ? { kind: "learn", due: rec.due } : null;
+  if (rec.st === State.Learning || rec.st === State.Relearning) {
+    return rec.due < end ? { kind: "learn", due: rec.due } : null;
+  }
   return rec.due < end ? { kind: "review", due: rec.due } : null;
 }
 
 /** 几个牌组今天要出的卡，按上限截好：状态栏、牌组列表的数字和复习队列都用它 */
 /** capTotal：几个牌组一起复习时总数再按上限截一次（复习一个文件夹，像 Anki 的上级牌组）；复习「全部」时不截 */
-export function plan(decks: ScopeDeck[], now: number, prefs: ReviewPrefs, capTotal = decks.length > 1): { learn: Item[]; review: Item[]; fresh: Item[] } {
+export function plan(
+  decks: ScopeDeck[],
+  now: number,
+  prefs: ReviewPrefs,
+  capTotal = decks.length > 1,
+): { learn: Item[]; review: Item[]; fresh: Item[] } {
   const learn: Item[] = [];
   let review: Item[] = [];
   let fresh: Item[] = [];
@@ -64,11 +90,17 @@ export function plan(decks: ScopeDeck[], now: number, prefs: ReviewPrefs, capTot
     const nw: Item[] = [];
     for (const ref of d.cards) {
       const c = classify(d.data.cards[ref.id], now, prefs);
-      if (!c) continue;
+      if (!c) {
+        continue;
+      }
       const item = { ref, kind: c.kind, due: c.due };
-      if (c.kind === "learn") learn.push(item);
-      else if (c.kind === "review") rv.push(item);
-      else nw.push(item);
+      if (c.kind === "learn") {
+        learn.push(item);
+      } else if (c.kind === "review") {
+        rv.push(item);
+      } else {
+        nw.push(item);
+      }
     }
     rv.sort((a, b) => a.due - b.due || a.ref.order - b.ref.order);
     nw.sort((a, b) => a.ref.order - b.ref.order);
@@ -76,14 +108,21 @@ export function plan(decks: ScopeDeck[], now: number, prefs: ReviewPrefs, capTot
     fresh.push(...nw.slice(0, Math.max(0, prefs.newPerDay - done.newDone)));
   }
   if (capTotal) {
-    review = review.sort((a, b) => a.due - b.due).slice(0, Math.max(0, prefs.reviewPerDay - reviewDoneAll));
+    review = review
+      .sort((a, b) => a.due - b.due)
+      .slice(0, Math.max(0, prefs.reviewPerDay - reviewDoneAll));
     fresh = fresh.slice(0, Math.max(0, prefs.newPerDay - newDoneAll));
   }
   learn.sort((a, b) => a.due - b.due);
   return { learn, review, fresh };
 }
 
-export function countsOf(decks: ScopeDeck[], now: number, prefs: ReviewPrefs, capTotal = decks.length > 1): Counts {
+export function countsOf(
+  decks: ScopeDeck[],
+  now: number,
+  prefs: ReviewPrefs,
+  capTotal = decks.length > 1,
+): Counts {
   const p = plan(decks, now, prefs, capTotal);
   return { new: p.fresh.length, learn: p.learn.length, review: p.review.length };
 }
@@ -133,7 +172,10 @@ export class Session {
 
   counts(): Counts {
     const c = { new: this.fresh.length, learn: this.learn.length, review: this.review.length };
-    if (this.current) c[this.current.kind === "new" ? "new" : this.current.kind === "learn" ? "learn" : "review"] += 1;
+    if (this.current) {
+      c[this.current.kind === "new" ? "new" : this.current.kind === "learn" ? "learn" : "review"] +=
+        1;
+    }
     return c;
   }
 
@@ -148,12 +190,18 @@ export class Session {
 
   /** 下一张；没有了返回 null。nextLearn：只剩学习中但还没到点时，最近那张什么时候到 */
   next(now: number): CardRef | null {
-    if (this.current) return this.current.ref;
+    if (this.current) {
+      return this.current.ref;
+    }
     let item: Item | undefined;
-    if (this.learn.length && this.learn[0].due <= now) item = this.learn.shift();
-    else if (this.review.length || this.fresh.length) {
+    if (this.learn.length && this.learn[0].due <= now) {
+      item = this.learn.shift();
+    } else if (this.review.length || this.fresh.length) {
       // 新卡均匀穿插在复习里：已出的新卡占比追着总数里的新卡占比
-      const takeNew = !this.review.length || (this.fresh.length > 0 && this.shownNew * this.totalReview <= this.shownReview * this.totalNew);
+      const takeNew =
+        !this.review.length ||
+        (this.fresh.length > 0 &&
+          this.shownNew * this.totalReview <= this.shownReview * this.totalNew);
       if (takeNew) {
         item = this.fresh.shift();
         this.shownNew++;
@@ -161,7 +209,9 @@ export class Session {
         item = this.review.shift();
         this.shownReview++;
       }
-    } else if (this.learn.length && this.learn[0].due <= now + LEARN_AHEAD) item = this.learn.shift();
+    } else if (this.learn.length && this.learn[0].due <= now + LEARN_AHEAD) {
+      item = this.learn.shift();
+    }
     this.current = item ?? null;
     return this.current?.ref ?? null;
   }
@@ -173,46 +223,76 @@ export class Session {
 
   /** 翻面后四个按钮各自的下次到期 */
   preview(now: number): Record<Grade, CardRecord> | null {
-    if (!this.current) return null;
+    if (!this.current) {
+      return null;
+    }
     return previewAll(this.f, this.record(this.current.ref), now);
   }
 
   /** 评分：改排期、记一条记录；还在学习阶段、今天之内到点的放回学习队列。返回改了哪个牌组 */
   grade(g: Grade, now: number, ms?: number): string | null {
     const item = this.current;
-    if (!item) return null;
+    if (!item) {
+      return null;
+    }
     const deck = this.decks.get(item.ref.deckId);
-    if (!deck) return null;
+    if (!deck) {
+      return null;
+    }
     const prev = deck.cards[item.ref.id];
     this.pushUndo(item, prev, deck.log.length);
     const next = answer(this.f, prev, now, g);
     deck.cards[item.ref.id] = next;
-    const entry: { c: string; t: number; r: Grade; st: State; ms?: number } = { c: item.ref.id, t: now, r: g, st: prev?.st ?? State.New };
-    if (ms !== undefined) entry.ms = Math.round(ms);
+    const entry: { c: string; t: number; r: Grade; st: State; ms?: number } = {
+      c: item.ref.id,
+      t: now,
+      r: g,
+      st: prev?.st ?? State.New,
+    };
+    if (ms !== undefined) {
+      entry.ms = Math.round(ms);
+    }
     deck.log.push(entry);
-    if ((next.st === State.Learning || next.st === State.Relearning) && next.due < dayEnd(dayNumber(now, this.prefs.dayStartHour), this.prefs.dayStartHour)) {
+    if (
+      (next.st === State.Learning || next.st === State.Relearning) &&
+      next.due < dayEnd(dayNumber(now, this.prefs.dayStartHour), this.prefs.dayStartHour)
+    ) {
       const it = { ref: item.ref, kind: "learn" as Kind, due: next.due };
       const at = this.learn.findIndex((x) => x.due > it.due);
-      if (at < 0) this.learn.push(it);
-      else this.learn.splice(at, 0, it);
+      if (at < 0) {
+        this.learn.push(it);
+      } else {
+        this.learn.splice(at, 0, it);
+      }
     }
     this.current = null;
     this.done++;
-    if (ms !== undefined) this.spent += ms;
+    if (ms !== undefined) {
+      this.spent += ms;
+    }
     return item.ref.deckId;
   }
 
   /** 今天先不出（bury）/ 暂停（suspend）：这张拿掉，不算复习 */
   setAside(how: "bury" | "suspend", now: number): string | null {
     const item = this.current;
-    if (!item) return null;
+    if (!item) {
+      return null;
+    }
     const deck = this.decks.get(item.ref.deckId);
-    if (!deck) return null;
+    if (!deck) {
+      return null;
+    }
     const prev = deck.cards[item.ref.id];
     this.pushUndo(item, prev, deck.log.length);
-    const rec: CardRecord = prev ? { ...prev } : { due: now, s: 0, d: 0, ed: 0, sd: 0, ls: 0, reps: 0, lapses: 0, st: State.New };
-    if (how === "bury") rec.bury = dayNumber(now, this.prefs.dayStartHour);
-    else rec.susp = 1;
+    const rec: CardRecord = prev
+      ? { ...prev }
+      : { due: now, s: 0, d: 0, ed: 0, sd: 0, ls: 0, reps: 0, lapses: 0, st: State.New };
+    if (how === "bury") {
+      rec.bury = dayNumber(now, this.prefs.dayStartHour);
+    } else {
+      rec.susp = 1;
+    }
     deck.cards[item.ref.id] = rec;
     this.current = null;
     return item.ref.deckId;
@@ -228,12 +308,19 @@ export class Session {
    */
   undo(): { deckId: string; grade: Grade | null } | null {
     const s = this.undoStack.pop();
-    if (!s) return null;
+    if (!s) {
+      return null;
+    }
     const deck = this.decks.get(s.item.ref.deckId);
-    if (!deck) return null;
+    if (!deck) {
+      return null;
+    }
     const grade = deck.log.length > s.logLen ? deck.log[deck.log.length - 1].r : null;
-    if (s.prev) deck.cards[s.item.ref.id] = s.prev;
-    else delete deck.cards[s.item.ref.id];
+    if (s.prev) {
+      deck.cards[s.item.ref.id] = s.prev;
+    } else {
+      delete deck.cards[s.item.ref.id];
+    }
     const graded = deck.log.length > s.logLen;
     deck.log.length = s.logLen;
     this.learn = s.learn;
@@ -242,7 +329,9 @@ export class Session {
     this.shownNew = s.shownNew;
     this.shownReview = s.shownReview;
     this.current = s.item;
-    if (graded) this.done = Math.max(0, this.done - 1);
+    if (graded) {
+      this.done = Math.max(0, this.done - 1);
+    }
     return { deckId: s.item.ref.deckId, grade };
   }
 
@@ -257,6 +346,8 @@ export class Session {
       prev: prev ? { ...prev } : undefined,
       logLen,
     });
-    if (this.undoStack.length > 50) this.undoStack.shift();
+    if (this.undoStack.length > 50) {
+      this.undoStack.shift();
+    }
   }
 }

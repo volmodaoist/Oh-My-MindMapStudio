@@ -1,6 +1,9 @@
 /** 持久文档模型；没有 DOM、父指针或引擎实例。Markdown 是唯一文件格式。 */
 export type BranchSide = "left" | "right" | "auto";
-export interface Position { x: number; y: number }
+export interface Position {
+  x: number;
+  y: number;
+}
 export type AnchorSide = "left" | "right" | "top" | "bottom" | "auto";
 
 /** auto 锚点由布局计算；固定锚点的控制量相对边缘端点。 */
@@ -118,5 +121,5 @@ export interface MarkdownDocument {
   style: MarkdownStyle;
 }
 export function documentRoots(document: MarkdownDocument): MarkdownNode[] {
-  return document.blocks.flatMap(block => block.kind === "tree" ? [block.root] : []);
+  return document.blocks.flatMap((block) => (block.kind === "tree" ? [block.root] : []));
 }

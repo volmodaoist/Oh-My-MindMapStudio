@@ -34,17 +34,36 @@ export interface FormatResult {
  * Obsidian 1.15 起的彩色高亮：开头的 `==` 后面紧跟一个颜色 emoji，比如 `==🔴文字==`，圆点和方块都认。
  * 渲染时 emoji 不显示，底色用 Obsidian 主题里那个颜色的高亮色
  */
-export const HIGHLIGHT_COLORS = { red: "🔴", orange: "🟠", yellow: "🟡", green: "🟢", blue: "🔵", purple: "🟣" } as const;
+export const HIGHLIGHT_COLORS = {
+  red: "🔴",
+  orange: "🟠",
+  yellow: "🟡",
+  green: "🟢",
+  blue: "🔵",
+  purple: "🟣",
+} as const;
 export type HighlightColor = keyof typeof HIGHLIGHT_COLORS;
 const HIGHLIGHT_EMOJI: Record<string, HighlightColor> = {
-  "🔴": "red", "🟥": "red", "🟠": "orange", "🟧": "orange", "🟡": "yellow", "🟨": "yellow",
-  "🟢": "green", "🟩": "green", "🔵": "blue", "🟦": "blue", "🟣": "purple", "🟪": "purple",
+  "🔴": "red",
+  "🟥": "red",
+  "🟠": "orange",
+  "🟧": "orange",
+  "🟡": "yellow",
+  "🟨": "yellow",
+  "🟢": "green",
+  "🟩": "green",
+  "🔵": "blue",
+  "🟦": "blue",
+  "🟣": "purple",
+  "🟪": "purple",
 };
 
 /** ==高亮== 里面的文字开头是不是颜色 emoji：是的话给出颜色和 emoji 占的长度 */
 export function highlightColor(inner: string): { color: HighlightColor; length: number } | null {
   const cp = inner.codePointAt(0);
-  if (cp === undefined) return null;
+  if (cp === undefined) {
+    return null;
+  }
   const ch = String.fromCodePoint(cp);
   const color = HIGHLIGHT_EMOJI[ch];
   return color ? { color, length: ch.length } : null;
@@ -70,12 +89,14 @@ const TAG_RE: Record<ColorKind, RegExp> = {
 /** 设置里填的颜色列表：逗号或空格隔开，只认合法的颜色写法 */
 export function parseColorList(input: string, highlights = false): string[] {
   const one = new RegExp(`^(?:${COLOR})$`);
-  return input
-    // rgba(…) 里的逗号不算分隔
-    .split(/[,，\s]+(?![^(]*\))/)
-    .map((s) => s.trim())
-    // 荧光笔颜色里还可以填 🔴🟢 这些：写成 Obsidian 自己的彩色高亮
-    .filter((s) => one.test(s) || (highlights && s in HIGHLIGHT_EMOJI));
+  return (
+    input
+      // rgba(…) 里的逗号不算分隔
+      .split(/[,，\s]+(?![^(]*\))/)
+      .map((s) => s.trim())
+      // 荧光笔颜色里还可以填 🔴🟢 这些：写成 Obsidian 自己的彩色高亮
+      .filter((s) => one.test(s) || (highlights && s in HIGHLIGHT_EMOJI))
+  );
 }
 
 /** 荧光笔颜色表里的一项是不是 Obsidian 的彩色高亮（🔴 之类），是的话给出颜色名 */
@@ -102,10 +123,19 @@ function pairs(text: string, kind: ColorKind): Pair[] {
   const stack: { start: number; end: number; color: string }[] = [];
   for (const m of text.matchAll(TAG_RE[kind])) {
     const i = m.index ?? 0;
-    if (m[1] !== undefined) stack.push({ start: i, end: i + m[0].length, color: m[1] });
-    else {
+    if (m[1] !== undefined) {
+      stack.push({ start: i, end: i + m[0].length, color: m[1] });
+    } else {
       const o = stack.pop();
-      if (o) out.push({ openStart: o.start, openEnd: o.end, closeStart: i, closeEnd: i + m[0].length, color: o.color });
+      if (o) {
+        out.push({
+          openStart: o.start,
+          openEnd: o.end,
+          closeStart: i,
+          closeEnd: i + m[0].length,
+          color: o.color,
+        });
+      }
     }
   }
   return out;
@@ -113,8 +143,12 @@ function pairs(text: string, kind: ColorKind): Pair[] {
 
 /** 选区首尾的空白不进格式：`** 粗体**` 在 Markdown 里不算粗体 */
 function trimRange(text: string, s: number, e: number): [number, number] {
-  while (s < e && /\s/.test(text[s])) s++;
-  while (e > s && /\s/.test(text[e - 1])) e--;
+  while (s < e && /\s/.test(text[s])) {
+    s++;
+  }
+  while (e > s && /\s/.test(text[e - 1])) {
+    e--;
+  }
   return [s, e];
 }
 
@@ -124,7 +158,9 @@ function wrapLines(sel: string, open: string, close: string): string {
     .split("\n")
     .map((line) => {
       const m = /^(\s*)(.*?)(\s*)$/.exec(line);
-      if (!m || !m[2]) return line;
+      if (!m || !m[2]) {
+        return line;
+      }
       return `${m[1]}${open}${m[2]}${close}${m[3]}`;
     })
     .join("\n");
@@ -133,38 +169,63 @@ function wrapLines(sel: string, open: string, close: string): string {
 /** 删除线开关：选区紧挨着 ~~（或连 ~~ 一起选中）就去掉，不然每行包上 ~~ */
 function toggleStrike(text: string, s: number, e: number): FormatResult {
   if (text.slice(s - 2, s) === "~~" && text.slice(e, e + 2) === "~~") {
-    return { text: text.slice(0, s - 2) + text.slice(s, e) + text.slice(e + 2), start: s - 2, end: e - 2 };
+    return {
+      text: text.slice(0, s - 2) + text.slice(s, e) + text.slice(e + 2),
+      start: s - 2,
+      end: e - 2,
+    };
   }
   const sel = text.slice(s, e);
   if (sel.length > 4 && sel.startsWith("~~") && sel.endsWith("~~")) {
     return { text: text.slice(0, s) + sel.slice(2, -2) + text.slice(e), start: s, end: e - 4 };
   }
   const wrapped = wrapLines(sel, "~~", "~~");
-  return { text: text.slice(0, s) + wrapped + text.slice(e), start: s + 2, end: s + wrapped.length - 2 };
+  return {
+    text: text.slice(0, s) + wrapped + text.slice(e),
+    start: s + 2,
+    end: s + wrapped.length - 2,
+  };
 }
 
 /** 下划线开关：选区两边正好是 <u> </u>（编辑框里标签藏着，选的是里面的字），或连标签一起选中，就去掉；不然每行包起来 */
 function toggleUnderline(text: string, s: number, e: number): FormatResult {
   if (text.slice(s - 3, s) === "<u>" && text.slice(e, e + 4) === "</u>") {
-    return { text: text.slice(0, s - 3) + text.slice(s, e) + text.slice(e + 4), start: s - 3, end: e - 3 };
+    return {
+      text: text.slice(0, s - 3) + text.slice(s, e) + text.slice(e + 4),
+      start: s - 3,
+      end: e - 3,
+    };
   }
   const sel = text.slice(s, e);
-  if (sel.length > 7 && sel.startsWith("<u>") && sel.endsWith("</u>") && !sel.slice(3, -4).includes("<u>")) {
+  if (
+    sel.length > 7 &&
+    sel.startsWith("<u>") &&
+    sel.endsWith("</u>") &&
+    !sel.slice(3, -4).includes("<u>")
+  ) {
     return { text: text.slice(0, s) + sel.slice(3, -4) + text.slice(e), start: s, end: e - 7 };
   }
   const wrapped = wrapLines(sel, "<u>", "</u>");
-  return { text: text.slice(0, s) + wrapped + text.slice(e), start: s + 3, end: s + wrapped.length - 4 };
+  return {
+    text: text.slice(0, s) + wrapped + text.slice(e),
+    start: s + 3,
+    end: s + wrapped.length - 4,
+  };
 }
 
 /** 选区前后有几个连续的 * */
 function starsBefore(text: string, s: number): number {
   let n = 0;
-  while (s - n - 1 >= 0 && text[s - n - 1] === "*") n++;
+  while (s - n - 1 >= 0 && text[s - n - 1] === "*") {
+    n++;
+  }
   return n;
 }
 function starsAfter(text: string, e: number): number {
   let n = 0;
-  while (e + n < text.length && text[e + n] === "*") n++;
+  while (e + n < text.length && text[e + n] === "*") {
+    n++;
+  }
   return n;
 }
 
@@ -178,9 +239,19 @@ function toggleHighlight(text: string, s: number, e: number, color?: HighlightCo
   if (open && text.slice(e, e + 2) === "==") {
     const was = highlightColor(open[0].slice(2))?.color;
     const from = s - open[0].length;
-    if (was === color) return { text: text.slice(0, from) + text.slice(s, e) + text.slice(e + 2), start: from, end: from + (e - s) };
+    if (was === color) {
+      return {
+        text: text.slice(0, from) + text.slice(s, e) + text.slice(e + 2),
+        start: from,
+        end: from + (e - s),
+      };
+    }
     const opener = `==${emoji}`;
-    return { text: text.slice(0, from) + opener + text.slice(s), start: from + opener.length, end: from + opener.length + (e - s) };
+    return {
+      text: text.slice(0, from) + opener + text.slice(s),
+      start: from + opener.length,
+      end: from + opener.length + (e - s),
+    };
   }
   const whole = WHOLE_HIGHLIGHT.exec(text.slice(s, e));
   if (whole) {
@@ -188,11 +259,19 @@ function toggleHighlight(text: string, s: number, e: number, color?: HighlightCo
     const inner = whole[2];
     const next = was === color ? inner : `==${emoji}${inner}==`;
     const lead = was === color ? 0 : 2 + emoji.length;
-    return { text: text.slice(0, s) + next + text.slice(e), start: s + lead, end: s + lead + inner.length };
+    return {
+      text: text.slice(0, s) + next + text.slice(e),
+      start: s + lead,
+      end: s + lead + inner.length,
+    };
   }
   const sel = text.slice(s, e);
   const wrapped = wrapLines(sel, `==${emoji}`, "==");
-  return { text: text.slice(0, s) + wrapped + text.slice(e), start: s + 2 + emoji.length, end: s + wrapped.length - 2 };
+  return {
+    text: text.slice(0, s) + wrapped + text.slice(e),
+    start: s + 2 + emoji.length,
+    end: s + wrapped.length - 2,
+  };
 }
 
 /** 去掉包住选区（或选区正好是一整段）的 ==高亮==（带不带颜色都去）；没有就原样返回 */
@@ -200,7 +279,11 @@ function removeHighlight(text: string, s: number, e: number): FormatResult {
   const open = HIGHLIGHT_OPEN_BEFORE.exec(text.slice(0, s));
   if (open && text.slice(e, e + 2) === "==") {
     const from = s - open[0].length;
-    return { text: text.slice(0, from) + text.slice(s, e) + text.slice(e + 2), start: from, end: from + (e - s) };
+    return {
+      text: text.slice(0, from) + text.slice(s, e) + text.slice(e + 2),
+      start: from,
+      end: from + (e - s),
+    };
   }
   const whole = WHOLE_HIGHLIGHT.exec(text.slice(s, e));
   if (whole) {
@@ -218,13 +301,19 @@ function clearHighlightColors(text: string, start: number, end: number): FormatR
   for (const m of text.matchAll(COLORED_HIGHLIGHT)) {
     const from = m.index ?? 0;
     const to = from + m[0].length;
-    if (to <= start || from >= end) continue;
+    if (to <= start || from >= end) {
+      continue;
+    }
     const at = from + 2;
     const len = m[1].length;
     out += text.slice(last, at);
     last = at + len;
-    if (at < start) s -= Math.min(len, start - at);
-    if (at < end) e -= Math.min(len, end - at);
+    if (at < start) {
+      s -= Math.min(len, start - at);
+    }
+    if (at < end) {
+      e -= Math.min(len, end - at);
+    }
   }
   return { text: out + text.slice(last), start: s, end: e };
 }
@@ -238,18 +327,30 @@ function toggleMark(text: string, s: number, e: number, kind: "bold" | "italic")
     return kind === "bold" ? n >= 2 : n % 2 === 1;
   };
   if (has(starsBefore(text, s), starsAfter(text, e))) {
-    return { text: text.slice(0, s - len) + text.slice(s, e) + text.slice(e + len), start: s - len, end: e - len };
+    return {
+      text: text.slice(0, s - len) + text.slice(s, e) + text.slice(e + len),
+      start: s - len,
+      end: e - len,
+    };
   }
   // 选区把星号也框进去了
   const sel0 = text.slice(s, e);
   const lead = /^\*+/.exec(sel0)?.[0].length ?? 0;
   const tail = /\*+$/.exec(sel0)?.[0].length ?? 0;
   if (sel0.length > lead + tail && has(lead, tail)) {
-    return { text: text.slice(0, s) + sel0.slice(len, -len) + text.slice(e), start: s, end: e - len * 2 };
+    return {
+      text: text.slice(0, s) + sel0.slice(len, -len) + text.slice(e),
+      start: s,
+      end: e - len * 2,
+    };
   }
   const sel = text.slice(s, e);
   const wrapped = wrapLines(sel, m, m);
-  return { text: text.slice(0, s) + wrapped + text.slice(e), start: s + len, end: s + wrapped.length - len };
+  return {
+    text: text.slice(0, s) + wrapped + text.slice(e),
+    start: s + len,
+    end: s + wrapped.length - len,
+  };
 }
 
 /** 去掉空的颜色标签（拆分后可能在边上留下 <span …></span>） */
@@ -261,7 +362,10 @@ export function dropEmptyColors(text: string): string {
 }
 
 function dropEmpty(text: string, kind: ColorKind): string {
-  const re = new RegExp(`${kind === "color" ? COLOR_OPEN_SRC : BG_OPEN_SRC}${closeTag(kind).replace("/", "\\/")}`, "g");
+  const re = new RegExp(
+    `${kind === "color" ? COLOR_OPEN_SRC : BG_OPEN_SRC}${closeTag(kind).replace("/", "\\/")}`,
+    "g",
+  );
   return text.replace(re, "");
 }
 
@@ -281,10 +385,16 @@ const TRAILING_TAG = new RegExp(`(?:${ANY_TAG})$`);
  * 选区只框了某一对标签的一半，就扩到整对
  */
 function alignToTags(text: string, s: number, e: number): [number, number] {
-  for (let m: RegExpExecArray | null; s < e && (m = LEADING_TAG.exec(text.slice(s, e))); ) s += m[0].length;
-  for (let m: RegExpExecArray | null; s < e && (m = TRAILING_TAG.exec(text.slice(s, e))); ) e -= m[0].length;
-  if (s === e) return [s, e];
-  for (let changed = true; changed; ) {
+  for (let m: RegExpExecArray | null; s < e && (m = LEADING_TAG.exec(text.slice(s, e)));) {
+    s += m[0].length;
+  }
+  for (let m: RegExpExecArray | null; s < e && (m = TRAILING_TAG.exec(text.slice(s, e)));) {
+    e -= m[0].length;
+  }
+  if (s === e) {
+    return [s, e];
+  }
+  for (let changed = true; changed;) {
     changed = false;
     for (const p of [...pairs(text, "color"), ...pairs(text, "bg")]) {
       const openIn = p.openStart >= s && p.openStart < e;
@@ -299,7 +409,13 @@ function alignToTags(text: string, s: number, e: number): [number, number] {
   return [s, e];
 }
 
-function applyColor(text: string, s: number, e: number, kind: ColorKind, color: string | null): FormatResult {
+function applyColor(
+  text: string,
+  s: number,
+  e: number,
+  kind: ColorKind,
+  color: string | null,
+): FormatResult {
   // 选区正好是一整对（连标签一起选中）：当成选中了里面的文字
   const exact = pairs(text, kind).find((p) => p.openStart === s && p.closeEnd === e);
   if (exact) {
@@ -312,10 +428,15 @@ function applyColor(text: string, s: number, e: number, kind: ColorKind, color: 
   if (enclosing) {
     // 要从这段颜色里拆出选区：紧贴选区、正好包住它的另一种颜色标签一起带出来，免得标签交错
     const other: ColorKind = kind === "color" ? "bg" : "color";
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false;
       for (const p of pairs(text, other)) {
-        if (p.openEnd === s && p.closeStart === e && p.openStart >= enclosing.openEnd && p.closeEnd <= enclosing.closeStart) {
+        if (
+          p.openEnd === s &&
+          p.closeStart === e &&
+          p.openStart >= enclosing.openEnd &&
+          p.closeEnd <= enclosing.closeStart
+        ) {
           s = p.openStart;
           e = p.closeEnd;
           changed = true;
@@ -339,7 +460,8 @@ function applyColor(text: string, s: number, e: number, kind: ColorKind, color: 
   }
   // 选区里已有的同类颜色先去掉，不叠层
   sel = sel.replace(TAG_RE[kind], "");
-  const wrapped = color !== null && !toggledOff ? wrapLines(sel, openTag(kind, color), closeTag(kind)) : sel;
+  const wrapped =
+    color !== null && !toggledOff ? wrapLines(sel, openTag(kind, color), closeTag(kind)) : sel;
   // 前后可能留下空标签：分别清理，记下选区前面少了多少字
   const cleanBefore = dropEmpty(before, kind);
   const cleanAfter = dropEmpty(after, kind);
@@ -356,11 +478,18 @@ function applyColor(text: string, s: number, e: number, kind: ColorKind, color: 
  * 给 text 的 [start, end) 加上 / 取消一种格式。选区为空时作用于整段文字。
  * 粗体、斜体、高亮是开关；颜色同色再点一次是取消，换色是替换；clear 去掉文字颜色和荧光笔颜色。
  */
-export function applyInlineFormat(text: string, start: number, end: number, fmt: InlineFormat): FormatResult {
+export function applyInlineFormat(
+  text: string,
+  start: number,
+  end: number,
+  fmt: InlineFormat,
+): FormatResult {
   let [s, e] = start === end ? [0, text.length] : [Math.min(start, end), Math.max(start, end)];
   [s, e] = trimRange(text, s, e);
   [s, e] = alignToTags(text, s, e);
-  if (s === e) return { text, start, end };
+  if (s === e) {
+    return { text, start, end };
+  }
   switch (fmt.kind) {
     case "bold":
     case "italic":

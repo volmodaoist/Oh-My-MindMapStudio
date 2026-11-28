@@ -10,17 +10,27 @@ export type TaskProgressMode = "off" | "percent" | "count" | "both";
  * 不往上累加。不是这种节点返回 null
  */
 export function taskProgress(node: MindNode): { done: number; total: number } | null {
-  if (taskState(node.text)) return null;
+  if (taskState(node.text)) {
+    return null;
+  }
   let done = 0;
   let total = 0;
   const walk = (n: MindNode): void => {
     const s = taskState(n.text);
-    if (!s) return;
+    if (!s) {
+      return;
+    }
     total += 1;
-    if (s === "done") done += 1;
-    for (const c of n.children) walk(c);
+    if (s === "done") {
+      done += 1;
+    }
+    for (const c of n.children) {
+      walk(c);
+    }
   };
-  for (const c of node.children) walk(c);
+  for (const c of node.children) {
+    walk(c);
+  }
   return total ? { done, total } : null;
 }
 
@@ -28,7 +38,11 @@ export function taskProgress(node: MindNode): { done: number; total: number } | 
 export function progressLabel(p: { done: number; total: number }, mode: TaskProgressMode): string {
   const pct = `${Math.floor((p.done / p.total) * 100)}%`;
   const count = `${p.done}/${p.total}`;
-  if (mode === "percent") return pct;
-  if (mode === "count") return count;
+  if (mode === "percent") {
+    return pct;
+  }
+  if (mode === "count") {
+    return count;
+  }
   return `${count} · ${pct}`;
 }

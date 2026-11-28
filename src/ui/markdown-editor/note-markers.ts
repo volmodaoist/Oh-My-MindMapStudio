@@ -47,23 +47,43 @@ class HiddenMarker extends WidgetType {
 }
 const NOTHING = Decoration.replace({ widget: new HiddenMarker() });
 
-function build(state: EditorState, mode: "dot" | "hide", active: (s: EditorState) => boolean): DecorationSet {
-  if (!active(state)) return Decoration.none;
+function build(
+  state: EditorState,
+  mode: "dot" | "hide",
+  active: (s: EditorState) => boolean,
+): DecorationSet {
+  if (!active(state)) {
+    return Decoration.none;
+  }
   const deco: Range<Decoration>[] = [];
   for (const r of allHidden(state)) {
     const raw = state.doc.sliceString(r.from, r.to).trim();
-    deco.push((mode === "hide" ? NOTHING : Decoration.replace({ widget: new MarkerDot(raw, r.inner - r.from) })).range(r.from, r.to));
+    deco.push(
+      (mode === "hide"
+        ? NOTHING
+        : Decoration.replace({ widget: new MarkerDot(raw, r.inner - r.from) })
+      ).range(r.from, r.to),
+    );
   }
   return Decoration.set(deco, true);
 }
 
 /** mode：dot 画成小圆点（点一下露出原文）；hide 什么都不画。两种都一样防改坏。
  * 标题下面的标记行要连换行一起藏，跨行的替换只能由 StateField 提供（ViewPlugin 不行） */
-export function noteMarkersExtension(mode: "dot" | "hide", active: (s: EditorState) => boolean): Extension {
+export function noteMarkersExtension(
+  mode: "dot" | "hide",
+  active: (s: EditorState) => boolean,
+): Extension {
   const field = StateField.define<DecorationSet>({
     create: (state) => build(state, mode, active),
-    update: (deco, tr) => (tr.docChanged || tr.selection || active(tr.state) !== active(tr.startState) ? build(tr.state, mode, active) : deco),
-    provide: (f) => [EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
+    update: (deco, tr) =>
+      tr.docChanged || tr.selection || active(tr.state) !== active(tr.startState)
+        ? build(tr.state, mode, active)
+        : deco,
+    provide: (f) => [
+      EditorView.decorations.from(f),
+      EditorView.atomicRanges.of((view) => view.state.field(f)),
+    ],
   });
   return [field, markerGuards(active)];
 }

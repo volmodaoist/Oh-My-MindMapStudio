@@ -7,20 +7,26 @@ export class History {
 
   push(state: string): void {
     this.past.push(state);
-    if (this.past.length > this.limit) this.past.shift();
+    if (this.past.length > this.limit) {
+      this.past.shift();
+    }
     this.future = [];
   }
 
   undo(current: string): string | null {
     const prev = this.past.pop();
-    if (prev === undefined) return null;
+    if (prev === undefined) {
+      return null;
+    }
     this.future.push(current);
     return prev;
   }
 
   redo(current: string): string | null {
     const next = this.future.pop();
-    if (next === undefined) return null;
+    if (next === undefined) {
+      return null;
+    }
     this.past.push(current);
     return next;
   }

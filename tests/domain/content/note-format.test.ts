@@ -37,8 +37,14 @@ test("空行、只有记号的行跳过", () => {
 
 test("文字颜色、荧光笔颜色写成和节点一样的标签", () => {
   const text = "重点";
-  assert.equal(formatLines(text, 0, 2, { kind: "color", color: "#e03e3e" })!.text, '<span style="color:#e03e3e">重点</span>');
-  assert.equal(formatLines(text, 0, 2, { kind: "bg", color: "#ffd43b99" })!.text, '<mark style="background:#ffd43b99">重点</mark>');
+  assert.equal(
+    formatLines(text, 0, 2, { kind: "color", color: "#e03e3e" })!.text,
+    '<span style="color:#e03e3e">重点</span>',
+  );
+  assert.equal(
+    formatLines(text, 0, 2, { kind: "bg", color: "#ffd43b99" })!.text,
+    '<mark style="background:#ffd43b99">重点</mark>',
+  );
 });
 
 test("没选字：不动（不给整段备注上格式）", () => {
@@ -52,7 +58,12 @@ test("再按一次：去掉格式", () => {
 });
 
 // 备注里的表格：顶格的单独画（和节点表格一个样子，合并单元格也显示得出来），列表里的留给 Obsidian
-const TABLE = ["| a | b |", "| --- | --- |", "| 合并 |  |", '<!-- gogoga-table: {"merge":["A2:B2"]} -->'];
+const TABLE = [
+  "| a | b |",
+  "| --- | --- |",
+  "| 合并 |  |",
+  '<!-- gogoga-table: {"merge":["A2:B2"]} -->',
+];
 
 test("没有表格：整段一起渲染", () => {
   assert.deepEqual(splitNoteTables("只有文字"), [{ md: "只有文字" }]);
@@ -72,7 +83,10 @@ test("带注释的表格拆出来，前后文字各一段，注释不进文字",
   assert.deepEqual(parts[0], { md: "上面\n" });
   assert.ok("table" in parts[1]);
   assert.deepEqual(parts[2], { md: "\n下面" });
-  assert.ok(!JSON.stringify(parts[0]).includes("gogoga-table") && !JSON.stringify(parts[2]).includes("gogoga-table"));
+  assert.ok(
+    !JSON.stringify(parts[0]).includes("gogoga-table") &&
+      !JSON.stringify(parts[2]).includes("gogoga-table"),
+  );
 });
 
 test("拆出来的表格带着合并信息", () => {

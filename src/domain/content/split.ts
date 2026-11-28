@@ -10,7 +10,12 @@ import { isImageTarget } from "./paste-link";
  * keepDelims：拆分符号留着（标点留在每段末尾，序号留在每段开头）；不留时序号连同紧跟的标点、空格一起去掉，后面的文字留着
  */
 
-export type SplitRule = { kind: "comma" } | { kind: "period" } | { kind: "semicolon" } | { kind: "number" } | { kind: "chars"; chars: string };
+export type SplitRule =
+  | { kind: "comma" }
+  | { kind: "period" }
+  | { kind: "semicolon" }
+  | { kind: "number" }
+  | { kind: "chars"; chars: string };
 
 export interface SplitResult {
   /** 序号拆分时第一个序号前面的文字（比如「水果：1. 苹果 2. 梨」的「水果：」）；没有是空串 */
@@ -19,7 +24,8 @@ export interface SplitResult {
 }
 
 /** 拆分时不能从中间断开的片段：双链、链接、图片、行内代码、公式、HTML 标签、网址 */
-const KEEP_RE = /!?\[\[[^\]]*\]\]|!?\[[^\]]*\]\([^)]*\)|`[^`]*`|\$\$?[^$]*\$\$?|<[^>]+>|https?:\/\/\S+/g;
+const KEEP_RE =
+  /!?\[\[[^\]]*\]\]|!?\[[^\]]*\]\([^)]*\)|`[^`]*`|\$\$?[^$]*\$\$?|<[^>]+>|https?:\/\/\S+/g;
 
 /** 设置里的自定义拆分方式：每行「名称：符号」 */
 export interface CustomSplit {
@@ -32,11 +38,15 @@ export function parseCustomSplits(text: string): CustomSplit[] {
   const out: CustomSplit[] = [];
   for (const line of text.split("\n")) {
     const s = line.trim();
-    if (!s) continue;
+    if (!s) {
+      continue;
+    }
     const m = /^(.*?)[：:]\s*(\S.*)$/.exec(s);
     const name = m ? m[1].trim() : "";
     const chars = Array.from(new Set(Array.from((m ? m[2] : s).replace(/\s+/g, "")))).join("");
-    if (!chars) continue;
+    if (!chars) {
+      continue;
+    }
     out.push({ name: name || chars, chars });
   }
   return out;
@@ -46,7 +56,9 @@ const RULE_CHARS = { comma: "，、；;,", period: "。！？!?.", semicolon: "�
 
 function keepSpans(text: string): [number, number][] {
   const keep: [number, number][] = [];
-  for (const m of text.matchAll(KEEP_RE)) keep.push([m.index, m.index + m[0].length]);
+  for (const m of text.matchAll(KEEP_RE)) {
+    keep.push([m.index, m.index + m[0].length]);
+  }
   return keep;
 }
 
@@ -62,17 +74,32 @@ function splitChars(text: string, chars: string, keepDelims: boolean): string[] 
       continue;
     }
     const c = text[i];
-    if (!chars.includes(c)) continue;
-    if ((c === "," || c === ".") && /\d/.test(text[i - 1] ?? "") && /\d/.test(text[i + 1] ?? "")) continue;
+    if (!chars.includes(c)) {
+      continue;
+    }
+    if ((c === "," || c === ".") && /\d/.test(text[i - 1] ?? "") && /\d/.test(text[i + 1] ?? "")) {
+      continue;
+    }
     // 连着的几个符号（「！？」「...」）算一处
     let j = i;
-    while (j + 1 < text.length && chars.includes(text[j + 1])) j++;
+    while (j + 1 < text.length && chars.includes(text[j + 1])) {
+      j++;
+    }
     parts.push(keepDelims ? text.slice(start, j + 1) : text.slice(start, i));
     start = j + 1;
     i = j;
   }
   parts.push(text.slice(start));
-  return parts.map((p) => (keepDelims ? p.trim() : p.trim().replace(/[。．]+$/, "").trim())).filter(Boolean);
+  return parts
+    .map((p) =>
+      keepDelims
+        ? p.trim()
+        : p
+            .trim()
+            .replace(/[。．]+$/, "")
+            .trim(),
+    )
+    .filter(Boolean);
 }
 
 // ---------- 序号 ----------
@@ -86,11 +113,25 @@ interface Mark {
   value: number;
 }
 
-const CN_DIGITS: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const CN_DIGITS: Record<string, number> = {
+  一: 1,
+  二: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+};
 function chineseValue(s: string): number | null {
-  if (s === "十") return 10;
+  if (s === "十") {
+    return 10;
+  }
   const m = /^([一二三四五六七八九])?十([一二三四五六七八九])?$/.exec(s);
-  if (m) return (m[1] ? CN_DIGITS[m[1]] : 1) * 10 + (m[2] ? CN_DIGITS[m[2]] : 0);
+  if (m) {
+    return (m[1] ? CN_DIGITS[m[1]] : 1) * 10 + (m[2] ? CN_DIGITS[m[2]] : 0);
+  }
   return s.length === 1 && CN_DIGITS[s] ? CN_DIGITS[s] : null;
 }
 const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
@@ -114,11 +155,15 @@ function findMarks(text: string): Mark[] {
   const marks: Mark[] = [];
   for (const m of text.matchAll(MARK_RE)) {
     const at = m.index;
-    if (keep.some(([a, b]) => at >= a && at < b)) continue;
+    if (keep.some(([a, b]) => at >= a && at < b)) {
+      continue;
+    }
     // 只认开头、或者标点 / 空白后面的序号（「第1版」「版本2.0」不算）；带括号、带圈的自带边界，紧跟在文字后面也算
     const before = text[at - 1];
     const bounded = !!(m[1] || m[3] || m[4]);
-    if (at > 0 && !bounded && !/[\s，。、；;,.：:！？!?）)】\]]/.test(before)) continue;
+    if (at > 0 && !bounded && !/[\s，。、；;,.：:！？!?）)】\]]/.test(before)) {
+      continue;
+    }
     let value: number | null = null;
     let family: Family;
     if (m[1] || m[2]) {
@@ -134,10 +179,14 @@ function findMarks(text: string): Mark[] {
       family = m[6] === m[6].toUpperCase() ? "ROMAN" : "roman";
       value = romanValue(m[6]);
     }
-    if (value === null) continue;
+    if (value === null) {
+      continue;
+    }
     let end = at + m[0].length;
     // 序号后面紧跟的标点、空格一起算进去（「一、 xx」「1. xx」），是文字就停
-    while (end < text.length && /[\s.．、，,:：)）]/.test(text[end])) end++;
+    while (end < text.length && /[\s.．、，,:：)）]/.test(text[end])) {
+      end++;
+    }
     marks.push({ at, end, family, value });
   }
   return marks;
@@ -150,9 +199,13 @@ function bestChain(marks: Mark[]): Mark[] | null {
     const chain = [marks[i]];
     for (let j = i + 1; j < marks.length; j++) {
       const last = chain[chain.length - 1];
-      if (marks[j].family === last.family && marks[j].value === last.value + 1) chain.push(marks[j]);
+      if (marks[j].family === last.family && marks[j].value === last.value + 1) {
+        chain.push(marks[j]);
+      }
     }
-    if (chain.length > best.length) best = chain;
+    if (chain.length > best.length) {
+      best = chain;
+    }
   }
   return best.length >= 2 ? best : null;
 }
@@ -162,7 +215,9 @@ const TRAIL_RE = /[\s，、；;,。．]+$/;
 
 function splitNumbers(text: string, keepDelims: boolean): SplitResult | null {
   const chain = bestChain(findMarks(text));
-  if (!chain) return null;
+  if (!chain) {
+    return null;
+  }
   const lead = text.slice(0, chain[0].at).trim();
   const parts = chain
     .map((m, i) => {
@@ -176,9 +231,13 @@ function splitNumbers(text: string, keepDelims: boolean): SplitResult | null {
 
 /** 按 rule 拆 text；拆不出两段以上返回 null */
 export function splitText(text: string, rule: SplitRule, keepDelims = false): SplitResult | null {
-  if (rule.kind === "number") return splitNumbers(text, keepDelims);
+  if (rule.kind === "number") {
+    return splitNumbers(text, keepDelims);
+  }
   const chars = rule.kind === "chars" ? rule.chars : RULE_CHARS[rule.kind];
-  if (!chars) return null;
+  if (!chars) {
+    return null;
+  }
   const parts = splitChars(text, chars, keepDelims);
   return parts.length >= 2 ? { lead: "", parts } : null;
 }
@@ -189,22 +248,37 @@ export function splitByPunctuation(text: string): string[] | null {
 }
 /** Mixed wiki links become child labels; pure links, images, inline code and formulas retain their syntax. */
 export function splitMixedWikiLinks(text: string): { text: string; links: string[] } | null {
-  if (/^\s*\[\^?[^\]]+\]:/.test(text)) return null;
-  const protectedRanges = [...text.matchAll(/`[^`]*`|\$\$?[^$]*\$\$?/g)].map(match => [match.index, match.index + match[0].length]);
-  const matches = [...text.matchAll(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)].filter(match => {
-    if (protectedRanges.some(([start, end]) => match.index >= start && match.index < end)) return false;
+  if (/^\s*\[\^?[^\]]+\]:/.test(text)) {
+    return null;
+  }
+  const protectedRanges = [...text.matchAll(/`[^`]*`|\$\$?[^$]*\$\$?/g)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]);
+  const matches = [...text.matchAll(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)].filter((match) => {
+    if (protectedRanges.some(([start, end]) => match.index >= start && match.index < end)) {
+      return false;
+    }
     const escapes = /\\+$/.exec(text.slice(0, match.index))?.[0].length ?? 0;
-    if (escapes % 2) return false;
+    if (escapes % 2) {
+      return false;
+    }
     return !isImageTarget(match[1]);
   });
-  if (!matches.length || matches.length === 1 && text.trim() === matches[0][0]) return null;
-  let last = 0, parent = "";
+  if (!matches.length || (matches.length === 1 && text.trim() === matches[0][0])) {
+    return null;
+  }
+  let last = 0;
+  let parent = "";
   for (const match of matches) {
     const before = text.slice(last, match.index).replace(last ? /^[ \t]+/ : /$^/, "");
     const retainGap = /(?:\]\]|\))[ \t]+$/.test(before);
-    parent += before.replace(/[ \t]+$/, "") + (retainGap ? " " : "") + (match[2] ?? match[1].split("/").pop()!.replace(/\.md$/, ""));
+    parent +=
+      before.replace(/[ \t]+$/, "") +
+      (retainGap ? " " : "") +
+      (match[2] ?? match[1].split("/").pop()!.replace(/\.md$/, ""));
     last = match.index + match[0].length;
   }
   parent += text.slice(last).replace(/^[ \t]+/, "");
-  return { text: parent, links: matches.map(match => match[0]) };
+  return { text: parent, links: matches.map((match) => match[0]) };
 }

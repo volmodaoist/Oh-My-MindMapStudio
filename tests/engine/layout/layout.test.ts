@@ -4,7 +4,10 @@ import { parseMarkdown } from "@/src/markdown";
 import { DEFAULT_LAYOUT, layoutTree, Placed } from "@/src/engine/layout";
 import { findByPath, walk } from "@/src/engine/nodes";
 
-const measure = (n: { text: string; depth: number }) => ({ w: 20 + n.text.length * 8, h: n.depth === 0 ? 60 : 30 });
+const measure = (n: { text: string; depth: number }) => ({
+  w: 20 + n.text.length * 8,
+  h: n.depth === 0 ? 60 : 30,
+});
 
 const src = `# Root
 
@@ -30,10 +33,19 @@ test("逻辑图：全部在右侧，父节点对子节点块居中，无重叠",
   const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
   const all = [...res.placed.values()];
   assert.equal(all.length, 9);
-  for (const p of all) assert.equal(p.side, "right");
-  for (const p of all) if (p.node.depth > 0) assert.ok(p.x > 0, `${p.node.text} 应在根右侧`);
-  for (let i = 0; i < all.length; i++)
-    for (let j = i + 1; j < all.length; j++) assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+  for (const p of all) {
+    assert.equal(p.side, "right");
+  }
+  for (const p of all) {
+    if (p.node.depth > 0) {
+      assert.ok(p.x > 0, `${p.node.text} 应在根右侧`);
+    }
+  }
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+    }
+  }
   const a = res.placed.get(findByPath(doc.root, "0")!.id)!;
   const a1 = res.placed.get(findByPath(doc.root, "0/0")!.id)!;
   const a3 = res.placed.get(findByPath(doc.root, "0/2")!.id)!;
@@ -79,15 +91,25 @@ test("组织结构图：子节点水平排在父节点下方并居中，无重�
   const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "org-down" });
   const all = [...res.placed.values()];
   const root = all[0];
-  for (const p of all) if (p.node.depth > 0) assert.ok(p.y > root.y + root.h, `${p.node.text} 应在根下方`);
-  for (let i = 0; i < all.length; i++)
-    for (let j = i + 1; j < all.length; j++) assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+  for (const p of all) {
+    if (p.node.depth > 0) {
+      assert.ok(p.y > root.y + root.h, `${p.node.text} 应在根下方`);
+    }
+  }
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+    }
+  }
   const get = (path: string) => res.placed.get(findByPath(doc.root, path)!.id)!;
   const a = get("0");
   const a1 = get("0/0");
   const a3 = get("0/2");
   assert.equal(a.side, "down");
-  assert.ok(Math.abs(a.x + a.w / 2 - (a1.x + a3.x + a3.w) / 2) < 0.01, "A 应位于 a1..a3 的水平中心");
+  assert.ok(
+    Math.abs(a.x + a.w / 2 - (a1.x + a3.x + a3.w) / 2) < 0.01,
+    "A 应位于 a1..a3 的水平中心",
+  );
   assert.ok(a1.x < get("0/1").x && get("0/1").x < a3.x, "兄弟从左到右");
   assert.equal(a1.y, get("0/1").y, "兄弟同一行");
 });
@@ -106,8 +128,11 @@ test("树形图：子节点向右缩进、逐个向下堆叠", () => {
   assert.ok(a1.y > a.y + a.h, "a1 在 A 下方");
   assert.ok(b.y > get("0/2").y + get("0/2").h, "B 排在 A 的整棵子树之后");
   const all = [...res.placed.values()];
-  for (let i = 0; i < all.length; i++)
-    for (let j = i + 1; j < all.length; j++) assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      assert.ok(!overlaps(all[i], all[j]), `${all[i].node.text} 与 ${all[j].node.text} 重叠`);
+    }
+  }
 });
 
 test("plainText 会把图片语法化成文件名或 alt，供搜索用", () => {
@@ -134,7 +159,10 @@ test("标记 emoji：同组互斥、再点移除、顺序固定", () => {
   assert.equal(toggleMarker("3️⃣ 任务", "3️⃣"), "任务", "再点移除");
   assert.equal(toggleMarker("🚩 任务", "⭐"), "🚩 ⭐ 任务", "旗帜与符号可并存");
   assert.equal(toggleMarker("⭐ 任务", "1️⃣"), "1️⃣ ⭐ 任务", "优先级排在前面");
-  assert.deepEqual(splitMarkers("1️⃣ ✅ 完成 [x] 事"), { markers: ["1️⃣", "✅"], rest: "完成 [x] 事" });
+  assert.deepEqual(splitMarkers("1️⃣ ✅ 完成 [x] 事"), {
+    markers: ["1️⃣", "✅"],
+    rest: "完成 [x] 事",
+  });
   assert.ok(MARKER_GROUPS.length >= 4);
 });
 
@@ -223,20 +251,30 @@ test("外框：框住子树，同层兄弟让出留白不重叠，各结构都�
     const byText = (t: string) => [...res.placed.values()].find((p) => p.node.text === t)!;
     const boxOf = (t: string) => res.boxes.find((b) => b.start.text === t)!;
     assert.equal(res.boxes.length, 3, structure);
-    const inside = (p: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-      p.x >= b.x && p.y >= b.y && p.x + p.w <= b.x + b.w && p.y + p.h <= b.y + b.h;
+    const inside = (
+      p: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number },
+    ) => p.x >= b.x && p.y >= b.y && p.x + p.w <= b.x + b.w && p.y + p.h <= b.y + b.h;
     const boxA = boxOf("A");
-    for (const t of ["A", "a1", "a2", "a3"]) assert.ok(inside(byText(t), boxA), `${structure}: ${t} 应在 A 的外框里`);
+    for (const t of ["A", "a1", "a2", "a3"]) {
+      assert.ok(inside(byText(t), boxA), `${structure}: ${t} 应在 A 的外框里`);
+    }
     const inner = boxOf("a2");
-    assert.ok(inside(byText("a2"), inner) && inside(byText("a3"), inner) && !inside(byText("a1"), inner), structure);
+    assert.ok(
+      inside(byText("a2"), inner) && inside(byText("a3"), inner) && !inside(byText("a1"), inner),
+      structure,
+    );
     assert.ok(inside(inner, boxA), `${structure}: 里层外框应在外层里面`);
     // 没框住的兄弟不能压进外框
     assert.ok(!inside(byText("B"), boxA) && !inside(byText("B"), boxOf("C")), structure);
     const bx = byText("B");
-    const overlapsBox = (b: typeof boxA) => bx.x < b.x + b.w && b.x < bx.x + bx.w && bx.y < b.y + b.h && b.y < bx.y + bx.h;
+    const overlapsBox = (b: typeof boxA) =>
+      bx.x < b.x + b.w && b.x < bx.x + bx.w && bx.y < b.y + b.h && b.y < bx.y + bx.h;
     assert.ok(!overlapsBox(boxA) && !overlapsBox(boxOf("C")), `${structure}: B 与外框重叠`);
     // 整体范围包含外框
-    for (const b of res.boxes) assert.ok(inside(b, res.bounds), structure);
+    for (const b of res.boxes) {
+      assert.ok(inside(b, res.bounds), structure);
+    }
   }
 });
 
@@ -249,11 +287,15 @@ test("左右分布：%%side:left%% / %%side:right%% 固定在那边，其余按�
   const marked = parseMarkdown("# R\n\n## A %%side:left%%\n\n## B\n\n## C\n\n## D\n");
   s = splitSides(marked.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "BC|AD");
-  const allLeft = parseMarkdown("# R\n\n## A %%side:left%%\n\n## B %%side:left%%\n\n## C %%side:left%%\n");
+  const allLeft = parseMarkdown(
+    "# R\n\n## A %%side:left%%\n\n## B %%side:left%%\n\n## C %%side:left%%\n",
+  );
   s = splitSides(allLeft.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "|ABC");
   const res = layoutTree(allLeft.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
-  for (const c of allLeft.root.children) assert.equal(res.placed.get(c.id)!.side, "left");
+  for (const c of allLeft.root.children) {
+    assert.equal(res.placed.get(c.id)!.side, "left");
+  }
 });
 
 test("折线拐角：默认圆角，半径 0 时拐点就是直角", async () => {
@@ -284,32 +326,60 @@ test("概要：括号在被括分支外侧，不压节点、不挪节点，整�
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
     const res = layoutTree(parseMarkdown(md).root, measure, { ...DEFAULT_LAYOUT, structure }, ms);
     const base = layoutTree(parseMarkdown(plain).root, measure, { ...DEFAULT_LAYOUT, structure });
-    const pos = (r: typeof res) => [...r.placed.values()].map((p) => `${p.node.text}@${p.x},${p.y}`).sort().join(" ");
+    const pos = (r: typeof res) =>
+      [...r.placed.values()]
+        .map((p) => `${p.node.text}@${p.x},${p.y}`)
+        .sort()
+        .join(" ");
     assert.equal(pos(res), pos(base), `${structure}: 加概要不应挪动节点`);
     assert.equal(res.summaries.length, 2, structure);
-    const hit = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-    const inside = (p: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-      p.x >= b.x && p.y >= b.y && p.x + p.w <= b.x + b.w && p.y + p.h <= b.y + b.h;
+    const hit = (
+      a: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number },
+    ) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const inside = (
+      p: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number },
+    ) => p.x >= b.x && p.y >= b.y && p.x + p.w <= b.x + b.w && p.y + p.h <= b.y + b.h;
     for (const s of res.summaries) {
       for (const p of res.placed.values()) {
         assert.ok(!hit(s.brace, p), `${structure}: 括号压到了 ${p.node.text}`);
-        if (s.label) assert.ok(!hit(s.label, p), `${structure}: 概要文字压到了 ${p.node.text}`);
+        if (s.label) {
+          assert.ok(!hit(s.label, p), `${structure}: 概要文字压到了 ${p.node.text}`);
+        }
       }
       assert.ok(inside(s.brace, res.bounds), structure);
-      if (s.label) assert.ok(inside(s.label, res.bounds), structure);
+      if (s.label) {
+        assert.ok(inside(s.label, res.bounds), structure);
+      }
     }
     // A、B 的概要括住 A、B 两整支（含 b1 的外框）：括号在它们最外侧
     const ab = res.summaries.find((s) => s.start.text === "A")!;
     const members: { x: number; y: number; w: number; h: number }[] = [];
-    for (const m of ab.members) walk(m, (n) => {
-      const p = res.placed.get(n.id);
-      if (p) members.push(p);
-    });
-    for (const b of res.boxes) members.push(b);
-    if (ab.side === "down") for (const p of members) assert.ok(ab.brace.y >= p.y + p.h, `${structure}: 括号应在下方`);
-    else if (ab.side === "left") for (const p of members) assert.ok(ab.brace.x + ab.brace.w <= p.x, `${structure}: 括号应在左侧`);
-    else for (const p of members) assert.ok(ab.brace.x >= p.x + p.w, `${structure}: 括号应在右侧`);
+    for (const m of ab.members) {
+      walk(m, (n) => {
+        const p = res.placed.get(n.id);
+        if (p) {
+          members.push(p);
+        }
+      });
+    }
+    for (const b of res.boxes) {
+      members.push(b);
+    }
+    if (ab.side === "down") {
+      for (const p of members) {
+        assert.ok(ab.brace.y >= p.y + p.h, `${structure}: 括号应在下方`);
+      }
+    } else if (ab.side === "left") {
+      for (const p of members) {
+        assert.ok(ab.brace.x + ab.brace.w <= p.x, `${structure}: 括号应在左侧`);
+      }
+    } else {
+      for (const p of members) {
+        assert.ok(ab.brace.x >= p.x + p.w, `${structure}: 括号应在右侧`);
+      }
+    }
   }
 });
 
@@ -344,16 +414,32 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
     const f = findByPath(d1.root, "2")!;
     const pf = r1.placed.get(f.id)!;
     assert.ok(r1.floating?.has(f), "标成自由主题");
-    assert.ok(Math.abs(pf.x + pf.w / 2 - 400) < 0.01 && Math.abs(pf.y + pf.h / 2 + 200) < 0.01, `${structure} 自由主题中心在 (400,-200)`);
+    assert.ok(
+      Math.abs(pf.x + pf.w / 2 - 400) < 0.01 && Math.abs(pf.y + pf.h / 2 + 200) < 0.01,
+      `${structure} 自由主题中心在 (400,-200)`,
+    );
     const kid = r1.placed.get(f.children[0].id)!;
-    if (structure === "org-down") assert.ok(kid.y > pf.y + pf.h, "组织结构图向下展开");
-    else assert.ok(kid.x > pf.x, `${structure} 向右展开`);
+    if (structure === "org-down") {
+      assert.ok(kid.y > pf.y + pf.h, "组织结构图向下展开");
+    } else {
+      assert.ok(kid.x > pf.x, `${structure} 向右展开`);
+    }
     const g = findByPath(d1.root, "3")!;
     const pg = r1.placed.get(g.id)!;
     const gk = r1.placed.get(g.children[0].id)!;
-    if (structure === "mindmap") assert.ok(gk.x + gk.w <= pg.x && gk.side === "left", "左右分布时左边的自由主题向左展开");
+    if (structure === "mindmap") {
+      assert.ok(gk.x + gk.w <= pg.x && gk.side === "left", "左右分布时左边的自由主题向左展开");
+    }
     const b = r1.bounds;
-    for (const p of r1.placed.values()) assert.ok(p.x >= b.x - 0.01 && p.y >= b.y - 0.01 && p.x + p.w <= b.x + b.w + 0.01 && p.y + p.h <= b.y + b.h + 0.01, `${structure} 边界包含 ${p.node.text}`);
+    for (const p of r1.placed.values()) {
+      assert.ok(
+        p.x >= b.x - 0.01 &&
+          p.y >= b.y - 0.01 &&
+          p.x + p.w <= b.x + b.w + 0.01 &&
+          p.y + p.h <= b.y + b.h + 0.01,
+        `${structure} 边界包含 ${p.node.text}`,
+      );
+    }
   }
 });
 
@@ -370,7 +456,10 @@ test("自由主题：外框不会跨过它；聚焦分支时不参与", async ()
   const r = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
   assert.equal(r.boxes.length, 1);
   const box = r.boxes[0];
-  assert.deepEqual(box.members.map((m) => m.text), ["A", "B"]);
+  assert.deepEqual(
+    box.members.map((m) => m.text),
+    ["A", "B"],
+  );
   const pf = r.placed.get(findByPath(doc.root, "1")!.id)!;
   assert.ok(pf.x > box.x + box.w, "外框没有把自由主题框进去");
   const focus = findByPath(doc.root, "0")!;
@@ -403,69 +492,152 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
 `;
   const measureCo = (n: { callout?: string }) => {
     const lines = (n.callout ?? "").split("\n");
-    return { w: Math.min(240, 16 + Math.max(...lines.map((l) => l.length)) * 12), h: 8 + 20 * lines.length };
+    return {
+      w: Math.min(240, 16 + Math.max(...lines.map((l) => l.length)) * 12),
+      h: 8 + 20 * lines.length,
+    };
   };
   type R = { x: number; y: number; w: number; h: number };
-  const hit = (a: R, b: R) => a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01;
+  const hit = (a: R, b: R) =>
+    a.x < b.x + b.w - 0.01 &&
+    b.x < a.x + a.w - 0.01 &&
+    a.y < b.y + b.h - 0.01 &&
+    b.y < a.y + a.h - 0.01;
   /** 轴对齐线段 → 细矩形 */
-  const seg = (x1: number, y1: number, x2: number, y2: number): R => ({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1) || 0.02, h: Math.abs(y2 - y1) || 0.02 });
+  const seg = (x1: number, y1: number, x2: number, y2: number): R => ({
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    w: Math.abs(x2 - x1) || 0.02,
+    h: Math.abs(y2 - y1) || 0.02,
+  });
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
     const doc = parseMarkdown(md);
-    const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, () => ({ w: 40, h: 20 }), measureCo);
+    const res = layoutMap(
+      doc.root,
+      measure,
+      { ...DEFAULT_LAYOUT, structure },
+      () => ({ w: 40, h: 20 }),
+      measureCo,
+    );
     const nodes = [...res.placed.values()];
     const cos = res.callouts;
     const withCallout: string[] = [];
     walk(doc.root, (n) => {
-      if (n.callout) withCallout.push(n.text);
+      if (n.callout) {
+        withCallout.push(n.text);
+      }
     });
     assert.equal(cos.length, withCallout.length, `${structure} 每个标注都排上了`);
     // 气泡之间、气泡和节点之间不重叠
     for (const c of cos) {
-      for (const p of nodes) assert.ok(!hit(c, p), `${structure} 「${c.node.text}」的标注压到了节点 ${p.node.text}`);
-      for (const d of cos) if (d !== c) assert.ok(!hit(c, d), `${structure} 「${c.node.text}」和「${d.node.text}」的标注重叠`);
+      for (const p of nodes) {
+        assert.ok(!hit(c, p), `${structure} 「${c.node.text}」的标注压到了节点 ${p.node.text}`);
+      }
+      for (const d of cos) {
+        if (d !== c) {
+          assert.ok(!hit(c, d), `${structure} 「${c.node.text}」和「${d.node.text}」的标注重叠`);
+        }
+      }
     }
     // 气泡在自己节点的上方（尖角能竖直落到节点顶边）或右边
     for (const c of cos) {
       const p = res.placed.get(c.node.id)!;
       if (c.dir === "up") {
-        assert.ok(c.y + c.h <= p.y - CALLOUT_GAP + 0.01, `${structure} ${c.node.text} 的标注在节点上方`);
-        assert.ok(Math.min(c.x + c.w, p.x + p.w) - Math.max(c.x, p.x) > 4, `${structure} ${c.node.text} 的标注和节点横向有交叠`);
+        assert.ok(
+          c.y + c.h <= p.y - CALLOUT_GAP + 0.01,
+          `${structure} ${c.node.text} 的标注在节点上方`,
+        );
+        assert.ok(
+          Math.min(c.x + c.w, p.x + p.w) - Math.max(c.x, p.x) > 4,
+          `${structure} ${c.node.text} 的标注和节点横向有交叠`,
+        );
         const tx = (Math.max(c.x, p.x) + Math.min(c.x + c.w, p.x + p.w)) / 2;
         const tail = seg(tx, c.y + c.h, tx, p.y);
-        for (const q of nodes) if (q !== p) assert.ok(!hit(tail, q), `${structure} ${c.node.text} 的尖角穿过节点 ${q.node.text}`);
-        for (const d of cos) if (d !== c) assert.ok(!hit(tail, d), `${structure} ${c.node.text} 的尖角穿过 ${d.node.text} 的标注`);
+        for (const q of nodes) {
+          if (q !== p) {
+            assert.ok(!hit(tail, q), `${structure} ${c.node.text} 的尖角穿过节点 ${q.node.text}`);
+          }
+        }
+        for (const d of cos) {
+          if (d !== c) {
+            assert.ok(
+              !hit(tail, d),
+              `${structure} ${c.node.text} 的尖角穿过 ${d.node.text} 的标注`,
+            );
+          }
+        }
       } else {
-        assert.ok(c.x >= p.x + p.w + CALLOUT_GAP - 0.01, `${structure} ${c.node.text} 的标注在节点右边`);
+        assert.ok(
+          c.x >= p.x + p.w + CALLOUT_GAP - 0.01,
+          `${structure} ${c.node.text} 的标注在节点右边`,
+        );
       }
     }
     // 折线连线不从气泡里穿过
     const { edgeGeometry } = await import("@/src/engine/layout");
     for (const child of nodes) {
       const parentNode = child.node.parent;
-      if (!parentNode || res.floating?.has(child.node)) continue;
+      if (!parentNode || res.floating?.has(child.node)) {
+        continue;
+      }
       const parent = res.placed.get(parentNode.id)!;
       const e = edgeGeometry(parent, child);
       const segs: R[] =
         child.side === "tree"
           ? [seg(e.x1, e.y1, e.x1, e.y2), seg(e.x1, e.y2, e.x2, e.y2)]
           : child.side === "down"
-            ? [seg(e.x1, e.y1, e.x1, (e.y1 + e.y2) / 2), seg(e.x1, (e.y1 + e.y2) / 2, e.x2, (e.y1 + e.y2) / 2), seg(e.x2, (e.y1 + e.y2) / 2, e.x2, e.y2)]
-            : [seg(e.x1, e.y1, (e.x1 + e.x2) / 2, e.y1), seg((e.x1 + e.x2) / 2, e.y1, (e.x1 + e.x2) / 2, e.y2), seg((e.x1 + e.x2) / 2, e.y2, e.x2, e.y2)];
-      for (const c of cos) for (const sg of segs) assert.ok(!hit(sg, c), `${structure} ${parentNode.text}→${child.node.text} 的连线穿过 ${c.node.text} 的标注`);
+            ? [
+                seg(e.x1, e.y1, e.x1, (e.y1 + e.y2) / 2),
+                seg(e.x1, (e.y1 + e.y2) / 2, e.x2, (e.y1 + e.y2) / 2),
+                seg(e.x2, (e.y1 + e.y2) / 2, e.x2, e.y2),
+              ]
+            : [
+                seg(e.x1, e.y1, (e.x1 + e.x2) / 2, e.y1),
+                seg((e.x1 + e.x2) / 2, e.y1, (e.x1 + e.x2) / 2, e.y2),
+                seg((e.x1 + e.x2) / 2, e.y2, e.x2, e.y2),
+              ];
+      for (const c of cos) {
+        for (const sg of segs) {
+          assert.ok(
+            !hit(sg, c),
+            `${structure} ${parentNode.text}→${child.node.text} 的连线穿过 ${c.node.text} 的标注`,
+          );
+        }
+      }
     }
     // 外框包住成员的标注；整体边界包含所有标注
-    for (const b of res.boxes)
+    for (const b of res.boxes) {
       for (const m of b.members) {
         const c = cos.find((x) => x.node === m);
-        if (c) assert.ok(c.x >= b.x && c.y >= b.y && c.x + c.w <= b.x + b.w && c.y + c.h <= b.y + b.h, `${structure} 外框包住 ${m.text} 的标注`);
+        if (c) {
+          assert.ok(
+            c.x >= b.x && c.y >= b.y && c.x + c.w <= b.x + b.w && c.y + c.h <= b.y + b.h,
+            `${structure} 外框包住 ${m.text} 的标注`,
+          );
+        }
       }
-    for (const s of res.summaries)
+    }
+    for (const s of res.summaries) {
       for (const m of s.members) {
         const c = cos.find((x) => x.node === m);
-        if (c && s.side !== "down") assert.ok(c.y >= s.brace.y - 0.01 && c.y + c.h <= s.brace.y + s.brace.h + 0.01, `${structure} 概要括住 ${m.text} 的标注`);
+        if (c && s.side !== "down") {
+          assert.ok(
+            c.y >= s.brace.y - 0.01 && c.y + c.h <= s.brace.y + s.brace.h + 0.01,
+            `${structure} 概要括住 ${m.text} 的标注`,
+          );
+        }
       }
+    }
     const b = res.bounds;
-    for (const c of cos) assert.ok(c.x >= b.x - 0.01 && c.y >= b.y - 0.01 && c.x + c.w <= b.x + b.w + 0.01 && c.y + c.h <= b.y + b.h + 0.01, `${structure} 边界包含 ${c.node.text} 的标注`);
+    for (const c of cos) {
+      assert.ok(
+        c.x >= b.x - 0.01 &&
+          c.y >= b.y - 0.01 &&
+          c.x + c.w <= b.x + b.w + 0.01 &&
+          c.y + c.h <= b.y + b.h + 0.01,
+        `${structure} 边界包含 ${c.node.text} 的标注`,
+      );
+    }
   }
 });
 

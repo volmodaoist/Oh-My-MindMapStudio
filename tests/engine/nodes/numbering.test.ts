@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { createNode, moveNode, numberLabel } from "@/src/engine/nodes";
 
-const parse = (t: string) => parseMarkdown(t, {  });
+const parse = (t: string) => parseMarkdown(t, {});
 const round = (t: string) => serializeMarkdown(parse(t));
 
 test("有序列表读进来就是编号组，写回一字不差（按顺序、全是 1.、补零、1) 都保留）", () => {
@@ -13,7 +13,9 @@ test("有序列表读进来就是编号组，写回一字不差（按顺序、�
     "# T\n\n01. 一\n02. 二\n",
     "# T\n\n1) 一\n2) 二\n",
     "# T\n\n5. 五\n6. 六\n",
-  ]) assert.equal(round(md), md);
+  ]) {
+    assert.equal(round(md), md);
+  }
   const doc = parse("# T\n\n- 步骤\n\t1. 一\n\t2. 二\n");
   const steps = doc.root.children[0];
   assert.equal(steps.numbered, true);
@@ -33,9 +35,15 @@ test("编号组里插入、挪动：写回时重新按顺序编号；拖到没�
   const [steps, other] = doc.root.children;
   const added = createNode({ parent: steps, text: "插在最前", kind: "list", bullet: "" });
   steps.children.unshift(added);
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 步骤\n\t1. 插在最前\n\t2. 一\n\t3. 二\n\t4. 三\n- 别的\n\t- 甲\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# T\n\n- 步骤\n\t1. 插在最前\n\t2. 一\n\t3. 二\n\t4. 三\n- 别的\n\t- 甲\n",
+  );
   moveNode(steps.children[3], other, 1, doc.style);
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 步骤\n\t1. 插在最前\n\t2. 一\n\t3. 二\n- 别的\n\t- 甲\n\t- 三\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# T\n\n- 步骤\n\t1. 插在最前\n\t2. 一\n\t3. 二\n- 别的\n\t- 甲\n\t- 三\n",
+  );
 });
 
 test("标题子节点编号记在父节点的 %%numbered:1%%；列表子节点不用记", () => {
@@ -52,7 +60,9 @@ test("标题子节点编号记在父节点的 %%numbered:1%%；列表子节点�
 test("取消编号后列表写回普通项目符号", () => {
   const doc = parse("# T\n\n1. 一\n2. 二\n");
   doc.root.numbered = undefined;
-  for (const c of doc.root.children) c.bullet = "";
+  for (const c of doc.root.children) {
+    c.bullet = "";
+  }
   assert.equal(serializeMarkdown(doc), "# T\n\n- 一\n- 二\n");
 });
 
@@ -60,12 +70,18 @@ test("开编号时去掉这组手打的序号：全都带才去，有一个不�
   const { stripTypedNumbers } = await import("@/src/engine/nodes");
   const doc = parse("# T\n\n- 1. 一\n- 2) 二\n- 3、三\n");
   assert.equal(stripTypedNumbers(doc.root), true);
-  assert.deepEqual(doc.root.children.map((c) => c.text), ["一", "二", "三"]);
+  assert.deepEqual(
+    doc.root.children.map((c) => c.text),
+    ["一", "二", "三"],
+  );
   doc.root.numbered = true;
   assert.equal(serializeMarkdown(doc), "# T\n\n1. 一\n2. 二\n3. 三\n");
   const mixed = parse("# T\n\n- 1. 一\n- 二\n");
   assert.equal(stripTypedNumbers(mixed.root), false);
-  assert.deepEqual(mixed.root.children.map((c) => c.text), ["1. 一", "二"]);
+  assert.deepEqual(
+    mixed.root.children.map((c) => c.text),
+    ["1. 一", "二"],
+  );
   // 「2024. 年」「1.5 倍」不算序号
   const year = parse("# T\n\n- 2024. 年\n- 1.5 倍\n");
   assert.equal(stripTypedNumbers(year.root), false);

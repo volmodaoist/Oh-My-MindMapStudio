@@ -27,7 +27,9 @@ export interface ExcerptTarget {
 }
 
 function pdfPlusCopyLink(app: App): CopyLink | null {
-  const plugins = (app as unknown as { plugins?: { plugins?: Record<string, { lib?: { copyLink?: unknown } }> } }).plugins?.plugins;
+  const plugins = (
+    app as unknown as { plugins?: { plugins?: Record<string, { lib?: { copyLink?: unknown } }> } }
+  ).plugins?.plugins;
   const copyLink = plugins?.["pdf-plus"]?.lib?.copyLink as CopyLink | undefined;
   return copyLink && typeof copyLink.autoFocusOrAutoPaste === "function" ? copyLink : null;
 }
@@ -73,19 +75,27 @@ export class PdfExcerpt {
     const p = this.patched;
     this.patched = null;
     // 期间 PDF++ 重载过、方法被换成了新的，就不去动它
-    if (!p || p.copyLink.autoFocusOrAutoPaste !== p.hook) return;
-    if (p.own) p.copyLink.autoFocusOrAutoPaste = p.original;
-    else delete (p.copyLink as Partial<CopyLink>).autoFocusOrAutoPaste;
+    if (!p || p.copyLink.autoFocusOrAutoPaste !== p.hook) {
+      return;
+    }
+    if (p.own) {
+      p.copyLink.autoFocusOrAutoPaste = p.original;
+    } else {
+      delete (p.copyLink as Partial<CopyLink>).autoFocusOrAutoPaste;
+    }
   }
 
   private hook(copyLink: CopyLink): void {
     const original = copyLink.autoFocusOrAutoPaste;
     const own = Object.prototype.hasOwnProperty.call(copyLink, "autoFocusOrAutoPaste");
-    const take = (text: string, self: CopyLink, palette: Palette | undefined) => this.take(text, self, palette);
+    const take = (text: string, self: CopyLink, palette: Palette | undefined) =>
+      this.take(text, self, palette);
     // 普通函数：PDF++ 调用时的 this 是它自己的 copyLink，原方法要原样拿到
     const hook = async function (this: CopyLink, text: string, ...rest: unknown[]): Promise<void> {
       // 参数依次是 文字、是否强制粘贴、工具栏（显示「已复制」状态的那个）
-      if (take(text, this, rest[1] as Palette | undefined)) return;
+      if (take(text, this, rest[1] as Palette | undefined)) {
+        return;
+      }
       return original.call(this, text, ...rest);
     };
     copyLink.autoFocusOrAutoPaste = hook;
@@ -95,12 +105,16 @@ export class PdfExcerpt {
   /** 交给脑图；脑图已经关了就停掉摘录，这一次照旧交还 PDF++ */
   private take(text: string, copyLink: CopyLink, palette: Palette | undefined): boolean {
     const target = this.target;
-    if (!target) return false;
+    if (!target) {
+      return false;
+    }
     if (!target.isAlive()) {
       this.stop();
       return false;
     }
-    if (!target.pasteExcerpt(text)) return false;
+    if (!target.pasteExcerpt(text)) {
+      return false;
+    }
     palette?.setStatus?.(t("pdfExcerpt.status"), copyLink.statusDurationMs ?? 2000);
     return true;
   }

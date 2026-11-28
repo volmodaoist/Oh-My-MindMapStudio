@@ -20,7 +20,17 @@ export type BranchLayout =
   | "timeline-v-left"
   | "timeline-v-alt"
   | "fishbone";
-export const BRANCH_LAYOUTS: readonly BranchLayout[] = ["logic-right", "org-down", "tree-right", "timeline-h", "timeline-h-alt", "timeline-v-right", "timeline-v-left", "timeline-v-alt", "fishbone"];
+export const BRANCH_LAYOUTS: readonly BranchLayout[] = [
+  "logic-right",
+  "org-down",
+  "tree-right",
+  "timeline-h",
+  "timeline-h-alt",
+  "timeline-v-right",
+  "timeline-v-left",
+  "timeline-v-alt",
+  "fishbone",
+];
 export function isBranchLayout(s: unknown): s is BranchLayout {
   return (BRANCH_LAYOUTS as readonly unknown[]).includes(s);
 }
@@ -259,18 +269,26 @@ export function createNode(init: Partial<MindNode> & { parent: MindNode | null }
 /** 深度优先遍历（含自身），folded 节点的子树不跳过 */
 export function walk(node: MindNode, fn: (n: MindNode) => void): void {
   fn(node);
-  for (const c of node.children) walk(c, fn);
+  for (const c of node.children) {
+    walk(c, fn);
+  }
 }
 
 /** 连隐藏的节点（hiddenFirst / hiddenAfter 里摘出去的）和概要主题也走到；关联线的端点可能藏着 */
 export function walkAll(node: MindNode, fn: (n: MindNode) => void): void {
   fn(node);
-  for (const h of node.hiddenFirst ?? []) walkAll(h, fn);
+  for (const h of node.hiddenFirst ?? []) {
+    walkAll(h, fn);
+  }
   for (const c of node.children) {
     walkAll(c, fn);
-    for (const h of c.hiddenAfter ?? []) walkAll(h, fn);
+    for (const h of c.hiddenAfter ?? []) {
+      walkAll(h, fn);
+    }
   }
-  for (const t of topicsOf(node)) walkAll(t, fn);
+  for (const t of topicsOf(node)) {
+    walkAll(t, fn);
+  }
 }
 
 // ---------- 概要主题 ----------
@@ -278,7 +296,11 @@ export function walkAll(node: MindNode, fn: (n: MindNode) => void): void {
 /** 这一层（node 的子节点）上挂着的概要主题，按起始节点的顺序 */
 export function topicsOf(node: MindNode): MindNode[] {
   let out: MindNode[] | null = null;
-  for (const c of node.children) if (c.summary?.topic) (out ??= []).push(c.summary.topic);
+  for (const c of node.children) {
+    if (c.summary?.topic) {
+      (out ??= []).push(c.summary.topic);
+    }
+  }
   return out ?? [];
 }
 
@@ -295,8 +317,12 @@ export function isSummaryTopic(node: MindNode): boolean {
 /** 深度优先遍历整张图：子节点，再加上这一层的概要主题（连同它们的子树）。不含隐藏的节点 */
 export function walkMap(node: MindNode, fn: (n: MindNode) => void): void {
   fn(node);
-  for (const c of node.children) walkMap(c, fn);
-  for (const t of topicsOf(node)) walkMap(t, fn);
+  for (const c of node.children) {
+    walkMap(c, fn);
+  }
+  for (const t of topicsOf(node)) {
+    walkMap(t, fn);
+  }
 }
 
 /**
@@ -306,7 +332,9 @@ export function walkMap(node: MindNode, fn: (n: MindNode) => void): void {
 export function fixTopics(root: MindNode): void {
   walkMap(root, (n) => {
     const t = n.summary?.topic;
-    if (!t) return;
+    if (!t) {
+      return;
+    }
     const sibs = n.parent?.children ?? [n];
     const i = Math.max(0, sibs.indexOf(n));
     const last = sibs[Math.min(sibs.length - 1, i + Math.max(1, n.summary!.span) - 1)] ?? n;
@@ -320,7 +348,9 @@ export function fixTopics(root: MindNode): void {
     }
     t.depth = n.depth;
     walkMap(t, (d) => {
-      if (d !== t) d.depth = d.parent ? d.parent.depth + 1 : 0;
+      if (d !== t) {
+        d.depth = d.parent ? d.parent.depth + 1 : 0;
+      }
     });
   });
 }
@@ -331,11 +361,15 @@ export function fixTopics(root: MindNode): void {
  */
 export function fileChildren(node: MindNode): MindNode[] {
   const all = allChildren(node);
-  if (!node.children.some((c) => c.summary?.topic)) return all;
+  if (!node.children.some((c) => c.summary?.topic)) {
+    return all;
+  }
   const after = new Map<number, MindNode[]>();
   for (const c of node.children) {
     const t = c.summary?.topic;
-    if (!t) continue;
+    if (!t) {
+      continue;
+    }
     const g = c.summary!;
     const span = g.raw && g.raw.visible === g.span ? g.raw.span : g.span;
     const at = Math.min(all.length - 1, all.indexOf(c) + Math.max(1, span) - 1);
@@ -348,11 +382,15 @@ export function fileChildren(node: MindNode): MindNode[] {
 
 /** 复制用：可见的兄弟，概要主题插在被括住的最后一个兄弟后面 */
 export function withTopics(list: MindNode[]): MindNode[] {
-  if (!list.some((c) => c.summary?.topic)) return list;
+  if (!list.some((c) => c.summary?.topic)) {
+    return list;
+  }
   const after = new Map<number, MindNode[]>();
   list.forEach((c, i) => {
     const t = c.summary?.topic;
-    if (!t) return;
+    if (!t) {
+      return;
+    }
     const at = Math.min(list.length - 1, i + Math.max(1, c.summary!.span) - 1);
     after.set(at, [...(after.get(at) ?? []), t]);
   });
@@ -370,34 +408,56 @@ export function attachSummaryTopics(node: MindNode): void {
   const sibs = node.children;
   for (let i = 0; i < sibs.length; i++) {
     const c = sibs[i];
-    if (c.topicSpan === undefined || c.hidden || c.float || i === 0) continue;
+    if (c.topicSpan === undefined || c.hidden || c.float || i === 0) {
+      continue;
+    }
     const span = Math.min(c.topicSpan, i);
     const from = i - span;
     const start = sibs[from];
     const members = sibs.slice(from, i);
     // 起始节点隐藏时概要跟着它被摘走，概要主题会写丢，也不挂
-    if (start.summary || start.hidden || members.some((m) => m.topicSpan !== undefined || m.float)) continue;
+    if (
+      start.summary ||
+      start.hidden ||
+      members.some((m) => m.topicSpan !== undefined || m.float)
+    ) {
+      continue;
+    }
     // 起始节点不能落在前面某个概要的范围里（同一层的概要不重叠，重叠的那个不显示）
-    const covered = sibs.slice(0, from).some((s, j) => s.summary && j + Math.max(1, s.summary.span) > from);
-    if (covered) continue;
+    const covered = sibs
+      .slice(0, from)
+      .some((s, j) => s.summary && j + Math.max(1, s.summary.span) > from);
+    if (covered) {
+      continue;
+    }
     sibs.splice(i, 1);
     i--;
     c.topicSpan = undefined;
     start.summary = { span, text: "", topic: c };
     c.topicOf = start;
   }
-  for (const c of sibs) attachSummaryTopics(c);
-  for (const t of topicsOf(node)) attachSummaryTopics(t);
+  for (const c of sibs) {
+    attachSummaryTopics(c);
+  }
+  for (const t of topicsOf(node)) {
+    attachSummaryTopics(t);
+  }
 }
 
 /** 外框 / 概要的跨度不能超出后面剩下的兄弟（删掉兄弟后收窄）；根节点没有兄弟 */
 export function normalizeBoxes(root: MindNode): void {
   walkMap(root, (n) => {
-    if (!n.box && !n.summary) return;
+    if (!n.box && !n.summary) {
+      return;
+    }
     const siblings = n.parent?.children;
     const rest = siblings ? siblings.length - siblings.indexOf(n) : 1;
-    if (n.box) n.box.span = Math.max(1, Math.min(n.box.span, rest));
-    if (n.summary) n.summary.span = Math.max(1, Math.min(n.summary.span, rest));
+    if (n.box) {
+      n.box.span = Math.max(1, Math.min(n.box.span, rest));
+    }
+    if (n.summary) {
+      n.summary.span = Math.max(1, Math.min(n.summary.span, rest));
+    }
   });
 }
 
@@ -409,9 +469,13 @@ export function boxGroups(siblings: MindNode[]): Map<string, MindNode> {
   const out = new Map<string, MindNode>();
   for (let i = 0; i < siblings.length; i++) {
     const start = siblings[i];
-    if (!start.box || out.has(start.id)) continue;
+    if (!start.box || out.has(start.id)) {
+      continue;
+    }
     const end = Math.min(siblings.length, i + Math.max(1, start.box.span));
-    for (let j = i; j < end; j++) out.set(siblings[j].id, start);
+    for (let j = i; j < end; j++) {
+      out.set(siblings[j].id, start);
+    }
   }
   return out;
 }
@@ -421,12 +485,20 @@ export type GroupKind = "box" | "summary";
 /** 节点要离开这一排兄弟（比如变成自由主题）之前：前面兄弟上罩着它的外框 / 概要少括一个，免得范围顺延到别人身上 */
 export function shrinkGroupsAround(node: MindNode): void {
   const sibs = node.parent?.children;
-  if (!sibs) return;
+  if (!sibs) {
+    return;
+  }
   const idx = sibs.indexOf(node);
   sibs.forEach((s, i) => {
-    if (i >= idx) return;
-    if (s.box && i + s.box.span > idx) s.box.span = Math.max(1, s.box.span - 1);
-    if (s.summary && i + s.summary.span > idx) s.summary.span = Math.max(1, s.summary.span - 1);
+    if (i >= idx) {
+      return;
+    }
+    if (s.box && i + s.box.span > idx) {
+      s.box.span = Math.max(1, s.box.span - 1);
+    }
+    if (s.summary && i + s.summary.span > idx) {
+      s.summary.span = Math.max(1, s.summary.span - 1);
+    }
   });
 }
 
@@ -446,18 +518,28 @@ export function groupLimits(start: MindNode, kind: GroupKind): { lo: number; hi:
   let hi = sibs.length - 1;
   // 中心主题下的自由主题不在主树里：范围伸不过去，自由主题自己也伸不出去
   const floatAt = (i: number) => !start.parent?.parent && !!sibs[i]?.float;
-  if (floatAt(me)) return { lo: me, hi: me };
+  if (floatAt(me)) {
+    return { lo: me, hi: me };
+  }
   for (let i = 0; i < sibs.length; i++) {
     if (i !== me && floatAt(i)) {
-      if (i < me) lo = Math.max(lo, i + 1);
-      else hi = Math.min(hi, i - 1);
+      if (i < me) {
+        lo = Math.max(lo, i + 1);
+      } else {
+        hi = Math.min(hi, i - 1);
+      }
       continue;
     }
     const g = sibs[i][kind];
-    if (!g || i === me) continue;
+    if (!g || i === me) {
+      continue;
+    }
     const end = i + Math.max(1, g.span) - 1;
-    if (end < me) lo = Math.max(lo, end + 1);
-    else if (i > me) hi = Math.min(hi, i - 1);
+    if (end < me) {
+      lo = Math.max(lo, end + 1);
+    } else if (i > me) {
+      hi = Math.min(hi, i - 1);
+    }
   }
   return { lo, hi };
 }
@@ -466,13 +548,22 @@ export function groupLimits(start: MindNode, kind: GroupKind): { lo: number; hi:
  * 把 start 上的外框 / 概要改成括住兄弟 [from, to]（含两端，超出同类邻居的部分收回来），
  * 标题、文字、宽度不变；起点变了标记就挪到新的起始节点上。返回新的起始节点
  */
-export function setGroupRange(start: MindNode, kind: GroupKind, from: number, to: number): MindNode {
+export function setGroupRange(
+  start: MindNode,
+  kind: GroupKind,
+  from: number,
+  to: number,
+): MindNode {
   const sibs = start.parent?.children;
-  if (!sibs || !start[kind]) return start;
+  if (!sibs || !start[kind]) {
+    return start;
+  }
   const { lo, hi } = groupLimits(start, kind);
   const a = Math.max(lo, Math.min(from, to));
   const b = Math.min(hi, Math.max(from, to));
-  if (a > b) return start;
+  if (a > b) {
+    return start;
+  }
   const next = sibs[a];
   const span = b - a + 1;
   if (kind === "box") {
@@ -495,9 +586,13 @@ export function setGroupRange(start: MindNode, kind: GroupKind, from: number, to
 export function insertParents(nodes: MindNode[], style: DocStyle): MindNode[] {
   const groups = new Map<MindNode, MindNode[]>();
   for (const n of nodes) {
-    if (!n.parent) continue;
+    if (!n.parent) {
+      continue;
+    }
     const arr = groups.get(n.parent) ?? [];
-    if (!arr.includes(n)) arr.push(n);
+    if (!arr.includes(n)) {
+      arr.push(n);
+    }
     groups.set(n.parent, arr);
   }
   const created: MindNode[] = [];
@@ -509,31 +604,54 @@ export function insertParents(nodes: MindNode[], style: DocStyle): MindNode[] {
     sibs.forEach((s, i) => {
       for (const kind of ["box", "summary"] as const) {
         const g = s[kind];
-        if (g) saved.push({ kind, start: s, covered: sibs.slice(i, i + Math.max(1, g.span)) });
+        if (g) {
+          saved.push({ kind, start: s, covered: sibs.slice(i, i + Math.max(1, g.span)) });
+        }
       }
     });
     const data = new Map(saved.map((g) => [g, g.start[g.kind]!]));
-    for (const g of saved) g.start[g.kind] = undefined;
+    for (const g of saved) {
+      g.start[g.kind] = undefined;
+    }
     const first = members[0];
-    const wrap = createNode({ parent, text: "", kind: first.kind, level: first.level, bullet: first.bullet });
+    const wrap = createNode({
+      parent,
+      text: "",
+      kind: first.kind,
+      level: first.level,
+      bullet: first.bullet,
+    });
     wrap.depth = parent.depth + 1;
-    if (first.side) wrap.side = first.side;
+    if (first.side) {
+      wrap.side = first.side;
+    }
     // 给自由主题加父节点：新节点接替它当自由主题，留在原来的位置
-    if (first.float && !parent.parent) wrap.float = { ...first.float };
+    if (first.float && !parent.parent) {
+      wrap.float = { ...first.float };
+    }
     sibs.splice(sibs.indexOf(first), 0, wrap);
     members.forEach((m, i) => moveNode(m, wrap, i, style));
-    for (const m of members) m.side = undefined;
+    for (const m of members) {
+      m.side = undefined;
+    }
     const inside = new Set(members);
     for (const g of saved) {
-      const idx = g.covered.map((n) => sibs.indexOf(inside.has(n) ? wrap : n)).filter((i) => i >= 0);
-      if (!idx.length) continue;
+      const idx = g.covered
+        .map((n) => sibs.indexOf(inside.has(n) ? wrap : n))
+        .filter((i) => i >= 0);
+      if (!idx.length) {
+        continue;
+      }
       const lo = Math.min(...idx);
       const hi = Math.max(...idx);
       const start = sibs[lo];
       const prev = start[g.kind];
       const span = Math.max(hi - lo + 1, prev?.span ?? 0);
-      if (g.kind === "box") start.box = { ...(data.get(g) as Boundary), ...(prev as Boundary | undefined), span };
-      else start.summary = { ...(data.get(g) as Summary), ...(prev as Summary | undefined), span };
+      if (g.kind === "box") {
+        start.box = { ...(data.get(g) as Boundary), ...(prev as Boundary | undefined), span };
+      } else {
+        start.summary = { ...(data.get(g) as Summary), ...(prev as Summary | undefined), span };
+      }
     }
     created.push(wrap);
   }
@@ -545,9 +663,13 @@ export function summaryGroups(siblings: MindNode[]): Map<string, MindNode> {
   const out = new Map<string, MindNode>();
   for (let i = 0; i < siblings.length; i++) {
     const start = siblings[i];
-    if (!start.summary || out.has(start.id)) continue;
+    if (!start.summary || out.has(start.id)) {
+      continue;
+    }
     const end = Math.min(siblings.length, i + Math.max(1, start.summary.span));
-    for (let j = i; j < end; j++) out.set(siblings[j].id, start);
+    for (let j = i; j < end; j++) {
+      out.set(siblings[j].id, start);
+    }
   }
   return out;
 }
@@ -563,18 +685,26 @@ export function pathOf(node: MindNode): string {
   while (cur.parent) {
     const i = cur.parent.children.indexOf(cur);
     // 概要主题不在 children 里：写成 s 加起始节点的下标，如 "0/2/s1"
-    parts.unshift(i < 0 && cur.topicOf ? `s${cur.parent.children.indexOf(cur.topicOf)}` : String(i));
+    parts.unshift(
+      i < 0 && cur.topicOf ? `s${cur.parent.children.indexOf(cur.topicOf)}` : String(i),
+    );
     cur = cur.parent;
   }
   return parts.join("/");
 }
 
 export function findByPath(root: MindNode, path: string): MindNode | null {
-  if (path === "") return root;
+  if (path === "") {
+    return root;
+  }
   let cur: MindNode | undefined = root;
   for (const p of path.split("/")) {
-    cur = p.startsWith("s") ? cur?.children[Number(p.slice(1))]?.summary?.topic : cur?.children[Number(p)];
-    if (!cur) return null;
+    cur = p.startsWith("s")
+      ? cur?.children[Number(p.slice(1))]?.summary?.topic
+      : cur?.children[Number(p)];
+    if (!cur) {
+      return null;
+    }
   }
   return cur;
 }
@@ -582,7 +712,9 @@ export function findByPath(root: MindNode, path: string): MindNode | null {
 export function findById(root: MindNode, id: string): MindNode | null {
   let found: MindNode | null = null;
   walkMap(root, (n) => {
-    if (n.id === id) found = n;
+    if (n.id === id) {
+      found = n;
+    }
   });
   return found;
 }
@@ -596,7 +728,9 @@ export function countDescendants(node: MindNode): number {
 export function isAncestor(maybeAncestor: MindNode, node: MindNode): boolean {
   let cur = node.parent;
   while (cur) {
-    if (cur === maybeAncestor) return true;
+    if (cur === maybeAncestor) {
+      return true;
+    }
     cur = cur.parent;
   }
   return false;
@@ -609,9 +743,14 @@ function refreshDepth(node: MindNode): void {
 }
 
 /** 新节点应当以标题还是列表写回：先跟随兄弟，否则看父节点能否再降一级标题 */
-export function kindForNewChild(parent: MindNode, style: DocStyle): { kind: NodeKind; level: number } {
+export function kindForNewChild(
+  parent: MindNode,
+  style: DocStyle,
+): { kind: NodeKind; level: number } {
   const sibling = parent.children[0];
-  if (sibling) return { kind: sibling.kind, level: sibling.level };
+  if (sibling) {
+    return { kind: sibling.kind, level: sibling.level };
+  }
   if (parent.kind === "heading" && parent.level + 1 <= Math.min(6, style.maxHeadingLevel)) {
     return { kind: "heading", level: parent.level + 1 };
   }
@@ -621,7 +760,10 @@ export function kindForNewChild(parent: MindNode, style: DocStyle): { kind: Node
 export function addChild(parent: MindNode, style: DocStyle, text = "", index?: number): MindNode {
   const { kind, level } = kindForNewChild(parent, style);
   const node = createNode({ parent, text, kind, level });
-  const at = index === undefined ? parent.children.length : Math.max(0, Math.min(index, parent.children.length));
+  const at =
+    index === undefined
+      ? parent.children.length
+      : Math.max(0, Math.min(index, parent.children.length));
   parent.children.splice(at, 0, node);
   return node;
 }
@@ -629,9 +771,17 @@ export function addChild(parent: MindNode, style: DocStyle, text = "", index?: n
 export function addSibling(node: MindNode, text = "", after = true): MindNode | null {
   const parent = node.parent;
   // 概要主题不在兄弟里，没有「前后」
-  if (!parent || isSummaryTopic(node)) return null;
+  if (!parent || isSummaryTopic(node)) {
+    return null;
+  }
   const idx = parent.children.indexOf(node);
-  const sibling = createNode({ parent, text, kind: node.kind, level: node.level, bullet: node.bullet });
+  const sibling = createNode({
+    parent,
+    text,
+    kind: node.kind,
+    level: node.level,
+    bullet: node.bullet,
+  });
   parent.children.splice(after ? idx + 1 : idx, 0, sibling);
   return sibling;
 }
@@ -642,11 +792,16 @@ export function addSibling(node: MindNode, text = "", after = true): MindNode | 
  */
 function releaseLead(node: MindNode): void {
   const parent = node.parent;
-  if (!node.lead || !parent) return;
+  if (!node.lead || !parent) {
+    return;
+  }
   const next = parent.children[parent.children.indexOf(node) + 1];
   const join = (a: string, b: string) => [a, b].filter(Boolean).join("\n\n");
-  if (next && next.kind === "list") next.lead = join(node.lead, next.lead);
-  else parent.tail = join(node.lead, parent.tail);
+  if (next && next.kind === "list") {
+    next.lead = join(node.lead, next.lead);
+  } else {
+    parent.tail = join(node.lead, parent.tail);
+  }
   node.lead = "";
 }
 
@@ -654,18 +809,27 @@ function releaseLead(node: MindNode): void {
 function releaseHidden(node: MindNode): void {
   const parent = node.parent;
   const after = node.hiddenAfter;
-  if (!parent || !after?.length) return;
+  if (!parent || !after?.length) {
+    return;
+  }
   node.hiddenAfter = undefined;
   const prev = parent.children[parent.children.indexOf(node) - 1];
-  if (prev) prev.hiddenAfter = [...(prev.hiddenAfter ?? []), ...after];
-  else parent.hiddenFirst = [...(parent.hiddenFirst ?? []), ...after];
+  if (prev) {
+    prev.hiddenAfter = [...(prev.hiddenAfter ?? []), ...after];
+  } else {
+    parent.hiddenFirst = [...(parent.hiddenFirst ?? []), ...after];
+  }
 }
 
 /** 写回用：可见的子节点连同挂着的隐藏节点，按文件里的顺序 */
 export function allChildren(node: MindNode): MindNode[] {
-  if (!node.hiddenFirst?.length && !node.children.some((c) => c.hiddenAfter?.length)) return node.children;
+  if (!node.hiddenFirst?.length && !node.children.some((c) => c.hiddenAfter?.length)) {
+    return node.children;
+  }
   const out = [...(node.hiddenFirst ?? [])];
-  for (const c of node.children) out.push(c, ...(c.hiddenAfter ?? []));
+  for (const c of node.children) {
+    out.push(c, ...(c.hiddenAfter ?? []));
+  }
   return out;
 }
 
@@ -674,7 +838,9 @@ export function countHidden(root: MindNode): number {
   let n = 0;
   const visit = (node: MindNode) => {
     for (const c of fileChildren(node)) {
-      if (c.hidden) n++;
+      if (c.hidden) {
+        n++;
+      }
       visit(c);
     }
   };
@@ -691,9 +857,13 @@ export function stripHidden(node: MindNode, onRemove?: (n: MindNode) => void): v
   if (all.some((c) => c.hidden)) {
     for (let i = 0; i < all.length; i++) {
       const c = all[i];
-      if (c.hidden) continue;
+      if (c.hidden) {
+        continue;
+      }
       for (const g of [c.box, c.summary]) {
-        if (!g || g.span <= 1) continue;
+        if (!g || g.span <= 1) {
+          continue;
+        }
         const visible = all.slice(i, i + g.span).filter((x) => !x.hidden).length;
         if (visible !== g.span) {
           g.raw = { span: g.span, visible };
@@ -708,41 +878,65 @@ export function stripHidden(node: MindNode, onRemove?: (n: MindNode) => void): v
         continue;
       }
       const prev = kept[kept.length - 1];
-      if (prev) prev.hiddenAfter = [...(prev.hiddenAfter ?? []), c];
-      else node.hiddenFirst = [...(node.hiddenFirst ?? []), c];
-      if (onRemove) walk(c, onRemove);
+      if (prev) {
+        prev.hiddenAfter = [...(prev.hiddenAfter ?? []), c];
+      } else {
+        node.hiddenFirst = [...(node.hiddenFirst ?? []), c];
+      }
+      if (onRemove) {
+        walk(c, onRemove);
+      }
     }
     node.children = kept;
   }
-  for (const c of node.children) stripHidden(c, onRemove);
-  for (const t of topicsOf(node)) stripHidden(t, onRemove);
+  for (const c of node.children) {
+    stripHidden(c, onRemove);
+  }
+  for (const t of topicsOf(node)) {
+    stripHidden(t, onRemove);
+  }
 }
 
 /** 右键「在脑图中隐藏」：打上 %%hide%%，从树里摘掉（写回时原位放回） */
 export function hideNode(node: MindNode): boolean {
   const parent = node.parent;
-  if (!parent) return false;
+  if (!parent) {
+    return false;
+  }
   const idx = parent.children.indexOf(node);
-  if (idx < 0) return false;
+  if (idx < 0) {
+    return false;
+  }
   passTopic(node);
   node.hidden = true;
   const prev = parent.children[idx - 1];
   const moving = [node, ...(node.hiddenAfter ?? [])];
   node.hiddenAfter = undefined;
-  if (prev) prev.hiddenAfter = [...(prev.hiddenAfter ?? []), ...moving];
-  else parent.hiddenFirst = [...(parent.hiddenFirst ?? []), ...moving];
+  if (prev) {
+    prev.hiddenAfter = [...(prev.hiddenAfter ?? []), ...moving];
+  } else {
+    parent.hiddenFirst = [...(parent.hiddenFirst ?? []), ...moving];
+  }
   parent.children.splice(idx, 1);
   // 罩着它的外框 / 概要少罩一个
   parent.children.forEach((s, i) => {
-    if (i >= idx) return;
-    for (const g of [s.box, s.summary]) if (g && i + g.span > idx) g.span = Math.max(1, g.span - 1);
+    if (i >= idx) {
+      return;
+    }
+    for (const g of [s.box, s.summary]) {
+      if (g && i + g.span > idx) {
+        g.span = Math.max(1, g.span - 1);
+      }
+    }
   });
   return true;
 }
 
 export function removeNode(node: MindNode): boolean {
   const parent = node.parent;
-  if (!parent) return false;
+  if (!parent) {
+    return false;
+  }
   // 删概要主题：这个概要整个去掉（被括住的兄弟不动）
   if (isSummaryTopic(node)) {
     node.topicOf!.summary = undefined;
@@ -751,7 +945,9 @@ export function removeNode(node: MindNode): boolean {
     return true;
   }
   const idx = parent.children.indexOf(node);
-  if (idx < 0) return false;
+  if (idx < 0) {
+    return false;
+  }
   releaseLead(node);
   releaseHidden(node);
   passTopic(node);
@@ -767,7 +963,9 @@ export function removeNode(node: MindNode): boolean {
 function passTopic(node: MindNode): void {
   const g = node.summary;
   const t = g?.topic;
-  if (!g || !t) return;
+  if (!g || !t) {
+    return;
+  }
   const sibs = node.parent!.children;
   const idx = sibs.indexOf(node);
   const next = sibs[idx + 1];
@@ -787,7 +985,9 @@ function passTopic(node: MindNode): void {
  */
 export function removeNodeKeepChildren(node: MindNode, style: DocStyle): MindNode[] {
   const parent = node.parent;
-  if (!parent) return [];
+  if (!parent) {
+    return [];
+  }
   const idx = parent.children.indexOf(node);
   const kids = [...node.children];
   const extra = kids.length - 1;
@@ -800,9 +1000,15 @@ export function removeNodeKeepChildren(node: MindNode, style: DocStyle): MindNod
     own.topic.topicOf = kids[0];
   }
   parent.children.forEach((s, i) => {
-    if (i >= idx) return;
-    if (s.box && i + s.box.span > idx) s.box.span = Math.max(1, s.box.span + extra);
-    if (s.summary && i + s.summary.span > idx) s.summary.span = Math.max(1, s.summary.span + extra);
+    if (i >= idx) {
+      return;
+    }
+    if (s.box && i + s.box.span > idx) {
+      s.box.span = Math.max(1, s.box.span + extra);
+    }
+    if (s.summary && i + s.summary.span > idx) {
+      s.summary.span = Math.max(1, s.summary.span + extra);
+    }
   });
   kids.forEach((c, i) => moveNode(c, parent, idx + 1 + i, style));
   removeNode(node);
@@ -813,21 +1019,35 @@ export function removeNodeKeepChildren(node: MindNode, style: DocStyle): MindNod
  * 移动节点到新父节点的 index 位置；禁止移到自己的子树里。
  * 挪完之后排在它后面、只能升成标题才写得回去的列表兄弟会被升级，记进 promoted（给界面提示用）
  */
-export function moveNode(node: MindNode, newParent: MindNode, index: number, style: DocStyle, promoted?: MindNode[]): boolean {
-  if (node === newParent || isAncestor(node, newParent) || !node.parent || isSummaryTopic(node)) return false;
+export function moveNode(
+  node: MindNode,
+  newParent: MindNode,
+  index: number,
+  style: DocStyle,
+  promoted?: MindNode[],
+): boolean {
+  if (node === newParent || isAncestor(node, newParent) || !node.parent || isSummaryTopic(node)) {
+    return false;
+  }
   const oldParent = node.parent;
   releaseLead(node);
   releaseHidden(node);
   const oldIdx = oldParent.children.indexOf(node);
   oldParent.children.splice(oldIdx, 1);
-  if (oldParent === newParent && index > oldIdx) index -= 1;
+  if (oldParent === newParent && index > oldIdx) {
+    index -= 1;
+  }
   const at = Math.max(0, Math.min(index, newParent.children.length));
   newParent.children.splice(at, 0, node);
   node.parent = newParent;
   // 从编号组拖到没编号的一组：有序列表的项目符号（2.）换回普通的，不然会把那组列表从中间断开
-  if (oldParent !== newParent && !newParent.numbered && orderedBullet(node.bullet)) node.bullet = "";
+  if (oldParent !== newParent && !newParent.numbered && orderedBullet(node.bullet)) {
+    node.bullet = "";
+  }
   // 自由主题只能挂在中心主题下；挪到别处就是普通节点了
-  if (newParent.parent) node.float = undefined;
+  if (newParent.parent) {
+    node.float = undefined;
+  }
   settleKind(node, style, promoted);
   refreshDepth(node);
   return true;
@@ -843,7 +1063,10 @@ export function moveNode(node: MindNode, newParent: MindNode, index: number, sty
  */
 function settleKind(node: MindNode, style: DocStyle, promoted?: MindNode[]): void {
   const parent = node.parent!;
-  if (parent.virtual) { toHeading(node, 1); return; }
+  if (parent.virtual) {
+    toHeading(node, 1);
+    return;
+  }
   const sibs = parent.children;
   const at = sibs.indexOf(node);
   const otherHeading = sibs.find((c) => c !== node && c.kind === "heading");
@@ -853,7 +1076,9 @@ function settleKind(node: MindNode, style: DocStyle, promoted?: MindNode[]): voi
   if (headingLevel && (node.kind === "heading" || headingBefore)) {
     toHeading(node, headingLevel);
     for (const c of sibs.slice(at + 1)) {
-      if (c.kind === "heading") continue;
+      if (c.kind === "heading") {
+        continue;
+      }
       toHeading(c, headingLevel);
       promoted?.push(c);
     }
@@ -886,18 +1111,28 @@ function kindBelow(parent: MindNode, style: DocStyle): { kind: NodeKind; level: 
 }
 
 /** 把一棵游离的子树（粘贴、导入得到的）挂到 parent 下，并按新位置重算 kind/level/depth */
-export function attachSubtree(node: MindNode, parent: MindNode, style: DocStyle, index?: number): void {
+export function attachSubtree(
+  node: MindNode,
+  parent: MindNode,
+  style: DocStyle,
+  index?: number,
+): void {
   const top = kindForNewChild(parent, style);
   node.parent = parent;
   // 粘贴进来的子树不带自由主题的位置（挂在中心主题下也会和原来的叠在一起），也不带原来位置上的前置段落
   node.float = undefined;
   node.lead = "";
-  const at = index === undefined ? parent.children.length : Math.max(0, Math.min(index, parent.children.length));
+  const at =
+    index === undefined
+      ? parent.children.length
+      : Math.max(0, Math.min(index, parent.children.length));
   parent.children.splice(at, 0, node);
   node.kind = top.kind;
   node.level = top.level;
   node.depth = parent.depth + 1;
-  if (!parent.numbered && orderedBullet(node.bullet)) node.bullet = "";
+  if (!parent.numbered && orderedBullet(node.bullet)) {
+    node.bullet = "";
+  }
   const fix = (n: MindNode) => {
     const k = kindBelow(n, style);
     for (const c of n.children) {
@@ -951,8 +1186,12 @@ export function cloneTree(node: MindNode, parent: MindNode | null = null): MindN
     copy.summary!.topic = t;
   }
   copy.children = node.children.map((c) => cloneTree(c, copy));
-  if (node.hiddenFirst) copy.hiddenFirst = node.hiddenFirst.map((c) => cloneTree(c, copy));
-  if (node.hiddenAfter) copy.hiddenAfter = node.hiddenAfter.map((c) => cloneTree(c, parent));
+  if (node.hiddenFirst) {
+    copy.hiddenFirst = node.hiddenFirst.map((c) => cloneTree(c, copy));
+  }
+  if (node.hiddenAfter) {
+    copy.hiddenAfter = node.hiddenAfter.map((c) => cloneTree(c, parent));
+  }
   return copy;
 }
 
@@ -972,8 +1211,12 @@ export const TYPED_NUMBER_RE = /^\d{1,3}(?:[.)．]\s+|、\s*)(?=\S)/;
  */
 export function stripTypedNumbers(parent: MindNode): boolean {
   const kids = parent.children.filter((c) => !c.topicOf && !c.float);
-  if (!kids.length || !kids.every((c) => TYPED_NUMBER_RE.test(c.text))) return false;
-  for (const c of kids) c.text = c.text.replace(TYPED_NUMBER_RE, "");
+  if (!kids.length || !kids.every((c) => TYPED_NUMBER_RE.test(c.text))) {
+    return false;
+  }
+  for (const c of kids) {
+    c.text = c.text.replace(TYPED_NUMBER_RE, "");
+  }
   return true;
 }
 
@@ -986,7 +1229,9 @@ export function numberStart(parent: MindNode): number {
 /** 编号组里节点前面显示的编号（「3.」）；父节点没开编号、概要主题、自由主题返回 null */
 export function numberLabel(node: MindNode): string | null {
   const p = node.parent;
-  if (!p?.numbered || node.topicOf || node.float) return null;
+  if (!p?.numbered || node.topicOf || node.float) {
+    return null;
+  }
   const kids = p.children.filter((c) => !c.topicOf && !c.float);
   const i = kids.indexOf(node);
   return i < 0 ? null : `${numberStart(p) + i}.`;
@@ -1004,12 +1249,17 @@ export function adoptIds(prev: MindNode, next: MindNode): void {
     const pool = new Map<string, MindNode[]>();
     for (const c of fileChildren(a)) {
       const list = pool.get(key(c));
-      if (list) list.push(c);
-      else pool.set(key(c), [c]);
+      if (list) {
+        list.push(c);
+      } else {
+        pool.set(key(c), [c]);
+      }
     }
     for (const c of fileChildren(b)) {
       const old = pool.get(key(c))?.shift();
-      if (old) match(old, c);
+      if (old) {
+        match(old, c);
+      }
     }
   };
   match(prev, next);

@@ -14,7 +14,15 @@ const mo = moment as unknown as (input: unknown, format?: string, strict?: boole
 
 /** 日记的日期格式只取文件名那段（YYYY/MM/YYYY-MM-DD 的最后一段），链接按文件名就能找到 */
 function noteFormat(app: App): string {
-  const internal = (app as unknown as { internalPlugins?: { getPluginById?(id: string): { enabled?: boolean; instance?: { options?: { format?: string } } } | null } }).internalPlugins;
+  const internal = (
+    app as unknown as {
+      internalPlugins?: {
+        getPluginById?(
+          id: string,
+        ): { enabled?: boolean; instance?: { options?: { format?: string } } } | null;
+      };
+    }
+  ).internalPlugins;
   const daily = internal?.getPluginById?.("daily-notes");
   const fmt = (daily?.enabled !== false && daily?.instance?.options?.format) || "YYYY-MM-DD";
   return fmt.split("/").pop() || "YYYY-MM-DD";

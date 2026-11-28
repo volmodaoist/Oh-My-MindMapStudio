@@ -1,4 +1,14 @@
-import { AbstractInputSuggest, App, Platform, PluginSettingTab, Setting, setIcon, TFile, type SettingDefinition, type SettingDefinitionItem } from "obsidian";
+import {
+  AbstractInputSuggest,
+  App,
+  Platform,
+  PluginSettingTab,
+  Setting,
+  setIcon,
+  TFile,
+  type SettingDefinition,
+  type SettingDefinitionItem,
+} from "obsidian";
 import type { TaskProgressMode } from "@/src/engine/content";
 import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "@/src/review/core";
 import { STRUCTURES, Structure } from "@/src/engine/layout";
@@ -13,14 +23,33 @@ import { ConfirmModal, CustomThemeModal, themeFromBase } from "@/src/ui/themes/c
 import { THEME_LIST, themeShortLabel, type ThemeName } from "@/src/ui/themes";
 import type MindMapPlugin from "@/src/main";
 import type { RelShape } from "@/src/engine/nodes";
-import { colorLabel, redrawAllCanvases, refreshAllBars, syncNotesExpandedAll, toolIcon } from "@/src/features/canvas";
+import {
+  colorLabel,
+  redrawAllCanvases,
+  refreshAllBars,
+  syncNotesExpandedAll,
+  toolIcon,
+} from "@/src/features/canvas";
 import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/common";
 import { colorTitle } from "@/src/ui/common";
-import { type BarItem, EMBED_TOOLBAR_DEFAULT, encodeLayout, isSep, mergeLayout, moveItem, moveTo, nodebarDefault, sameAsDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
+import {
+  type BarItem,
+  EMBED_TOOLBAR_DEFAULT,
+  encodeLayout,
+  isSep,
+  mergeLayout,
+  moveItem,
+  moveTo,
+  nodebarDefault,
+  sameAsDefault,
+  TOOLBAR_DEFAULT,
+} from "@/src/ui/toolbar";
 
 /** 嵌入的脑图选了「自定义」就用自己那份按钮清单，否则和打开的脑图一样 */
 export function embedToolbarLayout(s: MindMapSettings): BarItem[] {
-  return s.embedToolbar === "custom" ? mergeLayout(s.embedToolbarLayout, EMBED_TOOLBAR_DEFAULT) : mergeLayout(s.toolbarLayout, TOOLBAR_DEFAULT);
+  return s.embedToolbar === "custom"
+    ? mergeLayout(s.embedToolbarLayout, EMBED_TOOLBAR_DEFAULT)
+    : mergeLayout(s.toolbarLayout, TOOLBAR_DEFAULT);
 }
 
 const FUNDING_URL = "https://afdian.com/a/jackweigogoga";
@@ -141,7 +170,10 @@ export interface MindMapSettings {
   /** 浮动工具栏里的节点颜色（逗号隔开的颜色名或 #色值） */
   nodeColors: string;
   /** 颜色下拉记住的：上次用的文字颜色、荧光笔（色条上那个），三种颜色各自最近使用的（color-palette.ts） */
-  colorMemory: { last: Partial<Record<"text" | "bg" | "node", string>>; recent: Partial<Record<"text" | "bg" | "node", string[]>> };
+  colorMemory: {
+    last: Partial<Record<"text" | "bg" | "node", string>>;
+    recent: Partial<Record<"text" | "bg" | "node", string[]>>;
+  };
   /** 滚轮行为：pan 平移（Cmd/Ctrl+滚轮缩放），zoom 直接缩放（Shift+滚轮平移） */
   wheelAction: "pan" | "zoom";
   /** 左键拖空白处：pan 平移（Shift+拖框选），select 框选（右键或中键拖平移，XMind 的习惯） */
@@ -232,10 +264,30 @@ export interface SavedViewport {
 }
 /** label 用 getter：设置页打开时才查字典，跟随界面语言 */
 export const TOOLBAR_POSITIONS: { id: ToolbarPosition; readonly label: string }[] = [
-  { id: "bottom", get label() { return t("toolbarPos.bottom"); } },
-  { id: "top", get label() { return t("toolbarPos.top"); } },
-  { id: "left", get label() { return t("toolbarPos.left"); } },
-  { id: "right", get label() { return t("toolbarPos.right"); } },
+  {
+    id: "bottom",
+    get label() {
+      return t("toolbarPos.bottom");
+    },
+  },
+  {
+    id: "top",
+    get label() {
+      return t("toolbarPos.top");
+    },
+  },
+  {
+    id: "left",
+    get label() {
+      return t("toolbarPos.left");
+    },
+  },
+  {
+    id: "right",
+    get label() {
+      return t("toolbarPos.right");
+    },
+  },
 ];
 
 /** 默认三种常用颜色：红、蓝、绿；荧光笔带一点透明，暗色主题下浅色文字也看得清 */
@@ -377,8 +429,11 @@ export class MindMapSettingTab extends PluginSettingTab {
    */
   private refresh(): void {
     const tab = this as unknown as { update?: () => void };
-    if (declarative() && typeof tab.update === "function") tab.update();
-    else this.display();
+    if (declarative() && typeof tab.update === "function") {
+      tab.update();
+    } else {
+      this.display();
+    }
   }
 
   getControlValue(key: string): unknown {
@@ -389,7 +444,9 @@ export class MindMapSettingTab extends PluginSettingTab {
   async setControlValue(key: string, value: unknown): Promise<void> {
     const settings = this.plugin.settings as unknown as Record<string, unknown>;
     settings[key] = NUMBER_DROPDOWNS.has(key) ? Number(value) : value;
-    if (key === "rememberViewport" && !value) this.plugin.viewports.clear();
+    if (key === "rememberViewport" && !value) {
+      this.plugin.viewports.clear();
+    }
     await this.plugin.saveSettings();
     this.afterChange(key as Key, value);
   }
@@ -443,7 +500,9 @@ export class MindMapSettingTab extends PluginSettingTab {
         p.review?.changed();
         return;
       case "foldFollow":
-        if (value) p.syncFolds();
+        if (value) {
+          p.syncFolds();
+        }
         return;
       default:
         return;
@@ -451,22 +510,48 @@ export class MindMapSettingTab extends PluginSettingTab {
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const toggle = (key: Key, name: string, desc: string, aliases?: string[]): SettingDefinition => ({ name, desc, aliases, control: { type: "toggle", key } });
-    const dropdown = (key: Key, name: string, desc: string, options: Record<string, string>, aliases?: string[]): SettingDefinition => ({
+    const toggle = (
+      key: Key,
+      name: string,
+      desc: string,
+      aliases?: string[],
+    ): SettingDefinition => ({ name, desc, aliases, control: { type: "toggle", key } });
+    const dropdown = (
+      key: Key,
+      name: string,
+      desc: string,
+      options: Record<string, string>,
+      aliases?: string[],
+    ): SettingDefinition => ({
       name,
       desc,
       aliases,
       control: { type: "dropdown", key, options },
     });
-    const text = (key: Key, name: string, desc: string, placeholder: string, aliases?: string[]): SettingDefinition => ({
+    const text = (
+      key: Key,
+      name: string,
+      desc: string,
+      placeholder: string,
+      aliases?: string[],
+    ): SettingDefinition => ({
       name,
       desc,
       aliases,
       control: { type: "text", key, placeholder },
     });
-    const group = (heading: string, items: SettingDefinition[]): SettingDefinitionItem => ({ type: "group", heading, items });
+    const group = (heading: string, items: SettingDefinition[]): SettingDefinitionItem => ({
+      type: "group",
+      heading,
+      items,
+    });
     /** 子页面：入口页一行一个，desc 说里面有什么；displayValue 让人不点进去也看得到当前状态 */
-    const page = (name: string, desc: string, items: SettingDefinitionItem[], displayValue?: () => string): SettingDefinitionItem => ({
+    const page = (
+      name: string,
+      desc: string,
+      items: SettingDefinitionItem[],
+      displayValue?: () => string,
+    ): SettingDefinitionItem => ({
       type: "page",
       name,
       desc,
@@ -480,22 +565,97 @@ export class MindMapSettingTab extends PluginSettingTab {
         t("settings.group.open"),
         t("settings.page.open"),
         [
-          dropdown("openView", t("settings.openView.name"), t("settings.openView.desc"), { fit: t("settings.openView.fit"), center: t("settings.openView.center") }),
-          toggle("rememberViewport", t("settings.rememberViewport.name"), t("settings.rememberViewport.desc")),
-          dropdown("touchToggles", t("settings.touchToggles.name"), t("settings.touchToggles.desc"), { always: t("settings.touchToggles.always"), selected: t("settings.touchToggles.selected") }, ["fold", "折叠", "按钮", "touch", "手机", "平板"]),
-          dropdown("defaultStructure", t("settings.structure.name"), t("settings.structure.desc"), Object.fromEntries(STRUCTURES.map((x) => [x.id, x.label])), ["layout", "布局"]),
-          dropdown("defaultTheme", t("settings.theme.name"), t("settings.theme.desc"), Object.fromEntries(themeIds().map((id) => [id, themeLabel(id)])), ["style", "风格", "配色"]),
-          this.scaleSetting("spacingScale", t("settings.spacing.name"), t("settings.spacing.desc"), 50, 200),
-          this.scaleSetting("fontScale", t("settings.fontScale.name"), t("settings.fontScale.desc"), 70, 150),
-          dropdown("mapFont", t("settings.mapFont.name"), t("settings.mapFont.desc"), { interface: t("settings.mapFont.interface"), text: t("settings.mapFont.text"), custom: t("settings.mapFont.custom") }, ["font", "字体", "typeface"]),
-          text("mapFontName", t("settings.mapFontName.name"), t("settings.mapFontName.desc"), "LXGW WenKai", ["font", "字体"]),
-          this.sizeSetting("imageThumbWidth", t("settings.imageThumbWidth.name"), t("settings.imageThumbWidth.desc"), 120, 800, t("settings.resetImageThumb")),
-          this.sizeSetting("imageMaxWidth", t("settings.imageMaxWidth.name"), t("settings.imageMaxWidth.desc"), 400, 2000, t("settings.resetImageMax")),
+          dropdown("openView", t("settings.openView.name"), t("settings.openView.desc"), {
+            fit: t("settings.openView.fit"),
+            center: t("settings.openView.center"),
+          }),
+          toggle(
+            "rememberViewport",
+            t("settings.rememberViewport.name"),
+            t("settings.rememberViewport.desc"),
+          ),
+          dropdown(
+            "touchToggles",
+            t("settings.touchToggles.name"),
+            t("settings.touchToggles.desc"),
+            {
+              always: t("settings.touchToggles.always"),
+              selected: t("settings.touchToggles.selected"),
+            },
+            ["fold", "折叠", "按钮", "touch", "手机", "平板"],
+          ),
+          dropdown(
+            "defaultStructure",
+            t("settings.structure.name"),
+            t("settings.structure.desc"),
+            Object.fromEntries(STRUCTURES.map((x) => [x.id, x.label])),
+            ["layout", "布局"],
+          ),
+          dropdown(
+            "defaultTheme",
+            t("settings.theme.name"),
+            t("settings.theme.desc"),
+            Object.fromEntries(themeIds().map((id) => [id, themeLabel(id)])),
+            ["style", "风格", "配色"],
+          ),
+          this.scaleSetting(
+            "spacingScale",
+            t("settings.spacing.name"),
+            t("settings.spacing.desc"),
+            50,
+            200,
+          ),
+          this.scaleSetting(
+            "fontScale",
+            t("settings.fontScale.name"),
+            t("settings.fontScale.desc"),
+            70,
+            150,
+          ),
+          dropdown(
+            "mapFont",
+            t("settings.mapFont.name"),
+            t("settings.mapFont.desc"),
+            {
+              interface: t("settings.mapFont.interface"),
+              text: t("settings.mapFont.text"),
+              custom: t("settings.mapFont.custom"),
+            },
+            ["font", "字体", "typeface"],
+          ),
+          text(
+            "mapFontName",
+            t("settings.mapFontName.name"),
+            t("settings.mapFontName.desc"),
+            "LXGW WenKai",
+            ["font", "字体"],
+          ),
+          this.sizeSetting(
+            "imageThumbWidth",
+            t("settings.imageThumbWidth.name"),
+            t("settings.imageThumbWidth.desc"),
+            120,
+            800,
+            t("settings.resetImageThumb"),
+          ),
+          this.sizeSetting(
+            "imageMaxWidth",
+            t("settings.imageMaxWidth.name"),
+            t("settings.imageMaxWidth.desc"),
+            400,
+            2000,
+            t("settings.resetImageMax"),
+          ),
           dropdown(
             "taskProgress",
             t("settings.taskProgress.name"),
             t("settings.taskProgress.desc"),
-            { off: t("settings.taskProgress.off"), percent: t("settings.taskProgress.percent"), count: t("settings.taskProgress.count"), both: t("settings.taskProgress.both") },
+            {
+              off: t("settings.taskProgress.off"),
+              percent: t("settings.taskProgress.percent"),
+              count: t("settings.taskProgress.count"),
+              both: t("settings.taskProgress.both"),
+            },
             ["task", "todo", "checkbox", "progress", "任务", "清单", "待办", "进度", "完成"],
           ),
           dropdown(
@@ -505,29 +665,87 @@ export class MindMapSettingTab extends PluginSettingTab {
             { end: t("settings.taskProgressPos.end"), below: t("settings.taskProgressPos.below") },
             ["task", "progress", "任务", "进度", "位置", "下方"],
           ),
-          dropdown("relShape", t("settings.relShape.name"), t("settings.relShape.desc"), { curve: t("edge.curve"), straight: t("edge.straight"), elbow: t("edge.elbow") }, ["relationship", "关联线", "直线", "line"]),
+          dropdown(
+            "relShape",
+            t("settings.relShape.name"),
+            t("settings.relShape.desc"),
+            { curve: t("edge.curve"), straight: t("edge.straight"), elbow: t("edge.elbow") },
+            ["relationship", "关联线", "直线", "line"],
+          ),
           dropdown(
             "levelColors",
             t("settings.levelColors.name"),
             t("settings.levelColors.desc"),
-            { off: t("settings.levelColors.off"), headings: t("settings.levelColors.headings"), custom: t("settings.levelColors.custom") },
+            {
+              off: t("settings.levelColors.off"),
+              headings: t("settings.levelColors.headings"),
+              custom: t("settings.levelColors.custom"),
+            },
             ["level", "depth", "heading", "层级", "标题颜色", "配色", "着色"],
           ),
-          this.colorListSetting("levelPalette", "text", t("settings.levelPalette.name"), t("settings.levelPalette.desc"), ["level", "层级", "配色"]),
-          toggle("pdfBorder", t("settings.pdfBorder.name"), t("settings.pdfBorder.desc"), ["pdf", "pdf++", "标注", "外框", "颜色"]),
-          this.sliderWithReset("pdfBorderFade", t("settings.pdfBorderFade.name"), t("settings.pdfBorderFade.desc"), 0, 90, 5, 30, t("settings.reset"), () => {
-            this.plugin.resetNodeDecor();
-            redrawAllCanvases();
-          }),
+          this.colorListSetting(
+            "levelPalette",
+            "text",
+            t("settings.levelPalette.name"),
+            t("settings.levelPalette.desc"),
+            ["level", "层级", "配色"],
+          ),
+          toggle("pdfBorder", t("settings.pdfBorder.name"), t("settings.pdfBorder.desc"), [
+            "pdf",
+            "pdf++",
+            "标注",
+            "外框",
+            "颜色",
+          ]),
+          this.sliderWithReset(
+            "pdfBorderFade",
+            t("settings.pdfBorderFade.name"),
+            t("settings.pdfBorderFade.desc"),
+            0,
+            90,
+            5,
+            30,
+            t("settings.reset"),
+            () => {
+              this.plugin.resetNodeDecor();
+              redrawAllCanvases();
+            },
+          ),
         ],
         () => STRUCTURES.find((x) => x.id === settings.defaultStructure)?.label ?? "",
       ),
       page(t("settings.group.edit"), t("settings.page.edit"), [
-        dropdown("editCaret", t("settings.editCaret.name"), t("settings.editCaret.desc"), { select: t("settings.editCaret.select"), end: t("settings.editCaret.end") }, ["cursor", "光标"]),
-        toggle("keepBlankLines", t("settings.keepBlankLines.name"), t("settings.keepBlankLines.desc"), ["blank line", "空行", "换行", "多行"]),
-        toggle("keepEdgeSpaces", t("settings.keepEdgeSpaces.name"), t("settings.keepEdgeSpaces.desc"), ["space", "空格", "nbsp", "缩进", "开头", "结尾"]),
-        toggle("splitKeepOriginal", t("settings.splitKeepOriginal.name"), t("settings.splitKeepOriginal.desc"), ["split", "拆分", "拆成子节点"]),
-        toggle("splitKeepDelims", t("settings.splitKeepDelims.name"), t("settings.splitKeepDelims.desc"), ["split", "拆分", "标点", "序号"]),
+        dropdown(
+          "editCaret",
+          t("settings.editCaret.name"),
+          t("settings.editCaret.desc"),
+          { select: t("settings.editCaret.select"), end: t("settings.editCaret.end") },
+          ["cursor", "光标"],
+        ),
+        toggle(
+          "keepBlankLines",
+          t("settings.keepBlankLines.name"),
+          t("settings.keepBlankLines.desc"),
+          ["blank line", "空行", "换行", "多行"],
+        ),
+        toggle(
+          "keepEdgeSpaces",
+          t("settings.keepEdgeSpaces.name"),
+          t("settings.keepEdgeSpaces.desc"),
+          ["space", "空格", "nbsp", "缩进", "开头", "结尾"],
+        ),
+        toggle(
+          "splitKeepOriginal",
+          t("settings.splitKeepOriginal.name"),
+          t("settings.splitKeepOriginal.desc"),
+          ["split", "拆分", "拆成子节点"],
+        ),
+        toggle(
+          "splitKeepDelims",
+          t("settings.splitKeepDelims.name"),
+          t("settings.splitKeepDelims.desc"),
+          ["split", "拆分", "标点", "序号"],
+        ),
         {
           name: t("settings.customSplits.name"),
           desc: t("settings.customSplits.desc"),
@@ -544,45 +762,190 @@ export class MindMapSettingTab extends PluginSettingTab {
             });
           },
         },
-        dropdown("linkOpen", t("settings.linkOpen.name"), t("settings.linkOpen.desc"), { current: t("settings.linkOpen.current"), tab: t("settings.linkOpen.tab"), split: t("settings.linkOpen.split") }, ["link", "链接", "分屏", "split", "打开"]),
-        toggle("linkFocusNote", t("settings.linkFocusNote.name"), t("settings.linkFocusNote.desc"), ["focus", "焦点", "分屏", "split"]),
-        toggle("linkReuseOpen", t("settings.linkReuseOpen.name"), t("settings.linkReuseOpen.desc"), ["link", "链接", "分屏", "split", "跳转", "已经打开"]),
-        dropdown("newNoteFolder", t("settings.newNoteFolder.name"), t("settings.newNoteFolder.desc"), { default: t("settings.newNoteFolder.default"), map: t("settings.newNoteFolder.map"), mapSub: t("settings.newNoteFolder.mapSub"), custom: t("settings.newNoteFolder.custom") }, ["folder", "文件夹", "新建", "位置", "存放"]),
-        text("newNoteFolderPath", t("settings.newNoteFolderPath.name"), t("settings.newNoteFolderPath.desc"), t("settings.newNoteFolderPath.placeholder"), ["folder", "文件夹", "路径"]),
-        dropdown("wheelAction", t("settings.wheel.name"), t("settings.wheel.desc"), { pan: t("settings.wheel.pan"), zoom: t("settings.wheel.zoom") }, ["scroll", "滚动", "缩放"]),
-        dropdown("embedWheel", t("settings.embedWheel.name"), t("settings.embedWheel.desc"), { click: t("settings.embedWheel.click"), always: t("settings.embedWheel.always") }, ["embed", "嵌入", "滚轮", "scroll", "锁定"]),
-        dropdown("leftDrag", t("settings.leftDrag.name"), t("settings.leftDrag.desc"), { pan: t("settings.leftDrag.pan"), select: t("settings.leftDrag.select") }, ["marquee", "框选", "平移"]),
+        dropdown(
+          "linkOpen",
+          t("settings.linkOpen.name"),
+          t("settings.linkOpen.desc"),
+          {
+            current: t("settings.linkOpen.current"),
+            tab: t("settings.linkOpen.tab"),
+            split: t("settings.linkOpen.split"),
+          },
+          ["link", "链接", "分屏", "split", "打开"],
+        ),
+        toggle(
+          "linkFocusNote",
+          t("settings.linkFocusNote.name"),
+          t("settings.linkFocusNote.desc"),
+          ["focus", "焦点", "分屏", "split"],
+        ),
+        toggle(
+          "linkReuseOpen",
+          t("settings.linkReuseOpen.name"),
+          t("settings.linkReuseOpen.desc"),
+          ["link", "链接", "分屏", "split", "跳转", "已经打开"],
+        ),
+        dropdown(
+          "newNoteFolder",
+          t("settings.newNoteFolder.name"),
+          t("settings.newNoteFolder.desc"),
+          {
+            default: t("settings.newNoteFolder.default"),
+            map: t("settings.newNoteFolder.map"),
+            mapSub: t("settings.newNoteFolder.mapSub"),
+            custom: t("settings.newNoteFolder.custom"),
+          },
+          ["folder", "文件夹", "新建", "位置", "存放"],
+        ),
+        text(
+          "newNoteFolderPath",
+          t("settings.newNoteFolderPath.name"),
+          t("settings.newNoteFolderPath.desc"),
+          t("settings.newNoteFolderPath.placeholder"),
+          ["folder", "文件夹", "路径"],
+        ),
+        dropdown(
+          "wheelAction",
+          t("settings.wheel.name"),
+          t("settings.wheel.desc"),
+          { pan: t("settings.wheel.pan"), zoom: t("settings.wheel.zoom") },
+          ["scroll", "滚动", "缩放"],
+        ),
+        dropdown(
+          "embedWheel",
+          t("settings.embedWheel.name"),
+          t("settings.embedWheel.desc"),
+          { click: t("settings.embedWheel.click"), always: t("settings.embedWheel.always") },
+          ["embed", "嵌入", "滚轮", "scroll", "锁定"],
+        ),
+        dropdown(
+          "leftDrag",
+          t("settings.leftDrag.name"),
+          t("settings.leftDrag.desc"),
+          { pan: t("settings.leftDrag.pan"), select: t("settings.leftDrag.select") },
+          ["marquee", "框选", "平移"],
+        ),
         toggle("dragToFloat", t("settings.dragToFloat.name"), t("settings.dragToFloat.desc")),
-        toggle("centerOnSelect", t("settings.centerOnSelect.name"), t("settings.centerOnSelect.desc"), ["center", "居中", "跟随"]),
-        toggle("hideSyntax", t("settings.hideSyntax.name"), t("settings.hideSyntax.desc"), ["markdown", "bold", "加粗", "荧光笔", "源码"]),
-        toggle("widthHandleOnHover", t("settings.widthHandleOnHover.name"), t("settings.widthHandleOnHover.desc"), ["width", "宽度", "手柄"]),
-        toggle("newNodeName", t("settings.newNodeName.name"), t("settings.newNodeName.desc"), ["new node", "新建", "默认名字", "主题1"]),
-        toggle("numberByTyping", t("settings.autoNumber.name"), t("settings.autoNumber.desc"), ["number", "编号", "序号", "有序列表"]),
-        toggle("autoSplitMixedLinks", t("settings.autoSplitMixedLinks.name"), t("settings.autoSplitMixedLinks.desc"), ["link", "双链", "拆分"]),
-        toggle("strikeDoneTasks", t("settings.strikeDoneTasks.name"), t("settings.strikeDoneTasks.desc"), ["task", "任务", "删除线", "strikethrough"]),
-        toggle("copyPlain", t("settings.copyPlain.name"), t("settings.copyPlain.desc"), ["clipboard", "剪贴板"]),
-        toggle("pasteLinkTitle", t("settings.pasteLinkTitle.name"), t("settings.pasteLinkTitle.desc"), ["link", "url", "链接", "网址"]),
-        toggle("cleanAttachments", t("settings.cleanAttachments.name"), t("settings.cleanAttachments.desc"), ["image", "attachment", "delete", "图片", "附件", "删除", "回收站"]),
-        { name: t("settings.hover.name"), desc: t("settings.hover.desc", { source: t("hover.display") }), aliases: ["page preview", "页面预览"] },
+        toggle(
+          "centerOnSelect",
+          t("settings.centerOnSelect.name"),
+          t("settings.centerOnSelect.desc"),
+          ["center", "居中", "跟随"],
+        ),
+        toggle("hideSyntax", t("settings.hideSyntax.name"), t("settings.hideSyntax.desc"), [
+          "markdown",
+          "bold",
+          "加粗",
+          "荧光笔",
+          "源码",
+        ]),
+        toggle(
+          "widthHandleOnHover",
+          t("settings.widthHandleOnHover.name"),
+          t("settings.widthHandleOnHover.desc"),
+          ["width", "宽度", "手柄"],
+        ),
+        toggle("newNodeName", t("settings.newNodeName.name"), t("settings.newNodeName.desc"), [
+          "new node",
+          "新建",
+          "默认名字",
+          "主题1",
+        ]),
+        toggle("numberByTyping", t("settings.autoNumber.name"), t("settings.autoNumber.desc"), [
+          "number",
+          "编号",
+          "序号",
+          "有序列表",
+        ]),
+        toggle(
+          "autoSplitMixedLinks",
+          t("settings.autoSplitMixedLinks.name"),
+          t("settings.autoSplitMixedLinks.desc"),
+          ["link", "双链", "拆分"],
+        ),
+        toggle(
+          "strikeDoneTasks",
+          t("settings.strikeDoneTasks.name"),
+          t("settings.strikeDoneTasks.desc"),
+          ["task", "任务", "删除线", "strikethrough"],
+        ),
+        toggle("copyPlain", t("settings.copyPlain.name"), t("settings.copyPlain.desc"), [
+          "clipboard",
+          "剪贴板",
+        ]),
+        toggle(
+          "pasteLinkTitle",
+          t("settings.pasteLinkTitle.name"),
+          t("settings.pasteLinkTitle.desc"),
+          ["link", "url", "链接", "网址"],
+        ),
+        toggle(
+          "cleanAttachments",
+          t("settings.cleanAttachments.name"),
+          t("settings.cleanAttachments.desc"),
+          ["image", "attachment", "delete", "图片", "附件", "删除", "回收站"],
+        ),
+        {
+          name: t("settings.hover.name"),
+          desc: t("settings.hover.desc", { source: t("hover.display") }),
+          aliases: ["page preview", "页面预览"],
+        },
         group(t("settings.group.markers"), [
-          text("customMarkers", t("settings.customMarkers.name"), t("settings.customMarkers.desc"), "🎯 📎 ★ ◆", ["emoji", "icon", "图标"]),
-          toggle("customMarkersExclusive", t("settings.customMarkersExclusive.name"), t("settings.customMarkersExclusive.desc")),
+          text(
+            "customMarkers",
+            t("settings.customMarkers.name"),
+            t("settings.customMarkers.desc"),
+            "🎯 📎 ★ ◆",
+            ["emoji", "icon", "图标"],
+          ),
+          toggle(
+            "customMarkersExclusive",
+            t("settings.customMarkersExclusive.name"),
+            t("settings.customMarkersExclusive.desc"),
+          ),
         ]),
       ]),
       page(
         t("settings.group.toolbar"),
         t("settings.page.toolbar"),
         [
-          dropdown("toolbarPosition", t("settings.toolbar.name"), t("settings.toolbar.desc"), Object.fromEntries(TOOLBAR_POSITIONS.map((x) => [x.id, x.label]))),
+          dropdown(
+            "toolbarPosition",
+            t("settings.toolbar.name"),
+            t("settings.toolbar.desc"),
+            Object.fromEntries(TOOLBAR_POSITIONS.map((x) => [x.id, x.label])),
+          ),
           toggle("showNodebar", t("settings.showNodebar.name"), t("settings.showNodebar.desc")),
-          toggle("zenHideObsidian", t("settings.zenHideObsidian.name"), t("settings.zenHideObsidian.desc")),
+          toggle(
+            "zenHideObsidian",
+            t("settings.zenHideObsidian.name"),
+            t("settings.zenHideObsidian.desc"),
+          ),
           this.barLayoutPage("nodebarLayout"),
           this.barLayoutPage("toolbarLayout"),
           this.barLayoutPage("embedToolbarLayout"),
-          this.colorListSetting("nodeColors", "node", t("settings.nodeColors.name"), t("settings.nodeColors.desc"), ["palette", "色块", "调色板"]),
+          this.colorListSetting(
+            "nodeColors",
+            "node",
+            t("settings.nodeColors.name"),
+            t("settings.nodeColors.desc"),
+            ["palette", "色块", "调色板"],
+          ),
           toggle("formatBar", t("settings.formatBar.name"), t("settings.formatBar.desc")),
-          this.colorListSetting("textColors", "text", t("settings.textColors.name"), t("settings.textColors.desc"), ["font color", "字体颜色"]),
-          this.colorListSetting("highlightColors", "bg", t("settings.highlightColors.name"), t("settings.highlightColors.desc"), ["highlight", "高亮", "背景色"]),
+          this.colorListSetting(
+            "textColors",
+            "text",
+            t("settings.textColors.name"),
+            t("settings.textColors.desc"),
+            ["font color", "字体颜色"],
+          ),
+          this.colorListSetting(
+            "highlightColors",
+            "bg",
+            t("settings.highlightColors.name"),
+            t("settings.highlightColors.desc"),
+            ["highlight", "高亮", "背景色"],
+          ),
         ],
         () => t("settings.page.colorCount", { n: parseNodeColors(settings.nodeColors).length }),
       ),
@@ -592,50 +955,168 @@ export class MindMapSettingTab extends PluginSettingTab {
           "noteCardShow",
           t("settings.noteCardShow.name"),
           t("settings.noteCardShow.desc"),
-          { all: t("settings.noteCardShow.all"), list: t("settings.noteCardShow.list"), ordered: t("settings.noteCardShow.ordered"), unordered: t("settings.noteCardShow.unordered") },
+          {
+            all: t("settings.noteCardShow.all"),
+            list: t("settings.noteCardShow.list"),
+            ordered: t("settings.noteCardShow.ordered"),
+            unordered: t("settings.noteCardShow.unordered"),
+          },
           ["list", "列表", "有序", "无序", "结论", "备注卡片"],
         ),
-        toggle("quoteListNotes", t("settings.quoteListNotes.name"), t("settings.quoteListNotes.desc"), ["blockquote", "引用", ">", "首行缩进"]),
-        this.sliderWithReset("noteFontSize", t("settings.noteFontSize.name"), t("settings.noteFontSize.desc"), 11, 22, 1, DEFAULT_SETTINGS.noteFontSize, t("settings.resetNoteFontSize"), () => this.plugin.applyDisplayScale()),
-        this.sizeSetting("noteMaxHeight", t("settings.noteMaxHeight.name"), t("settings.noteMaxHeight.desc"), 120, 800, t("settings.resetNoteHeight")),
-        this.sizeSetting("noteMaxWidth", t("settings.noteMaxWidth.name"), t("settings.noteMaxWidth.desc"), 160, 960, t("settings.resetNoteWidth")),
-        this.sizeSetting("tableMaxWidth", t("settings.tableMaxWidth.name"), t("settings.tableMaxWidth.desc"), 320, 4000, t("settings.resetTableWidth")),
-        this.sizeSetting("tableMaxHeight", t("settings.tableMaxHeight.name"), t("settings.tableMaxHeight.desc"), 160, 3000, t("settings.resetTableHeight")),
-        toggle("noteLiveEdit", t("settings.noteLiveEdit.name"), t("settings.noteLiveEdit.desc"), ["所见即所得", "WYSIWYG", "实时预览", "live preview", "编辑器"]),
+        toggle(
+          "quoteListNotes",
+          t("settings.quoteListNotes.name"),
+          t("settings.quoteListNotes.desc"),
+          ["blockquote", "引用", ">", "首行缩进"],
+        ),
+        this.sliderWithReset(
+          "noteFontSize",
+          t("settings.noteFontSize.name"),
+          t("settings.noteFontSize.desc"),
+          11,
+          22,
+          1,
+          DEFAULT_SETTINGS.noteFontSize,
+          t("settings.resetNoteFontSize"),
+          () => this.plugin.applyDisplayScale(),
+        ),
+        this.sizeSetting(
+          "noteMaxHeight",
+          t("settings.noteMaxHeight.name"),
+          t("settings.noteMaxHeight.desc"),
+          120,
+          800,
+          t("settings.resetNoteHeight"),
+        ),
+        this.sizeSetting(
+          "noteMaxWidth",
+          t("settings.noteMaxWidth.name"),
+          t("settings.noteMaxWidth.desc"),
+          160,
+          960,
+          t("settings.resetNoteWidth"),
+        ),
+        this.sizeSetting(
+          "tableMaxWidth",
+          t("settings.tableMaxWidth.name"),
+          t("settings.tableMaxWidth.desc"),
+          320,
+          4000,
+          t("settings.resetTableWidth"),
+        ),
+        this.sizeSetting(
+          "tableMaxHeight",
+          t("settings.tableMaxHeight.name"),
+          t("settings.tableMaxHeight.desc"),
+          160,
+          3000,
+          t("settings.resetTableHeight"),
+        ),
+        toggle("noteLiveEdit", t("settings.noteLiveEdit.name"), t("settings.noteLiveEdit.desc"), [
+          "所见即所得",
+          "WYSIWYG",
+          "实时预览",
+          "live preview",
+          "编辑器",
+        ]),
         toggle("notePreview", t("settings.notePreview.name"), t("settings.notePreview.desc")),
       ]),
       page(t("settings.group.markdown"), t("settings.page.markdown"), [
         group(t("settings.group.parse"), [
           toggle("headingsOnly", t("settings.headingsOnly.name"), t("settings.headingsOnly.desc")),
-          dropdown("maxHeadingLevel", t("settings.headingLevel.name"), t("settings.headingLevel.desc"), { "2": t("settings.headingLevel.h2"), "3": "H3", "4": "H4", "5": "H5", "6": "H6" }),
+          dropdown(
+            "maxHeadingLevel",
+            t("settings.headingLevel.name"),
+            t("settings.headingLevel.desc"),
+            { "2": t("settings.headingLevel.h2"), "3": "H3", "4": "H4", "5": "H5", "6": "H6" },
+          ),
         ]),
         group(t("settings.group.sync"), [
-          toggle("syncSplit", t("settings.syncSplit.name"), t("settings.syncSplit.desc"), ["split", "分屏", "联动"]),
-          dropdown("splitMapSide", t("settings.splitMapSide.name"), t("settings.splitMapSide.desc"), { right: t("settings.splitMapSide.right"), left: t("settings.splitMapSide.left") }, ["split", "分屏", "对照", "左边", "右边", "left", "right"]),
+          toggle("syncSplit", t("settings.syncSplit.name"), t("settings.syncSplit.desc"), [
+            "split",
+            "分屏",
+            "联动",
+          ]),
+          dropdown(
+            "splitMapSide",
+            t("settings.splitMapSide.name"),
+            t("settings.splitMapSide.desc"),
+            { right: t("settings.splitMapSide.right"), left: t("settings.splitMapSide.left") },
+            ["split", "分屏", "对照", "左边", "右边", "left", "right"],
+          ),
           toggle("followExpand", t("settings.followExpand.name"), t("settings.followExpand.desc")),
-          toggle("foldFollow", t("settings.foldFollow.name"), t("settings.foldFollow.desc"), ["fold", "折叠"]),
-          toggle("followActiveNote", t("settings.followActive.name"), t("settings.followActive.desc"), ["sidebar", "侧边栏"]),
-          toggle("outlineWrap", t("settings.outlineWrap.name"), t("settings.outlineWrap.desc"), ["outline", "大纲"]),
-          toggle("outlineFoldSync", t("settings.outlineFoldSync.name"), t("settings.outlineFoldSync.desc"), ["outline", "大纲", "fold", "折叠"]),
+          toggle("foldFollow", t("settings.foldFollow.name"), t("settings.foldFollow.desc"), [
+            "fold",
+            "折叠",
+          ]),
+          toggle(
+            "followActiveNote",
+            t("settings.followActive.name"),
+            t("settings.followActive.desc"),
+            ["sidebar", "侧边栏"],
+          ),
+          toggle("outlineWrap", t("settings.outlineWrap.name"), t("settings.outlineWrap.desc"), [
+            "outline",
+            "大纲",
+          ]),
+          toggle(
+            "outlineFoldSync",
+            t("settings.outlineFoldSync.name"),
+            t("settings.outlineFoldSync.desc"),
+            ["outline", "大纲", "fold", "折叠"],
+          ),
         ]),
         group(t("settings.group.noteDisplay"), [
-          toggle("hideTagsInNotes", t("settings.hideTagsInNotes.name"), t("settings.hideTagsInNotes.desc"), ["html", "span", "mark", "标签", "下划线", "underline", "颜色"]),
-          toggle("colorsInNotes", t("settings.colorsInNotes.name"), t("settings.colorsInNotes.desc"), ["color", "颜色", "背景", "底色", "节点颜色"]),
-          ...(Platform.isMobile ? [] : [toggle("formatBarInNotes", t("settings.formatBarInNotes.name"), t("settings.formatBarInNotes.desc"), ["format", "toolbar", "格式栏", "工具栏", "颜色", "荧光笔", "加粗"])]),
+          toggle(
+            "hideTagsInNotes",
+            t("settings.hideTagsInNotes.name"),
+            t("settings.hideTagsInNotes.desc"),
+            ["html", "span", "mark", "标签", "下划线", "underline", "颜色"],
+          ),
+          toggle(
+            "colorsInNotes",
+            t("settings.colorsInNotes.name"),
+            t("settings.colorsInNotes.desc"),
+            ["color", "颜色", "背景", "底色", "节点颜色"],
+          ),
+          ...(Platform.isMobile
+            ? []
+            : [
+                toggle(
+                  "formatBarInNotes",
+                  t("settings.formatBarInNotes.name"),
+                  t("settings.formatBarInNotes.desc"),
+                  ["format", "toolbar", "格式栏", "工具栏", "颜色", "荧光笔", "加粗"],
+                ),
+              ]),
           dropdown(
             "markersInNotes",
             t("settings.markersInNotes.name"),
             t("settings.markersInNotes.desc"),
-            { show: t("settings.markersInNotes.show"), dot: t("settings.markersInNotes.dot"), hide: t("settings.markersInNotes.hide") },
+            {
+              show: t("settings.markersInNotes.show"),
+              dot: t("settings.markersInNotes.dot"),
+              hide: t("settings.markersInNotes.hide"),
+            },
             ["%%", "marker", "comment", "标记", "注释", "隐藏"],
           ),
         ]),
         group(t("settings.group.embed"), [
-          toggle("claimMindmapBlock", t("settings.claimBlock.name"), t("settings.claimBlock.desc"), ["code block", "代码块"]),
+          toggle(
+            "claimMindmapBlock",
+            t("settings.claimBlock.name"),
+            t("settings.claimBlock.desc"),
+            ["code block", "代码块"],
+          ),
           {
             name: t("settings.codeBlockHeight.name"),
             desc: t("settings.codeBlockHeight.desc"),
-            control: { type: "number", key: "codeBlockMaxHeight", min: 120, validate: (v) => (Number.isFinite(v) && v >= 120 ? undefined : "≥ 120") },
+            control: {
+              type: "number",
+              key: "codeBlockMaxHeight",
+              min: 120,
+              validate: (v) => (Number.isFinite(v) && v >= 120 ? undefined : "≥ 120"),
+            },
           },
         ]),
       ]),
@@ -654,7 +1135,9 @@ export class MindMapSettingTab extends PluginSettingTab {
         name: t("settings.support.name"),
         desc: t("settings.support.desc"),
         render: (setting) => {
-          setting.addButton((b) => b.setButtonText(t("settings.support.button")).onClick(() => window.open(FUNDING_URL)));
+          setting.addButton((b) =>
+            b.setButtonText(t("settings.support.button")).onClick(() => window.open(FUNDING_URL)),
+          );
         },
       },
     ];
@@ -667,7 +1150,13 @@ export class MindMapSettingTab extends PluginSettingTab {
       await this.plugin.saveSettings();
       this.plugin.review?.changed();
     };
-    const num = (key: "newPerDay" | "reviewPerDay" | "dayStartHour", name: string, desc: string, min: number, max: number): SettingDefinition => ({
+    const num = (
+      key: "newPerDay" | "reviewPerDay" | "dayStartHour",
+      name: string,
+      desc: string,
+      min: number,
+      max: number,
+    ): SettingDefinition => ({
       name,
       desc,
       aliases: ["anki", "复习", "review", "flashcard", "卡片"],
@@ -679,14 +1168,20 @@ export class MindMapSettingTab extends PluginSettingTab {
           tx.inputEl.addClass("mm-settings-number");
           tx.setValue(String(prefs()[key])).onChange(async (v) => {
             const n = Math.round(Number(v));
-            if (!Number.isFinite(n) || n < min || n > max) return;
+            if (!Number.isFinite(n) || n < min || n > max) {
+              return;
+            }
             prefs()[key] = n;
             await save();
           });
         });
       },
     });
-    const steps = (key: "learningSteps" | "relearningSteps", name: string, desc: string): SettingDefinition => ({
+    const steps = (
+      key: "learningSteps" | "relearningSteps",
+      name: string,
+      desc: string,
+    ): SettingDefinition => ({
       name,
       desc,
       aliases: ["anki", "复习", "review", "step", "阶段"],
@@ -702,16 +1197,40 @@ export class MindMapSettingTab extends PluginSettingTab {
         );
       },
     });
-    const toggle = (key: "reviewDueDots" | "reviewTimer" | "reviewCrumb", name: string, desc: string): SettingDefinition => ({ name, desc, control: { type: "toggle", key } });
+    const toggle = (
+      key: "reviewDueDots" | "reviewTimer" | "reviewCrumb",
+      name: string,
+      desc: string,
+    ): SettingDefinition => ({ name, desc, control: { type: "toggle", key } });
     return {
       type: "page",
       name: t("settings.review.heading"),
       desc: t("settings.review.intro"),
       items: [
-        num("newPerDay", t("settings.review.newPerDay.name"), t("settings.review.newPerDay.desc"), 0, 9999),
-        num("reviewPerDay", t("settings.review.reviewPerDay.name"), t("settings.review.reviewPerDay.desc"), 0, 99999),
-        steps("learningSteps", t("settings.review.learningSteps.name"), t("settings.review.learningSteps.desc")),
-        steps("relearningSteps", t("settings.review.relearningSteps.name"), t("settings.review.relearningSteps.desc")),
+        num(
+          "newPerDay",
+          t("settings.review.newPerDay.name"),
+          t("settings.review.newPerDay.desc"),
+          0,
+          9999,
+        ),
+        num(
+          "reviewPerDay",
+          t("settings.review.reviewPerDay.name"),
+          t("settings.review.reviewPerDay.desc"),
+          0,
+          99999,
+        ),
+        steps(
+          "learningSteps",
+          t("settings.review.learningSteps.name"),
+          t("settings.review.learningSteps.desc"),
+        ),
+        steps(
+          "relearningSteps",
+          t("settings.review.relearningSteps.name"),
+          t("settings.review.relearningSteps.desc"),
+        ),
         {
           name: t("settings.review.retention.name"),
           desc: t("settings.review.retention.desc"),
@@ -728,8 +1247,18 @@ export class MindMapSettingTab extends PluginSettingTab {
             );
           },
         },
-        num("dayStartHour", t("settings.review.dayStart.name"), t("settings.review.dayStart.desc"), 0, 23),
-        toggle("reviewDueDots", t("settings.review.dueDots.name"), t("settings.review.dueDots.desc")),
+        num(
+          "dayStartHour",
+          t("settings.review.dayStart.name"),
+          t("settings.review.dayStart.desc"),
+          0,
+          23,
+        ),
+        toggle(
+          "reviewDueDots",
+          t("settings.review.dueDots.name"),
+          t("settings.review.dueDots.desc"),
+        ),
         toggle("reviewCrumb", t("settings.review.crumb.name"), t("settings.review.crumb.desc")),
         toggle("reviewTimer", t("settings.review.timer.name"), t("settings.review.timer.desc")),
       ],
@@ -738,17 +1267,38 @@ export class MindMapSettingTab extends PluginSettingTab {
   }
 
   /** 节点间距、字号：滑块加一个恢复 100% 的按钮（声明式的滑块没有按钮，自己画） */
-  private scaleSetting(key: "spacingScale" | "fontScale", name: string, desc: string, min: number, max: number): SettingDefinition {
-    return this.sliderWithReset(key, name, desc, min, max, 5, 100, t("settings.reset"), () => this.plugin.applyDisplayScale());
+  private scaleSetting(
+    key: "spacingScale" | "fontScale",
+    name: string,
+    desc: string,
+    min: number,
+    max: number,
+  ): SettingDefinition {
+    return this.sliderWithReset(key, name, desc, min, max, 5, 100, t("settings.reset"), () =>
+      this.plugin.applyDisplayScale(),
+    );
   }
 
   /**
    * 颜色清单（节点颜色、常用文字颜色、常用荧光笔颜色）：一排色块，点色块打开色板换颜色，× 删除，拖动调顺序，+ 新增；
    * 「直接写色值」切换成原来的文本框（颜色名、🔴、rgba() 这些也能直接写）。存的还是逗号隔开的字符串，和以前一样
    */
-  private colorListSetting(key: "nodeColors" | "textColors" | "highlightColors" | "levelPalette", kind: ColorKind, name: string, desc: string, aliases: string[]): SettingDefinition {
+  private colorListSetting(
+    key: "nodeColors" | "textColors" | "highlightColors" | "levelPalette",
+    kind: ColorKind,
+    name: string,
+    desc: string,
+    aliases: string[],
+  ): SettingDefinition {
     const plugin = this.plugin;
-    const fallback = key === "nodeColors" ? DEFAULT_NODE_COLORS : key === "textColors" ? DEFAULT_TEXT_COLORS : key === "levelPalette" ? DEFAULT_LEVEL_COLORS : DEFAULT_HIGHLIGHT_COLORS;
+    const fallback =
+      key === "nodeColors"
+        ? DEFAULT_NODE_COLORS
+        : key === "textColors"
+          ? DEFAULT_TEXT_COLORS
+          : key === "levelPalette"
+            ? DEFAULT_LEVEL_COLORS
+            : DEFAULT_HIGHLIGHT_COLORS;
     const read = () =>
       plugin.settings[key]
         .split(/[,，\s]+(?![^(]*\))/)
@@ -810,8 +1360,11 @@ export class MindMapSettingTab extends PluginSettingTab {
               chip.addEventListener("click", () =>
                 openPalette(chip, (picked) => {
                   const next = read();
-                  if (picked === null) next.splice(i, 1);
-                  else next[i] = picked;
+                  if (picked === null) {
+                    next.splice(i, 1);
+                  } else {
+                    next[i] = picked;
+                  }
                   void save(next).then(draw);
                 }),
               );
@@ -819,7 +1372,9 @@ export class MindMapSettingTab extends PluginSettingTab {
               chip.addEventListener("dragover", (ev) => ev.preventDefault());
               chip.addEventListener("drop", (ev) => {
                 ev.preventDefault();
-                if (dragFrom < 0 || dragFrom === i) return;
+                if (dragFrom < 0 || dragFrom === i) {
+                  return;
+                }
                 const next = read();
                 const [moved] = next.splice(dragFrom, 1);
                 next.splice(i, 0, moved);
@@ -832,12 +1387,17 @@ export class MindMapSettingTab extends PluginSettingTab {
             add.setAttr("aria-label", t("settings.colorAdd"));
             add.addEventListener("click", () =>
               openPalette(add, (picked) => {
-                if (picked === null) return;
+                if (picked === null) {
+                  return;
+                }
                 void save([...read(), picked]).then(draw);
               }),
             );
           }
-          const toggleRaw = ctl.createEl("a", { cls: "mm-color-list-mode", text: raw ? t("settings.colorChips") : t("settings.colorRaw") });
+          const toggleRaw = ctl.createEl("a", {
+            cls: "mm-color-list-mode",
+            text: raw ? t("settings.colorChips") : t("settings.colorRaw"),
+          });
           toggleRaw.addEventListener("click", () => {
             raw = !raw;
             draw();
@@ -849,14 +1409,28 @@ export class MindMapSettingTab extends PluginSettingTab {
           doc.querySelectorAll(".mm-settings-palette").forEach((e) => e.remove());
           const pal = createPalette(doc, {
             text: paletteText(),
-            common: kind === "node" ? [...COLOR_NAMES] : kind === "bg" ? ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣"] : [],
+            common:
+              kind === "node"
+                ? [...COLOR_NAMES]
+                : kind === "bg"
+                  ? ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣"]
+                  : [],
             recent: plugin.colorMemory.recent(kind),
             alpha: kind !== "node",
             defaultAlpha: kind === "bg" ? 60 : 100,
             paint: (b, c) => paintColor(b, c, kind),
             label,
             noneLabel: t("settings.colorRemove"),
-            extras: kind === "bg" ? [{ value: THEME_HIGHLIGHT, label: t("palette.themeHighlight"), paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg") }] : [],
+            extras:
+              kind === "bg"
+                ? [
+                    {
+                      value: THEME_HIGHLIGHT,
+                      label: t("palette.themeHighlight"),
+                      paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg"),
+                    },
+                  ]
+                : [],
             onPick: (c) => {
               close();
               done(c);
@@ -870,7 +1444,9 @@ export class MindMapSettingTab extends PluginSettingTab {
           const below = r.bottom + 6;
           pal.style.top = `${below + pal.offsetHeight < win.innerHeight - 8 ? below : Math.max(8, r.top - pal.offsetHeight - 6)}px`;
           const onDown = (ev: PointerEvent) => {
-            if (!pal.contains(ev.target as Node)) close();
+            if (!pal.contains(ev.target as Node)) {
+              close();
+            }
           };
           const close = () => {
             pal.remove();
@@ -887,9 +1463,16 @@ export class MindMapSettingTab extends PluginSettingTab {
    * 浮动工具栏 / 主工具栏的按钮：一个子页面，一行一个按钮（图标、名字、开关、上移下移），最上面「恢复默认」。
    * 改了马上存、所有打开着的脑图重建工具栏
    */
-  private barLayoutPage(key: "nodebarLayout" | "toolbarLayout" | "embedToolbarLayout"): SettingDefinitionItem {
+  private barLayoutPage(
+    key: "nodebarLayout" | "toolbarLayout" | "embedToolbarLayout",
+  ): SettingDefinitionItem {
     const plugin = this.plugin;
-    const defaults = key === "nodebarLayout" ? nodebarDefault(Platform.isMobile) : key === "toolbarLayout" ? TOOLBAR_DEFAULT : EMBED_TOOLBAR_DEFAULT;
+    const defaults =
+      key === "nodebarLayout"
+        ? nodebarDefault(Platform.isMobile)
+        : key === "toolbarLayout"
+          ? TOOLBAR_DEFAULT
+          : EMBED_TOOLBAR_DEFAULT;
     const embed = key === "embedToolbarLayout";
     const items = () => mergeLayout(plugin.settings[key], defaults);
     const save = async (next: BarItem[]) => {
@@ -898,17 +1481,35 @@ export class MindMapSettingTab extends PluginSettingTab {
       refreshAllBars();
       this.refresh();
     };
-    const ICON: Record<string, string> = { embed: "open", colors: "palette", highlight: "highlighter", moveUp: "up", moveDown: "down", zoomOut: "minus", zoomIn: "plus", notes: "note", hidden: "hiddenNodes" };
+    const ICON: Record<string, string> = {
+      embed: "open",
+      colors: "palette",
+      highlight: "highlighter",
+      moveUp: "up",
+      moveDown: "down",
+      zoomOut: "minus",
+      zoomIn: "plus",
+      notes: "note",
+      hidden: "hiddenNodes",
+    };
     const list = items();
     const at = (id: string) => items().findIndex((x) => x.id === id);
     const rows: SettingDefinition[] = list.map((item, i) => ({
       name: isSep(item.id) ? t("bar.sep") : t(`bar.${item.id}` as Parameters<typeof t>[0]),
-      desc: isSep(item.id) ? t("bar.sepDesc") : item.id === "embed" ? t("bar.embedDesc") : item.id === "expand" ? t("bar.expandDesc") : "",
+      desc: isSep(item.id)
+        ? t("bar.sepDesc")
+        : item.id === "embed"
+          ? t("bar.embedDesc")
+          : item.id === "expand"
+            ? t("bar.expandDesc")
+            : "",
       aliases: ["toolbar", "button", "工具栏", "按钮"],
       render: (setting) => {
         const name = ICON[item.id] ?? item.id;
         // Obsidian 重画设置页时会沿用同一个行元素再调一次 render：先把上次加的图标、把手去掉，免得越加越多
-        setting.settingEl.querySelectorAll(".mm-setting-bar-grip, .mm-setting-bar-icon").forEach((e) => e.remove());
+        setting.settingEl
+          .querySelectorAll(".mm-setting-bar-grip, .mm-setting-bar-icon")
+          .forEach((e) => e.remove());
         if (!isSep(item.id) && item.id !== "zoom") {
           const ic = toolIcon(name);
           ic.addClass("mm-setting-bar-icon");
@@ -925,10 +1526,21 @@ export class MindMapSettingTab extends PluginSettingTab {
         setting.settingEl.prepend(grip);
         // 画完挂上去以后看一眼：清单不全（设置搜索结果里）就不显示把手
         window.requestAnimationFrame(() => {
-          const sib = setting.settingEl.parentElement?.querySelectorAll(`:scope > .mm-setting-bar-row[data-mm-bar="${key}"]`).length ?? 0;
+          const sib =
+            setting.settingEl.parentElement?.querySelectorAll(
+              `:scope > .mm-setting-bar-row[data-mm-bar="${key}"]`,
+            ).length ?? 0;
           grip.toggleClass("is-hidden", sib !== list.length);
         });
-        grip.addEventListener("pointerdown", (ev) => dragRow(ev, setting.settingEl, key, list.length, (fromId, toId) => void save(moveTo(items(), at(fromId), at(toId)))));
+        grip.addEventListener("pointerdown", (ev) =>
+          dragRow(
+            ev,
+            setting.settingEl,
+            key,
+            list.length,
+            (fromId, toId) => void save(moveTo(items(), at(fromId), at(toId))),
+          ),
+        );
         setting
           .addExtraButton((b) =>
             b
@@ -949,7 +1561,9 @@ export class MindMapSettingTab extends PluginSettingTab {
               // 按 id 在最新的设置里找（页面刷新后各行的回调可能还是旧的）
               const next = items();
               const j = at(item.id);
-              if (j >= 0) next[j] = { ...next[j], on: v };
+              if (j >= 0) {
+                next[j] = { ...next[j], on: v };
+              }
               void save(next);
             }),
           );
@@ -981,7 +1595,11 @@ export class MindMapSettingTab extends PluginSettingTab {
       };
     }
     // 嵌入的脑图：最上面先选完整 / 自定义 / 自动隐藏，选了自定义才列按钮
-    const modes = { full: t("settings.embedToolbar.full"), custom: t("settings.embedToolbar.custom"), autohide: t("settings.embedToolbar.autohide") };
+    const modes = {
+      full: t("settings.embedToolbar.full"),
+      custom: t("settings.embedToolbar.custom"),
+      autohide: t("settings.embedToolbar.autohide"),
+    };
     const mode: SettingDefinition = {
       name: t("settings.embedToolbar.name"),
       desc: t("settings.embedToolbar.desc"),
@@ -992,17 +1610,53 @@ export class MindMapSettingTab extends PluginSettingTab {
       type: "page",
       name: t("bar.embedPage"),
       desc: t("bar.embedPageDesc"),
-      displayValue: () => (plugin.settings.embedToolbar === "custom" ? `${modes.custom} · ${count()}` : modes[plugin.settings.embedToolbar]),
+      displayValue: () =>
+        plugin.settings.embedToolbar === "custom"
+          ? `${modes.custom} · ${count()}`
+          : modes[plugin.settings.embedToolbar],
       items: plugin.settings.embedToolbar === "custom" ? [mode, reset, ...rows] : [mode],
     };
   }
 
-  private sizeSetting(key: "noteMaxHeight" | "noteMaxWidth" | "tableMaxWidth" | "tableMaxHeight" | "imageMaxWidth" | "imageThumbWidth", name: string, desc: string, min: number, max: number, resetTip: string): SettingDefinition {
-    return this.sliderWithReset(key, name, desc, min, max, 20, DEFAULT_SETTINGS[key], resetTip, () => this.plugin.applyDisplayScale());
+  private sizeSetting(
+    key:
+      | "noteMaxHeight"
+      | "noteMaxWidth"
+      | "tableMaxWidth"
+      | "tableMaxHeight"
+      | "imageMaxWidth"
+      | "imageThumbWidth",
+    name: string,
+    desc: string,
+    min: number,
+    max: number,
+    resetTip: string,
+  ): SettingDefinition {
+    return this.sliderWithReset(
+      key,
+      name,
+      desc,
+      min,
+      max,
+      20,
+      DEFAULT_SETTINGS[key],
+      resetTip,
+      () => this.plugin.applyDisplayScale(),
+    );
   }
 
   private sliderWithReset(
-    key: "spacingScale" | "fontScale" | "noteFontSize" | "noteMaxHeight" | "noteMaxWidth" | "tableMaxWidth" | "tableMaxHeight" | "imageMaxWidth" | "imageThumbWidth" | "pdfBorderFade",
+    key:
+      | "spacingScale"
+      | "fontScale"
+      | "noteFontSize"
+      | "noteMaxHeight"
+      | "noteMaxWidth"
+      | "tableMaxWidth"
+      | "tableMaxHeight"
+      | "imageMaxWidth"
+      | "imageThumbWidth"
+      | "pdfBorderFade",
     name: string,
     desc: string,
     min: number,
@@ -1080,10 +1734,13 @@ export class MindMapSettingTab extends PluginSettingTab {
             label.setText(t("settings.listIcon.none"));
             return;
           }
-          if (isEmojiValue(v)) preview.setText(displayEmoji(v));
-          else {
+          if (isEmojiValue(v)) {
+            preview.setText(displayEmoji(v));
+          } else {
             const id = iconIdOf(v);
-            if (id) setIcon(preview, id);
+            if (id) {
+              setIcon(preview, id);
+            }
           }
           label.setText(v);
         };
@@ -1100,7 +1757,9 @@ export class MindMapSettingTab extends PluginSettingTab {
               .setCta()
               .onClick(() => {
                 new IconPickerModal(this.app, (pick) => {
-                  if (pick) void set(storedValue(pick));
+                  if (pick) {
+                    void set(storedValue(pick));
+                  }
                 }).open();
               }),
           )
@@ -1126,8 +1785,11 @@ export class MindMapSettingTab extends PluginSettingTab {
     const save = async (theme: CustomTheme) => {
       const list = plugin.settings.customThemes;
       const i = list.findIndex((x) => x.id === theme.id);
-      if (i >= 0) list[i] = theme;
-      else list.push(theme);
+      if (i >= 0) {
+        list[i] = theme;
+      } else {
+        list.push(theme);
+      }
       await plugin.saveSettings();
       plugin.applyCustomThemes();
       this.refresh();
@@ -1137,10 +1799,20 @@ export class MindMapSettingTab extends PluginSettingTab {
       desc: t("customTheme.basedOn", { base: themeShortLabel(theme.base) }),
       render: (setting) => {
         setting
-          .addButton((b) => b.setButtonText(t("customTheme.edit")).onClick(() => new CustomThemeModal(this.app, plugin, theme, (x) => void save(x)).open()))
+          .addButton((b) =>
+            b
+              .setButtonText(t("customTheme.edit"))
+              .onClick(() =>
+                new CustomThemeModal(this.app, plugin, theme, (x) => void save(x)).open(),
+              ),
+          )
           .addButton((b) =>
             b.setButtonText(t("customTheme.duplicate")).onClick(() => {
-              const copy = { ...structuredClone(theme), id: newCustomThemeId(), name: t("customTheme.copyName", { name: theme.name }) };
+              const copy = {
+                ...structuredClone(theme),
+                id: newCustomThemeId(),
+                name: t("customTheme.copyName", { name: theme.name }),
+              };
               void save(copy);
             }),
           )
@@ -1149,14 +1821,22 @@ export class MindMapSettingTab extends PluginSettingTab {
               .setIcon("trash")
               .setTooltip(t("customTheme.delete"))
               .onClick(() =>
-                new ConfirmModal(this.app, t("customTheme.deleteConfirm", { name: theme.name }), () => {
-                  plugin.settings.customThemes = plugin.settings.customThemes.filter((x) => x.id !== theme.id);
-                  if (plugin.settings.defaultTheme === theme.id) plugin.settings.defaultTheme = "snow";
-                  void plugin.saveSettings().then(() => {
-                    plugin.applyCustomThemes();
-                    this.refresh();
-                  });
-                }).open(),
+                new ConfirmModal(
+                  this.app,
+                  t("customTheme.deleteConfirm", { name: theme.name }),
+                  () => {
+                    plugin.settings.customThemes = plugin.settings.customThemes.filter(
+                      (x) => x.id !== theme.id,
+                    );
+                    if (plugin.settings.defaultTheme === theme.id) {
+                      plugin.settings.defaultTheme = "snow";
+                    }
+                    void plugin.saveSettings().then(() => {
+                      plugin.applyCustomThemes();
+                      this.refresh();
+                    });
+                  },
+                ).open(),
               ),
           );
       },
@@ -1169,7 +1849,9 @@ export class MindMapSettingTab extends PluginSettingTab {
         setting
           .addDropdown((d) =>
             d
-              .addOptions(Object.fromEntries(THEME_LIST.map((th) => [th.name, themeShortLabel(th.name)])))
+              .addOptions(
+                Object.fromEntries(THEME_LIST.map((th) => [th.name, themeShortLabel(th.name)])),
+              )
               .setValue(base)
               .onChange((v) => (base = v as ThemeName)),
           )
@@ -1178,8 +1860,15 @@ export class MindMapSettingTab extends PluginSettingTab {
               .setButtonText(t("customTheme.create"))
               .setCta()
               .onClick(() => {
-                const name = t("customTheme.defaultName", { n: plugin.settings.customThemes.length + 1 });
-                new CustomThemeModal(this.app, plugin, themeFromBase(base, name, newCustomThemeId()), (x) => void save(x)).open();
+                const name = t("customTheme.defaultName", {
+                  n: plugin.settings.customThemes.length + 1,
+                });
+                new CustomThemeModal(
+                  this.app,
+                  plugin,
+                  themeFromBase(base, name, newCustomThemeId()),
+                  (x) => void save(x),
+                ).open();
               }),
           );
       },
@@ -1203,19 +1892,25 @@ function renderFallback(el: HTMLElement, items: readonly unknown[], tab: MindMap
     const item = raw as SettingDefinitionItem;
     if ("type" in item && (item.type === "group" || item.type === "list" || item.type === "page")) {
       const heading = item.type === "page" ? item.name : item.heading;
-      if (heading) new Setting(el).setName(heading).setHeading();
+      if (heading) {
+        new Setting(el).setName(heading).setHeading();
+      }
       renderFallback(el, item.items ?? [], tab);
       continue;
     }
     const def = item as SettingDefinition;
     const setting = new Setting(el).setName(def.name);
-    if (def.desc) setting.setDesc(def.desc);
+    if (def.desc) {
+      setting.setDesc(def.desc);
+    }
     if (def.render) {
       def.render(setting, undefined as never);
       continue;
     }
     const c = def.control;
-    if (!c) continue;
+    if (!c) {
+      continue;
+    }
     const value = tab.getControlValue(c.key);
     const set = (v: unknown) => void tab.setControlValue(c.key, v);
     switch (c.type) {
@@ -1226,14 +1921,21 @@ function renderFallback(el: HTMLElement, items: readonly unknown[], tab: MindMap
         setting.addDropdown((d) => d.addOptions(c.options).setValue(String(value)).onChange(set));
         break;
       case "text":
-        setting.addText((tx) => tx.setPlaceholder(c.placeholder ?? "").setValue(typeof value === "string" ? value : "").onChange(set));
+        setting.addText((tx) =>
+          tx
+            .setPlaceholder(c.placeholder ?? "")
+            .setValue(typeof value === "string" ? value : "")
+            .onChange(set),
+        );
         break;
       case "number":
         setting.addText((tx) => {
           tx.inputEl.type = "number";
           tx.setValue(String(value)).onChange((v) => {
             const n = Number(v);
-            if (!c.validate || !c.validate(n)) set(n);
+            if (!c.validate || !c.validate(n)) {
+              set(n);
+            }
           });
         });
         break;
@@ -1245,7 +1947,10 @@ function renderFallback(el: HTMLElement, items: readonly unknown[], tab: MindMap
 
 /** 设置里选模板笔记：输入时列出名字或路径匹配的 Markdown 笔记 */
 class NoteSuggest extends AbstractInputSuggest<TFile> {
-  constructor(app: App, private input: HTMLInputElement) {
+  constructor(
+    app: App,
+    private input: HTMLInputElement,
+  ) {
     super(app, input);
   }
 
@@ -1273,20 +1978,42 @@ class NoteSuggest extends AbstractInputSuggest<TFile> {
  * 拖动工具栏按钮那几行：按住把手，这一行跟着指针走，别的行让位；松手按新位置存。
  * 用指针事件自己做（手机上手指也能拖）；拖到设置窗口上下边缘时自动滚动
  */
-function dragRow(ev: PointerEvent, row: HTMLElement, key: string, total: number, done: (fromId: string, toId: string) => void): void {
+function dragRow(
+  ev: PointerEvent,
+  row: HTMLElement,
+  key: string,
+  total: number,
+  done: (fromId: string, toId: string) => void,
+): void {
   const parent = row.parentElement;
-  if (!parent || ev.button !== 0) return;
-  const rows = [...parent.querySelectorAll<HTMLElement>(`:scope > .mm-setting-bar-row[data-mm-bar="${key}"]`)];
+  if (!parent || ev.button !== 0) {
+    return;
+  }
+  const rows = [
+    ...parent.querySelectorAll<HTMLElement>(`:scope > .mm-setting-bar-row[data-mm-bar="${key}"]`),
+  ];
   // 设置搜索结果里清单不全：不拖
-  if (rows.length !== total) return;
+  if (rows.length !== total) {
+    return;
+  }
   ev.preventDefault();
   const from = rows.indexOf(row);
-  if (from < 0) return;
+  if (from < 0) {
+    return;
+  }
   const grip = ev.currentTarget as HTMLElement;
   grip.setPointerCapture(ev.pointerId);
   const win = row.win;
   let scroller: HTMLElement | null = parent;
-  while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(win.getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+  while (
+    scroller &&
+    !(
+      scroller.scrollHeight > scroller.clientHeight + 1 &&
+      /(auto|scroll)/.test(win.getComputedStyle(scroller).overflowY)
+    )
+  ) {
+    scroller = scroller.parentElement;
+  }
   // 开始拖时每行中线的位置（视口坐标）；滚动了多少另算
   const mids = rows.map((r) => {
     const b = r.getBoundingClientRect();
@@ -1299,7 +2026,11 @@ function dragRow(ev: PointerEvent, row: HTMLElement, key: string, total: number,
   let lastY = ev.clientY;
   let raf = 0;
   row.addClass("is-dragging");
-  for (const r of rows) if (r !== row) r.addClass("is-drag-sibling");
+  for (const r of rows) {
+    if (r !== row) {
+      r.addClass("is-drag-sibling");
+    }
+  }
   const place = () => {
     const ds = (scroller?.scrollTop ?? 0) - startScroll;
     // 拖着的这一行跟着指针（滚动时内容往上走，它要补回来）
@@ -1308,18 +2039,30 @@ function dragRow(ev: PointerEvent, row: HTMLElement, key: string, total: number,
     // 新位置 = 别的行里中线在它上面的有几行
     to = mids.filter((m, j) => j !== from && m - ds < mid).length;
     rows.forEach((r, j) => {
-      if (j === from) return;
-      const shift = from < to && j > from && j <= to ? -h : to < from && j >= to && j < from ? h : 0;
+      if (j === from) {
+        return;
+      }
+      const shift =
+        from < to && j > from && j <= to ? -h : to < from && j >= to && j < from ? h : 0;
       r.setCssStyles({ transform: shift ? `translateY(${shift}px)` : "" });
     });
   };
   const tick = () => {
     raf = 0;
-    if (!scroller) return;
+    if (!scroller) {
+      return;
+    }
     const b = scroller.getBoundingClientRect();
     const edge = 40;
-    const v = lastY < b.top + edge ? -(b.top + edge - lastY) / 3 : lastY > b.bottom - edge ? (lastY - (b.bottom - edge)) / 3 : 0;
-    if (!v) return;
+    const v =
+      lastY < b.top + edge
+        ? -(b.top + edge - lastY) / 3
+        : lastY > b.bottom - edge
+          ? (lastY - (b.bottom - edge)) / 3
+          : 0;
+    if (!v) {
+      return;
+    }
     scroller.scrollTop += v;
     place();
     raf = win.requestAnimationFrame(tick);
@@ -1327,19 +2070,25 @@ function dragRow(ev: PointerEvent, row: HTMLElement, key: string, total: number,
   const move = (e: PointerEvent) => {
     lastY = e.clientY;
     place();
-    if (!raf) raf = win.requestAnimationFrame(tick);
+    if (!raf) {
+      raf = win.requestAnimationFrame(tick);
+    }
   };
   const end = () => {
     grip.removeEventListener("pointermove", move);
     grip.removeEventListener("pointerup", end);
     grip.removeEventListener("pointercancel", end);
-    if (raf) win.cancelAnimationFrame(raf);
+    if (raf) {
+      win.cancelAnimationFrame(raf);
+    }
     for (const r of rows) {
       r.setCssStyles({ transform: "" });
       r.removeClass("is-dragging", "is-drag-sibling");
     }
     // 交出去的是 id：拖到的位置上原来是哪一项
-    if (to !== from) done(rows[from].dataset.mmId ?? "", rows[to].dataset.mmId ?? "");
+    if (to !== from) {
+      done(rows[from].dataset.mmId ?? "", rows[to].dataset.mmId ?? "");
+    }
   };
   grip.addEventListener("pointermove", move);
   grip.addEventListener("pointerup", end);

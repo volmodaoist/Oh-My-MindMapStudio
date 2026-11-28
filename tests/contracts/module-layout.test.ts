@@ -7,12 +7,18 @@ test("源码和测试清单完整登记，测试能力目录与 src 对齐", () 
   const index = readFileSync(".agents/index.md", "utf8");
   for (const directory of ["src", "tests"]) {
     for (const name of readdirSync(directory, { recursive: true }) as string[]) {
-      if (!name.endsWith(".ts") && !name.endsWith(".json")) continue;
+      if (!name.endsWith(".ts") && !name.endsWith(".json")) {
+        continue;
+      }
       const file = join(directory, name).replace(/\\/g, "/");
       assert(index.includes(`](../${file})`), `索引缺少 ${file}`);
-      if (directory !== "tests") continue;
+      if (directory !== "tests") {
+        continue;
+      }
       const parent = dirname(name).replace(/\\/g, "/");
-      if ([".", "contracts", "fixtures", "helpers"].includes(parent)) continue;
+      if ([".", "contracts", "fixtures", "helpers"].includes(parent)) {
+        continue;
+      }
       assert(existsSync(join("src", parent)), `${file} 没有对应源码能力目录`);
     }
   }
@@ -27,7 +33,26 @@ test("画布投影仅从节点能力入口导出，原平铺模型已移除", ()
 });
 
 test("组合根之外的源码与测试不再平铺", () => {
-  assert.deepEqual(readdirSync("src").filter(file => file.endsWith(".ts")).sort(), ["main.ts", "markdown-text.d.ts"]);
-  assert.deepEqual(readdirSync("tests").filter(file => file.endsWith(".test.ts")), []);
-  for (const entry of ["domain/content", "domain/document", "core/content", "engine/nodes", "engine/layout", "features/canvas", "features/view", "ui/themes"]) assert(existsSync(`src/${entry}/index.ts`), `${entry} 缺少公开入口`);
+  assert.deepEqual(
+    readdirSync("src")
+      .filter((file) => file.endsWith(".ts"))
+      .sort(),
+    ["main.ts", "markdown-text.d.ts"],
+  );
+  assert.deepEqual(
+    readdirSync("tests").filter((file) => file.endsWith(".test.ts")),
+    [],
+  );
+  for (const entry of [
+    "domain/content",
+    "domain/document",
+    "core/content",
+    "engine/nodes",
+    "engine/layout",
+    "features/canvas",
+    "features/view",
+    "ui/themes",
+  ]) {
+    assert(existsSync(`src/${entry}/index.ts`), `${entry} 缺少公开入口`);
+  }
 });

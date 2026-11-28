@@ -3,7 +3,19 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answer, dayEnd, dayNumber, DEFAULT_REVIEW_PREFS, formatInterval, makeScheduler, parseSteps, previewAll, Rating, State, type CardRecord } from "@/src/review/core";
+import {
+  answer,
+  dayEnd,
+  dayNumber,
+  DEFAULT_REVIEW_PREFS,
+  formatInterval,
+  makeScheduler,
+  parseSteps,
+  previewAll,
+  Rating,
+  State,
+  type CardRecord,
+} from "@/src/review/core";
 import { countsOf, Session, type ScopeDeck } from "@/src/review/core";
 import { emptyDeck, parseDeck, ReviewStore, todayCounts } from "@/src/review/core";
 
@@ -18,7 +30,11 @@ const DAY = 86400_000;
 function deck(id: string, n: number, cards: Record<string, CardRecord> = {}): ScopeDeck {
   const data = emptyDeck(`${id}.md`);
   data.cards = cards;
-  return { deckId: id, data, cards: Array.from({ length: n }, (_, i) => ({ deckId: id, id: `c${i}`, order: i })) };
+  return {
+    deckId: id,
+    data,
+    cards: Array.from({ length: n }, (_, i) => ({ deckId: id, id: `c${i}`, order: i })),
+  };
 }
 
 test("学习阶段的写法", () => {
@@ -64,13 +80,22 @@ test("良好走完学习阶段进入待复习；忘了进重新学习、遗忘�
 
 test("每天新卡上限：一个牌组 20 张；几个牌组一起再截一次", () => {
   assert.deepEqual(countsOf([deck("a", 30)], NOW, P), { new: 20, learn: 0, review: 0 });
-  assert.deepEqual(countsOf([deck("a", 15), deck("b", 15)], NOW, P), { new: 20, learn: 0, review: 0 });
+  assert.deepEqual(countsOf([deck("a", 15), deck("b", 15)], NOW, P), {
+    new: 20,
+    learn: 0,
+    review: 0,
+  });
 });
 
 test("到期的待复习、没到期的不算；暂停的、今天搁置的不出", () => {
   const due = answer(F, answer(F, null, NOW - 10 * DAY, Rating.Easy), NOW - 10 * DAY, Rating.Good);
   const rec = (d: number): CardRecord => ({ ...due, due: d });
-  const cards = { c0: rec(NOW - DAY), c1: rec(NOW + 3 * DAY), c2: { ...rec(NOW - DAY), susp: 1 as const }, c3: { ...rec(NOW - DAY), bury: dayNumber(NOW, 4) } };
+  const cards = {
+    c0: rec(NOW - DAY),
+    c1: rec(NOW + 3 * DAY),
+    c2: { ...rec(NOW - DAY), susp: 1 as const },
+    c3: { ...rec(NOW - DAY), bury: dayNumber(NOW, 4) },
+  };
   assert.deepEqual(countsOf([deck("a", 4, cards)], NOW, P), { new: 0, learn: 0, review: 1 });
   // 搁置到昨天的今天照常出
   cards.c3.bury = dayNumber(NOW, 4) - 1;
@@ -79,7 +104,9 @@ test("到期的待复习、没到期的不算；暂停的、今天搁置的不�
 
 test("今天已经学过的算进上限", () => {
   const d = deck("a", 30);
-  for (let i = 0; i < 5; i++) d.data.log.push({ c: `x${i}`, t: NOW - MIN, r: 3, st: State.New });
+  for (let i = 0; i < 5; i++) {
+    d.data.log.push({ c: `x${i}`, t: NOW - MIN, r: 3, st: State.New });
+  }
   // 昨天的不算
   d.data.log.unshift({ c: "old", t: NOW - DAY, r: 3, st: State.New });
   assert.deepEqual(todayCounts(d.data, NOW, 4), { newDone: 5, reviewDone: 0 });
@@ -109,7 +136,12 @@ test("一次复习：新卡按图里的顺序出；点良好进学习中，10 �
 });
 
 test("学完了：只剩 20 分钟以后才到点的学习中卡片时返回 null，并给出下一张的时间", () => {
-  const s = new Session([deck("a", 1)], { ...P, learningSteps: "30m" }, makeScheduler({ ...P, learningSteps: "30m" }), NOW);
+  const s = new Session(
+    [deck("a", 1)],
+    { ...P, learningSteps: "30m" },
+    makeScheduler({ ...P, learningSteps: "30m" }),
+    NOW,
+  );
   s.next(NOW);
   s.grade(Rating.Again, NOW);
   assert.equal(s.next(NOW), null);
@@ -133,7 +165,9 @@ test("搁置和暂停：这张拿掉，能撤销", () => {
 test("新卡均匀穿插在待复习里", () => {
   const due = answer(F, answer(F, null, NOW - 10 * DAY, Rating.Easy), NOW - 10 * DAY, Rating.Good);
   const cards: Record<string, CardRecord> = {};
-  for (let i = 0; i < 4; i++) cards[`c${i}`] = { ...due, due: NOW - DAY };
+  for (let i = 0; i < 4; i++) {
+    cards[`c${i}`] = { ...due, due: NOW - DAY };
+  }
   const s = new Session([deck("a", 6, cards)], P, F, NOW);
   const kinds: string[] = [];
   for (let i = 0; i < 6; i++) {
@@ -147,7 +181,11 @@ test("新卡均匀穿插在待复习里", () => {
 test("复习数据：坏文件当空的；读写排队", async () => {
   assert.deepEqual(parseDeck("{oops", "x.md").cards, {});
   const files = new Map<string, string>();
-  const store = new ReviewStore({ read: async (n) => files.get(n) ?? null, write: async (n, t) => void files.set(n, t), list: async () => [...files.keys()] });
+  const store = new ReviewStore({
+    read: async (n) => files.get(n) ?? null,
+    write: async (n, t) => void files.set(n, t),
+    list: async () => [...files.keys()],
+  });
   const d = await store.deck("abc", "x.md");
   d.cards.c0 = answer(F, null, NOW, Rating.Good);
   await store.save("abc");

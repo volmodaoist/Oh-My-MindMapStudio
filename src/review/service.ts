@@ -4,14 +4,26 @@
  */
 import { type App, normalizePath, TFile } from "obsidian";
 import type { FSRS } from "ts-fsrs";
-import { parseMarkdown, type RootRule, serializeMarkdown, setFrontmatterValue } from "@/src/markdown";
+import {
+  parseMarkdown,
+  type RootRule,
+  serializeMarkdown,
+  setFrontmatterValue,
+} from "@/src/markdown";
 import { preserveFormat } from "@/src/markdown/merge";
 import { type MindDoc, pathOf } from "@/src/engine/nodes";
 import { blankBeforeNodeTables } from "@/src/features/table";
 import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "@/src/review/core";
 import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "@/src/review/core";
 import { ReviewStore } from "@/src/review/core";
-import { assignReviewIds, deckIdOf, extractCards, type MapCard, newReviewId, REVIEW_KEY } from "./mindmap-cards";
+import {
+  assignReviewIds,
+  deckIdOf,
+  extractCards,
+  type MapCard,
+  newReviewId,
+  REVIEW_KEY,
+} from "./mindmap-cards";
 
 export interface ReviewHost {
   app: App;
@@ -59,10 +71,15 @@ export class ReviewService {
         return (await adapter.exists(p)) ? adapter.read(p) : null;
       },
       write: async (name, text) => {
-        if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
+        if (!(await adapter.exists(dir))) {
+          await adapter.mkdir(dir);
+        }
         await adapter.write(`${dir}/${name}`, text);
       },
-      list: async () => ((await adapter.exists(dir)) ? (await adapter.list(dir)).files.map((f) => f.split("/").pop() ?? f) : []),
+      list: async () =>
+        (await adapter.exists(dir))
+          ? (await adapter.list(dir)).files.map((f) => f.split("/").pop() ?? f)
+          : [],
     });
   }
 
@@ -82,7 +99,9 @@ export class ReviewService {
 
   /** 读一遍复习数据文件夹，记下每个牌组对应的笔记（启动时调一次） */
   async loadIndex(): Promise<void> {
-    for (const [id, path] of await this.store.index()) this.byPath.set(path, id);
+    for (const [id, path] of await this.store.index()) {
+      this.byPath.set(path, id);
+    }
   }
 
   /** 这篇笔记以前用过的牌组 id（没用过返回 null） */
@@ -94,7 +113,9 @@ export class ReviewService {
   async renamed(oldPath: string, newPath: string): Promise<void> {
     this.forget(oldPath);
     const id = this.byPath.get(oldPath);
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     this.byPath.delete(oldPath);
     this.byPath.set(newPath, id);
     const d = await this.store.deck(id, newPath);
@@ -109,7 +130,9 @@ export class ReviewService {
   }
 
   changed(): void {
-    for (const fn of this.listeners) fn();
+    for (const fn of this.listeners) {
+      fn();
+    }
   }
 
   /** 加入了复习的笔记：frontmatter 里有 mindmap-review */
@@ -117,7 +140,9 @@ export class ReviewService {
     const out: TFile[] = [];
     for (const f of this.host.app.vault.getMarkdownFiles()) {
       const v: unknown = this.host.app.metadataCache.getFileCache(f)?.frontmatter?.[REVIEW_KEY];
-      if (v === undefined || v === null || v === false || v === "false" || v === "") continue;
+      if (v === undefined || v === null || v === false || v === "false" || v === "") {
+        continue;
+      }
       out.push(f);
     }
     return out.sort((a, b) => a.path.localeCompare(b.path, "zh-Hans-CN", { numeric: true }));
@@ -129,15 +154,27 @@ export class ReviewService {
   }
 
   private parse(text: string, _file: TFile): MindDoc {
-    return parseMarkdown(text, { ...this.host.rootRule(), showHidden: false, style: this.host.style() });
+    return parseMarkdown(text, {
+      ...this.host.rootRule(),
+      showHidden: false,
+      style: this.host.style(),
+    });
   }
 
   /** 读一张图的卡片（按修改时间缓存） */
   async read(file: TFile): Promise<ParsedDeck> {
     const have = this.cache.get(file.path);
-    if (have && have.mtime === file.stat.mtime && have.file === file) return have;
+    if (have && have.mtime === file.stat.mtime && have.file === file) {
+      return have;
+    }
     const doc = this.parse(await this.host.app.vault.cachedRead(file), file);
-    const parsed: ParsedDeck = { file, deckId: deckIdOf(doc.frontmatter) || null, doc, cards: extractCards(doc), mtime: file.stat.mtime };
+    const parsed: ParsedDeck = {
+      file,
+      deckId: deckIdOf(doc.frontmatter) || null,
+      doc,
+      cards: extractCards(doc),
+      mtime: file.stat.mtime,
+    };
     this.cache.set(file.path, parsed);
     return parsed;
   }
@@ -154,13 +191,17 @@ export class ReviewService {
     const ids = new Map<string, string>();
     for (const f of this.deckFiles()) {
       const id = deckIdOf(frontmatterOf(this.host.app, f));
-      if (id && !ids.has(id)) ids.set(id, f.path);
+      if (id && !ids.has(id)) {
+        ids.set(id, f.path);
+      }
     }
     for (const file of files) {
       const parsed = await this.read(file);
       const dupDeck = parsed.deckId && ids.get(parsed.deckId) !== file.path;
       const needCards = parsed.cards.some((c) => !c.id);
-      if (parsed.deckId && !dupDeck && !needCards) continue;
+      if (parsed.deckId && !dupDeck && !needCards) {
+        continue;
+      }
       await this.host.processDocument(file, (text) => {
         const doc = this.parse(text, file);
         let changed = assignReviewIds(doc);
@@ -171,9 +212,13 @@ export class ReviewService {
           doc.frontmatter = setFrontmatterValue(doc.frontmatter, REVIEW_KEY, deckId);
           changed = true;
         }
-        if (!changed) return text;
+        if (!changed) {
+          return text;
+        }
         const next = serializeMarkdown(doc);
-        return blankBeforeNodeTables(preserveFormat(text, next, (s) => serializeMarkdown(this.parse(s, file))));
+        return blankBeforeNodeTables(
+          preserveFormat(text, next, (s) => serializeMarkdown(this.parse(s, file))),
+        );
       });
       this.forget(file.path);
     }
@@ -190,17 +235,26 @@ export class ReviewService {
       const clear = (n: MindDoc["root"]) => {
         n.review = undefined;
         n.children.forEach(clear);
-        if (n.summary?.topic) clear(n.summary.topic);
+        if (n.summary?.topic) {
+          clear(n.summary.topic);
+        }
       };
       clear(doc.root);
       if (on) {
-        const id = deckIdOf(doc.frontmatter) || this.previousDeck(file.path) || newReviewId(new Set(this.byPath.values()));
+        const id =
+          deckIdOf(doc.frontmatter) ||
+          this.previousDeck(file.path) ||
+          newReviewId(new Set(this.byPath.values()));
         doc.frontmatter = setFrontmatterValue(doc.frontmatter, REVIEW_KEY, id);
         assignReviewIds(doc);
         cards = extractCards(doc).length;
-      } else doc.frontmatter = setFrontmatterValue(doc.frontmatter, REVIEW_KEY, null);
+      } else {
+        doc.frontmatter = setFrontmatterValue(doc.frontmatter, REVIEW_KEY, null);
+      }
       const next = serializeMarkdown(doc);
-      return blankBeforeNodeTables(preserveFormat(text, next, (s) => serializeMarkdown(this.parse(s, file))));
+      return blankBeforeNodeTables(
+        preserveFormat(text, next, (s) => serializeMarkdown(this.parse(s, file))),
+      );
     });
     this.forget(file.path);
     this.changed();
@@ -208,21 +262,29 @@ export class ReviewService {
   }
 
   /** 复习范围里的牌组和卡片；还没有 id 的卡先用临时 id（只用来数数） */
-  async scopeDecks(scope: Scope): Promise<{ decks: ScopeDeck[]; byKey: Map<string, { file: TFile; card: MapCard }> }> {
+  async scopeDecks(
+    scope: Scope,
+  ): Promise<{ decks: ScopeDeck[]; byKey: Map<string, { file: TFile; card: MapCard }> }> {
     const decks: ScopeDeck[] = [];
     const byKey = new Map<string, { file: TFile; card: MapCard }>();
     for (const file of scope.files) {
       const p = await this.read(file);
       const deckId = p.deckId ?? `tmp-${file.path}`;
-      const data = p.deckId ? await this.store.deck(p.deckId, file.path) : { v: 1 as const, path: file.path, cards: {}, log: [] };
+      const data = p.deckId
+        ? await this.store.deck(p.deckId, file.path)
+        : { v: 1 as const, path: file.path, cards: {}, log: [] };
       if (p.deckId) {
         this.byPath.set(file.path, p.deckId);
         // 复习数据记下笔记路径：移出复习再加回来时按它找回
-        if (data.path !== file.path) data.path = file.path;
+        if (data.path !== file.path) {
+          data.path = file.path;
+        }
       }
       const cards: CardRef[] = [];
       for (const c of p.cards) {
-        if (scope.branch !== undefined && !under(pathOf(c.node), scope.branch)) continue;
+        if (scope.branch !== undefined && !under(pathOf(c.node), scope.branch)) {
+          continue;
+        }
         const id = c.id ?? `tmp-${c.order}`;
         cards.push({ deckId, id, order: c.order });
         byKey.set(`${deckId}|${id}`, { file, card: c });
@@ -252,12 +314,16 @@ export class ReviewService {
     const { decks, byKey } = await this.scopeDecks({ files: [file], title: file.basename });
     const p = plan(decks, Date.now(), this.prefs());
     const ids = new Set<string>();
-    for (const it of [...p.learn, ...p.review]) ids.add(it.ref.id.split(":")[0]);
+    for (const it of [...p.learn, ...p.review]) {
+      ids.add(it.ref.id.split(":")[0]);
+    }
     // 今天要出的每张卡挂在哪个节点（路径）：右键「复习这个分支（N 张到期）」按它数
     const paths: string[] = [];
     for (const it of [...p.learn, ...p.review, ...p.fresh]) {
       const hit = byKey.get(`${it.ref.deckId}|${it.ref.id}`);
-      if (hit) paths.push(pathOf(hit.card.node));
+      if (hit) {
+        paths.push(pathOf(hit.card.node));
+      }
     }
     return { ids, count: p.learn.length + p.review.length + p.fresh.length, paths };
   }

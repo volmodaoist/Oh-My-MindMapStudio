@@ -13,7 +13,8 @@ const en = {
   "annotation.placeholder": "Annotation (Markdown supported)",
   "annotation.save": "Save",
   "annotation.cancel": "Cancel",
-  "annotation.conflict": "The node changed or is locked. Reopen the annotation to edit the latest version.",
+  "annotation.conflict":
+    "The node changed or is locked. Reopen the annotation to edit the latest version.",
 
   // 命令、功能区、菜单
   "command.toggleView": "Toggle between mind map and Markdown",
@@ -36,14 +37,16 @@ const en = {
   "command.expandAll": "Expand all nodes",
   "command.collapseAll": "Collapse all nodes",
   "command.toggleFold": "Fold or unfold the selected node",
-  "command.showLevel": "Show {n} levels below the selected node (whole map when nothing or the central topic is selected)",
+  "command.showLevel":
+    "Show {n} levels below the selected node (whole map when nothing or the central topic is selected)",
   "command.fitBranch": "Zoom to the selected branch",
   "command.toggleBox": "Add or remove a boundary",
   "command.toggleRecite": "Toggle recite mode",
   "command.toggleZen": "Toggle zen mode",
   "command.togglePdfExcerpt": "Toggle PDF auto-excerpt into this mind map",
   "action.stopExcerpt": "PDF auto-excerpt is on. Click to stop",
-  "notice.excerptOn": "PDF auto-excerpt is on: every link PDF++ copies is added under the selected node of this mind map. Turn on auto-copy in PDF++ to add a selection as soon as you make it",
+  "notice.excerptOn":
+    "PDF auto-excerpt is on: every link PDF++ copies is added under the selected node of this mind map. Turn on auto-copy in PDF++ to add a selection as soon as you make it",
   "notice.excerptOff": "PDF auto-excerpt is off",
   "notice.excerptNeedsPdfPlus": "PDF auto-excerpt needs the PDF++ plugin installed and enabled",
   "pdfExcerpt.status": "Link copied & added to the mind map",
@@ -70,7 +73,8 @@ const en = {
   "notice.guideAdded": "Added the user guide (in Chinese) to the “{folder}” folder",
   "guide.folder": "Mind Map examples",
   "notice.writeBackFailed": "Failed to write back to the code block: {error}",
-  "notice.externalConflict": "{file} has conflicting edits. The latest document is retained; undo to recover the draft",
+  "notice.externalConflict":
+    "{file} has conflicting edits. The latest document is retained; undo to recover the draft",
   "error.fileNotFound": "File not found: {path}",
   "error.blockNotFound": "Couldn't find this code block in the note",
   "notice.createNoteFailed": "Failed to create note: {error}",
@@ -203,7 +207,8 @@ const en = {
   "canvas.splitSyncOn": "Syncing with the Markdown beside: on (click to turn off)",
   "canvas.splitSyncOff": "Syncing with the Markdown beside: off (click to turn on)",
   "canvas.newTopicName": "Topic {n}",
-  "canvas.frameShield": "Double-click the player or click the activate button to play it and follow its links",
+  "canvas.frameShield":
+    "Double-click the player or click the activate button to play it and follow its links",
   "canvas.viewCodeTabs": "Show CodeTab content",
   "canvas.viewNote": "View body",
   "canvas.toggleNotes": "Expand / collapse notes",
@@ -227,7 +232,8 @@ const en = {
   "customTheme.duplicate": "Duplicate",
   "customTheme.copyName": "{name} copy",
   "customTheme.delete": "Delete",
-  "customTheme.deleteConfirm": "Delete the custom theme \"{name}\"? Notes that use it fall back to the default theme; their content isn't affected.",
+  "customTheme.deleteConfirm":
+    'Delete the custom theme "{name}"? Notes that use it fall back to the default theme; their content isn\'t affected.',
   "customTheme.editTitle": "Edit custom theme",
   "customTheme.preview": "Live preview",
   "customTheme.cancel": "Cancel",
@@ -240,7 +246,8 @@ const en = {
   "customTheme.edge": "Lines",
   "customTheme.branchColors": "One color per branch",
   "customTheme.canvasBg": "Canvas background",
-  "customTheme.canvasBgDesc": "Follows the base theme and Obsidian by default. A custom color gets a darker version automatically in dark mode.",
+  "customTheme.canvasBgDesc":
+    "Follows the base theme and Obsidian by default. A custom color gets a darker version automatically in dark mode.",
   "customTheme.canvasBg.theme": "Follow theme",
   "customTheme.canvasBg.custom": "Custom",
   "customTheme.canvasBgColor": "Background color",
@@ -270,12 +277,14 @@ const en = {
   "customTheme.borderWidth": "Border width",
   "customTheme.borderColor": "Border color",
   "customTheme.width": "Maximum width",
-  "customTheme.widthDesc": "Short text keeps its own width; longer text wraps at the maximum. A width dragged on a single node still wins.",
+  "customTheme.widthDesc":
+    "Short text keeps its own width; longer text wraps at the maximum. A width dragged on a single node still wins.",
   "customTheme.width.auto": "Default",
   "customTheme.width.custom": "Custom",
   "customTheme.widthPx": "Maximum width",
   "customTheme.align": "Align widths in this level",
-  "customTheme.alignDesc": "Every node in the level takes the width of the widest one, so they line up. Nodes with a dragged width keep their own.",
+  "customTheme.alignDesc":
+    "Every node in the level takes the width of the widest one, so they line up. Nodes with a dragged width keep their own.",
   "customTheme.lineColor": "Line into this level: color",
   "customTheme.lineWidth": "Line into this level: width",
   "canvas.edgeTip": "Lines: {name}",
@@ -299,7 +308,8 @@ const en = {
   "canvas.copyTip": "Copy this subtree {key}",
   "canvas.pasteTip": "Paste as child node {key}",
   "canvas.deleteTip": "Delete node and its subtree {key}",
-  "canvas.resizeFrame": "Drag to resize. Shift-drag changes height only. Double-click to reset to 560×315",
+  "canvas.resizeFrame":
+    "Drag to resize. Shift-drag changes height only. Double-click to reset to 560×315",
   "canvas.resizeImage": "Drag to resize the image, double-click to restore the original size",
   "canvas.resizeVideo": "Drag to resize the video, double-click to restore the default size",
   "canvas.notePlaceholder": "Body (supports Markdown, including lists)",
@@ -344,7 +354,8 @@ const en = {
   "menu.toFloat": "Make floating topic",
   "menu.branchLayout": "Branch structure",
   "menu.branchLayoutInherit": "Same as parent",
-  "menu.branchLayoutMainTopic": "Main topics of a timeline or fishbone can't have their own structure; set it on a topic below",
+  "menu.branchLayoutMainTopic":
+    "Main topics of a timeline or fishbone can't have their own structure; set it on a topic below",
   "menu.branchLayoutRoot": "The central topic's structure is set from the toolbar",
   "menu.branchLayoutTopic": "Summary topics can't have their own structure",
   "structure.fishbone": "Fishbone",
@@ -362,7 +373,7 @@ const en = {
   "menu.collapseBranch": "Collapse all sub-branches",
   "menu.expandLevel": "Expand one level",
   "menu.collapseLevel": "Collapse one level",
-  "menu.openLink": "Open \"{target}\"",
+  "menu.openLink": 'Open "{target}"',
   "menu.unlink": "Remove link",
   "menu.linkNote": "Link to note…",
   "menu.editNote": "Edit body",
@@ -370,13 +381,16 @@ const en = {
   "menu.foldSameLevel": "Fold every topic at this level",
   "menu.deleteNote": "Delete body",
   "bar.nodebarPage": "Floating toolbar buttons",
-  "bar.nodebarPageDesc": "Which buttons the toolbar above the selected node shows, and in what order. Some extra buttons are off by default.",
+  "bar.nodebarPageDesc":
+    "Which buttons the toolbar above the selected node shows, and in what order. Some extra buttons are off by default.",
   "bar.toolbarPage": "Main toolbar buttons",
   "bar.toolbarPageDesc": "Which buttons the mind map's main toolbar shows, and in what order.",
   "bar.count": "{n} of {total} shown",
   "bar.reset": "Restore defaults",
-  "bar.nodebarDesc": "Turn a button off to hide it; drag the handle on the left or use the arrows to reorder. Changes apply to open mind maps right away.",
-  "bar.toolbarDesc": "Turn a button off to hide it; drag the handle on the left or use the arrows to reorder. Divider lines can be moved or hidden too; a divider with no button on one side isn't shown.",
+  "bar.nodebarDesc":
+    "Turn a button off to hide it; drag the handle on the left or use the arrows to reorder. Changes apply to open mind maps right away.",
+  "bar.toolbarDesc":
+    "Turn a button off to hide it; drag the handle on the left or use the arrows to reorder. Divider lines can be moved or hidden too; a divider with no button on one side isn't shown.",
   "bar.resetButton": "Restore",
   "bar.moveUp": "Move up",
   "bar.moveDown": "Move down",
@@ -421,7 +435,8 @@ const en = {
   "menu.fileReviewStudy": "Review this map",
   "menu.fileReviewRemove": "Remove from spaced review",
   "notice.reviewAdded": "Added “{name}” to spaced review",
-  "notice.reviewRemoved": "Removed “{name}” from spaced review. Schedules are kept if you add it back.",
+  "notice.reviewRemoved":
+    "Removed “{name}” from spaced review. Schedules are kept if you add it back.",
   "command.openReview": "Open review",
   "command.reviewMap": "Review this mind map",
   "menu.reviewGroup": "Spaced review",
@@ -449,7 +464,8 @@ const en = {
   "review.studiedToday": "Studied {n} cards in {min} minutes today",
   "review.studyAll": "Study all",
   "review.settings": "Settings",
-  "review.empty": "No mind maps are in review yet. In a mind map, right-click the central topic or a branch and choose “Add the whole map to review”.",
+  "review.empty":
+    "No mind maps are in review yet. In a mind map, right-click the central topic or a branch and choose “Add the whole map to review”.",
   "review.start": "Study now",
   "review.openMap": "Open in mind map",
   "review.showAnswer": "Show answer",
@@ -499,25 +515,32 @@ const en = {
   "review.tomorrow": "tomorrow",
   "settings.review.heading": "Spaced review",
   "settings.review.perDay": "{n} new cards a day",
-  "settings.review.intro": "Questions written for recite mode (==highlights==, multiple choice, 🙈 answers) become flashcards scheduled with FSRS, the algorithm Anki uses. Add a map from its right-click menu. Defaults follow Anki.",
+  "settings.review.intro":
+    "Questions written for recite mode (==highlights==, multiple choice, 🙈 answers) become flashcards scheduled with FSRS, the algorithm Anki uses. Add a map from its right-click menu. Defaults follow Anki.",
   "settings.review.newPerDay.name": "New cards per day",
   "settings.review.newPerDay.desc": "The most new cards each deck shows per day.",
   "settings.review.reviewPerDay.name": "Maximum reviews per day",
   "settings.review.reviewPerDay.desc": "The most due cards each deck shows per day.",
   "settings.review.learningSteps.name": "Learning steps",
-  "settings.review.learningSteps.desc": "When a new card comes back while you learn it, separated by spaces: 1m 10m.",
+  "settings.review.learningSteps.desc":
+    "When a new card comes back while you learn it, separated by spaces: 1m 10m.",
   "settings.review.relearningSteps.name": "Relearning steps",
   "settings.review.relearningSteps.desc": "When a card you forgot (Again) comes back.",
   "settings.review.retention.name": "Desired retention",
-  "settings.review.retention.desc": "FSRS spaces cards so you remember about this share of them. Higher means more reviews.",
+  "settings.review.retention.desc":
+    "FSRS spaces cards so you remember about this share of them. Higher means more reviews.",
   "settings.review.dayStart.name": "Next day starts at",
-  "settings.review.dayStart.desc": "Studying late at night still counts toward the previous day until this hour.",
+  "settings.review.dayStart.desc":
+    "Studying late at night still counts toward the previous day until this hour.",
   "settings.review.dueDots.name": "Mark nodes with cards due",
-  "settings.review.dueDots.desc": "A small green dot on the top right of nodes that have cards due today.",
+  "settings.review.dueDots.desc":
+    "A small green dot on the top right of nodes that have cards due today.",
   "settings.review.timer.name": "Show timer while reviewing",
-  "settings.review.timer.desc": "Shown on the right of the top bar, counting from zero for each card.",
+  "settings.review.timer.desc":
+    "Shown on the right of the top bar, counting from zero for each card.",
   "settings.review.crumb.name": "Show where the question is",
-  "settings.review.crumb.desc": "The path from the central topic, in small gray text above each card.",
+  "settings.review.crumb.desc":
+    "The path from the central topic, in small gray text above each card.",
   "bar.layers": "Expand to level",
   "bar.quick": "Quick settings",
   "menu.addRel": "Add relationship",
@@ -579,7 +602,8 @@ const en = {
   "command.revealInMindMap": "Show the line at the cursor in the mind map",
   "command.toggleNodeTableMd": "Toggle node table for the table at the cursor",
   "notice.tableInNodeMd": "Added %%table%%: in the mind map this table is drawn inside its node",
-  "notice.tableToNoteMd": "Removed %%table%%: in the mind map this table is back in the node\u2019s note",
+  "notice.tableToNoteMd":
+    "Removed %%table%%: in the mind map this table is back in the node\u2019s note",
   "command.editNode": "Edit node",
   "command.editNote": "Add or edit note",
   "command.deleteNode": "Delete node and its subtree",
@@ -625,14 +649,20 @@ const en = {
   "menu.fit": "Fit to canvas",
 
   // canvas.ts：提示
-  "notice.promotedToHeading": "Headings can't come before list items at the same level, so {count} item(s) after it became headings: {names}. Press {key} to undo.",
-  "notice.nodesHidden": "Hid {count} node(s) from the mind map (marked %%hide%%, still in the note). Turn on \"Show hidden nodes\" in the toolbar to see or unhide them.",
-  "notice.tooDeepForHeadings": "With \"Only headings as nodes\" on, nodes deeper than heading level 6 are saved as part of the heading's note.",
-  "notice.cannotHeading": "This level can't be converted to headings: its parent isn't a heading, or it's already at heading level 6",
+  "notice.promotedToHeading":
+    "Headings can't come before list items at the same level, so {count} item(s) after it became headings: {names}. Press {key} to undo.",
+  "notice.nodesHidden":
+    'Hid {count} node(s) from the mind map (marked %%hide%%, still in the note). Turn on "Show hidden nodes" in the toolbar to see or unhide them.',
+  "notice.tooDeepForHeadings":
+    'With "Only headings as nodes" on, nodes deeper than heading level 6 are saved as part of the heading\'s note.',
+  "notice.cannotHeading":
+    "This level can't be converted to headings: its parent isn't a heading, or it's already at heading level 6",
   "notice.saveImageUnsupported": "Saving images isn't supported here",
   "notice.saveImageFailed": "Failed to save image: {error}",
-  "notice.oldTablePlugin": "gogoga Mind Map: your gogoga Table is {version}. Selecting text in a table inside a node's note shows the format bar (highlight, colors) only with gogoga Table {min} or later. Update it under Settings → Community plugins → Check for updates.",
-  "notice.xmindTaken": "gogoga Mind Map: another plugin already opens .xmind files, so .xmind files stay with that plugin. Mind maps in notes are not affected.",
+  "notice.oldTablePlugin":
+    "gogoga Mind Map: your gogoga Table is {version}. Selecting text in a table inside a node's note shows the format bar (highlight, colors) only with gogoga Table {min} or later. Update it under Settings → Community plugins → Check for updates.",
+  "notice.xmindTaken":
+    "gogoga Mind Map: another plugin already opens .xmind files, so .xmind files stay with that plugin. Mind maps in notes are not affected.",
   "notice.imageAddedToNote": "Image added to this node's note",
   "notice.noBlockId": "This node has no block ID yet; one can only be generated while editing",
   "notice.copied": "Copied {link}",
@@ -654,29 +684,33 @@ const en = {
   "iconPicker.useEmoji": "Use this emoji",
   "iconPicker.builtIn": "Built-in",
   "notePicker.placeholder": "Type a note name to link an existing note or create a new one",
-  "notePicker.create": "Create note \"{name}\"",
+  "notePicker.create": 'Create note "{name}"',
   "propertyIcon.choose": "Choose icon",
   "propertyIcon.chooseCurrent": "Choose icon · current: {value}",
 
   // settings.ts
   "settings.structure.name": "Default structure",
-  "settings.structure.desc": "Layout for new files. Override it per file with mindmap-structure in the frontmatter.",
+  "settings.structure.desc":
+    "Layout for new files. Override it per file with mindmap-structure in the frontmatter.",
   "settings.theme.name": "Default theme",
   "settings.theme.desc":
     "Theme for new files. The palette button in the toolbar switches the theme per file and writes the choice to mindmap-theme.",
   "settings.fileNameAsRoot.name": "Use the file name as the central topic",
   "settings.renameWithRoot.name": "Rename the note with the central topic",
-  "settings.renameWithRoot.desc": "When the central topic is the note's level-1 heading and matches the file name (as in a new mind map), renaming the central topic in the mind map renames the note too. Once they differ, they're left alone.",
+  "settings.renameWithRoot.desc":
+    "When the central topic is the note's level-1 heading and matches the file name (as in a new mind map), renaming the central topic in the mind map renames the note too. Once they differ, they're left alone.",
   "notice.rootBadChars": "a file name can't contain \\ / : * ? \" < > | # ^ [ ]",
   "notice.nameTaken": "a file with that name already exists in this folder",
-  "notice.renameWithRootSkipped": "The note wasn't renamed to \"{name}\": {why}",
-  "settings.fileNameAsRoot.desc": "Off: a note's only level-1 heading becomes the central topic. On: the central topic is always the file name and the level-1 heading becomes a first-level branch. Only changes how notes are shown; the file stays the same.",
+  "notice.renameWithRootSkipped": 'The note wasn\'t renamed to "{name}": {why}',
+  "settings.fileNameAsRoot.desc":
+    "Off: a note's only level-1 heading becomes the central topic. On: the central topic is always the file name and the level-1 heading becomes a first-level branch. Only changes how notes are shown; the file stays the same.",
   "settings.headingLevel.name": "Deepest heading level",
   "settings.headingLevel.desc":
     "When adding nodes, levels deeper than this are written back as list items instead of headings. Existing content keeps its format.",
   "settings.headingLevel.h2": "H2 (main topics)",
   "settings.template.name": "Template for new mind maps",
-  "settings.template.desc": "Pick a note whose content becomes the starting content of every new mind map. Supports {{title}}, {{date}} and {{time}} (also {{date:YYYY-MM-DD}} with a format), like the core Templates plugin. Leave empty to start with Topic 1/2/3.",
+  "settings.template.desc":
+    "Pick a note whose content becomes the starting content of every new mind map. Supports {{title}}, {{date}} and {{time}} (also {{date:YYYY-MM-DD}} with a format), like the core Templates plugin. Leave empty to start with Topic 1/2/3.",
   "settings.template.placeholder": "Path of the template note",
   "settings.indent.name": "List indentation for new files",
   "settings.indent.desc": "Existing files keep the indentation detected in the file.",
@@ -686,17 +720,19 @@ const en = {
   "settings.listIcon.desc":
     "Written to the note's icon property, which file list plugins such as Notebook Navigator and Iconize use to show an icon. " +
     "This isn't a core Obsidian property, so without such a plugin it's just an ordinary property. " +
-    "Only affects notes created or converted from now on; for existing notes, run the command \"{command}\".",
+    'Only affects notes created or converted from now on; for existing notes, run the command "{command}".',
   "settings.listIcon.none": "Not written",
   "settings.listIcon.choose": "Choose icon",
   "settings.listIcon.reset": "Restore default",
   "settings.listIcon.clear": "Don't write an icon",
   "settings.toolbar.name": "Toolbar position",
   "settings.support.name": "Support the author",
-  "settings.support.desc": "This plugin is free and open source. If it helps you, you can support it on afdian.",
+  "settings.support.desc":
+    "This plugin is free and open source. If it helps you, you can support it on afdian.",
   "settings.support.button": "☕ Open afdian",
   "settings.touchToggles.name": "Fold buttons on touch screens",
-  "settings.touchToggles.desc": "Phones and tablets have no hover, so the fold button (the circle after a node with children) is always shown by default. Choose “Only when selected” to show it like on desktop: on the selected node and on folded branches only. Folding an open branch then takes two taps: select the node, then tap the button.",
+  "settings.touchToggles.desc":
+    "Phones and tablets have no hover, so the fold button (the circle after a node with children) is always shown by default. Choose “Only when selected” to show it like on desktop: on the selected node and on folded branches only. Folding an open branch then takes two taps: select the node, then tap the button.",
   "settings.touchToggles.always": "Always shown",
   "settings.touchToggles.selected": "Only when selected or folded",
   "quick.touchToggles.always": "Always",
@@ -704,11 +740,14 @@ const en = {
   "settings.toolbar.desc":
     "Top and bottom are horizontal bars, left and right are vertical bars. You can also right-click the toolbar to change it.",
   "settings.nodeColors.name": "Node colors",
-  "settings.nodeColors.desc": "Colors in the floating toolbar and the callout color menu. Click a color to change it, × to remove, drag to reorder, + to add. Built-in names (red, orange, …) follow the theme and dark mode; colors picked from the palette stay the same everywhere. The ··· button after the colors in the toolbar picks any other color.",
+  "settings.nodeColors.desc":
+    "Colors in the floating toolbar and the callout color menu. Click a color to change it, × to remove, drag to reorder, + to add. Built-in names (red, orange, …) follow the theme and dark mode; colors picked from the palette stay the same everywhere. The ··· button after the colors in the toolbar picks any other color.",
   "settings.showNodebar.name": "Floating toolbar on selected nodes",
-  "settings.showNodebar.desc": "The small toolbar (colors, add child, markers…) above the selected node. Turn it off if it gets in the way of clicking nearby nodes; everything on it is also in the node's context menu. The \"Toggle the floating toolbar\" command switches it from anywhere (bind a hotkey in Settings → Hotkeys).",
+  "settings.showNodebar.desc":
+    'The small toolbar (colors, add child, markers…) above the selected node. Turn it off if it gets in the way of clicking nearby nodes; everything on it is also in the node\'s context menu. The "Toggle the floating toolbar" command switches it from anywhere (bind a hotkey in Settings → Hotkeys).',
   "settings.zenHideObsidian.name": "Hide Obsidian interface in zen mode",
-  "settings.zenHideObsidian.desc": "Zen mode also collapses the sidebars and hides the tab bar and status bar, restoring them on exit. Turn off to hide only the mind map\u2019s own toolbars.",
+  "settings.zenHideObsidian.desc":
+    "Zen mode also collapses the sidebars and hides the tab bar and status bar, restoring them on exit. Turn off to hide only the mind map\u2019s own toolbars.",
   "settings.group.open": "Opening and display",
   "settings.group.newMap": "New maps",
   "settings.group.parse": "How Markdown becomes nodes",
@@ -718,76 +757,101 @@ const en = {
   "settings.group.notes": "Notes",
   "settings.group.sync": "Side by side with Markdown",
   "settings.group.markdown": "Markdown and embeds",
-  "settings.page.open": "What a map shows when opened, default layout and theme, spacing and font size, colors by level and PDF++ borders",
+  "settings.page.open":
+    "What a map shows when opened, default layout and theme, spacing and font size, colors by level and PDF++ borders",
   "settings.page.edit": "Editing nodes, the mouse wheel and dragging, copying, custom markers",
-  "settings.page.toolbar": "Toolbar position, the floating toolbar, node colors, text and highlighter colors",
+  "settings.page.toolbar":
+    "Toolbar position, the floating toolbar, node colors, text and highlighter colors",
   "settings.page.notes": "How notes show, their size, preview while editing",
-  "settings.page.markdown": "How headings and lists become nodes, side-by-side sync, folding along, code blocks and embeds",
+  "settings.page.markdown":
+    "How headings and lists become nodes, side-by-side sync, folding along, code blocks and embeds",
   "settings.page.newMap": "Template, indentation, central topic, the icon in the file list",
   "settings.page.colorCount": "{n} node colors",
   "settings.page.themeCount": "{n}",
   "settings.group.noteDisplay": "In Markdown notes",
   "settings.group.embed": "Embeds",
-  "settings.customThemes.desc": "Make your own themes from a built-in one: font sizes, colors, borders and lines for each level.",
+  "settings.customThemes.desc":
+    "Make your own themes from a built-in one: font sizes, colors, borders and lines for each level.",
   "settings.embedWheel.name": "Mouse wheel over embedded maps",
-  "settings.embedWheel.desc": "For mind maps embedded in a note (![[map]] or a code block). Click first: the wheel scrolls the note until you click the map, then it pans the map (click outside to give it back); hold Ctrl / ⌘ to zoom at any time. Always pan the map: the wheel always moves the map, as before.",
+  "settings.embedWheel.desc":
+    "For mind maps embedded in a note (![[map]] or a code block). Click first: the wheel scrolls the note until you click the map, then it pans the map (click outside to give it back); hold Ctrl / ⌘ to zoom at any time. Always pan the map: the wheel always moves the map, as before.",
   "settings.embedWheel.click": "Click the map first",
   "settings.embedWheel.always": "Always pan the map",
   "canvas.wheelHint": "Click the map to pan with the wheel · {key} + wheel to zoom",
   "settings.wheel.name": "Mouse wheel",
-  "settings.wheel.desc": "Pan: the wheel scrolls the map, Cmd/Ctrl + wheel zooms. Zoom: the wheel zooms, Shift + wheel scrolls.",
+  "settings.wheel.desc":
+    "Pan: the wheel scrolls the map, Cmd/Ctrl + wheel zooms. Zoom: the wheel zooms, Shift + wheel scrolls.",
   "settings.wheel.pan": "Pan",
   "settings.wheel.zoom": "Zoom",
   "settings.rememberViewport.name": "Remember where you left off",
-  "settings.rememberViewport.desc": "Reopening a mind map, or switching back from Markdown, restores its last position, zoom and selection. Kept for the 50 most recent files, outside your notes.",
+  "settings.rememberViewport.desc":
+    "Reopening a mind map, or switching back from Markdown, restores its last position, zoom and selection. Kept for the 50 most recent files, outside your notes.",
   "settings.openView.name": "When opening a map",
-  "settings.openView.desc": "How a map is shown when there is no remembered position (first time opened, or remembering is off).",
+  "settings.openView.desc":
+    "How a map is shown when there is no remembered position (first time opened, or remembering is off).",
   "settings.openView.fit": "Fit the whole map",
   "settings.openView.center": "Central topic at 100%",
   "settings.syncSplit.name": "Sync with Markdown side by side",
-  "settings.syncSplit.desc": "When the same note is open as a mind map and as Markdown at the same time: selecting a node scrolls the Markdown to its line, and moving the cursor in Markdown selects the matching node.",
+  "settings.syncSplit.desc":
+    "When the same note is open as a mind map and as Markdown at the same time: selecting a node scrolls the Markdown to its line, and moving the cursor in Markdown selects the matching node.",
   "settings.splitMapSide.name": "Mind map side in side by side",
-  "settings.splitMapSide.desc": "Which side the mind map goes on when \"Markdown and mind map side by side\" has to split the window. If the window is already split, the other side opens in the pane next to it and nothing moves.",
+  "settings.splitMapSide.desc":
+    'Which side the mind map goes on when "Markdown and mind map side by side" has to split the window. If the window is already split, the other side opens in the pane next to it and nothing moves.',
   "settings.splitMapSide.right": "Right",
   "settings.splitMapSide.left": "Left",
   "settings.followExpand.name": "Expand collapsed nodes when syncing",
-  "settings.followExpand.desc": "With \"Sync with Markdown side by side\" on, moving the cursor in Markdown to a line inside a collapsed branch expands the map down to that node, instead of selecting the collapsed ancestor. Expanding is saved to the note like any other expand.",
+  "settings.followExpand.desc":
+    'With "Sync with Markdown side by side" on, moving the cursor in Markdown to a line inside a collapsed branch expands the map down to that node, instead of selecting the collapsed ancestor. Expanding is saved to the note like any other expand.',
   "settings.foldFollow.name": "Fold Markdown along with the map",
-  "settings.foldFollow.desc": "Branches collapsed in the map are also folded in the Markdown editor and reading view of the same note, and expanded when you expand them in the map. Folds you make yourself in Markdown are left alone; folding in Markdown does not change the map.",
+  "settings.foldFollow.desc":
+    "Branches collapsed in the map are also folded in the Markdown editor and reading view of the same note, and expanded when you expand them in the map. Folds you make yourself in Markdown are left alone; folding in Markdown does not change the map.",
   "settings.customMarkers.name": "Custom markers",
-  "settings.customMarkers.desc": "Emoji or symbols, separated by spaces; they show up as a Custom group in the marker panel. Letters, digits and ASCII symbols are ignored, since node text often starts with them.",
+  "settings.customMarkers.desc":
+    "Emoji or symbols, separated by spaces; they show up as a Custom group in the marker panel. Letters, digits and ASCII symbols are ignored, since node text often starts with them.",
   "settings.customMarkersExclusive.name": "Only one custom marker per node",
-  "settings.customMarkersExclusive.desc": "Like priority: picking one replaces the other custom marker on the node.",
+  "settings.customMarkersExclusive.desc":
+    "Like priority: picking one replaces the other custom marker on the node.",
   "settings.claimBlock.name": "Render ```mindmap code blocks",
-  "settings.claimBlock.desc": "```gogoga-mindmap always works. Turn this off if another plugin (such as Markmind) should handle ```mindmap blocks. Takes effect after reloading the plugin or restarting Obsidian.",
+  "settings.claimBlock.desc":
+    "```gogoga-mindmap always works. Turn this off if another plugin (such as Markmind) should handle ```mindmap blocks. Takes effect after reloading the plugin or restarting Obsidian.",
   "settings.linkOpen.name": "Open note links in",
-  "settings.linkOpen.desc": "Where a click on a note link in a node or note opens it. Right split keeps the mind map on the left and reuses the same split for the next link. ⌘-click (Ctrl-click) always opens a new tab, ⌘⌥-click (Ctrl+Alt-click) the right split.",
+  "settings.linkOpen.desc":
+    "Where a click on a note link in a node or note opens it. Right split keeps the mind map on the left and reuses the same split for the next link. ⌘-click (Ctrl-click) always opens a new tab, ⌘⌥-click (Ctrl+Alt-click) the right split.",
   "settings.linkOpen.current": "Current tab",
   "settings.linkOpen.tab": "New tab",
   "settings.linkOpen.split": "Right split",
   "settings.linkFocusNote.name": "Focus the note after opening it in a split",
-  "settings.linkFocusNote.desc": "After a link opens in the right split, move the focus to that note, so shortcuts like close tab act on it. Off: the focus stays on the mind map so you can keep adding nodes.",
+  "settings.linkFocusNote.desc":
+    "After a link opens in the right split, move the focus to that note, so shortcuts like close tab act on it. Off: the focus stays on the mind map so you can keep adding nodes.",
   "settings.linkReuseOpen.name": "Jump to the note if it's already open",
-  "settings.linkReuseOpen.desc": "When the linked note is already open in another tab or split, go there instead of opening it again; in a mind map the linked heading or block is selected. Applies to links in mind maps and in Markdown notes. Handy with two panes side by side. ⌘-click (Ctrl-click) still opens a new tab.",
+  "settings.linkReuseOpen.desc":
+    "When the linked note is already open in another tab or split, go there instead of opening it again; in a mind map the linked heading or block is selected. Applies to links in mind maps and in Markdown notes. Handy with two panes side by side. ⌘-click (Ctrl-click) still opens a new tab.",
   "settings.newNoteFolder.name": "Folder for new notes from the map",
-  "settings.newNoteFolder.desc": "Where a note is created when you make a new linked note from a node, or click a link to a note that doesn't exist yet.",
+  "settings.newNoteFolder.desc":
+    "Where a note is created when you make a new linked note from a node, or click a link to a note that doesn't exist yet.",
   "settings.newNoteFolder.default": "Same as Obsidian's new file location",
   "settings.newNoteFolder.map": "Same folder as the mind map",
   "settings.newNoteFolder.mapSub": "Folder named after the mind map, next to it",
   "settings.newNoteFolder.custom": "A folder of your choice",
   "settings.newNoteFolderPath.name": "Folder for new notes",
-  "settings.newNoteFolderPath.desc": "Used when \"Folder for new notes from the map\" is set to a folder of your choice. Created if it doesn't exist.",
+  "settings.newNoteFolderPath.desc":
+    'Used when "Folder for new notes from the map" is set to a folder of your choice. Created if it doesn\'t exist.',
   "settings.newNoteFolderPath.placeholder": "e.g. Notes/From maps",
   "settings.keepBlankLines.name": "Keep blank lines in topics",
-  "settings.keepBlankLines.desc": "When a topic has several lines (Shift+Enter), keep the empty lines between them instead of removing them on save — handy for spacing out longer text. Empty lines at the start and end are still removed. Off by default.",
+  "settings.keepBlankLines.desc":
+    "When a topic has several lines (Shift+Enter), keep the empty lines between them instead of removing them on save — handy for spacing out longer text. Empty lines at the start and end are still removed. Off by default.",
   "settings.keepEdgeSpaces.name": "Keep spaces at the start and end of topics",
-  "settings.keepEdgeSpaces.desc": "Markdown drops spaces at the start and end of a list item or heading. With this on, they're saved as &nbsp; in the note and show as ordinary spaces while you edit the topic. Off: they're removed on save, as before.",
+  "settings.keepEdgeSpaces.desc":
+    "Markdown drops spaces at the start and end of a list item or heading. With this on, they're saved as &nbsp; in the note and show as ordinary spaces while you edit the topic. Off: they're removed on save, as before.",
   "settings.splitKeepOriginal.name": "Keep the original text when splitting",
-  "settings.splitKeepOriginal.desc": "On: Split into subtopics adds the pieces as subtopics and leaves the text alone. Off: splitting a whole topic replaces it with the pieces at the same level (the first piece keeps its subtopics, note and color); splitting selected text removes that text from the topic.",
+  "settings.splitKeepOriginal.desc":
+    "On: Split into subtopics adds the pieces as subtopics and leaves the text alone. Off: splitting a whole topic replaces it with the pieces at the same level (the first piece keeps its subtopics, note and color); splitting selected text removes that text from the topic.",
   "settings.splitKeepDelims.name": "Keep separators when splitting",
-  "settings.splitKeepDelims.desc": "On: punctuation stays at the end of each piece and numbering (1. / 一、 / I.) at the start. Off: they are removed, along with the punctuation or space right after a number.",
+  "settings.splitKeepDelims.desc":
+    "On: punctuation stays at the end of each piece and numbering (1. / 一、 / I.) at the start. Off: they are removed, along with the punctuation or space right after a number.",
   "settings.customSplits.name": "Custom splits",
-  "settings.customSplits.desc": "Extra ways to split, shown under Split into subtopics. One per line: a name, a colon, then the characters to split at — e.g. Periods and semicolons: 。；",
+  "settings.customSplits.desc":
+    "Extra ways to split, shown under Split into subtopics. One per line: a name, a colon, then the characters to split at — e.g. Periods and semicolons: 。；",
   "settings.customSplits.placeholder": "Periods and semicolons: 。；",
   "menu.splitInto": "Split into subtopics",
   "split.comma": "At commas, enumeration commas, semicolons",
@@ -797,89 +861,121 @@ const en = {
   "split.none": "Nothing to split into two or more pieces",
   "bar.split": "Split the selected text into subtopics",
   "settings.editCaret.name": "When editing a node",
-  "settings.editCaret.desc": "Select all: typing replaces the text. Cursor at end: typing continues it (⌘A / Ctrl+A still selects all).",
+  "settings.editCaret.desc":
+    "Select all: typing replaces the text. Cursor at end: typing continues it (⌘A / Ctrl+A still selects all).",
   "settings.editCaret.select": "Select all text",
   "settings.editCaret.end": "Put the cursor at the end",
   "settings.dragToFloat.name": "Drag a topic to empty space",
-  "settings.dragToFloat.desc": "Off: dropping on empty space cancels the drag. On (XMind style): the topic and its branch become a floating topic there.",
+  "settings.dragToFloat.desc":
+    "Off: dropping on empty space cancels the drag. On (XMind style): the topic and its branch become a floating topic there.",
   "settings.leftDrag.name": "Left-drag on empty space",
-  "settings.leftDrag.desc": "Pan: dragging moves the map, Cmd/Ctrl + drag selects. Select: dragging selects, Cmd/Ctrl + drag moves the map. Shift + drag adds selection; middle-drag moves the map. In both, holding the right button and dragging moves the map even when you press on a node; a right-click without dragging still opens the menu.",
+  "settings.leftDrag.desc":
+    "Pan: dragging moves the map, Cmd/Ctrl + drag selects. Select: dragging selects, Cmd/Ctrl + drag moves the map. Shift + drag adds selection; middle-drag moves the map. In both, holding the right button and dragging moves the map even when you press on a node; a right-click without dragging still opens the menu.",
   "settings.leftDrag.pan": "Pan",
   "settings.leftDrag.select": "Select",
   "settings.hover.name": "Hover preview for linked nodes",
   "settings.hover.desc":
     "Ctrl-hover (⌘-hover on macOS) over a node that links to a note to see a preview of the note, as elsewhere in Obsidian. " +
-    "To show it without holding a key, find \"{source}\" in the settings of the Page preview core plugin.",
+    'To show it without holding a key, find "{source}" in the settings of the Page preview core plugin.',
   "settings.followActive.name": "Follow the active note",
-  "settings.followActive.desc": "When a mind map is open beside a Markdown note, switching to another note in the editor shows that note in the mind map too. Pinned mind map tabs stay where they are.",
+  "settings.followActive.desc":
+    "When a mind map is open beside a Markdown note, switching to another note in the editor shows that note in the mind map too. Pinned mind map tabs stay where they are.",
   "settings.spacing.name": "Node spacing",
-  "settings.spacing.desc": "Scales the gaps between nodes in every theme. 100% is the theme's own spacing.",
+  "settings.spacing.desc":
+    "Scales the gaps between nodes in every theme. 100% is the theme's own spacing.",
   "settings.levelColors.name": "Color by level",
-  "settings.levelColors.desc": "Tint each level's topics and the lines leading to them: the central topic gets the first color, main topics the second, and so on. \"Follow heading colors\" uses your theme's H1–H6 colors and changes with the theme (levels past H6 keep the H6 color; a heading the theme leaves uncolored uses the custom color for that level). \"Custom\" cycles through the six colors below. Topics you colored yourself keep their color. Lines follow the level colors even with \"one color per branch\".",
+  "settings.levelColors.desc":
+    'Tint each level\'s topics and the lines leading to them: the central topic gets the first color, main topics the second, and so on. "Follow heading colors" uses your theme\'s H1–H6 colors and changes with the theme (levels past H6 keep the H6 color; a heading the theme leaves uncolored uses the custom color for that level). "Custom" cycles through the six colors below. Topics you colored yourself keep their color. Lines follow the level colors even with "one color per branch".',
   "settings.levelColors.off": "Off",
   "settings.levelColors.headings": "Follow Obsidian heading colors",
   "settings.levelColors.custom": "Custom",
   "settings.levelPalette.name": "Level colors",
-  "settings.levelPalette.desc": "Used by \"Custom\" (cycled from the central topic down) and as the fallback for headings your theme doesn't color.",
+  "settings.levelPalette.desc":
+    'Used by "Custom" (cycled from the central topic down) and as the fallback for headings your theme doesn\'t color.',
   "settings.pdfBorder.name": "Border in the PDF++ highlight color",
-  "settings.pdfBorder.desc": "Topics with a PDF++ link get a border in that link's highlight color (the color=… in the link), using the colors set in PDF++ so it follows them. With several links the first recognized color wins. Topics you colored yourself are left alone.",
+  "settings.pdfBorder.desc":
+    "Topics with a PDF++ link get a border in that link's highlight color (the color=… in the link), using the colors set in PDF++ so it follows them. With several links the first recognized color wins. Topics you colored yourself are left alone.",
   "settings.pdfBorderFade.name": "PDF++ border transparency",
   "settings.pdfBorderFade.desc": "0 is the full color; higher is fainter.",
   "settings.relShape.name": "Relationship line shape",
-  "settings.relShape.desc": "How relationship lines are drawn unless you set a shape for a single line (Line shape in its right-click menu, or long-press on phones).",
+  "settings.relShape.desc":
+    "How relationship lines are drawn unless you set a shape for a single line (Line shape in its right-click menu, or long-press on phones).",
   "settings.mapFont.name": "Node font",
-  "settings.mapFont.desc": "Font for node text. Follows Obsidian's interface font by default; you can switch to the text font, or name a font installed on this device.",
+  "settings.mapFont.desc":
+    "Font for node text. Follows Obsidian's interface font by default; you can switch to the text font, or name a font installed on this device.",
   "settings.mapFont.interface": "Interface font",
   "settings.mapFont.text": "Text font",
   "settings.mapFont.custom": "Custom",
   "settings.mapFontName.name": "Custom font name",
-  "settings.mapFontName.desc": "Used when Node font is Custom: the font's name as installed on this device. If it isn't found, the interface font is used.",
+  "settings.mapFontName.desc":
+    "Used when Node font is Custom: the font's name as installed on this device. If it isn't found, the interface font is used.",
   "settings.fontScale.name": "Node text size",
-  "settings.fontScale.desc": "Scales node text in every theme, including custom themes. 100% is the theme's own size.",
+  "settings.fontScale.desc":
+    "Scales node text in every theme, including custom themes. 100% is the theme's own size.",
   "settings.reset": "Reset to 100%",
   "settings.resetNoteHeight": "Reset to 240",
   "settings.noteLiveEdit.name": "Edit notes as they look (WYSIWYG)",
-  "settings.noteLiveEdit.desc": "Edit notes in Obsidian's own Live Preview editor, the same as writing in a note: lists, headings, images, links and tables show as formatted while you type. When off, notes are edited as plain Markdown in a text box. Applies the next time you edit a note.",
+  "settings.noteLiveEdit.desc":
+    "Edit notes in Obsidian's own Live Preview editor, the same as writing in a note: lists, headings, images, links and tables show as formatted while you type. When off, notes are edited as plain Markdown in a text box. Applies the next time you edit a note.",
   "settings.notePreview.name": "Preview notes while editing",
-  "settings.notePreview.desc": "When you edit a note in the plain text box (with \"Edit notes as they look\" off), show how it renders next to the text box (below it when the window is narrow), updated as you type: formulas, lists, images and links look as they do in reading view. Applies the next time you edit a note.",
+  "settings.notePreview.desc":
+    'When you edit a note in the plain text box (with "Edit notes as they look" off), show how it renders next to the text box (below it when the window is narrow), updated as you type: formulas, lists, images and links look as they do in reading view. Applies the next time you edit a note.',
   "settings.formatBar.name": "Format bar when selecting text",
-  "settings.formatBar.desc": "While editing a node, selecting part of the text shows a small bar above it: bold, italic, strikethrough, underline, text color and highlighter (click the left part to reuse the last color, ▾ opens the palette), clear and link. Without it, use the commands (bind your own hotkeys in Settings → Hotkeys). The \"Toggle the format bar\" command switches this setting.",
+  "settings.formatBar.desc":
+    'While editing a node, selecting part of the text shows a small bar above it: bold, italic, strikethrough, underline, text color and highlighter (click the left part to reuse the last color, ▾ opens the palette), clear and link. Without it, use the commands (bind your own hotkeys in Settings → Hotkeys). The "Toggle the format bar" command switches this setting.',
   "settings.textColors.name": "Text colors",
-  "settings.textColors.desc": "The \"Frequent\" row in the text color palette (format bar and floating toolbar), also used by the \"Text color 1–5\" commands. Saved as <span style=\"color:…\">, which Markdown shows too.",
+  "settings.textColors.desc":
+    'The "Frequent" row in the text color palette (format bar and floating toolbar), also used by the "Text color 1–5" commands. Saved as <span style="color:…">, which Markdown shows too.',
   "settings.highlightColors.name": "Highlighter colors",
-  "settings.highlightColors.desc": "The \"Frequent\" row in the highlighter palette, also used by the \"Highlighter color 1–5\" commands. A bit of transparency keeps text readable in dark themes. Saved as <mark style=\"background:…\">, the same as the Highlightr plugin; 🔴 and the like use Obsidian's own colored highlight (==🔴text==, Obsidian 1.15+), which follows the theme.",
+  "settings.highlightColors.desc":
+    'The "Frequent" row in the highlighter palette, also used by the "Highlighter color 1–5" commands. A bit of transparency keeps text readable in dark themes. Saved as <mark style="background:…">, the same as the Highlightr plugin; 🔴 and the like use Obsidian\'s own colored highlight (==🔴text==, Obsidian 1.15+), which follows the theme.',
   "settings.copyPlain.name": "Copy nodes without map markers",
-  "settings.copyPlain.desc": "Copied nodes go to the clipboard as plain Markdown, without the %%…%% markers for width, folding, callouts and the like. Pasting back into a map still restores them.",
+  "settings.copyPlain.desc":
+    "Copied nodes go to the clipboard as plain Markdown, without the %%…%% markers for width, folding, callouts and the like. Pasting back into a map still restores them.",
   "settings.hideTagsInNotes.name": "Hide format tags in notes",
-  "settings.hideTagsInNotes.desc": "In the Live Preview of Markdown notes, hide the HTML tags the mind map writes for text colors, highlighter colors and underline (<span style=\"color:…\">, <mark style=\"background:…\">, <mark>, <u>) and show the formatting instead, as in the node editor. Deleting or typing next to them keeps the tags paired. Source mode, code blocks, math and frontmatter are left alone.",
+  "settings.hideTagsInNotes.desc":
+    'In the Live Preview of Markdown notes, hide the HTML tags the mind map writes for text colors, highlighter colors and underline (<span style="color:…">, <mark style="background:…">, <mark>, <u>) and show the formatting instead, as in the node editor. Deleting or typing next to them keeps the tags paired. Source mode, code blocks, math and frontmatter are left alone.',
   "settings.colorsInNotes.name": "Node colors in notes",
-  "settings.colorsInNotes.desc": "In mind map notes opened as Markdown (Live Preview and reading view, so PDF export too), give the text of colored headings and list items a light background in the node's color. The colors are only shown; change them in the mind map.",
+  "settings.colorsInNotes.desc":
+    "In mind map notes opened as Markdown (Live Preview and reading view, so PDF export too), give the text of colored headings and list items a light background in the node's color. The colors are only shown; change them in the mind map.",
   "settings.formatBarInNotes.name": "Format bar when selecting text in notes",
-  "settings.formatBarInNotes.desc": "In the Live Preview of Markdown notes (any note, not only mind maps), selecting text shows the same bar as in the mind map: bold, italic, strikethrough, underline, highlight, text colors, highlighter colors and clear. The formatting is written the same way, so it shows in both the note and the mind map. Desktop only; not in source mode, code blocks, math or frontmatter. The \"Toggle the format bar in notes\" command switches it.",
+  "settings.formatBarInNotes.desc":
+    'In the Live Preview of Markdown notes (any note, not only mind maps), selecting text shows the same bar as in the mind map: bold, italic, strikethrough, underline, highlight, text colors, highlighter colors and clear. The formatting is written the same way, so it shows in both the note and the mind map. Desktop only; not in source mode, code blocks, math or frontmatter. The "Toggle the format bar in notes" command switches it.',
   "settings.markersInNotes.name": "Node markers in notes",
-  "settings.markersInNotes.desc": "How the %%…%% marker the mind map keeps at the end of a line (color, fold, relationships…) looks in the Live Preview of mind map notes. Small dot: hover it to see the text, click it to edit. Hidden: nothing shows; edit it in source mode or in the mind map. Either way, typing at the end of the line, Enter, deleting and joining lines keep the marker at the end so nothing is lost. Your own comments that aren't markers are left alone.",
+  "settings.markersInNotes.desc":
+    "How the %%…%% marker the mind map keeps at the end of a line (color, fold, relationships…) looks in the Live Preview of mind map notes. Small dot: hover it to see the text, click it to edit. Hidden: nothing shows; edit it in source mode or in the mind map. Either way, typing at the end of the line, Enter, deleting and joining lines keep the marker at the end so nothing is lost. Your own comments that aren't markers are left alone.",
   "settings.markersInNotes.show": "Show as is",
   "settings.markersInNotes.dot": "Small dot",
   "settings.markersInNotes.hide": "Hidden",
   "settings.hideSyntax.name": "Keep format marks hidden while editing",
-  "settings.hideSyntax.desc": "While editing a node, ** == ~~ and other format marks stay hidden even when the cursor is right next to bold or highlighted text, so the line width doesn't jump. When off, the marks show up while the cursor is at the formatted text, like Obsidian's live preview.",
+  "settings.hideSyntax.desc":
+    "While editing a node, ** == ~~ and other format marks stay hidden even when the cursor is right next to bold or highlighted text, so the line width doesn't jump. When off, the marks show up while the cursor is at the formatted text, like Obsidian's live preview.",
   "settings.newNodeName.name": "Name new nodes Topic 1, Topic 2…",
-  "settings.newNodeName.desc": "A new node starts as \"Topic 1\" (numbered after its siblings), selected so typing replaces it. Pressing Enter or Esc without typing keeps it, so you can add several nodes in a row and fill them in later. When off, a new node you leave empty goes away.",
+  "settings.newNodeName.desc":
+    'A new node starts as "Topic 1" (numbered after its siblings), selected so typing replaces it. Pressing Enter or Esc without typing keeps it, so you can add several nodes in a row and fill them in later. When off, a new node you leave empty goes away.',
   "settings.autoNumber.name": "Start numbering by typing 1.",
   "settings.autoSplitMixedLinks.name": "Auto-split mixed wiki links",
-  "settings.autoSplitMixedLinks.desc": "When you finish editing a node, move links mixed with text into child nodes. This changes Markdown structure and is off by default. Use the split-all command for the whole document.",
-  "settings.autoNumber.desc": "While editing a node, typing \"1. \" or \"1、\" at the start numbers it and its siblings (1. 2. 3.), and the typed number is removed; new siblings are numbered automatically. When off, the typed number stays as text; you can still number a group from the right-click menu → Number siblings.",
+  "settings.autoSplitMixedLinks.desc":
+    "When you finish editing a node, move links mixed with text into child nodes. This changes Markdown structure and is off by default. Use the split-all command for the whole document.",
+  "settings.autoNumber.desc":
+    'While editing a node, typing "1. " or "1、" at the start numbers it and its siblings (1. 2. 3.), and the typed number is removed; new siblings are numbered automatically. When off, the typed number stays as text; you can still number a group from the right-click menu → Number siblings.',
   "settings.strikeDoneTasks.name": "Strike through completed tasks",
-  "settings.strikeDoneTasks.desc": "Nodes whose task box is checked ([x]) show their text struck through and dimmed, like Markdown task lists. Not applied in recite mode, where checked boxes are answers.",
+  "settings.strikeDoneTasks.desc":
+    "Nodes whose task box is checked ([x]) show their text struck through and dimmed, like Markdown task lists. Not applied in recite mode, where checked boxes are answers.",
   "settings.widthHandleOnHover.name": "Resize width from the right edge on hover",
-  "settings.widthHandleOnHover.desc": "Hovering over any node's right edge shows the width handle: drag it to change the width without selecting the node first; double-click it to go back to automatic width, or to stretch wrapped text to one line. The selected node's handle also stays hidden until you point at the edge. When off, only the selected node has the handle.",
+  "settings.widthHandleOnHover.desc":
+    "Hovering over any node's right edge shows the width handle: drag it to change the width without selecting the node first; double-click it to go back to automatic width, or to stretch wrapped text to one line. The selected node's handle also stays hidden until you point at the edge. When off, only the selected node has the handle.",
   "settings.centerOnSelect.name": "Center the selected node",
-  "settings.centerOnSelect.desc": "Selecting a node by clicking, with the arrow keys, or by adding one with Tab or Enter smoothly moves it to the middle of the canvas. Shift/⌘ multi-select, marquee selection and dragging don't move the canvas. When off, the canvas only moves when the node is out of view.",
+  "settings.centerOnSelect.desc":
+    "Selecting a node by clicking, with the arrow keys, or by adding one with Tab or Enter smoothly moves it to the middle of the canvas. Shift/⌘ multi-select, marquee selection and dragging don't move the canvas. When off, the canvas only moves when the node is out of view.",
   "settings.pasteLinkTitle.name": "Fetch page titles for pasted links",
-  "settings.pasteLinkTitle.desc": "When pasting a web address while editing a node with no text selected, fetch the page title and turn it into [title](address). Selecting text first and pasting an address always links the selected text.",
+  "settings.pasteLinkTitle.desc":
+    "When pasting a web address while editing a node with no text selected, fetch the page title and turn it into [title](address). Selecting text first and pasting an address always links the selected text.",
   "settings.cleanAttachments.name": "Clean up unused images when deleting nodes",
-  "settings.cleanAttachments.desc": "After you delete a node, or an image inside a node, in the mind map: if no other note or canvas in the vault still uses that image attachment, move it to the trash (following Obsidian's \"Deleted files\" setting). Undo brings the file back. Only images are touched.",
-  "notice.viewStateReset": "“{file}” couldn't be opened with its saved view state (position, zoom, lock, notes), so that state was reset. The note itself is unchanged.",
+  "settings.cleanAttachments.desc":
+    'After you delete a node, or an image inside a node, in the mind map: if no other note or canvas in the vault still uses that image attachment, move it to the trash (following Obsidian\'s "Deleted files" setting). Undo brings the file back. Only images are touched.',
+  "notice.viewStateReset":
+    "“{file}” couldn't be opened with its saved view state (position, zoom, lock, notes), so that state was reset. The note itself is unchanged.",
   "notice.attachmentsCleaned": "Moved {n} unused image(s) to the trash. Undo restores them.",
   "format.bold": "Bold",
   "format.italic": "Italic",
@@ -903,66 +999,86 @@ const en = {
   "notice.toggledOn": "On: {name}",
   "notice.toggledOff": "Off: {name}",
   "settings.notesExpanded.name": "Expand notes",
-  "settings.quoteListNotes.name": "Write notes under list items as blockquotes (> before each line)",
-  "settings.quoteListNotes.desc": "In Obsidian, indented lines right below a list item count as part of that item's text, so styles like a first-line indent line up badly. With this on, a list item's note is written with > before every line, which makes it a separate blockquote inside the item. The mind map strips one > when reading, so you won't see them in the note. Only notes you change are rewritten. Notes under headings and node tables are not affected.",
+  "settings.quoteListNotes.name":
+    "Write notes under list items as blockquotes (> before each line)",
+  "settings.quoteListNotes.desc":
+    "In Obsidian, indented lines right below a list item count as part of that item's text, so styles like a first-line indent line up badly. With this on, a list item's note is written with > before every line, which makes it a separate blockquote inside the item. The mind map strips one > when reading, so you won't see them in the note. Only notes you change are rewritten. Notes under headings and node tables are not affected.",
   "settings.taskProgress.name": "Task progress",
-  "settings.taskProgress.desc": "On the node right above a checklist (a node that isn't a task itself but has tasks as children), show how many of the tasks below it are done. Every task connected below counts, sub-tasks included; tasks under a plain node in between count toward that node instead. Not shown in recite mode (there these are multiple-choice questions, and the count would give the answer away). Display only — nothing is written to your file.",
+  "settings.taskProgress.desc":
+    "On the node right above a checklist (a node that isn't a task itself but has tasks as children), show how many of the tasks below it are done. Every task connected below counts, sub-tasks included; tasks under a plain node in between count toward that node instead. Not shown in recite mode (there these are multiple-choice questions, and the count would give the answer away). Display only — nothing is written to your file.",
   "settings.taskProgress.off": "Off",
   "settings.taskProgress.percent": "Percentage (20%)",
   "settings.taskProgress.count": "Done / total (1/5)",
   "settings.taskProgress.both": "Both (1/5 · 20%)",
   "canvas.taskProgress": "{done} of {total} tasks done",
   "settings.taskProgressPos.name": "Task progress position",
-  "settings.taskProgressPos.desc": "After the node text keeps the map compact; on its own line below the text is easier to spot but makes those nodes taller.",
+  "settings.taskProgressPos.desc":
+    "After the node text keeps the map compact; on its own line below the text is easier to spot but makes those nodes taller.",
   "settings.taskProgressPos.end": "After the text",
   "settings.taskProgressPos.below": "Below the text",
   "settings.noteCardShow.name": "Show in expanded notes",
-  "settings.noteCardShow.desc": "What the note box under a node shows. With only list items, the box shows list items (with their indented sub-items and continuation lines) and hides paragraphs — handy when \"Only headings as nodes\" puts long explanations in notes and you only want the conclusions in the map. Nodes with nothing to show keep just the note icon. Only the display changes: the note popover, editing and your file always have the full note.",
+  "settings.noteCardShow.desc":
+    'What the note box under a node shows. With only list items, the box shows list items (with their indented sub-items and continuation lines) and hides paragraphs — handy when "Only headings as nodes" puts long explanations in notes and you only want the conclusions in the map. Nodes with nothing to show keep just the note icon. Only the display changes: the note popover, editing and your file always have the full note.',
   "settings.noteCardShow.all": "Everything",
   "settings.noteCardShow.list": "List items only",
   "settings.noteCardShow.ordered": "Ordered lists only",
   "settings.noteCardShow.unordered": "Bullet lists only",
-  "settings.notesExpanded.desc": "Show node notes in a box under the node, and move the nodes around it out of the way, instead of opening them from the note icon. This sets the default; the note button on the toolbar switches a single map and is remembered per file. Nothing is written to your notes.",
+  "settings.notesExpanded.desc":
+    "Show node notes in a box under the node, and move the nodes around it out of the way, instead of opening them from the note icon. This sets the default; the note button on the toolbar switches a single map and is remembered per file. Nothing is written to your notes.",
   "settings.noteMaxHeight.name": "Maximum height of expanded notes",
-  "settings.noteMaxHeight.desc": "Longer notes scroll inside their box. In pixels, scaled with the node text size.",
+  "settings.noteMaxHeight.desc":
+    "Longer notes scroll inside their box. In pixels, scaled with the node text size.",
   "settings.noteFontSize.name": "Note text size",
-  "settings.noteFontSize.desc": "Font size of the text in the note window and in expanded note cards, in pixels. Default 13.",
+  "settings.noteFontSize.desc":
+    "Font size of the text in the note window and in expanded note cards, in pixels. Default 13.",
   "settings.resetNoteFontSize": "Back to 13",
   "settings.noteMaxWidth.name": "Maximum width of expanded notes",
-  "settings.noteMaxWidth.desc": "Wider boxes show images in notes larger. In pixels, scaled with the node text size. Drag the corner of a single note to give it its own size.",
+  "settings.noteMaxWidth.desc":
+    "Wider boxes show images in notes larger. In pixels, scaled with the node text size. Drag the corner of a single note to give it its own size.",
   "settings.resetNoteWidth": "Reset to 320",
   "settings.imageThumbWidth.name": "Default image size",
-  "settings.imageThumbWidth.desc": "How wide images without a set width appear in nodes (height at most 3/4 of it; in the central topic 4/3 of it). In pixels. Drag an image's corner to give it its own size.",
+  "settings.imageThumbWidth.desc":
+    "How wide images without a set width appear in nodes (height at most 3/4 of it; in the central topic 4/3 of it). In pixels. Drag an image's corner to give it its own size.",
   "settings.imageMaxWidth.name": "Maximum image width",
-  "settings.imageMaxWidth.desc": "How far you can drag an image's corner. Images whose width in the note is larger show at this width; the note isn't changed. In pixels.",
+  "settings.imageMaxWidth.desc":
+    "How far you can drag an image's corner. Images whose width in the note is larger show at this width; the note isn't changed. In pixels.",
   "settings.resetImageThumb": "Reset to 240",
   "settings.resetImageMax": "Reset to 800",
   "settings.tableMaxWidth.name": "Maximum width of tables in nodes",
-  "settings.tableMaxWidth.desc": "Wider tables scroll sideways inside the node. Columns you haven't resized are at most 240 wide and wrap their text. In pixels, scaled with the node text size.",
+  "settings.tableMaxWidth.desc":
+    "Wider tables scroll sideways inside the node. Columns you haven't resized are at most 240 wide and wrap their text. In pixels, scaled with the node text size.",
   "settings.tableMaxHeight.name": "Maximum height of tables in nodes",
-  "settings.tableMaxHeight.desc": "Taller tables scroll inside the node with the header row kept at the top. Scrolling anywhere on such a node scrolls the table, and the node stays put. In pixels, scaled with the node text size.",
+  "settings.tableMaxHeight.desc":
+    "Taller tables scroll inside the node with the header row kept at the top. Scrolling anywhere on such a node scrolls the table, and the node stays put. In pixels, scaled with the node text size.",
   "settings.resetTableWidth": "Reset to 640",
   "settings.resetTableHeight": "Reset to 480",
   "settings.embedToolbar.name": "Toolbar",
-  "settings.embedToolbar.desc": "Full: the same as an opened mind map. Custom: pick the buttons below; by default only the open / edit button. Auto-hide: no toolbar in reading view; in editing view and on canvas cards it shows only while the mouse is over the map or the map has focus.",
+  "settings.embedToolbar.desc":
+    "Full: the same as an opened mind map. Custom: pick the buttons below; by default only the open / edit button. Auto-hide: no toolbar in reading view; in editing view and on canvas cards it shows only while the mouse is over the map or the map has focus.",
   "settings.embedToolbar.full": "Full",
   "settings.embedToolbar.custom": "Custom",
   "settings.embedToolbar.autohide": "Auto-hide",
   "bar.embedPage": "Toolbar of embedded maps",
-  "bar.embedPageDesc": "For mind maps embedded in notes and canvas cards (mindmap code blocks and ![[note]] embeds): full, custom buttons, or auto-hide.",
+  "bar.embedPageDesc":
+    "For mind maps embedded in notes and canvas cards (mindmap code blocks and ![[note]] embeds): full, custom buttons, or auto-hide.",
   "bar.embed": "Open / edit this mind map",
   "bar.embedDesc": "Embedded notes show “Open this mind map”; code blocks show “Edit / Done”",
   "bar.expand": "Edit in a large window",
   "bar.expandDesc": "Code blocks only",
   "settings.outlineWrap.name": "Show full titles in the outline",
-  "settings.outlineWrap.desc": "Long titles in the mind map's outline panel wrap onto more lines instead of being cut off.",
+  "settings.outlineWrap.desc":
+    "Long titles in the mind map's outline panel wrap onto more lines instead of being cut off.",
   "settings.outlineFoldSync.name": "Outline folding also folds the map",
-  "settings.outlineFoldSync.desc": "Off: folding in the outline panel only folds the outline, so you can collapse it to one or two levels to jump around while the map stays as it is. On: folding in the outline folds the map too (the old behaviour).",
+  "settings.outlineFoldSync.desc":
+    "Off: folding in the outline panel only folds the outline, so you can collapse it to one or two levels to jump around while the map stays as it is. On: folding in the outline folds the map too (the old behaviour).",
   "settings.headingsOnly.name": "Only headings as nodes",
-  "settings.headingsOnly.desc": "Mind maps of notes show only headings as nodes; lists and paragraphs under a heading become its note, kept exactly as written. Code-block mind maps are not affected.",
+  "settings.headingsOnly.desc":
+    "Mind maps of notes show only headings as nodes; lists and paragraphs under a heading become its note, kept exactly as written. Code-block mind maps are not affected.",
   "settings.codeBlockHeight.name": "Maximum height of embedded code blocks",
-  "settings.codeBlockHeight.desc": "Embedded mindmap code blocks fit their content, up to this height in pixels.",
-  "notice.stylesMissing": "gogoga Mind Map's stylesheet (styles.css) didn't load, so mind maps will look broken. Check that the plugin folder {dir} contains styles.css, or uninstall and reinstall the plugin in Settings → Community plugins.",
+  "settings.codeBlockHeight.desc":
+    "Embedded mindmap code blocks fit their content, up to this height in pixels.",
+  "notice.stylesMissing":
+    "gogoga Mind Map's stylesheet (styles.css) didn't load, so mind maps will look broken. Check that the plugin folder {dir} contains styles.css, or uninstall and reinstall the plugin in Settings → Community plugins.",
 } as const;
 
 export type Key = keyof typeof en;
@@ -995,7 +1111,8 @@ const zh: Record<Key, string> = {
   "command.toggleZen": "切换禅模式",
   "command.togglePdfExcerpt": "PDF 自动摘录到这张脑图（开/关）",
   "action.stopExcerpt": "PDF 自动摘录中，点击停止",
-  "notice.excerptOn": "已开始 PDF 自动摘录：PDF++ 每复制一次链接，就加到这张脑图的选中节点下。在 PDF++ 设置里打开 Auto-copy，选中文字就直接加进来",
+  "notice.excerptOn":
+    "已开始 PDF 自动摘录：PDF++ 每复制一次链接，就加到这张脑图的选中节点下。在 PDF++ 设置里打开 Auto-copy，选中文字就直接加进来",
   "notice.excerptOff": "已停止 PDF 自动摘录",
   "notice.excerptNeedsPdfPlus": "PDF 自动摘录需要先安装并启用 PDF++ 插件",
   "pdfExcerpt.status": "已复制并加到脑图",
@@ -1179,7 +1296,8 @@ const zh: Record<Key, string> = {
   "customTheme.duplicate": "复制",
   "customTheme.copyName": "{name} 副本",
   "customTheme.delete": "删除",
-  "customTheme.deleteConfirm": "删除自定义主题「{name}」？用它的笔记会退回默认主题，笔记内容不受影响。",
+  "customTheme.deleteConfirm":
+    "删除自定义主题「{name}」？用它的笔记会退回默认主题，笔记内容不受影响。",
   "customTheme.editTitle": "编辑自定义主题",
   "customTheme.preview": "实时预览",
   "customTheme.cancel": "取消",
@@ -1192,7 +1310,8 @@ const zh: Record<Key, string> = {
   "customTheme.edge": "连线",
   "customTheme.branchColors": "分支各一色",
   "customTheme.canvasBg": "画布背景",
-  "customTheme.canvasBgDesc": "默认跟着基础主题和 Obsidian 走。自定义颜色在深色模式下会自动推算一个深色。",
+  "customTheme.canvasBgDesc":
+    "默认跟着基础主题和 Obsidian 走。自定义颜色在深色模式下会自动推算一个深色。",
   "customTheme.canvasBg.theme": "跟随主题",
   "customTheme.canvasBg.custom": "自定义",
   "customTheme.canvasBgColor": "背景颜色",
@@ -1222,12 +1341,14 @@ const zh: Record<Key, string> = {
   "customTheme.borderWidth": "边框粗细",
   "customTheme.borderColor": "边框颜色",
   "customTheme.width": "最大宽度",
-  "customTheme.widthDesc": "内容短就按内容宽度，超过就在最大宽度处换行；单个节点拖出来的宽度仍然优先。",
+  "customTheme.widthDesc":
+    "内容短就按内容宽度，超过就在最大宽度处换行；单个节点拖出来的宽度仍然优先。",
   "customTheme.width.auto": "默认",
   "customTheme.width.custom": "自定义",
   "customTheme.widthPx": "最大宽度",
   "customTheme.align": "同层宽度对齐",
-  "customTheme.alignDesc": "这一层的节点统一成同层最宽那个的宽度，排得整齐；单独拖过宽度的节点保持自己的宽度。",
+  "customTheme.alignDesc":
+    "这一层的节点统一成同层最宽那个的宽度，排得整齐；单独拖过宽度的节点保持自己的宽度。",
   "customTheme.lineColor": "连到这一层的线：颜色",
   "customTheme.lineWidth": "连到这一层的线：粗细",
   "canvas.edgeTip": "连线：{name}",
@@ -1320,13 +1441,16 @@ const zh: Record<Key, string> = {
   "menu.foldSameLevel": "折叠同一层的所有主题",
   "menu.deleteNote": "删除正文",
   "bar.nodebarPage": "浮动工具栏的按钮",
-  "bar.nodebarPageDesc": "选中节点时上方那排工具显示哪些按钮、按什么顺序；还有几个默认不显示的可选按钮。",
+  "bar.nodebarPageDesc":
+    "选中节点时上方那排工具显示哪些按钮、按什么顺序；还有几个默认不显示的可选按钮。",
   "bar.toolbarPage": "主工具栏的按钮",
   "bar.toolbarPageDesc": "脑图主工具栏显示哪些按钮、按什么顺序。",
   "bar.count": "显示 {n} / {total} 个",
   "bar.reset": "恢复默认",
-  "bar.nodebarDesc": "关掉开关就不显示；按住左边的把手拖动，或者用箭头调顺序。改完打开着的脑图马上生效。",
-  "bar.toolbarDesc": "关掉开关就不显示；按住左边的把手拖动，或者用箭头调顺序。分隔线也能挪、能关；一边没有按钮的分隔线不显示。",
+  "bar.nodebarDesc":
+    "关掉开关就不显示；按住左边的把手拖动，或者用箭头调顺序。改完打开着的脑图马上生效。",
+  "bar.toolbarDesc":
+    "关掉开关就不显示；按住左边的把手拖动，或者用箭头调顺序。分隔线也能挪、能关；一边没有按钮的分隔线不显示。",
   "bar.resetButton": "恢复",
   "bar.moveUp": "上移",
   "bar.moveDown": "下移",
@@ -1449,7 +1573,8 @@ const zh: Record<Key, string> = {
   "review.tomorrow": "明天",
   "settings.review.heading": "间隔复习",
   "settings.review.perDay": "每天 {n} 张新卡",
-  "settings.review.intro": "背诵模式里写的题（==高亮==、选择题、🙈 答案）变成复习卡片，按 Anki 用的 FSRS 算法排期。在脑图里右键加入复习。默认值照 Anki。",
+  "settings.review.intro":
+    "背诵模式里写的题（==高亮==、选择题、🙈 答案）变成复习卡片，按 Anki 用的 FSRS 算法排期。在脑图里右键加入复习。默认值照 Anki。",
   "settings.review.newPerDay.name": "每天新卡上限",
   "settings.review.newPerDay.desc": "每个牌组每天最多出几张没学过的卡。",
   "settings.review.reviewPerDay.name": "每天复习上限",
@@ -1574,14 +1699,19 @@ const zh: Record<Key, string> = {
   "menu.paste": "粘贴",
   "menu.fit": "适应画布",
 
-  "notice.promotedToHeading": "同一层里标题不能排在列表前面，已把后面的 {count} 项升为标题：{names}。按 {key} 可以撤销。",
-  "notice.nodesHidden": "已在脑图中隐藏 {count} 个节点（打上了 %%hide%%，笔记里还在）。点工具栏「显示隐藏的节点」可以看到或取消隐藏。",
-  "notice.tooDeepForHeadings": "打开了「只把标题当节点」，比六级标题更深的节点会存成上一级标题的备注。",
+  "notice.promotedToHeading":
+    "同一层里标题不能排在列表前面，已把后面的 {count} 项升为标题：{names}。按 {key} 可以撤销。",
+  "notice.nodesHidden":
+    "已在脑图中隐藏 {count} 个节点（打上了 %%hide%%，笔记里还在）。点工具栏「显示隐藏的节点」可以看到或取消隐藏。",
+  "notice.tooDeepForHeadings":
+    "打开了「只把标题当节点」，比六级标题更深的节点会存成上一级标题的备注。",
   "notice.cannotHeading": "这一层不能转为标题：父节点不是标题，或已经是六级标题",
   "notice.saveImageUnsupported": "当前环境不支持保存图片",
   "notice.saveImageFailed": "保存图片失败：{error}",
-  "notice.oldTablePlugin": "gogoga 脑图：你装的 gogoga Table 是 {version}，备注里的表格选中文字出格式栏（高亮、颜色）要 gogoga Table {min} 以上。请在 设置 → 第三方插件 → 检查更新 里更新它。",
-  "notice.xmindTaken": "gogoga 脑图：已经有别的插件在打开 .xmind 文件，.xmind 继续交给它打开。笔记里的脑图不受影响。",
+  "notice.oldTablePlugin":
+    "gogoga 脑图：你装的 gogoga Table 是 {version}，备注里的表格选中文字出格式栏（高亮、颜色）要 gogoga Table {min} 以上。请在 设置 → 第三方插件 → 检查更新 里更新它。",
+  "notice.xmindTaken":
+    "gogoga 脑图：已经有别的插件在打开 .xmind 文件，.xmind 继续交给它打开。笔记里的脑图不受影响。",
   "notice.imageAddedToNote": "图片已加到这个节点的备注里",
   "notice.noBlockId": "这个节点还没有块 id，需要在可编辑状态下生成",
   "notice.copied": "已复制 {link}",
@@ -1608,19 +1738,24 @@ const zh: Record<Key, string> = {
   "settings.structure.name": "默认结构",
   "settings.structure.desc": "新文件的布局。单个文件可在 frontmatter 里用 mindmap-structure 覆盖。",
   "settings.theme.name": "默认主题",
-  "settings.theme.desc": "新文件用的主题。工具栏的调色盘按钮可以按文件切换，切换结果会写进 mindmap-theme。",
+  "settings.theme.desc":
+    "新文件用的主题。工具栏的调色盘按钮可以按文件切换，切换结果会写进 mindmap-theme。",
   "settings.fileNameAsRoot.name": "用文件名作中心主题",
   "settings.renameWithRoot.name": "改中心主题时，和它同名的笔记一起改名",
-  "settings.renameWithRoot.desc": "中心主题是笔记的一级标题、而且和文件名一样时（比如新建的脑图），在脑图里改中心主题，笔记跟着改名。两者不一样了就不再联动。",
-  "notice.rootBadChars": "文件名不能含有 \\ / : * ? \" < > | # ^ [ ]",
+  "settings.renameWithRoot.desc":
+    "中心主题是笔记的一级标题、而且和文件名一样时（比如新建的脑图），在脑图里改中心主题，笔记跟着改名。两者不一样了就不再联动。",
+  "notice.rootBadChars": '文件名不能含有 \\ / : * ? " < > | # ^ [ ]',
   "notice.nameTaken": "同一个文件夹里已经有同名文件了",
   "notice.renameWithRootSkipped": "笔记没有跟着改名成「{name}」：{why}",
-  "settings.fileNameAsRoot.desc": "关闭时，笔记里唯一的一级标题就是中心主题；打开后中心主题始终是文件名，一级标题作为第一级分支。只改变显示方式，不改文件内容。",
+  "settings.fileNameAsRoot.desc":
+    "关闭时，笔记里唯一的一级标题就是中心主题；打开后中心主题始终是文件名，一级标题作为第一级分支。只改变显示方式，不改文件内容。",
   "settings.headingLevel.name": "标题的最深级别",
-  "settings.headingLevel.desc": "新建节点时，比这更深的层级用列表而不是标题写回。已有内容的写法不受影响。",
+  "settings.headingLevel.desc":
+    "新建节点时，比这更深的层级用列表而不是标题写回。已有内容的写法不受影响。",
   "settings.headingLevel.h2": "H2（主主题）",
   "settings.template.name": "新建思维导图的模板",
-  "settings.template.desc": "选一篇笔记，新建思维导图时用它的内容作为初始内容。支持 {{title}}、{{date}}、{{time}}，也可以写 {{date:YYYY-MM-DD}} 指定格式，和核心插件「模板」一样。留空就用默认的「主题 1/2/3」。",
+  "settings.template.desc":
+    "选一篇笔记，新建思维导图时用它的内容作为初始内容。支持 {{title}}、{{date}}、{{time}}，也可以写 {{date:YYYY-MM-DD}} 指定格式，和核心插件「模板」一样。留空就用默认的「主题 1/2/3」。",
   "settings.template.placeholder": "模板笔记的路径",
   "settings.indent.name": "新文件的列表缩进",
   "settings.indent.desc": "已有文件会沿用文件里检测到的缩进。",
@@ -1640,18 +1775,22 @@ const zh: Record<Key, string> = {
   "settings.support.desc": "插件免费开源。如果它帮到了你，欢迎在爱发电支持一下。",
   "settings.support.button": "☕ 去爱发电",
   "settings.touchToggles.name": "触屏上的折叠按钮",
-  "settings.touchToggles.desc": "手机和平板没有鼠标悬停，带子节点的节点后面的折叠按钮（圆圈）默认一直显示。选「只在选中和已折叠时显示」就和电脑上一样：只有选中的节点和已经折叠的分支显示。这样折叠一个展开的分支要点两下：先点节点选中，再点按钮。",
+  "settings.touchToggles.desc":
+    "手机和平板没有鼠标悬停，带子节点的节点后面的折叠按钮（圆圈）默认一直显示。选「只在选中和已折叠时显示」就和电脑上一样：只有选中的节点和已经折叠的分支显示。这样折叠一个展开的分支要点两下：先点节点选中，再点按钮。",
   "settings.touchToggles.always": "一直显示",
   "settings.touchToggles.selected": "只在选中和已折叠时显示",
   "quick.touchToggles.always": "一直显示",
   "quick.touchToggles.selected": "选中时显示",
   "settings.toolbar.desc": "上下是水平条，左右是垂直条。在工具栏上右键也能切换。",
   "settings.nodeColors.name": "节点颜色",
-  "settings.nodeColors.desc": "浮动工具栏和标注颜色菜单里列出的颜色。点色块换颜色，× 删除，拖动调顺序，+ 新增。内置的颜色名（红、橙……）会跟着主题和暗色模式变；色板里选的颜色在哪里都是这个颜色。工具栏里颜色后面的「···」可以临时选别的颜色。",
+  "settings.nodeColors.desc":
+    "浮动工具栏和标注颜色菜单里列出的颜色。点色块换颜色，× 删除，拖动调顺序，+ 新增。内置的颜色名（红、橙……）会跟着主题和暗色模式变；色板里选的颜色在哪里都是这个颜色。工具栏里颜色后面的「···」可以临时选别的颜色。",
   "settings.showNodebar.name": "选中节点时显示浮动工具栏",
-  "settings.showNodebar.desc": "选中节点时上方那排小工具（颜色、加子节点、标记……）。挡着点旁边的节点时可以关掉，上面的操作右键菜单里都有。命令「切换浮动工具栏」可以随时开关（在「设置 → 快捷键」里绑键）。",
+  "settings.showNodebar.desc":
+    "选中节点时上方那排小工具（颜色、加子节点、标记……）。挡着点旁边的节点时可以关掉，上面的操作右键菜单里都有。命令「切换浮动工具栏」可以随时开关（在「设置 → 快捷键」里绑键）。",
   "settings.zenHideObsidian.name": "禅模式时收起 Obsidian 界面",
-  "settings.zenHideObsidian.desc": "进禅模式时一起收起左右侧栏、标签栏和状态栏，退出后按原样恢复。关掉就只藏脑图自己的工具栏。",
+  "settings.zenHideObsidian.desc":
+    "进禅模式时一起收起左右侧栏、标签栏和状态栏，退出后按原样恢复。关掉就只藏脑图自己的工具栏。",
   "settings.group.open": "打开与显示",
   "settings.group.newMap": "新建脑图",
   "settings.group.parse": "Markdown 怎么变成节点",
@@ -1661,7 +1800,8 @@ const zh: Record<Key, string> = {
   "settings.group.notes": "备注",
   "settings.group.sync": "和 Markdown 分屏联动",
   "settings.group.markdown": "Markdown 与嵌入",
-  "settings.page.open": "打开脑图时显示什么、默认结构和主题、节点间距和字号、按层级着色和 PDF++ 外框",
+  "settings.page.open":
+    "打开脑图时显示什么、默认结构和主题、节点间距和字号、按层级着色和 PDF++ 外框",
   "settings.page.edit": "编辑节点、鼠标滚轮和拖动、复制、自定义标记",
   "settings.page.toolbar": "工具栏位置、浮动工具栏、节点颜色、文字颜色和荧光笔",
   "settings.page.notes": "备注怎么显示、多大、编辑时预览",
@@ -1673,45 +1813,58 @@ const zh: Record<Key, string> = {
   "settings.group.embed": "嵌入",
   "settings.customThemes.desc": "从内置主题出发做自己的主题：按层级改字号、颜色、边框和连线。",
   "settings.embedWheel.name": "嵌入的脑图上滚动鼠标滚轮",
-  "settings.embedWheel.desc": "笔记里嵌入的脑图（![[脑图]] 或代码块）。先点一下：没点过时滚轮照常滚笔记，点一下脑图后滚轮才拿来平移脑图，点到外面再还给笔记；按住 ⌘ / Ctrl 滚动随时都能缩放。直接平移脑图：鼠标在脑图上滚轮就平移脑图（原来的做法）。",
+  "settings.embedWheel.desc":
+    "笔记里嵌入的脑图（![[脑图]] 或代码块）。先点一下：没点过时滚轮照常滚笔记，点一下脑图后滚轮才拿来平移脑图，点到外面再还给笔记；按住 ⌘ / Ctrl 滚动随时都能缩放。直接平移脑图：鼠标在脑图上滚轮就平移脑图（原来的做法）。",
   "settings.embedWheel.click": "先点一下脑图",
   "settings.embedWheel.always": "直接平移脑图",
   "canvas.wheelHint": "点一下脑图后可以用滚轮平移 · {key} + 滚轮缩放",
   "settings.wheel.name": "鼠标滚轮",
-  "settings.wheel.desc": "平移：滚轮移动画布，Cmd/Ctrl + 滚轮缩放。缩放：滚轮直接缩放，Shift + 滚轮移动画布。",
+  "settings.wheel.desc":
+    "平移：滚轮移动画布，Cmd/Ctrl + 滚轮缩放。缩放：滚轮直接缩放，Shift + 滚轮移动画布。",
   "settings.wheel.pan": "平移",
   "settings.wheel.zoom": "缩放",
   "settings.rememberViewport.name": "记住上次的位置",
-  "settings.rememberViewport.desc": "重新打开脑图、或从 Markdown 切回来时，恢复上次的位置、缩放和选中的节点。只记最近 50 个文件，存在插件设置里，不写进笔记。",
+  "settings.rememberViewport.desc":
+    "重新打开脑图、或从 Markdown 切回来时，恢复上次的位置、缩放和选中的节点。只记最近 50 个文件，存在插件设置里，不写进笔记。",
   "settings.openView.name": "打开脑图时",
   "settings.openView.desc": "没有记住的位置时（第一次打开，或关掉了记住位置）怎么显示。",
   "settings.openView.fit": "适应画布（显示整张图）",
   "settings.openView.center": "中心主题，100% 大小",
   "settings.syncSplit.name": "和 Markdown 分屏联动",
-  "settings.syncSplit.desc": "同一篇笔记的脑图和 Markdown 同时开着时：选中脑图节点，Markdown 滚到对应那一行；在 Markdown 里移动光标，脑图选中对应的节点。",
+  "settings.syncSplit.desc":
+    "同一篇笔记的脑图和 Markdown 同时开着时：选中脑图节点，Markdown 滚到对应那一行；在 Markdown 里移动光标，脑图选中对应的节点。",
   "settings.splitMapSide.name": "分屏对照时脑图在",
-  "settings.splitMapSide.desc": "「Markdown 和思维导图分屏对照」要新分一屏时，脑图放在哪边。已经分好屏的，另一边直接开在旁边那个分屏里，哪边都不挪。",
+  "settings.splitMapSide.desc":
+    "「Markdown 和思维导图分屏对照」要新分一屏时，脑图放在哪边。已经分好屏的，另一边直接开在旁边那个分屏里，哪边都不挪。",
   "settings.splitMapSide.right": "右边",
   "settings.splitMapSide.left": "左边",
   "settings.followExpand.name": "联动定位时展开折叠的节点",
-  "settings.followExpand.desc": "打开「和 Markdown 分屏联动」时，Markdown 光标移到折叠着的分支里，脑图展开到对应的那个节点，而不是只选中折叠着的上级。展开会和平时一样写进笔记。",
+  "settings.followExpand.desc":
+    "打开「和 Markdown 分屏联动」时，Markdown 光标移到折叠着的分支里，脑图展开到对应的那个节点，而不是只选中折叠着的上级。展开会和平时一样写进笔记。",
   "settings.foldFollow.name": "Markdown 跟着脑图折叠",
-  "settings.foldFollow.desc": "脑图里折叠的分支，在同一篇笔记的 Markdown 编辑器和阅读视图里也折起来；在脑图里展开，Markdown 也跟着展开。在 Markdown 里自己折的不受影响；在 Markdown 里折叠不会改脑图。",
+  "settings.foldFollow.desc":
+    "脑图里折叠的分支，在同一篇笔记的 Markdown 编辑器和阅读视图里也折起来；在脑图里展开，Markdown 也跟着展开。在 Markdown 里自己折的不受影响；在 Markdown 里折叠不会改脑图。",
   "settings.customMarkers.name": "自定义标记",
-  "settings.customMarkers.desc": "填 emoji 或符号，用空格隔开，会出现在标记面板的「自定义」一组里。字母、数字和英文符号会被忽略，因为节点文字经常以它们开头。",
+  "settings.customMarkers.desc":
+    "填 emoji 或符号，用空格隔开，会出现在标记面板的「自定义」一组里。字母、数字和英文符号会被忽略，因为节点文字经常以它们开头。",
   "settings.customMarkersExclusive.name": "自定义标记每个节点只能选一个",
-  "settings.customMarkersExclusive.desc": "像优先级一样：选了一个会替换掉节点上的另一个自定义标记。",
+  "settings.customMarkersExclusive.desc":
+    "像优先级一样：选了一个会替换掉节点上的另一个自定义标记。",
   "settings.claimBlock.name": "渲染 ```mindmap 代码块",
-  "settings.claimBlock.desc": "```gogoga-mindmap 始终可用。如果想让 Markmind 等其他插件处理 ```mindmap 代码块，就关掉这项。重新加载插件或重启 Obsidian 后生效。",
+  "settings.claimBlock.desc":
+    "```gogoga-mindmap 始终可用。如果想让 Markmind 等其他插件处理 ```mindmap 代码块，就关掉这项。重新加载插件或重启 Obsidian 后生效。",
   "settings.linkOpen.name": "点链接时打开在",
-  "settings.linkOpen.desc": "点节点、备注里的笔记链接时在哪里打开。选「右侧分屏」时脑图留在左边，下一个链接还在同一个分屏里打开。⌘ 点（Ctrl 点）总是新标签页，⌘⌥ 点（Ctrl+Alt 点）总是右侧分屏。",
+  "settings.linkOpen.desc":
+    "点节点、备注里的笔记链接时在哪里打开。选「右侧分屏」时脑图留在左边，下一个链接还在同一个分屏里打开。⌘ 点（Ctrl 点）总是新标签页，⌘⌥ 点（Ctrl+Alt 点）总是右侧分屏。",
   "settings.linkOpen.current": "当前标签页",
   "settings.linkOpen.tab": "新标签页",
   "settings.linkOpen.split": "右侧分屏",
   "settings.linkFocusNote.name": "分屏打开链接后把焦点放到笔记",
-  "settings.linkFocusNote.desc": "在右侧分屏打开链接后，焦点移到打开的笔记上，关闭标签页这类快捷键作用在笔记上。关着时焦点留在脑图上，方便接着加节点。",
+  "settings.linkFocusNote.desc":
+    "在右侧分屏打开链接后，焦点移到打开的笔记上，关闭标签页这类快捷键作用在笔记上。关着时焦点留在脑图上，方便接着加节点。",
   "settings.linkReuseOpen.name": "链接的笔记已经开着时直接跳到那里",
-  "settings.linkReuseOpen.desc": "点链接时，链到的笔记已经在别的标签页或分屏里开着，就跳到那里，不再开一个；是脑图的话选中链到的标题、块对应的节点。脑图里和 Markdown 笔记里点的链接都算。左右分屏对照着看时好用。⌘ 点（Ctrl 点）照旧新标签页打开。",
+  "settings.linkReuseOpen.desc":
+    "点链接时，链到的笔记已经在别的标签页或分屏里开着，就跳到那里，不再开一个；是脑图的话选中链到的标题、块对应的节点。脑图里和 Markdown 笔记里点的链接都算。左右分屏对照着看时好用。⌘ 点（Ctrl 点）照旧新标签页打开。",
   "settings.newNoteFolder.name": "从脑图新建的笔记放在",
   "settings.newNoteFolder.desc": "从节点新建链接笔记，或者点还不存在的笔记链接时，新笔记建在哪里。",
   "settings.newNoteFolder.default": "跟随 Obsidian 的新文件位置",
@@ -1719,18 +1872,24 @@ const zh: Record<Key, string> = {
   "settings.newNoteFolder.mapSub": "脑图旁边和它同名的文件夹",
   "settings.newNoteFolder.custom": "指定的文件夹",
   "settings.newNoteFolderPath.name": "新笔记的文件夹",
-  "settings.newNoteFolderPath.desc": "「从脑图新建的笔记放在」选了「指定的文件夹」时用这个；文件夹不存在会自动建。",
+  "settings.newNoteFolderPath.desc":
+    "「从脑图新建的笔记放在」选了「指定的文件夹」时用这个；文件夹不存在会自动建。",
   "settings.newNoteFolderPath.placeholder": "例如 笔记/来自脑图",
   "settings.keepBlankLines.name": "保留节点里的空行",
-  "settings.keepBlankLines.desc": "节点里有好几行（Shift+回车换行）时，中间空出来的行保存时留着，不再抹掉，文字多时空一行看着更清楚。开头和结尾多出来的空行照样去掉。默认关。",
+  "settings.keepBlankLines.desc":
+    "节点里有好几行（Shift+回车换行）时，中间空出来的行保存时留着，不再抹掉，文字多时空一行看着更清楚。开头和结尾多出来的空行照样去掉。默认关。",
   "settings.keepEdgeSpaces.name": "保留节点开头结尾的空格",
-  "settings.keepEdgeSpaces.desc": "Markdown 列表项、标题开头结尾的空格存不住。打开后这些空格在笔记里写成 &nbsp;，编辑节点时显示成普通空格。关着时和以前一样，保存时去掉。",
+  "settings.keepEdgeSpaces.desc":
+    "Markdown 列表项、标题开头结尾的空格存不住。打开后这些空格在笔记里写成 &nbsp;，编辑节点时显示成普通空格。关着时和以前一样，保存时去掉。",
   "settings.splitKeepOriginal.name": "拆分时保留原文字",
-  "settings.splitKeepOriginal.desc": "打开：「拆成子节点」把拆出来的几段加成子节点，原来的文字不动。关掉：整个节点拆分时，由拆出来的几段代替它、放在原来那一层（第一段留着原节点的子节点、备注、颜色）；只拆选中的文字时，把选中的那段从节点里去掉。",
+  "settings.splitKeepOriginal.desc":
+    "打开：「拆成子节点」把拆出来的几段加成子节点，原来的文字不动。关掉：整个节点拆分时，由拆出来的几段代替它、放在原来那一层（第一段留着原节点的子节点、备注、颜色）；只拆选中的文字时，把选中的那段从节点里去掉。",
   "settings.splitKeepDelims.name": "拆分时保留拆分符号",
-  "settings.splitKeepDelims.desc": "打开：标点留在每段末尾，序号（1. / 一、 / I.）留在每段开头。关掉：都去掉，序号后面紧跟的标点、空格一起去掉。",
+  "settings.splitKeepDelims.desc":
+    "打开：标点留在每段末尾，序号（1. / 一、 / I.）留在每段开头。关掉：都去掉，序号后面紧跟的标点、空格一起去掉。",
   "settings.customSplits.name": "自定义拆分方式",
-  "settings.customSplits.desc": "加在「拆成子节点」菜单里的拆分方式。每行一个：名称、冒号，再写按哪些符号拆，比如「句号分号：。；」",
+  "settings.customSplits.desc":
+    "加在「拆成子节点」菜单里的拆分方式。每行一个：名称、冒号，再写按哪些符号拆，比如「句号分号：。；」",
   "settings.customSplits.placeholder": "句号分号：。；",
   "menu.splitInto": "拆成子节点",
   "split.comma": "按逗号、顿号、分号",
@@ -1740,13 +1899,16 @@ const zh: Record<Key, string> = {
   "split.none": "拆不出两段以上",
   "bar.split": "把选中的文字拆成子节点",
   "settings.editCaret.name": "进入编辑节点时",
-  "settings.editCaret.desc": "全选文字：打字直接替换。光标在末尾：打字接着写（⌘A / Ctrl+A 仍可全选）。",
+  "settings.editCaret.desc":
+    "全选文字：打字直接替换。光标在末尾：打字接着写（⌘A / Ctrl+A 仍可全选）。",
   "settings.editCaret.select": "全选文字",
   "settings.editCaret.end": "光标放在末尾",
   "settings.dragToFloat.name": "把节点拖到空白处变成自由主题",
-  "settings.dragToFloat.desc": "关：拖到空白处松手等于取消。开（XMind 的习惯）：节点连同分支在那里变成自由主题。",
+  "settings.dragToFloat.desc":
+    "关：拖到空白处松手等于取消。开（XMind 的习惯）：节点连同分支在那里变成自由主题。",
   "settings.leftDrag.name": "左键拖动空白处",
-  "settings.leftDrag.desc": "平移：拖动移动画布，Cmd/Ctrl + 拖动框选。框选：拖动画框选中节点，Cmd/Ctrl + 拖动平移。Shift + 拖动追加框选，中键拖动平移。两种模式下都可以按住右键拖动画布，按在节点上也行；右键点一下不拖，照常弹菜单。",
+  "settings.leftDrag.desc":
+    "平移：拖动移动画布，Cmd/Ctrl + 拖动框选。框选：拖动画框选中节点，Cmd/Ctrl + 拖动平移。Shift + 拖动追加框选，中键拖动平移。两种模式下都可以按住右键拖动画布，按在节点上也行；右键点一下不拖，照常弹菜单。",
   "settings.leftDrag.pan": "平移",
   "settings.leftDrag.select": "框选",
   "settings.hover.name": "链接节点的悬停预览",
@@ -1754,75 +1916,103 @@ const zh: Record<Key, string> = {
     "按住 ⌘ / Ctrl 把鼠标停在链接到笔记的节点上，会弹出笔记预览，和 Obsidian 其他地方一致。" +
     "想不按键就显示，去核心插件「页面预览」的设置里找「{source}」那一项。",
   "settings.followActive.name": "跟随当前笔记",
-  "settings.followActive.desc": "脑图开在 Markdown 笔记旁边时，在编辑器里切换到别的笔记，脑图也跟着显示那篇笔记。固定（钉住）的脑图标签页不跟随。",
+  "settings.followActive.desc":
+    "脑图开在 Markdown 笔记旁边时，在编辑器里切换到别的笔记，脑图也跟着显示那篇笔记。固定（钉住）的脑图标签页不跟随。",
   "settings.spacing.name": "节点间距",
   "settings.spacing.desc": "按比例放大或缩小所有主题里节点之间的间距，100% 是主题原本的间距。",
   "settings.levelColors.name": "按层级着色",
-  "settings.levelColors.desc": "每一层的主题背景混一点这一层的颜色，连到这一层的线也用这个颜色：中心主题用第一个，主主题用第二个，往下类推。「跟随 Obsidian 标题颜色」用主题里 H1～H6 的标题颜色，换主题、改标题配色都跟着变（超过 H6 的沿用 H6；主题没给某级标题设颜色时，用下面自定义的那一色）。「自定义」按下面六个颜色循环。自己设过颜色的主题不变。开着时连线听层级，「分支各一色」只管节点。",
+  "settings.levelColors.desc":
+    "每一层的主题背景混一点这一层的颜色，连到这一层的线也用这个颜色：中心主题用第一个，主主题用第二个，往下类推。「跟随 Obsidian 标题颜色」用主题里 H1～H6 的标题颜色，换主题、改标题配色都跟着变（超过 H6 的沿用 H6；主题没给某级标题设颜色时，用下面自定义的那一色）。「自定义」按下面六个颜色循环。自己设过颜色的主题不变。开着时连线听层级，「分支各一色」只管节点。",
   "settings.levelColors.off": "关",
   "settings.levelColors.headings": "跟随 Obsidian 标题颜色",
   "settings.levelColors.custom": "自定义",
   "settings.levelPalette.name": "层级颜色",
-  "settings.levelPalette.desc": "「自定义」从中心主题往下按顺序循环用这些颜色；「跟随标题颜色」时，主题没设颜色的那级标题也用这里的。",
+  "settings.levelPalette.desc":
+    "「自定义」从中心主题往下按顺序循环用这些颜色；「跟随标题颜色」时，主题没设颜色的那级标题也用这里的。",
   "settings.pdfBorder.name": "按 PDF++ 标注颜色画节点外框",
-  "settings.pdfBorder.desc": "主题里有 PDF++ 链接的，按链接里的标注颜色（color=…）画一圈外框，颜色取 PDF++ 设置里的配色，改了跟着变。有多个链接时用第一个认得出的颜色。自己设过颜色的主题不画。",
+  "settings.pdfBorder.desc":
+    "主题里有 PDF++ 链接的，按链接里的标注颜色（color=…）画一圈外框，颜色取 PDF++ 设置里的配色，改了跟着变。有多个链接时用第一个认得出的颜色。自己设过颜色的主题不画。",
   "settings.pdfBorderFade.name": "PDF++ 外框透明度",
   "settings.pdfBorderFade.desc": "0 是原色，越大越淡。",
   "settings.relShape.name": "关联线线形",
-  "settings.relShape.desc": "关联线默认画成什么样。单条线可以在它的右键菜单（手机上长按）「线形」里另选。",
+  "settings.relShape.desc":
+    "关联线默认画成什么样。单条线可以在它的右键菜单（手机上长按）「线形」里另选。",
   "settings.mapFont.name": "节点字体",
-  "settings.mapFont.desc": "节点文字用的字体。默认跟随 Obsidian 的界面字体，也可以跟随正文字体，或者填一个这台设备上装了的字体。",
+  "settings.mapFont.desc":
+    "节点文字用的字体。默认跟随 Obsidian 的界面字体，也可以跟随正文字体，或者填一个这台设备上装了的字体。",
   "settings.mapFont.interface": "跟随界面字体",
   "settings.mapFont.text": "跟随正文字体",
   "settings.mapFont.custom": "自定义",
   "settings.mapFontName.name": "自定义字体名",
-  "settings.mapFontName.desc": "「节点字体」选自定义时用：填这台设备上装的字体名。找不到这个字体时用界面字体。",
+  "settings.mapFontName.desc":
+    "「节点字体」选自定义时用：填这台设备上装的字体名。找不到这个字体时用界面字体。",
   "settings.fontScale.name": "节点字号",
-  "settings.fontScale.desc": "按比例放大或缩小所有主题（包括自定义主题）的节点文字，100% 是主题原本的字号。",
+  "settings.fontScale.desc":
+    "按比例放大或缩小所有主题（包括自定义主题）的节点文字，100% 是主题原本的字号。",
   "settings.reset": "恢复 100%",
   "settings.resetNoteHeight": "恢复 240",
   "settings.noteLiveEdit.name": "编辑备注时所见即所得",
-  "settings.noteLiveEdit.desc": "用 Obsidian 自己的实时预览编辑器编辑备注，和在笔记里写字一样：列表、标题、图片、双链、表格边写边显示效果。关掉时是普通输入框，直接改 Markdown 原文。下次编辑备注时生效。",
+  "settings.noteLiveEdit.desc":
+    "用 Obsidian 自己的实时预览编辑器编辑备注，和在笔记里写字一样：列表、标题、图片、双链、表格边写边显示效果。关掉时是普通输入框，直接改 Markdown 原文。下次编辑备注时生效。",
   "settings.notePreview.name": "编辑备注时分栏预览",
-  "settings.notePreview.desc": "用普通输入框编辑备注时（关掉「编辑备注时所见即所得」），在输入框旁边（窗口窄时在下面）实时显示渲染效果：公式、列表、图片、双链和阅读视图里一样。下次编辑备注时生效。",
+  "settings.notePreview.desc":
+    "用普通输入框编辑备注时（关掉「编辑备注时所见即所得」），在输入框旁边（窗口窄时在下面）实时显示渲染效果：公式、列表、图片、双链和阅读视图里一样。下次编辑备注时生效。",
   "settings.formatBar.name": "选中文字时显示格式栏",
-  "settings.formatBar.desc": "编辑节点时选中一段文字，上方浮出一排按钮：加粗、斜体、删除线、下划线、文字颜色和荧光笔（点左边直接用上次的颜色，点 ▾ 打开色板）、清除和链接。不打开也能用命令（可以在「设置 → 快捷键」里绑键）。命令「切换格式栏」可以随时开关这个设置。",
+  "settings.formatBar.desc":
+    "编辑节点时选中一段文字，上方浮出一排按钮：加粗、斜体、删除线、下划线、文字颜色和荧光笔（点左边直接用上次的颜色，点 ▾ 打开色板）、清除和链接。不打开也能用命令（可以在「设置 → 快捷键」里绑键）。命令「切换格式栏」可以随时开关这个设置。",
   "settings.textColors.name": "常用文字颜色",
-  "settings.textColors.desc": "文字颜色色板里「常用」那一排（格式栏、浮动工具栏都是），也是「文字颜色 1–5」命令用的颜色。存成 <span style=\"color:…\">，Markdown 里也显示颜色。",
+  "settings.textColors.desc":
+    '文字颜色色板里「常用」那一排（格式栏、浮动工具栏都是），也是「文字颜色 1–5」命令用的颜色。存成 <span style="color:…">，Markdown 里也显示颜色。',
   "settings.highlightColors.name": "常用荧光笔颜色",
-  "settings.highlightColors.desc": "荧光笔色板里「常用」那一排，也是「荧光笔颜色 1–5」命令用的底色。带一点透明在暗色主题下文字也看得清。存成 <mark style=\"background:…\">，和 Highlightr 插件写法一样；🔴 这类是 Obsidian 自带的彩色高亮（==🔴文字==，Obsidian 1.15 起），颜色跟着主题走。",
+  "settings.highlightColors.desc":
+    '荧光笔色板里「常用」那一排，也是「荧光笔颜色 1–5」命令用的底色。带一点透明在暗色主题下文字也看得清。存成 <mark style="background:…">，和 Highlightr 插件写法一样；🔴 这类是 Obsidian 自带的彩色高亮（==🔴文字==，Obsidian 1.15 起），颜色跟着主题走。',
   "settings.copyPlain.name": "复制节点时去掉脑图标记",
-  "settings.copyPlain.desc": "复制的节点在剪贴板里是干净的 Markdown，不带宽度、折叠、标注这些 %%…%% 标记，方便贴到别处。粘回脑图时照样还原这些信息。",
+  "settings.copyPlain.desc":
+    "复制的节点在剪贴板里是干净的 Markdown，不带宽度、折叠、标注这些 %%…%% 标记，方便贴到别处。粘回脑图时照样还原这些信息。",
   "settings.hideTagsInNotes.name": "在笔记里隐藏格式标签",
-  "settings.hideTagsInNotes.desc": "Markdown 笔记的实时预览里，把脑图写的文字颜色、荧光笔颜色、下划线的 HTML 标签（<span style=\"color:…\">、<mark style=\"background:…\">、<mark>、<u>）藏起来，直接显示成效果，和编辑节点时一样。在旁边删字、打字时标签保持成对。源码模式、代码块、公式、frontmatter 里不动。",
+  "settings.hideTagsInNotes.desc":
+    'Markdown 笔记的实时预览里，把脑图写的文字颜色、荧光笔颜色、下划线的 HTML 标签（<span style="color:…">、<mark style="background:…">、<mark>、<u>）藏起来，直接显示成效果，和编辑节点时一样。在旁边删字、打字时标签保持成对。源码模式、代码块、公式、frontmatter 里不动。',
   "settings.colorsInNotes.name": "在笔记里显示节点颜色",
-  "settings.colorsInNotes.desc": "脑图笔记用 Markdown 打开时（实时预览和阅读视图，导出 PDF 也一样），带颜色的标题、列表项的文字铺一层同色的淡底。只是显示，改颜色还是在脑图里改。",
+  "settings.colorsInNotes.desc":
+    "脑图笔记用 Markdown 打开时（实时预览和阅读视图，导出 PDF 也一样），带颜色的标题、列表项的文字铺一层同色的淡底。只是显示，改颜色还是在脑图里改。",
   "settings.formatBarInNotes.name": "在笔记里选中文字时显示格式栏",
-  "settings.formatBarInNotes.desc": "Markdown 笔记的实时预览里（所有笔记，不只是脑图笔记）选中一段文字，上方浮出和脑图里一样的格式栏：加粗、斜体、删除线、下划线、高亮、文字颜色、荧光笔和清除。写进文件的格式和脑图一样，笔记里标的重点脑图里照样显示。只在电脑上；源码模式、代码块、公式、frontmatter 里不出现。命令「切换笔记里的格式栏」可以随时开关。",
+  "settings.formatBarInNotes.desc":
+    "Markdown 笔记的实时预览里（所有笔记，不只是脑图笔记）选中一段文字，上方浮出和脑图里一样的格式栏：加粗、斜体、删除线、下划线、高亮、文字颜色、荧光笔和清除。写进文件的格式和脑图一样，笔记里标的重点脑图里照样显示。只在电脑上；源码模式、代码块、公式、frontmatter 里不出现。命令「切换笔记里的格式栏」可以随时开关。",
   "settings.markersInNotes.name": "笔记里的脑图节点标记",
-  "settings.markersInNotes.desc": "脑图笔记的实时预览里，行尾记颜色、折叠、关联线等的 %%…%% 标记怎么显示。小圆点：悬停看原文，点一下露出来可以改。完全隐藏：什么都不显示，要改就切到源码模式或在脑图里改。藏起来时，在行尾打字、回车、删字、接行，标记都始终留在行尾，不会丢。不是脑图标记的普通注释不动。",
+  "settings.markersInNotes.desc":
+    "脑图笔记的实时预览里，行尾记颜色、折叠、关联线等的 %%…%% 标记怎么显示。小圆点：悬停看原文，点一下露出来可以改。完全隐藏：什么都不显示，要改就切到源码模式或在脑图里改。藏起来时，在行尾打字、回车、删字、接行，标记都始终留在行尾，不会丢。不是脑图标记的普通注释不动。",
   "settings.markersInNotes.show": "原样显示",
   "settings.markersInNotes.dot": "缩成小圆点",
   "settings.markersInNotes.hide": "完全隐藏",
   "settings.hideSyntax.name": "编辑时不露出格式标记",
-  "settings.hideSyntax.desc": "编辑节点时，光标挨着加粗、荧光笔这些格式也不露出 ** == ~~ 等标记，一行的长度不会跳。关掉时光标停在格式上会露出标记，和 Obsidian 的实时预览一样。",
+  "settings.hideSyntax.desc":
+    "编辑节点时，光标挨着加粗、荧光笔这些格式也不露出 ** == ~~ 等标记，一行的长度不会跳。关掉时光标停在格式上会露出标记，和 Obsidian 的实时预览一样。",
   "settings.newNodeName.name": "新建的节点自带名字「主题1」",
-  "settings.newNodeName.desc": "新建节点时先填上「主题1」（按同级已有的编号往下排），并且整个选中，打字就替换。不写字直接回车或按 Esc 也会留着，方便一口气加好几个节点再慢慢填。关掉时没写字的新节点不保留。",
+  "settings.newNodeName.desc":
+    "新建节点时先填上「主题1」（按同级已有的编号往下排），并且整个选中，打字就替换。不写字直接回车或按 Esc 也会留着，方便一口气加好几个节点再慢慢填。关掉时没写字的新节点不保留。",
   "settings.autoNumber.name": "打「1.」开始编号",
   "settings.autoSplitMixedLinks.name": "自动拆分混排双链",
-  "settings.autoSplitMixedLinks.desc": "结束节点编辑时，把与正文混排的双链拆成子节点。此操作会改写 Markdown 结构，默认关闭；整篇文档使用拆分命令。",
-  "settings.autoNumber.desc": "编辑节点时在开头打「1. 」或「1、」，这一组同级就带上编号（1. 2. 3.），打的数字自动去掉，之后新加的同级也自动编号。关掉时打的数字原样留在文字里，照样可以右键 →「同级编号」。",
+  "settings.autoSplitMixedLinks.desc":
+    "结束节点编辑时，把与正文混排的双链拆成子节点。此操作会改写 Markdown 结构，默认关闭；整篇文档使用拆分命令。",
+  "settings.autoNumber.desc":
+    "编辑节点时在开头打「1. 」或「1、」，这一组同级就带上编号（1. 2. 3.），打的数字自动去掉，之后新加的同级也自动编号。关掉时打的数字原样留在文字里，照样可以右键 →「同级编号」。",
   "settings.strikeDoneTasks.name": "完成的任务显示删除线",
-  "settings.strikeDoneTasks.desc": "勾上了的任务节点（[x]）文字加删除线、颜色变淡，和 Markdown 任务列表一样。背诵模式里勾选框是答案，不加。",
+  "settings.strikeDoneTasks.desc":
+    "勾上了的任务节点（[x]）文字加删除线、颜色变淡，和 Markdown 任务列表一样。背诵模式里勾选框是答案，不加。",
   "settings.widthHandleOnHover.name": "鼠标移到节点右边缘就能调宽度",
-  "settings.widthHandleOnHover.desc": "鼠标移到任意节点的右边缘会出现宽度手柄，不用先选中节点就能直接拖动改宽；双击恢复自动宽度，文字折了行的拉成一行。打开后选中的节点也一样，竖条平时不显示，指到右边缘才出现。关掉时只有选中的节点有手柄。",
+  "settings.widthHandleOnHover.desc":
+    "鼠标移到任意节点的右边缘会出现宽度手柄，不用先选中节点就能直接拖动改宽；双击恢复自动宽度，文字折了行的拉成一行。打开后选中的节点也一样，竖条平时不显示，指到右边缘才出现。关掉时只有选中的节点有手柄。",
   "settings.centerOnSelect.name": "选中节点时自动居中",
-  "settings.centerOnSelect.desc": "点选节点、用方向键切换、按 Tab / Enter 新建节点时，把选中的节点平滑移到画布中间。按住 Shift/⌘ 多选、框选、拖动节点时不移动。关掉时只在节点出了视野时才挪回来。",
+  "settings.centerOnSelect.desc":
+    "点选节点、用方向键切换、按 Tab / Enter 新建节点时，把选中的节点平滑移到画布中间。按住 Shift/⌘ 多选、框选、拖动节点时不移动。关掉时只在节点出了视野时才挪回来。",
   "settings.pasteLinkTitle.name": "粘贴网址时抓取网页标题",
-  "settings.pasteLinkTitle.desc": "编辑节点时没选中文字直接粘贴网址，会去抓网页的标题，粘成 [标题](网址)。先选中文字再粘贴网址，总是把选中的文字变成链接，不受这一项影响。",
+  "settings.pasteLinkTitle.desc":
+    "编辑节点时没选中文字直接粘贴网址，会去抓网页的标题，粘成 [标题](网址)。先选中文字再粘贴网址，总是把选中的文字变成链接，不受这一项影响。",
   "settings.cleanAttachments.name": "删除节点时清理不再使用的图片",
-  "settings.cleanAttachments.desc": "在脑图里删掉节点或节点里的图片后，如果这张图片附件在库里已经没有别的笔记或白板用到，就移到回收站（按 Obsidian「删除文件」的设置）。撤销能把文件恢复。只处理图片。",
-  "notice.viewStateReset": "「{file}」按上次记下的位置、缩放、锁定和备注状态打不开，已重置这些记录，笔记内容没动。",
+  "settings.cleanAttachments.desc":
+    "在脑图里删掉节点或节点里的图片后，如果这张图片附件在库里已经没有别的笔记或白板用到，就移到回收站（按 Obsidian「删除文件」的设置）。撤销能把文件恢复。只处理图片。",
+  "notice.viewStateReset":
+    "「{file}」按上次记下的位置、缩放、锁定和备注状态打不开，已重置这些记录，笔记内容没动。",
   "notice.attachmentsCleaned": "已把 {n} 张不再使用的图片移到回收站，撤销可恢复",
   "format.bold": "加粗",
   "format.italic": "斜体",
@@ -1847,52 +2037,64 @@ const zh: Record<Key, string> = {
   "notice.toggledOff": "已关闭：{name}",
   "settings.notesExpanded.name": "备注展开显示",
   "settings.quoteListNotes.name": "列表项下的备注写成引用块（每行前加 >）",
-  "settings.quoteListNotes.desc": "Obsidian 把紧跟在列表项下面的缩进行当成这一项文字的续行，首行缩进之类的样式会对不齐。打开后，列表项的备注每行前加 > 写进文件，成为这一项里一个独立的引用块；脑图读的时候去掉一层 >，备注里看不到。只改写你改动过的备注。标题下的备注、节点里的表格不受影响。",
+  "settings.quoteListNotes.desc":
+    "Obsidian 把紧跟在列表项下面的缩进行当成这一项文字的续行，首行缩进之类的样式会对不齐。打开后，列表项的备注每行前加 > 写进文件，成为这一项里一个独立的引用块；脑图读的时候去掉一层 >，备注里看不到。只改写你改动过的备注。标题下的备注、节点里的表格不受影响。",
   "settings.taskProgress.name": "任务完成度",
-  "settings.taskProgress.desc": "在清单的上一级节点（自己不是任务、直接子节点里有任务）后面显示下面的任务完成了多少。下面一路连着的任务都算，子任务也各算一项；中间隔着普通节点的，算在那个普通节点上。背诵模式下不显示（那时这些是选择题，显示数量等于泄露答案）。只是显示，不写进文件。",
+  "settings.taskProgress.desc":
+    "在清单的上一级节点（自己不是任务、直接子节点里有任务）后面显示下面的任务完成了多少。下面一路连着的任务都算，子任务也各算一项；中间隔着普通节点的，算在那个普通节点上。背诵模式下不显示（那时这些是选择题，显示数量等于泄露答案）。只是显示，不写进文件。",
   "settings.taskProgress.off": "关",
   "settings.taskProgress.percent": "百分比（20%）",
   "settings.taskProgress.count": "完成数/总数（1/5）",
   "settings.taskProgress.both": "两者都显示（1/5 · 20%）",
   "canvas.taskProgress": "{total} 项任务完成了 {done} 项",
   "settings.taskProgressPos.name": "任务完成度的位置",
-  "settings.taskProgressPos.desc": "放在文字后面，脑图更紧凑；放在文字下面单独一行更醒目，但这些节点会高一些。",
+  "settings.taskProgressPos.desc":
+    "放在文字后面，脑图更紧凑；放在文字下面单独一行更醒目，但这些节点会高一些。",
   "settings.taskProgressPos.end": "文字后面",
   "settings.taskProgressPos.below": "文字下面",
   "settings.noteCardShow.name": "展开的备注里显示",
-  "settings.noteCardShow.desc": "节点下面的备注框里显示什么。选只显示列表项时，框里只留列表项（连同它下面缩进的子项、续行），段落文字不显示：开着「只把标题当节点」时，标题下的大段解释都在备注里，用它可以在脑图里只看结论。挑完没有内容的节点只留备注图标。只改显示：点备注图标弹出的窗口、编辑备注时和文件里都是完整内容。",
+  "settings.noteCardShow.desc":
+    "节点下面的备注框里显示什么。选只显示列表项时，框里只留列表项（连同它下面缩进的子项、续行），段落文字不显示：开着「只把标题当节点」时，标题下的大段解释都在备注里，用它可以在脑图里只看结论。挑完没有内容的节点只留备注图标。只改显示：点备注图标弹出的窗口、编辑备注时和文件里都是完整内容。",
   "settings.noteCardShow.all": "全部",
   "settings.noteCardShow.list": "只显示列表项",
   "settings.noteCardShow.ordered": "只显示有序列表",
   "settings.noteCardShow.unordered": "只显示无序列表",
-  "settings.notesExpanded.desc": "节点的备注直接显示在节点下方的框里，周围的节点自动让开，不用再点备注图标弹窗看。这里是默认值；工具栏的备注按钮只切换当前这张图，按文件记住。不往笔记里写任何东西。",
+  "settings.notesExpanded.desc":
+    "节点的备注直接显示在节点下方的框里，周围的节点自动让开，不用再点备注图标弹窗看。这里是默认值；工具栏的备注按钮只切换当前这张图，按文件记住。不往笔记里写任何东西。",
   "settings.noteMaxHeight.name": "展开备注的最大高度",
   "settings.noteMaxHeight.desc": "超出的部分在框里滚动。单位是像素，跟着「节点字号」一起缩放。",
   "settings.noteFontSize.name": "备注字号",
   "settings.noteFontSize.desc": "备注窗口和展开的备注卡片里文字的大小（像素），默认 13。",
   "settings.resetNoteFontSize": "恢复 13",
   "settings.noteMaxWidth.name": "展开备注的最大宽度",
-  "settings.noteMaxWidth.desc": "框越宽，备注里的图片显示得越大。单位是像素，跟着「节点字号」一起缩放。想单独调某一条，拖它右下角。",
+  "settings.noteMaxWidth.desc":
+    "框越宽，备注里的图片显示得越大。单位是像素，跟着「节点字号」一起缩放。想单独调某一条，拖它右下角。",
   "settings.resetNoteWidth": "恢复 320",
   "settings.imageThumbWidth.name": "图片默认大小",
-  "settings.imageThumbWidth.desc": "没设过宽度的图片在节点里显示多宽（高度最多是它的 3/4，中心主题里是它的 4/3）。单位是像素。想单独调某一张，拖它右下角。",
+  "settings.imageThumbWidth.desc":
+    "没设过宽度的图片在节点里显示多宽（高度最多是它的 3/4，中心主题里是它的 4/3）。单位是像素。想单独调某一张，拖它右下角。",
   "settings.imageMaxWidth.name": "图片最大宽度",
-  "settings.imageMaxWidth.desc": "拖图片右下角最多能放多宽。笔记里写的宽度比它大的，按它显示，不改笔记。单位是像素。",
+  "settings.imageMaxWidth.desc":
+    "拖图片右下角最多能放多宽。笔记里写的宽度比它大的，按它显示，不改笔记。单位是像素。",
   "settings.resetImageThumb": "恢复 240",
   "settings.resetImageMax": "恢复 800",
   "settings.tableMaxWidth.name": "节点里表格的最大宽度",
-  "settings.tableMaxWidth.desc": "更宽的表格在节点里左右滚动。没拖过宽度的列最宽 240，超出的文字换行。单位是像素，跟着「节点字号」一起缩放。",
+  "settings.tableMaxWidth.desc":
+    "更宽的表格在节点里左右滚动。没拖过宽度的列最宽 240，超出的文字换行。单位是像素，跟着「节点字号」一起缩放。",
   "settings.tableMaxHeight.name": "节点里表格的最大高度",
-  "settings.tableMaxHeight.desc": "更高的表格在节点里上下滚动，表头留在顶上。鼠标在这种节点上任何位置滑动都只滚表格，节点不动。单位是像素，跟着「节点字号」一起缩放。",
+  "settings.tableMaxHeight.desc":
+    "更高的表格在节点里上下滚动，表头留在顶上。鼠标在这种节点上任何位置滑动都只滚表格，节点不动。单位是像素，跟着「节点字号」一起缩放。",
   "settings.resetTableWidth": "恢复 640",
   "settings.resetTableHeight": "恢复 480",
   "settings.embedToolbar.name": "工具栏",
-  "settings.embedToolbar.desc": "完整：和打开的脑图一样。自定义：在下面选显示哪些按钮，默认只留「打开 / 编辑」。自动隐藏：阅读模式下不显示；编辑模式和白板卡片里，鼠标移到脑图上、或者焦点在脑图里时才显示。",
+  "settings.embedToolbar.desc":
+    "完整：和打开的脑图一样。自定义：在下面选显示哪些按钮，默认只留「打开 / 编辑」。自动隐藏：阅读模式下不显示；编辑模式和白板卡片里，鼠标移到脑图上、或者焦点在脑图里时才显示。",
   "settings.embedToolbar.full": "完整",
   "settings.embedToolbar.custom": "自定义",
   "settings.embedToolbar.autohide": "自动隐藏",
   "bar.embedPage": "嵌入的脑图的工具栏",
-  "bar.embedPageDesc": "笔记和白板卡片里嵌入的脑图（```mindmap 代码块和 ![[笔记]] 嵌入）：完整、自定义按钮，或者自动隐藏。",
+  "bar.embedPageDesc":
+    "笔记和白板卡片里嵌入的脑图（```mindmap 代码块和 ![[笔记]] 嵌入）：完整、自定义按钮，或者自动隐藏。",
   "bar.embed": "打开 / 编辑这张脑图",
   "bar.embedDesc": "嵌入的笔记是「打开这张脑图」；代码块是「编辑 / 完成」",
   "bar.expand": "大窗口编辑",
@@ -1900,12 +2102,15 @@ const zh: Record<Key, string> = {
   "settings.outlineWrap.name": "大纲显示完整标题",
   "settings.outlineWrap.desc": "脑图大纲面板里太长的标题换行显示全文，不再省略成一行。",
   "settings.outlineFoldSync.name": "大纲折叠时脑图跟着折叠",
-  "settings.outlineFoldSync.desc": "关闭时，大纲面板里的折叠只折大纲，可以把大纲收到一两层快速定位，脑图保持原样。打开就和以前一样，大纲里折叠会同时折叠脑图。",
+  "settings.outlineFoldSync.desc":
+    "关闭时，大纲面板里的折叠只折大纲，可以把大纲收到一两层快速定位，脑图保持原样。打开就和以前一样，大纲里折叠会同时折叠脑图。",
   "settings.headingsOnly.name": "只把标题当节点",
-  "settings.headingsOnly.desc": "笔记的脑图只把标题当节点，标题下面的列表和段落算作它的备注，原样保留。代码块里的脑图不受影响。",
+  "settings.headingsOnly.desc":
+    "笔记的脑图只把标题当节点，标题下面的列表和段落算作它的备注，原样保留。代码块里的脑图不受影响。",
   "settings.codeBlockHeight.name": "代码块嵌入的最大高度",
   "settings.codeBlockHeight.desc": "```mindmap 代码块按内容自适应高度，但不超过这个值（像素）。",
-  "notice.stylesMissing": "gogoga Mind Map 的样式文件 styles.css 没有加载，脑图会显示错乱。请看一下插件文件夹 {dir} 里有没有 styles.css，或者在「设置 → 第三方插件」里卸载后重新安装。",
+  "notice.stylesMissing":
+    "gogoga Mind Map 的样式文件 styles.css 没有加载，脑图会显示错乱。请看一下插件文件夹 {dir} 里有没有 styles.css，或者在「设置 → 第三方插件」里卸载后重新安装。",
 };
 
 export { en, zh };
@@ -1925,11 +2130,18 @@ export function getLocale(): "zh" | "en" {
 /** 取文案；vars 按 `{name}` 插值，找不到的占位符原样保留 */
 export function t(key: Key, vars?: Record<string, string | number>): string {
   const text = current[key] ?? en[key];
-  if (!vars) return text;
+  if (!vars) {
+    return text;
+  }
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }
 
 /** 色板（color-palette.ts，和 gogoga Table 共用）上的文字 */
 export function paletteText(): { common: string; recent: string; alpha: string; custom: string } {
-  return { common: t("palette.common"), recent: t("palette.recent"), alpha: t("palette.alpha"), custom: t("palette.custom") };
+  return {
+    common: t("palette.common"),
+    recent: t("palette.recent"),
+    alpha: t("palette.alpha"),
+    custom: t("palette.custom"),
+  };
 }

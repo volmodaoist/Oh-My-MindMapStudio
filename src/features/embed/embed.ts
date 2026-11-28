@@ -39,8 +39,11 @@ interface EmbedRegistry {
 
 export function registerMindMapEmbeds(plugin: MindMapPlugin): void {
   const registry = (plugin.app as App & { embedRegistry?: EmbedRegistry }).embedRegistry;
-  if (!registry?.registerExtension) return;
-  const create = (ctx: EmbedContext, file: TFile, subpath: string) => new MindMapEmbed(plugin, ctx, file, subpath);
+  if (!registry?.registerExtension) {
+    return;
+  }
+  const create = (ctx: EmbedContext, file: TFile, subpath: string) =>
+    new MindMapEmbed(plugin, ctx, file, subpath);
 
   if (!registry.embedByExtension.xmind) {
     registry.registerExtension("xmind", create);
@@ -52,7 +55,9 @@ export function registerMindMapEmbeds(plugin: MindMapPlugin): void {
     registry.unregisterExtension("md");
     // 别的插件会拿 file=null 来探测嵌入工厂（#32）：没有文件就交给原来的处理
     registry.registerExtension("md", (ctx, file, subpath) =>
-      file?.path && plugin.isMindMapFile(file.path) ? create(ctx, file, subpath) : original(ctx, file, subpath),
+      file?.path && plugin.isMindMapFile(file.path)
+        ? create(ctx, file, subpath)
+        : original(ctx, file, subpath),
     );
     plugin.register(() => {
       registry.unregisterExtension("md");
@@ -94,7 +99,9 @@ export class MindMapEmbed extends Component {
   onload(): void {
     this.registerEvent(
       this.plugin.app.vault.on("modify", (f) => {
-        if (f === this.file) void this.loadFile();
+        if (f === this.file) {
+          void this.loadFile();
+        }
       }),
     );
   }
@@ -158,14 +165,21 @@ export class MindMapEmbed extends Component {
         notePopoverSize: this.plugin.notePopoverSize,
         // 用户自己缩放了（不是适应画布那一下）：记住这次的缩放，下次打开这张嵌入的图还用它（链接里写了 |80% 的以链接为准）
         onViewChange: (state) => {
-          if (this.applyingZoom || this.zoomFromLink() !== null) return;
+          if (this.applyingZoom || this.zoomFromLink() !== null) {
+            return;
+          }
           // 平移不改缩放：缩放没变的不记（不然一拖就把「适应画布」的缩放当成用户选的记住了）
-          if (Math.abs(state.k - this.shownK) < 0.001) return;
+          if (Math.abs(state.k - this.shownK) < 0.001) {
+            return;
+          }
           this.shownK = state.k;
           this.rememberZoom(state.k);
         },
-        host: this.plugin.canvasHost(() => this.ctx.sourcePath, this, undefined, { mapPreview: !this.inNode }),
-        onOpenFile: () => void this.plugin.app.workspace.openLinkText(this.file.path, this.ctx.sourcePath),
+        host: this.plugin.canvasHost(() => this.ctx.sourcePath, this, undefined, {
+          mapPreview: !this.inNode,
+        }),
+        onOpenFile: () =>
+          void this.plugin.app.workspace.openLinkText(this.file.path, this.ctx.sourcePath),
         onLayout: (bounds) => {
           this.bounds = bounds;
           // 布局回调可能处在 ResizeObserver 链路里，推到下一帧再改高度
@@ -176,8 +190,12 @@ export class MindMapEmbed extends Component {
       // 白板卡片的高度也由用户拖，所以在白板里高度变了也要重新适应
       let last = "";
       const ro = new ResizeObserver(() => {
-        const size = this.inCanvas() ? `${wrap.clientWidth}x${wrap.clientHeight}` : String(wrap.clientWidth);
-        if (size === last) return;
+        const size = this.inCanvas()
+          ? `${wrap.clientWidth}x${wrap.clientHeight}`
+          : String(wrap.clientWidth);
+        if (size === last) {
+          return;
+        }
         last = size;
         this.resize();
       });
@@ -190,7 +208,9 @@ export class MindMapEmbed extends Component {
     this.releaseImages = release ?? null;
     this.focusSubpath(doc.root);
     this.wrap?.querySelector(".mm-xmind-lost")?.remove();
-    if (lost) this.wrap?.createDiv({ cls: "mm-xmind-lost", text: lost });
+    if (lost) {
+      this.wrap?.createDiv({ cls: "mm-xmind-lost", text: lost });
+    }
   }
 
   /**
@@ -200,14 +220,19 @@ export class MindMapEmbed extends Component {
   private resize(): void {
     const wrap = this.wrap;
     const b = this.bounds;
-    if (!wrap || !b || !wrap.clientWidth) return;
+    if (!wrap || !b || !wrap.clientWidth) {
+      return;
+    }
     if (this.inCanvas()) {
       this.ctx.containerEl.addClass("mm-in-canvas");
       this.canvas?.fit();
       return;
     }
     const k = Math.min(1, Math.max(0.2, (wrap.clientWidth - 96) / Math.max(1, b.w)));
-    const h = Math.min(this.plugin.settings.codeBlockMaxHeight, Math.max(200, Math.round(b.h * k + 96 + this.toolbarRoom())));
+    const h = Math.min(
+      this.plugin.settings.codeBlockMaxHeight,
+      Math.max(200, Math.round(b.h * k + 96 + this.toolbarRoom())),
+    );
     if (h !== this.lastHeight) {
       this.lastHeight = h;
       wrap.setCssStyles({ height: `${h}px` });
@@ -222,12 +247,16 @@ export class MindMapEmbed extends Component {
   /** 适应画布，再换成链接里指定的（![[脑图|80%]]）或上次记住的缩放，以图的中心为准 */
   private fitAndZoom(): void {
     const canvas = this.canvas;
-    if (!canvas) return;
+    if (!canvas) {
+      return;
+    }
     this.applyingZoom = true;
     try {
       canvas.fit();
       const k = this.zoomFromLink() ?? this.plugin.settings.embedZoom?.[this.zoomKey()];
-      if (k) canvas.zoomBy(k / canvas.getViewState().k);
+      if (k) {
+        canvas.zoomBy(k / canvas.getViewState().k);
+      }
     } finally {
       this.applyingZoom = false;
       this.shownK = canvas.getViewState().k;
@@ -239,7 +268,9 @@ export class MindMapEmbed extends Component {
     const el = this.ctx.containerEl;
     const alt = el.getAttribute("alt") ?? el.closest(".internal-embed")?.getAttribute("alt") ?? "";
     const m = /^\s*(\d{1,3}(?:\.\d+)?)\s*%\s*$/.exec(alt);
-    if (!m) return null;
+    if (!m) {
+      return null;
+    }
     return Math.max(0.1, Math.min(4, Number(m[1]) / 100));
   }
 
@@ -253,16 +284,22 @@ export class MindMapEmbed extends Component {
     const s = this.plugin.settings;
     const key = this.zoomKey();
     const prev = s.embedZoom?.[key];
-    if (prev !== undefined && Math.abs(prev - k) < 0.001) return;
+    if (prev !== undefined && Math.abs(prev - k) < 0.001) {
+      return;
+    }
     // 平移不算：只在缩放真的变了时记（攒一下再存）
-    if (this.zoomSaveTimer !== null) window.clearTimeout(this.zoomSaveTimer);
+    if (this.zoomSaveTimer !== null) {
+      window.clearTimeout(this.zoomSaveTimer);
+    }
     this.zoomSaveTimer = window.setTimeout(() => {
       this.zoomSaveTimer = null;
       const map = { ...(s.embedZoom ?? {}) };
       delete map[key];
       map[key] = Math.round(k * 1000) / 1000;
       const keys = Object.keys(map);
-      for (const old of keys.slice(0, Math.max(0, keys.length - 300))) delete map[old];
+      for (const old of keys.slice(0, Math.max(0, keys.length - 300))) {
+        delete map[old];
+      }
       s.embedZoom = map;
       this.plugin.saveSettingsSoon();
     }, 400);
@@ -277,9 +314,13 @@ export class MindMapEmbed extends Component {
   /** 链接指向某个节点就聚焦到它（见 findSubpathNode）。找不到就显示整张图 */
   private focusSubpath(root: MindNode): void {
     const canvas = this.canvas;
-    if (!canvas || !this.subpath) return;
+    if (!canvas || !this.subpath) {
+      return;
+    }
     const found = findSubpathNode(root, this.subpath);
-    if (!found || found === root || canvas.getFocus() === found) return;
+    if (!found || found === root || canvas.getFocus() === found) {
+      return;
+    }
     canvas.focusOn(found);
     // 只读预览里不用选中它
     canvas.select(null);
@@ -288,19 +329,33 @@ export class MindMapEmbed extends Component {
   /** release：.xmind 图片的 blob: 地址，换上新图之后再释放 */
   private async readDoc(): Promise<{ doc: MindDoc | null; lost: string; release?: () => void }> {
     const settings = this.plugin.settings;
-    const style = { maxHeadingLevel: settings.maxHeadingLevel, indent: indentString(settings.indent) };
+    const style = {
+      maxHeadingLevel: settings.maxHeadingLevel,
+      indent: indentString(settings.indent),
+    };
     const vault = this.plugin.app.vault;
     try {
       if (this.file.extension === "xmind") {
         // 多个画布的只显示第一个；要看别的打开文件切换
         const sheet = (await parseXmind(await vault.readBinary(this.file)))[0];
-        if (!sheet) return { doc: null, lost: "" };
+        if (!sheet) {
+          return { doc: null, lost: "" };
+        }
         const urls = sheetImageUrls(sheet);
-        return { doc: xmindSheetToDoc(sheet, style, urls.link), lost: describeLost(sheet.lost), release: urls.revoke };
+        return {
+          doc: xmindSheetToDoc(sheet, style, urls.link),
+          lost: describeLost(sheet.lost),
+          release: urls.revoke,
+        };
       }
-      return { doc: parseMarkdown(await vault.cachedRead(this.file), { style, ...this.plugin.rootRule() }), lost: "" };
+      return {
+        doc: parseMarkdown(await vault.cachedRead(this.file), { style, ...this.plugin.rootRule() }),
+        lost: "",
+      };
     } catch (e) {
-      this.ctx.containerEl.setText(t("xmind.readFailed", { name: this.file.name, error: (e as Error).message }));
+      this.ctx.containerEl.setText(
+        t("xmind.readFailed", { name: this.file.name, error: (e as Error).message }),
+      );
       return { doc: null, lost: "" };
     }
   }
