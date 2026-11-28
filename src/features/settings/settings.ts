@@ -119,7 +119,6 @@ export interface MindMapSettings {
   /** 嵌入的脑图上次的缩放（#36）：键是「所在笔记|脑图文件#子路径」，最多记 300 个 */
   embedZoom?: Record<string, number>;
   /** 脑图视图是否显示大纲面板 */
-  outlineOpen: boolean;
   /** 大纲面板里的标题换行显示全文（默认一行，放不下就省略） */
   outlineWrap: boolean;
   /** 大纲面板的折叠同步到脑图（以前的做法）；默认大纲自己折叠 */
@@ -254,7 +253,6 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   codeBlockMaxHeight: 600,
   claimMindmapBlock: true,
   rememberViewport: true,
-  outlineOpen: true,
   outlineWrap: false,
   outlineFoldSync: false,
   toolbarPosition: "bottom",

@@ -31,6 +31,22 @@ try {
     __controlsView.undo(); await __controlsView.save();
     return { edgeMenu: labels, persisted: true, treeShapes: true };
   });
+  report.outline = await host.page.evaluate(async () => {
+    const view = __controlsView, workspace = app.workspace;
+    app.plugins.plugins['mindmap-studio'].settings.outlineOpen = false;
+    const native = await workspace.ensureSideLeaf('outline', 'right', { active: false, reveal: true });
+    workspace.rightSplit.expand(); workspace.setActiveLeaf(view.leaf, { focus: true });
+    app.plugins.plugins['mindmap-studio'].outlineSidebar.refresh();
+    if (!native.view.contentEl.querySelector('.mm-sidebar-outline')) throw Error('Outline not borrowed automatically');
+    if (view.canvas.el.querySelector('[data-tool="outline"]')) throw Error('Duplicate outline button');
+    if (!native.view.contentEl.querySelector('.mm-outline-chevron svg')) throw Error('Native chevron icon missing');
+    const file = await app.vault.create("Plain.md", "# Plain Markdown\n"), leaf = workspace.getLeaf(true);
+    await leaf.openFile(file); await leaf.setViewState({ type: "markdown", state: { file: file.path }, active: true }); workspace.setActiveLeaf(leaf, { focus: true });
+    app.plugins.plugins['mindmap-studio'].outlineSidebar.refresh();
+    if (native.view.contentEl.querySelector('.mm-sidebar-outline')) throw Error('Outline not restored');
+    workspace.setActiveLeaf(view.leaf, { focus: true });
+    return { automatic: true, icon: true, restored: true };
+  });
   await host.page.screenshot({ path: '/tmp/mindmap-controls.png' });
   console.log(JSON.stringify({ report, errors }));
   if (errors.length) throw Error(errors.join('\n'));

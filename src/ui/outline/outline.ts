@@ -5,7 +5,7 @@ import { isTreeRoot } from "@/src/engine/nodes";
  * 所有改动都通过画布的方法进行，Markdown 与画布随之更新。
  */
 
-import { Menu } from "obsidian";
+import { Menu, setIcon } from "obsidian";
 import type { MindMapCanvas } from "@/src/features/canvas";
 import { t } from "@/src/core/i18n";
 import { InlineEditor } from "@/src/ui/node-editor";
@@ -96,7 +96,10 @@ export class OutlinePanel {
 
       const chevron = createSpan();
       chevron.className = "mm-outline-chevron" + (node.children.length ? "" : " is-leaf") + (this.isFolded(node) ? " is-folded" : "");
-      chevron.textContent = node.children.length ? "▾" : "";
+      if (node.children.length) {
+        setIcon(chevron, "chevron-down");
+        chevron.setAttribute("aria-label", t("canvas.foldTip", { key: "" }));
+      }
       chevron.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this.toggle(node);

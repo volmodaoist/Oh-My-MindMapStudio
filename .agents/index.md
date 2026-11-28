@@ -385,11 +385,11 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1590 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11280 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11276 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 946 | 上游导入存量；分期收敛 |
+| `src/features/settings/settings.ts` | 1347 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 944 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 3110 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
@@ -402,6 +402,6 @@
 | `src/table/editor/editor.ts` | 4900 | 上游导入存量；分期收敛 |
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
 | `src/ui/common/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/ui/outline/outline.ts` | 341 | 上游导入存量；分期收敛 |
+| `src/ui/outline/outline.ts` | 344 | 上游导入存量；分期收敛 |
 | `src/ui/rendering/inline.ts` | 563 | 上游导入存量；分期收敛 |
 | `src/ui/themes/custom-theme-modal.ts` | 407 | 上游导入存量；分期收敛 |
