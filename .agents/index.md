@@ -387,7 +387,7 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1590 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11340 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11410 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1347 | 上游导入存量；分期收敛 |

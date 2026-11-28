@@ -1,4 +1,4 @@
-import { StrokeHits, StrokeTrail, strokeAction, type StrokeAction, type StrokePoint } from "./stroke";
+import { StrokeHits, StrokeTrail, strokeAction, StrokeAction, type StrokePoint } from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
 import { selectionDrag } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
@@ -842,7 +842,12 @@ export class MindMapCanvas {
   private pointers = new Map<number, { x: number; y: number }>();
   /** menuNode：右键按下时记住节点；指针捕获后 contextmenu 的 target 可能变为画布 */
   private pan: { x: number; y: number; tx: number; ty: number; moved: boolean; onNode?: boolean; button?: number; menuNode?: MindNode } | null = null;
-  private stroke: { hits: StrokeHits; trail: StrokeTrail; action: StrokeAction; last: StrokePoint } | null = null;
+  private stroke: {
+    hits: StrokeHits;
+    trail: StrokeTrail;
+    action: StrokeAction;
+    last: StrokePoint;
+  } | null = null;
   private pendingMenuNode: MindNode | null = null;
   /** macOS 右键按下就发 contextmenu，先存着，松开没划动才弹菜单 */
   private pendingMenu: MouseEvent | null = null;
@@ -1541,7 +1546,10 @@ export class MindMapCanvas {
 
   setEditable(editable: boolean): void {
     if (this.opts.editable === editable) return;
-    if (!editable) { this.endStroke(false); this.flush(); }
+    if (!editable) {
+      this.endStroke(false);
+      this.flush();
+    }
     this.opts.editable = editable;
     this.el.classList.toggle("is-editable", editable);
     this.structureButton?.classList.toggle("is-hidden", !editable);
@@ -5675,7 +5683,9 @@ export class MindMapCanvas {
         return;
       }
       this.pan = { x: ev.clientX, y: ev.clientY, tx: this.tx, ty: this.ty, moved: false, button: ev.button };
-      if (ev.button === 2) this.startStroke(ev);
+      if (ev.button === 2) {
+        this.startStroke(ev);
+      }
     });
 
     this.on(el, "pointermove", (ev) => {
@@ -5732,7 +5742,9 @@ export class MindMapCanvas {
     });
 
     const endPointer = (ev: PointerEvent) => {
-      if (ev.type === "pointerup" && this.pan?.moved) this.updateStroke(ev);
+      if (ev.type === "pointerup" && this.pan?.moved) {
+        this.updateStroke(ev);
+      }
       this.endStroke(ev.type === "pointerup" && !!this.pan?.moved);
       this.pointers.delete(ev.pointerId);
       if (this.pointers.size < 2) this.pinch = null;
@@ -5936,10 +5948,17 @@ export class MindMapCanvas {
 
     this.on(el, "keydown", (ev) => this.onKeyDown(ev));
     const cancelStroke = () => this.dropTouch();
-    const onVisibility = () => { if (el.ownerDocument.hidden) cancelStroke(); };
+    const onVisibility = () => {
+      if (el.ownerDocument.hidden) {
+        cancelStroke();
+      }
+    };
     el.win.addEventListener("blur", cancelStroke);
     el.ownerDocument.addEventListener("visibilitychange", onVisibility);
-    this.disposers.push(() => { el.win.removeEventListener("blur", cancelStroke); el.ownerDocument.removeEventListener("visibilitychange", onVisibility); });
+    this.disposers.push(() => {
+      el.win.removeEventListener("blur", cancelStroke);
+      el.ownerDocument.removeEventListener("visibilitychange", onVisibility);
+    });
 
     // 背诵模式：单击揭开遮住的高亮或题目答案；拖动过的不算
     this.on(el, "pointerdown", (ev) => (this.reciteDown = { x: ev.clientX, y: ev.clientY }), { capture: true });
@@ -6023,7 +6042,11 @@ export class MindMapCanvas {
   }
 
   private onKeyDown(ev: KeyboardEvent): void {
-    if (ev.key === "Escape" && this.stroke) { ev.preventDefault(); this.dropTouch(); return; }
+    if (ev.key === "Escape" && this.stroke) {
+      ev.preventDefault();
+      this.dropTouch();
+      return;
+    }
     // 被 claimKeys 截下来处理过的按键，冒泡到画布时不再处理第二遍
     if (this.keysHandled.has(ev)) return;
     this.keysHandled.add(ev);
@@ -8724,50 +8747,97 @@ export class MindMapCanvas {
     this.pointers.clear();
   }
 
+  /** 按下时固定操作类型和命中范围，拖动过程中仅更新预览。 */
   private startStroke(ev: PointerEvent): void {
     this.endStroke(false);
     this.suppressMenuUntil = 0;
-    if (!this.doc || !this.layout || !this.opts.editable || this.locked || this.recite) return;
-    const action = strokeAction(ev), host = this.el.getBoundingClientRect();
-    const targets = [...this.layout.placed.values()].filter(p => !p.node.virtual &&
-      (action === "delete" || (p.node.children.length > 0 && !p.node.folded))).map(p => ({
-        id: p.node.id, x: host.left + this.tx + p.x * this.k, y: host.top + this.ty + p.y * this.k,
-        w: p.w * this.k, h: p.h * this.k,
-      })).filter(p => p.x + p.w >= host.left && p.y + p.h >= host.top && p.x <= host.right && p.y <= host.bottom);
-    const last = { x: ev.clientX, y: ev.clientY }, trail = new StrokeTrail(this.el, action);
+    if (!this.doc || !this.layout || !this.opts.editable || this.locked || this.recite) {
+      return;
+    }
+    const action = strokeAction(ev);
+    const host = this.el.getBoundingClientRect();
+    // 节点布局坐标转换为屏幕坐标，只索引当前视口中的可操作节点。
+    const targets = [...this.layout.placed.values()]
+      .filter(placed => !placed.node.virtual && (
+        action === StrokeAction.Delete || (placed.node.children.length > 0 && !placed.node.folded)
+      ))
+      .map(placed => ({
+        id: placed.node.id,
+        x: host.left + this.tx + placed.x * this.k,
+        y: host.top + this.ty + placed.y * this.k,
+        w: placed.w * this.k,
+        h: placed.h * this.k,
+      }))
+      .filter(target => (
+        target.x + target.w >= host.left && target.y + target.h >= host.top &&
+        target.x <= host.right && target.y <= host.bottom
+      ));
+    const last = { x: ev.clientX, y: ev.clientY };
+    const trail = new StrokeTrail(this.el, action);
     trail.add(last);
     this.stroke = { action, hits: new StrokeHits(targets), trail, last };
   }
 
+  /** 检查连续采样之间的线段，避免快速划过节点时漏判。 */
   private updateStroke(ev: PointerEvent): void {
     const stroke = this.stroke;
-    if (!stroke) return;
+    if (!stroke) {
+      return;
+    }
     const next = { x: ev.clientX, y: ev.clientY };
-    for (const id of stroke.hits.add(stroke.last, next)) this.els.get(id)?.classList.add(`is-stroke-${stroke.action}`);
-    stroke.trail.add(next); stroke.last = next;
+    for (const id of stroke.hits.add(stroke.last, next)) {
+      this.els.get(id)?.classList.add(`is-stroke-${stroke.action}`);
+    }
+    stroke.trail.add(next);
+    stroke.last = next;
   }
 
-  /** Commit one document transaction on release; cancellation never edits the tree. */
+  /** 松手时通过文档会话提交一批操作，取消时仅清理光效和命中预览。 */
   private endStroke(apply: boolean): void {
     const stroke = this.stroke;
-    if (!stroke) return;
-    this.stroke = null; stroke.trail.destroy(apply);
-    if (this.pan?.moved) { this.suppressMenuUntil = performance.now() + 500; this.pendingMenu = null; }
-    for (const id of stroke.hits.ids) this.els.get(id)?.classList.remove(`is-stroke-${stroke.action}`);
-    if (!apply || !this.doc || !this.opts.editable || this.locked || this.recite || !stroke.hits.ids.size) return;
-    const nodes = [...stroke.hits.ids].flatMap(id => { const node = this.nodeById.get(id); return node ? [node] : []; });
-    if (stroke.action === "delete") {
-      this.selected = new Set(nodes); this.primary = nodes[0] ?? null;
+    if (!stroke) {
+      return;
+    }
+    this.stroke = null;
+    stroke.trail.destroy(apply);
+    if (this.pan?.moved) {
+      this.suppressMenuUntil = performance.now() + 500;
+      this.pendingMenu = null;
+    }
+    for (const id of stroke.hits.ids) {
+      this.els.get(id)?.classList.remove(`is-stroke-${stroke.action}`);
+    }
+    if (!apply || !this.doc || !this.opts.editable || this.locked || this.recite || !stroke.hits.ids.size) {
+      return;
+    }
+    const nodes = [...stroke.hits.ids].flatMap(id => {
+      const node = this.nodeById.get(id);
+      return node ? [node] : [];
+    });
+    if (stroke.action === StrokeAction.Delete) {
+      this.selected = new Set(nodes);
+      this.primary = nodes[0] ?? null;
       this.deleteSelected();
       return;
     }
-    for (const node of nodes) if (node.children.length) node.folded = true;
+    for (const node of nodes) {
+      if (node.children.length) {
+        node.folded = true;
+      }
+    }
     if (this.primary) {
       let visible = this.primary;
-      for (let p = visible.parent; p; p = p.parent) if (p.folded) visible = p;
-      if (visible !== this.primary) this.select(visible);
+      for (let parent = visible.parent; parent; parent = parent.parent) {
+        if (parent.folded) {
+          visible = parent;
+        }
+      }
+      if (visible !== this.primary) {
+        this.select(visible);
+      }
     }
-    this.render(); this.notify();
+    this.render();
+    this.notify();
   }
 
   private cancelTouchPress(): void {
