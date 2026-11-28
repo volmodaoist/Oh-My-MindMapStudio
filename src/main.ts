@@ -2710,6 +2710,7 @@ export default class MindMapPlugin extends Plugin {
     const content = new ContentRenderer(this.app, component, sourcePath);
     return {
       prepareContent: () => content.prepare(),
+      refreshContentContext: () => content.refreshContext(),
       // 节点里的 ![[另一张脑图]]：显示成只读预览（预览里的节点再嵌脑图就不展开了，只嵌一层；嵌自己也不展开）
       mapPreview:
         opts.mapPreview === false
@@ -2783,7 +2784,7 @@ export default class MindMapPlugin extends Plugin {
           dispose: () => scope.unload(),
         };
       },
-      renderNote: (el, markdown, target) => content.render(el, markdown, target),
+      renderNote: (el, markdown, target, presentation) => content.render(el, markdown, target, presentation),
       renderMath: (tex) => {
         if (!this.mathReady) return null;
         try {

@@ -6,3 +6,9 @@ export interface ContentTarget {
   readOnly(): boolean;
   changed(): void;
 }
+
+/** Document-wide display context is read-only and separate from the node's edit port. */
+export interface ContentPresentation {
+  footnotes(markdown: string): string;
+  onRendered(root: HTMLElement, markdown: string): void;
+}
