@@ -34,13 +34,14 @@ async function make(extra = {}) {
   return { map, holder, dispose: () => { map.destroy(); holder.remove(); } };
 }
 async function checkNodeFold() {
-  const expanded = '# Branch\\n%%side:left%%\\n\\n## Child';
-  const folded = '# Branch\\n%%side:left,fold:1%%\\n\\n## Child';
+  // 用户实图中的折叠计数为 11；数字 text/tspan 与按钮圆形都有点击入口。
+  const children = Array.from({ length: 11 }, (_, i) => '## Child ' + (i + 1)).join('\\n\\n');
+  const expanded = '# Branch\\n%%side:right%%\\n\\n' + children;
+  const folded = '# Branch\\n%%side:right,fold:1%%\\n\\n' + children;
   const holder = document.createElement('div');
   holder.style.cssText = 'width:1000px;height:500px;position:relative';
   document.body.appendChild(holder);
   const map = createMindMap(holder, parseMdOutline(folded, 'Root').tree, { ...options, layout: 'mindMap' });
-  map.opt.alwaysShowExpandBtn = true;
   const engineEvents = new EventBinder();
   try {
     const saved = [];
@@ -52,15 +53,29 @@ async function checkNodeFold() {
       assert(condition(), label);
     };
     await waitFor(button, 'folded branch shows its SVG button on load');
-    assert(holder.querySelectorAll('.smm-node').length === 2, 'folded child is not rendered');
-    const click = () => button().firstElementChild.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    click();
-    await waitFor(() => holder.querySelectorAll('.smm-node').length === 3, 'click renders the hidden child');
-    assert(saved.length === 1 && saved[0] === expanded && branch().dir === 'left', 'unfold saves once and preserves branch side and content');
-    await waitFor(button, 'expanded branch shows its SVG button');
-    click();
-    await waitFor(() => holder.querySelectorAll('.smm-node').length === 2, 'second click hides the child');
-    assert(saved.length === 2 && saved[1] === folded, 'refold saves the original folded Markdown');
+    assert(holder.querySelectorAll('.smm-node').length === 2, 'folded children are not rendered');
+    assert(button().querySelector('text')?.textContent === '11', 'fold control shows the hidden descendant count');
+    const click = target => {
+      const box = target.getBoundingClientRect();
+      const position = { clientX: (box.left + box.right) / 2, clientY: (box.top + box.bottom) / 2 };
+      for (const type of ['mousedown', 'mouseup', 'click']) {
+        target.dispatchEvent(new MouseEvent(type, { ...position, button: 0, buttons: type === 'mousedown' ? 1 : 0, bubbles: true, cancelable: true }));
+      }
+    };
+    click(branch().group.node);
+    assert(saved.length === 0 && branch().getData('expand') === false, 'node body selection does not unfold or save');
+    for (const [i, selector] of ['tspan', 'circle'].entries()) {
+      await waitFor(button, 'folded control remains available');
+      click(button().querySelector(selector));
+      await waitFor(() => holder.querySelectorAll('.smm-node').length === 13, selector + ' click renders all hidden children');
+      assert(saved.length === i * 2 + 1 && saved.at(-1) === expanded && branch().dir === 'right', 'unfold saves once and preserves branch side and content');
+      // 默认按钮只在悬停/选中时显示；不强制 alwaysShowExpandBtn 掩盖真实配置。
+      branch().group.node.dispatchEvent(new MouseEvent('mouseenter'));
+      await waitFor(button, 'expanded branch shows its SVG button on hover');
+      click(button().firstElementChild);
+      await waitFor(() => holder.querySelectorAll('.smm-node').length === 2, 'second click hides all children');
+      assert(saved.length === i * 2 + 2 && saved.at(-1) === folded, 'refold saves the original folded Markdown');
+    }
   } finally {
     engineEvents.destroy();
     map.destroy();
