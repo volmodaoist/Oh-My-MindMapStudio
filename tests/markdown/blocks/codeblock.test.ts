@@ -54,6 +54,20 @@ test("替换块内容，围栏和其余文本原样保留", () => {
   assert.ok(emptied.includes("~~~mindmap\n~~~"), emptied);
 });
 
+test("过期内容不能凭相同行号覆盖；其他代码围栏中的示例不是独立导图", () => {
+  assert.equal(locateBlock(host, { lineStart: 4, lineEnd: 7 }, "# 旧内容"), null);
+  const quoted = "````markdown\n```mindmap\n# 示例\n```\n````\n";
+  assert.deepEqual(findMindmapBlocks(quoted), []);
+});
+
+test("写入内层同长围栏时加长外层，之后仍能定位和回写", () => {
+  const source = "```mindmap\n# A\n```\n";
+  const next = replaceBlock(source, { lineStart: 0, lineEnd: 2 }, "# A\n\n```js\nx\n```");
+  assert.equal(next, "````mindmap\n# A\n\n```js\nx\n```\n````\n");
+  assert.equal(findMindmapBlocks(next).length, 1);
+  assert.equal(locateBlock(next, null, "# A\n\n```js\nx\n```")?.lineEnd, 6);
+});
+
 test("```gogoga-mindmap 也算脑图代码块，能定位和写回", () => {
   const text = "前文\n\n```gogoga-mindmap\n# 根\n- A\n```\n\n```mindmap-other\n# 不算\n```\n";
   const blocks = findMindmapBlocks(text);

@@ -1,6 +1,7 @@
 /** syntax 能力的具名入口。 */
 export { writeNodeAttributes } from "./attributes-write";
-export { fencedLines } from "./fence";
+export { fencedLines, openCodeFence, closesCodeFence } from "./fence";
+export type { CodeFence } from "./fence";
 export { frontmatterValue, setFrontmatterValue, fillTemplate, withFrontmatter } from "./frontmatter";
 export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, calloutToMarker, calloutFromMarker, splitMarker, mergeMarker, formatMarker } from "./markers";
 export type { ColorName, Marker } from "./markers";

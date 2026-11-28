@@ -77,7 +77,7 @@ import { ReviewService } from "@/src/review/service";
 import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/review/view";
 import { DEFAULT_REVIEW_PREFS } from "@/src/review/core";
 import { REVIEW_KEY } from "@/src/review";
-import { parseCustomMarkers, setCustomMarkers } from "@/src/core/content";
+import { parseCustomMarkers, setCustomMarkers, textChange } from "@/src/core/content";
 import { mediaKind, setImageMaxWidth } from "@/src/ui/rendering";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
@@ -2573,10 +2573,11 @@ export default class MindMapPlugin extends Plugin {
     const editorView = target.view && views.includes(target.view) ? target.view : views[0];
     if (editorView && editorView.getMode() === "source") {
       const editor = editorView.editor;
-      const range = locateBlock(editor.getValue(), hint, expectedInner);
+      const before = editor.getValue();
+      const range = locateBlock(before, hint, expectedInner);
       if (!range) throw new Error(t("error.blockNotFound"));
-      const body = nextInner === "" ? "" : `${nextInner}\n`;
-      editor.replaceRange(body, { line: range.lineStart + 1, ch: 0 }, { line: range.lineEnd, ch: 0 });
+      const patch = textChange(before, replaceBlock(before, range, nextInner));
+      if (patch) editor.replaceRange(patch.insert, editor.offsetToPos(patch.from), editor.offsetToPos(patch.to));
       return;
     }
     let failed = false;

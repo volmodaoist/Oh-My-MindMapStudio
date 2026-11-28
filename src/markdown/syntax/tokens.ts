@@ -1,6 +1,7 @@
+import { FENCE_RE, openCodeFence, closesCodeFence, type CodeFence } from "./fence";
+export { FENCE_RE } from "./fence";
 export const HEADING_RE = /^(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 export const LIST_RE = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
-export const FENCE_RE = /^[ \t]{0,3}(`{3,}|~{3,})/;
 export type Token =
   | { t: "heading"; level: number; text: string }
   | { t: "list"; ws: string; bullet: string; text: string; raw: string }
@@ -8,7 +9,7 @@ export type Token =
 
 export function tokenize(lines: string[]): Token[] {
   const out: Token[] = [];
-  let fence: { char: string; len: number } | null = null;
+  let fence: CodeFence | null = null;
   let block: "math" | "comment" | "html-comment" | null = null;
   for (const raw of lines) {
     if (block) {
@@ -16,14 +17,14 @@ export function tokenize(lines: string[]): Token[] {
       if ((block === "math" && /^\s*\$\$\s*$/.test(raw)) || (block === "comment" && raw.includes("%%")) || (block === "html-comment" && raw.includes("-->"))) block = null;
       continue;
     }
-    const f = FENCE_RE.exec(raw);
+    const f = openCodeFence(raw);
     if (fence) {
-      if (f && f[1][0] === fence.char && f[1].length >= fence.len && raw.trim() === f[1]) fence = null;
+      if (closesCodeFence(raw, fence)) fence = null;
       out.push({ t: "line", raw });
       continue;
     }
     if (f) {
-      fence = { char: f[1][0], len: f[1].length };
+      fence = f;
       out.push({ t: "line", raw });
       continue;
     }
