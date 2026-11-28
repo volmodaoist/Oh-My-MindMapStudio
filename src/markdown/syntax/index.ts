@@ -3,7 +3,7 @@ export { writeNodeAttributes } from "./attributes-write";
 export { fencedLines, openCodeFence, closesCodeFence } from "./fence";
 export type { CodeFence } from "./fence";
 export { frontmatterValue, setFrontmatterValue, fillTemplate, withFrontmatter } from "./frontmatter";
-export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, calloutToMarker, calloutFromMarker, splitMarker, mergeMarker, formatMarker } from "./markers";
+export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, splitMarker, mergeMarker, formatMarker } from "./markers";
 export type { ColorName, Marker } from "./markers";
 export { ATTRIBUTE_KEYS, directiveSegments, normalizeColor, parsePosition, parseGeometry, parseNodeAttributes } from "./node-attributes";
 export type { DirectiveSegment, AttributeKey } from "./node-attributes";

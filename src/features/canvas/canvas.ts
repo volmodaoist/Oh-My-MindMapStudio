@@ -1,5 +1,6 @@
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
+import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
 import type { ContentTarget } from "@/src/platform/rendering";
 import { paintSelection } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
@@ -101,7 +102,7 @@ import { isWebUrl, linkDestination } from "@/src/domain/content";
 import { spotInSource } from "@/src/ui/note-editor";
 import { addTable, noteOnlyTable, noteRest, noteTable, splitNoteTables, tableSource, withoutTable, withTable } from "@/src/features/table";
 import { type CustomSplit, type SplitRule, splitText } from "@/src/domain/content";
-import { calloutFromMarker, calloutToMarker, COLOR_NAMES, setFrontmatterValue, convertLevelKind, MARKER_RE, markerText, newBlockId, normalizeNote, parseClipboard, subtreeToList, unescapeNote } from "@/src/markdown";
+import { COLOR_NAMES, setFrontmatterValue, convertLevelKind, MARKER_RE, markerText, newBlockId, normalizeNote, parseClipboard, subtreeToList, unescapeNote } from "@/src/markdown";
 
 export interface CanvasHost {
   /** 嵌入的图拿到焦点时，截下会和画布按键撞车的 Obsidian 全局热键交给 onKey；返回注销函数 */
@@ -338,6 +339,8 @@ export interface CanvasOptions {
   splitSync?: { on: () => boolean; toggle: () => void };
   /** 编辑时在开头打「1.」「1、」：这组同级开始编号，打的数字去掉（默认关） */
   autoNumber?: () => boolean;
+  /** Committed mixed links become children only when explicitly enabled. */
+  autoSplitMixedLinks?: () => boolean;
   /** 常用文字颜色、荧光笔颜色（格式栏和「第 N 个颜色」命令用） */
   textColors?: () => string[];
   highlightColors?: () => string[];
@@ -3939,8 +3942,8 @@ export class MindMapCanvas {
       // 文字变了气泡尺寸跟着变，周围的节点要重新让位
       onChange: () => this.reflow(),
       done: (commit, raw) => {
-        // 写回文件时引号、%% 会被换掉，这里先换好，画布上看到的和文件里一致
-        const text = commit ? calloutFromMarker(calloutToMarker(raw)) : before;
+        // 标注正文由属性序列化器转义，编辑时保留完整文字。
+        const text = commit ? raw : before;
         box.classList.remove("is-editing");
         this.editingCallout = null;
         this.calloutEditor = null;
@@ -4280,7 +4283,7 @@ export class MindMapCanvas {
         el.classList.remove("is-editing");
         this.editingBox = null;
         if (!start.box) return;
-        const text = commit ? raw.replace(/["%\r\n]/g, "").trim() : before;
+        const text = commit ? raw.replace(/[\r\n]/g, "").trim() : before;
         const changed = text !== before;
         start.box.title = text;
         el.textContent = text;
@@ -5849,12 +5852,6 @@ export class MindMapCanvas {
           this.editBoxTitle(box);
           return;
         }
-        // 双击空白处：在这里新建一个自由主题（和 XMind 一样）
-        const blank = !(ev.target as HTMLElement).closest(".mm-toolbar, .mm-nodebar, .mm-popover, .mm-menu, .mm-box-title, .mm-summary, .mm-range-handle, .mm-crumbs, .gg-mm-search, .mm-outline");
-        if (blank && this.canFloat()) {
-          ev.preventDefault();
-          this.createFloatAt(this.toWorld(ev.clientX, ev.clientY));
-        }
         return;
       }
       ev.preventDefault();
@@ -6398,6 +6395,15 @@ export class MindMapCanvas {
 
   getPrimary(): MindNode | null {
     return this.primary;
+  }
+
+  arrange(): void {
+    if (!this.doc || !this.opts.editable || this.locked) return;
+    walkMap(this.doc.root, node => { node.float = undefined; });
+    this.render(); this.notify(); this.fit();
+  }
+  splitAllLinks(): void {
+    if (this.doc && this.opts.editable && !this.locked && splitDocumentLinks(this.doc)) { this.render(); this.notify(); }
   }
 
   private navigate(node: MindNode, key: string): void {
@@ -7611,6 +7617,7 @@ export class MindMapCanvas {
     // 新节点留下来了（自带名字的按 Esc 也留着）就得存
     let changed = isNew || (!cancel && text !== node.text);
     node.text = text;
+    if (!cancel && changed && this.doc && this.opts.autoSplitMixedLinks?.()) splitNodeLinks(node, this.doc);
     // 快捷编号（设置打开时）：开头打了「1.」「1、」，这组同级开始编号，打的数字去掉
     if (!cancel && this.opts.autoNumber?.() && node.parent && !isSummaryTopic(node) && this.canNumber(node.parent)) {
       if (TYPED_NUMBER_RE.test(text)) {
@@ -9031,7 +9038,7 @@ export class MindMapCanvas {
           // 标注：取色时编辑框失焦、标注已经提交，在提交后的文字上同一段上色
           if (callout) {
             if (!sel || callout.callout === undefined) return;
-            const next = calloutFromMarker(calloutToMarker(applyFormat(callout.callout, sel.from, sel.to, fmt).text));
+            const next = applyFormat(callout.callout, sel.from, sel.to, fmt).text;
             if (next === callout.callout) return;
             callout.callout = next;
             this.render();

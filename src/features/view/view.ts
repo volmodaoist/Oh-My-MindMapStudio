@@ -120,7 +120,10 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   async toggleOutline(): Promise<void> {
-    this.plugin.settings.outlineOpen = !this.plugin.settings.outlineOpen;
+    if (this.app.workspace.rightSplit.collapsed) {
+      this.plugin.settings.outlineOpen = true;
+      this.app.workspace.rightSplit.expand();
+    } else this.plugin.settings.outlineOpen = !this.plugin.settings.outlineOpen;
     this.plugin.outlineSidebar?.refresh();
     await this.plugin.saveSettings();
   }
@@ -164,6 +167,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   openSearch(): void {
     this.canvas?.openSearch();
   }
+  fitCanvas(): void { this.canvas?.fit(); }
+  arrange(): void { this.canvas?.arrange(); }
+  splitAllLinks(): void { this.canvas?.splitAllLinks(); }
 
   /** 折叠 / 展开选中的节点（画布里按 / 也是它） */
   toggleFoldSelected(): void {

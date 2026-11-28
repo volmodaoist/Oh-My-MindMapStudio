@@ -1,3 +1,4 @@
+import { isImageTarget } from "@/src/domain/content";
 import { noteHref } from "@/src/core/content";
 const BR_RE = /<br\s*\/?>/i;
 import { carryAcrossBreaks, splitMarkers } from "@/src/core/content";
@@ -416,13 +417,12 @@ function image(link: string, param: string | undefined, alt: string, opts: Inlin
 }
 
 /** 图片扩展名：这些不用问宿主是不是脑图 */
-const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico|tiff?|heic)$/i;
 
 /** `![[…]]` 可能指向一张脑图（笔记、.xmind）：不是图片、音视频、PDF、网址 */
 export function mayBeMap(link: string): boolean {
   const path = link.split(/[#|]/)[0].trim();
   if (!path || /^[a-z][\w+.-]*:/i.test(path)) return false;
-  if (IMAGE_EXT_RE.test(path) || mediaKind(path) || /\.pdf$/i.test(path)) return false;
+  if (isImageTarget(path) || mediaKind(path) || /\.pdf$/i.test(path)) return false;
   return !/\.[a-z0-9]+$/i.test(path) || /\.(md|xmind)$/i.test(path);
 }
 

@@ -52,8 +52,6 @@ export interface Marker {
 }
 export function markerText(text: string): string { return text.replace(/[\r\n]+/g, " ").trim(); }
 /** callout now uses JSON strings; editing no longer discards quotes or percent signs. */
-export function calloutToMarker(text: string): string { return text; }
-export function calloutFromMarker(text: string): string { return text; }
 export function splitMarker(raw: string): { text: string; marker: Marker } {
   const match = MARKER_RE.exec(raw);
   const attrs = parseNodeAttributes(match?.[0] ?? "");

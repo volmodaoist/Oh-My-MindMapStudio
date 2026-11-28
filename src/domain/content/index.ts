@@ -14,3 +14,5 @@ export { plainText } from "./plain-text";
 export { parseCustomSplits, splitText, splitByPunctuation } from "./split";
 export type { SplitRule, SplitResult, CustomSplit } from "./split";
 export { TOKEN_RE } from "./tokens";
+export { splitMixedWikiLinks } from "./split";
+export { isImageTarget } from "./paste-link";

@@ -1,5 +1,5 @@
 /** Markdown 能力具名入口；持久模型由 domain/document 定义。 */
-export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, calloutToMarker, calloutFromMarker, splitMarker, mergeMarker, formatMarker } from "@/src/markdown/syntax";
+export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, splitMarker, mergeMarker, formatMarker } from "@/src/markdown/syntax";
 export type { ColorName } from "@/src/markdown/syntax";
 export { noteNeedsEscape, quoteListNote, unquoteListNote, blankAfterQuotedNotes, isEscapedNote, escapeNote, unescapeNote, normalizeNote } from "@/src/markdown/syntax";
 export { frontmatterValue, setFrontmatterValue, fillTemplate, withFrontmatter } from "@/src/markdown/syntax";

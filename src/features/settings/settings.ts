@@ -88,6 +88,8 @@ export interface MindMapSettings {
   newNodeName: boolean;
   /** 编辑时开头打「1.」就给这组同级编号（默认开：关着时手打的「1.」写进文件是 `- 1. 文字`，Markdown 里显示不对） */
   numberByTyping: boolean;
+  /** 只在节点编辑提交时拆分混排双链；默认关闭，不在打开文件时改写结构。 */
+  autoSplitMixedLinks: boolean;
   /** 勾上的任务（[x]）在脑图里显示删除线（默认关） */
   strikeDoneTasks: boolean;
   /** 编辑时粘贴网页地址，自动抓网页标题粘成 [标题](网址)（默认关） */
@@ -190,9 +192,7 @@ export interface MindMapSettings {
   /** 自定义标记（设置里原样存用户填的文字，用时再解析） */
   customMarkers: string;
   customMarkersExclusive: boolean;
-  /** 切换成脑图时往 frontmatter 写 mindmap: true，以后都用脑图打开；关掉则只换当前显示 */
-  rememberView: boolean;
-  /** 新建脑图用的模板笔记路径；留空用内置的「主题 1/2/3」 */
+  /** 新建脑图用的模板笔记路径；留空用仅含一个 H1 的内置内容 */
   newFileTemplate: string;
   /** 编辑器里切换笔记时，旁边的脑图跟着显示那篇（默认关） */
   followActiveNote: boolean;
@@ -247,7 +247,7 @@ export const DEFAULT_LEVEL_COLORS = "#e03e3e, #d9730d, #dfab01, #0f7b6c, #0b6e99
 export const DEFAULT_HIGHLIGHT_COLORS = "#ffd43b99, #69db7c99, #ff8fab99";
 
 export const DEFAULT_SETTINGS: MindMapSettings = {
-  defaultStructure: "logic-right",
+  defaultStructure: "mindmap",
   defaultTheme: "snow",
   maxHeadingLevel: 3,
   indent: "tab",
@@ -289,7 +289,6 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   reviewCrumb: true,
   customMarkers: "",
   customMarkersExclusive: false,
-  rememberView: true,
   newFileTemplate: "",
   embedToolbar: "full",
   embedWheel: "click",
@@ -326,6 +325,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   touchToggles: "always",
   newNodeName: false,
   numberByTyping: true,
+  autoSplitMixedLinks: false,
   strikeDoneTasks: false,
   textColors: DEFAULT_TEXT_COLORS,
   highlightColors: DEFAULT_HIGHLIGHT_COLORS,
@@ -484,7 +484,6 @@ export class MindMapSettingTab extends PluginSettingTab {
         [
           dropdown("openView", t("settings.openView.name"), t("settings.openView.desc"), { fit: t("settings.openView.fit"), center: t("settings.openView.center") }),
           toggle("rememberViewport", t("settings.rememberViewport.name"), t("settings.rememberViewport.desc")),
-          toggle("rememberView", t("settings.rememberView.name"), t("settings.rememberView.desc")),
           dropdown("touchToggles", t("settings.touchToggles.name"), t("settings.touchToggles.desc"), { always: t("settings.touchToggles.always"), selected: t("settings.touchToggles.selected") }, ["fold", "折叠", "按钮", "touch", "手机", "平板"]),
           dropdown("defaultStructure", t("settings.structure.name"), t("settings.structure.desc"), Object.fromEntries(STRUCTURES.map((x) => [x.id, x.label])), ["layout", "布局"]),
           dropdown("defaultTheme", t("settings.theme.name"), t("settings.theme.desc"), Object.fromEntries(themeIds().map((id) => [id, themeLabel(id)])), ["style", "风格", "配色"]),
@@ -561,6 +560,7 @@ export class MindMapSettingTab extends PluginSettingTab {
         toggle("widthHandleOnHover", t("settings.widthHandleOnHover.name"), t("settings.widthHandleOnHover.desc"), ["width", "宽度", "手柄"]),
         toggle("newNodeName", t("settings.newNodeName.name"), t("settings.newNodeName.desc"), ["new node", "新建", "默认名字", "主题1"]),
         toggle("numberByTyping", t("settings.autoNumber.name"), t("settings.autoNumber.desc"), ["number", "编号", "序号", "有序列表"]),
+        toggle("autoSplitMixedLinks", t("settings.autoSplitMixedLinks.name"), t("settings.autoSplitMixedLinks.desc"), ["link", "双链", "拆分"]),
         toggle("strikeDoneTasks", t("settings.strikeDoneTasks.name"), t("settings.strikeDoneTasks.desc"), ["task", "任务", "删除线", "strikethrough"]),
         toggle("copyPlain", t("settings.copyPlain.name"), t("settings.copyPlain.desc"), ["clipboard", "剪贴板"]),
         toggle("pasteLinkTitle", t("settings.pasteLinkTitle.name"), t("settings.pasteLinkTitle.desc"), ["link", "url", "链接", "网址"]),

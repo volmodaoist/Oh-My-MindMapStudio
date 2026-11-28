@@ -79,3 +79,6 @@ export function htmlCharset(contentType: string | undefined, head: string): stri
   const fromMeta = /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1];
   return (fromHeader || fromMeta || "utf-8").toLowerCase();
 }
+const IMAGE_EXTENSION = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico|tiff?|heic)$/i;
+/** Shared file-type rule for wiki-link splitting and embedded-map dispatch. */
+export function isImageTarget(target: string): boolean { return IMAGE_EXTENSION.test(target.split(/[#?]/)[0]); }

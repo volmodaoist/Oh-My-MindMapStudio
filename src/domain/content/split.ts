@@ -1,3 +1,4 @@
+import { isImageTarget } from "./paste-link";
 /**
  * 「拆成子节点」：把一段文字按某种方式拆成几段。
  * - 逗号（默认，原来的「按标点拆」）：中英文逗号、顿号、分号
@@ -185,4 +186,25 @@ export function splitText(text: string, rule: SplitRule, keepDelims = false): Sp
 /** 原来的「按标点拆成子节点」（逗号、顿号、分号，去掉符号） */
 export function splitByPunctuation(text: string): string[] | null {
   return splitText(text, { kind: "comma" })?.parts ?? null;
+}
+/** Mixed wiki links become child labels; pure links, images, inline code and formulas retain their syntax. */
+export function splitMixedWikiLinks(text: string): { text: string; links: string[] } | null {
+  if (/^\s*\[\^?[^\]]+\]:/.test(text)) return null;
+  const protectedRanges = [...text.matchAll(/`[^`]*`|\$\$?[^$]*\$\$?/g)].map(match => [match.index, match.index + match[0].length]);
+  const matches = [...text.matchAll(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)].filter(match => {
+    if (protectedRanges.some(([start, end]) => match.index >= start && match.index < end)) return false;
+    const escapes = /\\+$/.exec(text.slice(0, match.index))?.[0].length ?? 0;
+    if (escapes % 2) return false;
+    return !isImageTarget(match[1]);
+  });
+  if (!matches.length || matches.length === 1 && text.trim() === matches[0][0]) return null;
+  let last = 0, parent = "";
+  for (const match of matches) {
+    const before = text.slice(last, match.index).replace(last ? /^[ \t]+/ : /$^/, "");
+    const retainGap = /(?:\]\]|\))[ \t]+$/.test(before);
+    parent += before.replace(/[ \t]+$/, "") + (retainGap ? " " : "") + (match[2] ?? match[1].split("/").pop()!.replace(/\.md$/, ""));
+    last = match.index + match[0].length;
+  }
+  parent += text.slice(last).replace(/^[ \t]+/, "");
+  return { text: parent, links: matches.map(match => match[0]) };
 }
