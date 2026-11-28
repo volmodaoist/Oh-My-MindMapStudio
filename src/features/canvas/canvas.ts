@@ -1,4 +1,11 @@
-import { StrokeHits, StrokeTrail, strokeAction, StrokeAction, type StrokePoint } from "./stroke";
+import {
+  StrokeHits,
+  StrokeTrail,
+  strokeAction,
+  StrokeAction,
+  strokeFoldTarget,
+  type StrokePoint,
+} from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
 import { selectionDrag } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
@@ -11791,19 +11798,25 @@ export class MindMapCanvas {
     const host = this.el.getBoundingClientRect();
     // 节点布局坐标转换为屏幕坐标，只索引当前视口中的可操作节点。
     const targets = [...this.layout.placed.values()]
-      .filter(
-        (placed) =>
-          !placed.node.virtual &&
-          (action === StrokeAction.Delete ||
-            (placed.node.children.length > 0 && !placed.node.folded)),
-      )
-      .map((placed) => ({
-        id: placed.node.id,
-        x: host.left + this.tx + placed.x * this.k,
-        y: host.top + this.ty + placed.y * this.k,
-        w: placed.w * this.k,
-        h: placed.h * this.k,
-      }))
+      .flatMap((placed) => {
+        if (placed.node.virtual) {
+          return [];
+        }
+        const target = action === StrokeAction.Fold ? strokeFoldTarget(placed.node) : placed.node;
+        if (!target) {
+          return [];
+        }
+        return [
+          {
+            id: placed.node.id,
+            targetId: target.id,
+            x: host.left + this.tx + placed.x * this.k,
+            y: host.top + this.ty + placed.y * this.k,
+            w: placed.w * this.k,
+            h: placed.h * this.k,
+          },
+        ];
+      })
       .filter(
         (target) =>
           target.x + target.w >= host.left &&
