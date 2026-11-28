@@ -14,7 +14,7 @@
 
 import { EditorSelection, EditorState, type Extension, type Text, Transaction, type TransactionSpec, findClusterBreak } from "@codemirror/state";
 import { fencedLines } from "./fence";
-import { MARKER_RE, splitMarker } from "./markdown";
+import { MARKER_RE, splitMarker } from "@/src/markdown";
 
 export interface MarkerRange {
   /** 藏起来的那段在文档里的开头、结尾（行尾标记：含前面的空格到行尾；标题的标记行：标题行尾到标记行尾） */

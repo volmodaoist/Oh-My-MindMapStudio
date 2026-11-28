@@ -50,12 +50,28 @@
   - [live-preview.ts](../src/live-preview.ts)
   - [main.ts](../src/main.ts)
   - `markdown/`
+    - `clipboard/`
+      - [clipboard.ts](../src/markdown/clipboard/clipboard.ts)
+    - [index.ts](../src/markdown/index.ts)
+    - `mapping/`
+      - [lines.ts](../src/markdown/mapping/lines.ts)
+    - `parse/`
+      - [md-parse.ts](../src/markdown/parse/md-parse.ts)
+      - [options.ts](../src/markdown/parse/options.ts)
+    - `serialize/`
+      - [md-serialize.ts](../src/markdown/serialize/md-serialize.ts)
+    - `structure/`
+      - [structure.ts](../src/markdown/structure/structure.ts)
     - `syntax/`
       - [attributes-write.ts](../src/markdown/syntax/attributes-write.ts)
+      - [frontmatter.ts](../src/markdown/syntax/frontmatter.ts)
+      - [markers.ts](../src/markdown/syntax/markers.ts)
       - [node-attributes.ts](../src/markdown/syntax/node-attributes.ts)
       - [node-source.ts](../src/markdown/syntax/node-source.ts)
+      - [notes.ts](../src/markdown/syntax/notes.ts)
+      - [tokens.ts](../src/markdown/syntax/tokens.ts)
+      - [whitespace.ts](../src/markdown/syntax/whitespace.ts)
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
-  - [markdown.ts](../src/markdown.ts)
   - [merge.ts](../src/merge.ts)
   - [nn-menus.ts](../src/nn-menus.ts)
   - [node-table.ts](../src/node-table.ts)
@@ -129,7 +145,6 @@
   - `domain/`
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
-  - [edge-spaces.test.ts](../tests/edge-spaces.test.ts)
   - `engine/`
     - `nodes/`
       - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
@@ -145,7 +160,6 @@
   - [fishbone.test.ts](../tests/fishbone.test.ts)
   - `fixtures/`
     - [layout-golden.json](../tests/fixtures/layout-golden.json)
-  - [foldplan.test.ts](../tests/foldplan.test.ts)
   - [format-breaks.test.ts](../tests/format-breaks.test.ts)
   - [format.test.ts](../tests/format.test.ts)
   - [inline.test.ts](../tests/inline.test.ts)
@@ -153,12 +167,19 @@
   - [layout.test.ts](../tests/layout.test.ts)
   - [live-preview.test.ts](../tests/live-preview.test.ts)
   - `markdown/`
+    - `mapping/`
+      - [foldplan.test.ts](../tests/markdown/mapping/foldplan.test.ts)
+    - `parse/`
+      - [edge-spaces.test.ts](../tests/markdown/parse/edge-spaces.test.ts)
+      - [markdown.test.ts](../tests/markdown/parse/markdown.test.ts)
+      - [marker-gap.test.ts](../tests/markdown/parse/marker-gap.test.ts)
+      - [mixed.test.ts](../tests/markdown/parse/mixed.test.ts)
+      - [outliner-gap.test.ts](../tests/markdown/parse/outliner-gap.test.ts)
+      - [semantic.test.ts](../tests/markdown/parse/semantic.test.ts)
     - `syntax/`
       - [node-attributes.test.ts](../tests/markdown/syntax/node-attributes.test.ts)
-  - [markdown.test.ts](../tests/markdown.test.ts)
-  - [marker-gap.test.ts](../tests/marker-gap.test.ts)
+      - [quote-notes.test.ts](../tests/markdown/syntax/quote-notes.test.ts)
   - [merge.test.ts](../tests/merge.test.ts)
-  - [mixed.test.ts](../tests/mixed.test.ts)
   - [node-table.test.ts](../tests/node-table.test.ts)
   - [note-blank.test.ts](../tests/note-blank.test.ts)
   - [note-colors.test.ts](../tests/note-colors.test.ts)
@@ -168,15 +189,12 @@
   - [note-markers.test.ts](../tests/note-markers.test.ts)
   - [note-spot.test.ts](../tests/note-spot.test.ts)
   - [notes-layout.test.ts](../tests/notes-layout.test.ts)
-  - [outliner-gap.test.ts](../tests/outliner-gap.test.ts)
   - [paste-link.test.ts](../tests/paste-link.test.ts)
   - [pdf.test.ts](../tests/pdf.test.ts)
-  - [quote-notes.test.ts](../tests/quote-notes.test.ts)
   - [relation.test.ts](../tests/relation.test.ts)
   - [review-cards.test.ts](../tests/review-cards.test.ts)
   - [review-core.test.ts](../tests/review-core.test.ts)
   - [search-match.test.ts](../tests/search-match.test.ts)
-  - [semantic.test.ts](../tests/semantic.test.ts)
   - [skill.test.ts](../tests/skill.test.ts)
   - [spacing.test.ts](../tests/spacing.test.ts)
   - [split.test.ts](../tests/split.test.ts)
@@ -205,7 +223,6 @@
 | `src/inline.ts` | 845 | 上游导入存量；分期收敛 |
 | `src/layout.ts` | 1571 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 3173 | 上游导入存量；分期收敛 |
-| `src/markdown.ts` | 1199 | 上游导入存量；分期收敛 |
 | `src/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/outline.ts` | 338 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
