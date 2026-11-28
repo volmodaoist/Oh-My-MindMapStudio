@@ -1,3 +1,4 @@
+import { encodeText } from "./scalars";
 import type { NodeAttributes, RelationGeometry } from "@/src/domain/document";
 import { ATTRIBUTE_KEYS, directiveSegments, parseNodeAttributes, type AttributeKey } from "./node-attributes";
 
@@ -14,12 +15,12 @@ function field(attrs: NodeAttributes, key: AttributeKey): string[] {
   const value = valueOf(attrs, key);
   if (value === undefined) return [];
   const line = (v: string) => `%%${key}:${v}%%`;
-  if (key === "rel") return (attrs.rel ?? []).map(ref => line(ref.target + (ref.label ? ` | ${ref.label}` : "")
+  if (key === "rel") return (attrs.rel ?? []).map(ref => line(ref.target + (ref.label ? ` | ${encodeText(ref.label)}` : "")
     + (ref.geo ? ` | geo=${geometry(ref.geo)}` : ref.bend ? ` | bend=${position(ref.bend)}` : "") + (ref.color ? ` | color=${ref.color}` : "") + (ref.line ? ` | line=${ref.line}` : "")));
-  if (key === "sum") return (attrs.sum ?? []).filter(s => !s.topic).map(s => line(`${s.count}${s.text ? ` | ${s.text}` : ""}${s.width ? ` | width=${s.width}` : ""}`));
+  if (key === "sum") return (attrs.sum ?? []).filter(s => !s.topic).map(s => line(`${s.count}${s.text ? ` | ${encodeText(s.text)}` : ""}${s.width ? ` | width=${s.width}` : ""}`));
   if (key === "pos") return [line(position(attrs.pos!))];
-  if (key === "box") return [line(`${attrs.box!.count}${attrs.box!.title ? ` | ${attrs.box!.title}` : ""}`)];
-  if (key === "callout") return [line(JSON.stringify(attrs.callout).replace(/%/g, "\\u0025"))];
+  if (key === "box") return [line(`${attrs.box!.count}${attrs.box!.title ? ` | ${encodeText(attrs.box!.title)}` : ""}`)];
+  if (key === "callout") return [line(encodeText(attrs.callout!))];
   return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? [line(value === true ? "1" : String(value))] : [];
 }
 /** 只改实际变化的属性；未知/非法段和未改属性继续保留，不做加载迁移。 */

@@ -11,19 +11,19 @@ import { allSpines, Bounds, DEFAULT_LAYOUT, layoutMap, Structure } from "@/src/l
 import { BRANCH_LAYOUTS, visibleChildren, walk, type BranchLayout, type MindNode } from "@/src/engine/nodes";
 
 test("标记读写：%%layout=…%%", () => {
-  const src = "# 根\n\n- 进度 %%layout=timeline-h%%\n\t- 立项\n- 原因 %%red layout=fishbone%%\n\t- 人\n\n## 标题分支\n%%layout=org-down%%\n\n- 子\n";
+  const src = "# 根\n\n- 进度 %%layout:timeline-h%%\n\t- 立项\n- 原因 %%color:#f9a3a3,layout:fishbone%%\n\t- 人\n\n## 标题分支\n%%layout:org-down%%\n\n- 子\n";
   const doc = parseMarkdown(src);
   const [a, b, h] = doc.root.children;
   assert.equal(a.layout, "timeline-h");
   assert.equal(b.layout, "fishbone");
-  assert.equal(b.color, "red");
+  assert.equal(b.color, "#f9a3a3");
   assert.equal(h.layout, "org-down");
   assert.equal(serializeMarkdown(doc), src, "原样写回");
   a.layout = undefined;
   assert.ok(!serializeMarkdown(doc).includes("layout=timeline-h"), "取消后标记去掉");
-  const bad = parseMarkdown("# 根\n\n- 甲 %%layout=spiral%%\n");
+  const bad = parseMarkdown("# 根\n\n- 甲 %%layout:spiral%%\n");
   assert.equal(bad.root.children[0].layout, undefined);
-  assert.equal(bad.root.children[0].text, "甲 %%layout=spiral%%", "不认识的结构名：整段当普通文字");
+  assert.equal(bad.root.children[0].documentData?.attrs.layout, "spiral", "未知结构保持原属性，运行时使用默认结构");
 });
 
 const measure = (n: MindNode) => ({ w: 24 + Math.min(n.text.length, 24) * 9, h: n.depth === 0 ? 48 : n.depth === 1 ? 34 : 26 });
@@ -132,7 +132,7 @@ for (const structure of STRUCTS) {
 }
 
 test("混合结构：分支的子节点按它自己的方向长", () => {
-  const doc = parseMarkdown("# 根\n\n- 组织 %%layout=org-down%%\n\t- 甲\n\t- 乙\n- 普通\n\t- 丙\n");
+  const doc = parseMarkdown("# 根\n\n- 组织 %%layout:org-down%%\n\t- 甲\n\t- 乙\n- 普通\n\t- 丙\n");
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
   const [org, plain] = doc.root.children;
   const po = res.placed.get(org.id)!;
@@ -147,7 +147,7 @@ test("混合结构：分支的子节点按它自己的方向长", () => {
 });
 
 test("混合结构：左右分布的左半边，逻辑图分支往左长、鱼骨图鱼头朝右", () => {
-  const doc = parseMarkdown("# 根\n\n- 右 %%right%%\n- 逻辑 %%left layout=logic-right%%\n\t- 甲\n- 鱼 %%left layout=fishbone%%\n\t- 原因1\n\t\t- 细\n\t- 原因2\n");
+  const doc = parseMarkdown("# 根\n\n- 右 %%side:right%%\n- 逻辑 %%side:left,layout:logic-right%%\n\t- 甲\n- 鱼 %%side:left,layout:fishbone%%\n\t- 原因1\n\t\t- 细\n\t- 原因2\n");
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
   const [, logic, fish] = doc.root.children;
   const pl = res.placed.get(logic.id)!;
@@ -179,7 +179,7 @@ test("混合结构：没有标记时排版和以前一样（结构不受 layout 
 test("混合结构：外框、概要框住设了自己结构的分支时，整块都在框里、不压到别的节点", () => {
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as Structure[]) {
     for (const lay of BRANCH_LAYOUTS) {
-      const src = `# 根\n\n- 甲 %%box=2 "框"%%\n\t- 甲一\n\t- 甲二\n- 乙 %%layout=${lay}%%\n\t- 乙一\n\t\t- 乙一一\n\t- 乙二\n\t- 乙三\n- 丙 %%summary=2 "概要"%%\n\t- 丙一\n- 丁 %%layout=${lay}%%\n\t- 丁一\n\t- 丁二\n- 戊\n\t- 戊一\n`;
+      const src = `# 根\n\n- 甲 %%box:2 | "框"%%\n\t- 甲一\n\t- 甲二\n- 乙 %%layout:${lay}%%\n\t- 乙一\n\t\t- 乙一一\n\t- 乙二\n\t- 乙三\n- 丙 %%sum:2 | "概要"%%\n\t- 丙一\n- 丁 %%layout:${lay}%%\n\t- 丁一\n\t- 丁二\n- 戊\n\t- 戊一\n`;
       const doc = parseMarkdown(src);
       const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, () => ({ w: 40, h: 20 }));
       const where = `整图 ${structure}、分支 ${lay}`;
@@ -216,7 +216,7 @@ test("混合结构：分支根节点的折叠按钮不被别的节点压住", ()
     for (const lay of BRANCH_LAYOUTS) {
       for (const side of ["right", "left"]) {
         if (side === "left" && structure !== "mindmap") continue;
-        const doc = parseMarkdown(`# 根\n\n- 甲\n- 分支 %%${side} layout=${lay}%%\n\t- 第一个主题\n\t\t- 细节\n\t- 第二个\n\t- 第三个比较长的主题\n- 乙\n`);
+        const doc = parseMarkdown(`# 根\n\n- 甲\n- 分支 %%side:${side},layout:${lay}%%\n\t- 第一个主题\n\t\t- 细节\n\t- 第二个\n\t- 第三个比较长的主题\n- 乙\n`);
         const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure });
         const b = doc.root.children[1];
         const t = toggleRect(res.placed.get(b.id)!);
@@ -237,7 +237,7 @@ test("混合结构：父节点连到分支根的线不从分支里穿过去", ()
         if (side === "left" && lay.startsWith("timeline-h")) continue;
         for (const pos of [0, 1, 2]) {
           const kids = ["- 甲\n\t- 甲一\n", "- 乙\n\t- 乙一\n\t- 乙二\n", "- 丙\n"];
-          kids.splice(pos, 0, `- 分支 %%${side} layout=${lay}%%\n\t- 第一个主题\n\t\t- 细节一\n\t\t- 细节二\n\t- 第二个\n\t\t- 细节三\n\t- 第三个比较长的主题\n`);
+          kids.splice(pos, 0, `- 分支 %%side:${side},layout:${lay}%%\n\t- 第一个主题\n\t\t- 细节一\n\t\t- 细节二\n\t- 第二个\n\t\t- 细节三\n\t- 第三个比较长的主题\n`);
           const doc = parseMarkdown(`# 根\n\n${kids.join("")}`);
           const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure });
           const b = doc.root.children.find((c) => c.text === "分支")!;
@@ -269,7 +269,7 @@ test("混合结构：父节点连到分支根的线不从分支里穿过去", ()
 });
 
 test("混合结构：自由主题按自己的结构排，左边的朝左", () => {
-  const doc = parseMarkdown("---\nmindmap-structure: mindmap\n---\n# 根\n\n- 甲\n- 右边自由 %%float x=500 y=0 layout=org-down%%\n\t- 一\n\t- 二\n- 左边自由 %%float x=-500 y=0 layout=fishbone%%\n\t- 原因一\n\t- 原因二\n");
+  const doc = parseMarkdown("---\nmindmap-structure: mindmap\n---\n# 根\n\n- 甲\n- 右边自由 %%pos:500,0,layout:org-down%%\n\t- 一\n\t- 二\n- 左边自由 %%pos:-500,0,layout:fishbone%%\n\t- 原因一\n\t- 原因二\n");
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
   const [, r, l] = doc.root.children;
   const pr = res.placed.get(r.id)!;

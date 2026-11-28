@@ -298,7 +298,7 @@ export class MindMapEmbed extends Component {
         const urls = sheetImageUrls(sheet);
         return { doc: xmindSheetToDoc(sheet, style, urls.link), lost: describeLost(sheet.lost), release: urls.revoke };
       }
-      return { doc: parseMarkdown(await vault.cachedRead(this.file), { fallbackTitle: this.file.basename, style, ...this.plugin.rootRule() }), lost: "" };
+      return { doc: parseMarkdown(await vault.cachedRead(this.file), { style, ...this.plugin.rootRule() }), lost: "" };
     } catch (e) {
       this.ctx.containerEl.setText(t("xmind.readFailed", { name: this.file.name, error: (e as Error).message }));
       return { doc: null, lost: "" };

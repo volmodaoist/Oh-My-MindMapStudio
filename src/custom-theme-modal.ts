@@ -110,7 +110,7 @@ export class CustomThemeModal extends Modal {
     host.tabIndex = -1;
     this.canvas = new MindMapCanvas(host, { structure: "logic-right", theme: PREVIEW_ID, editable: false, embedded: true });
     host.tabIndex = -1;
-    this.canvas.setDoc(parseMarkdown(SAMPLE, { fallbackTitle: "" }));
+    this.canvas.setDoc(parseMarkdown(SAMPLE, {  }));
     window.setTimeout(() => this.canvas?.fit(), 50);
 
     const footer = this.contentEl.createDiv({ cls: "modal-button-container" });

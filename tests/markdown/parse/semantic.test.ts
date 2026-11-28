@@ -13,7 +13,7 @@ import { isAncestor, moveNode, removeNode, walk, type MindNode } from "@/src/eng
 const md = new MarkdownIt({ html: true });
 /** 只比结构和文字：标签前后的空白、宽松列表多出来的 <p> 不算；%%…%% 是 Obsidian 的注释，渲染前去掉 */
 const rendered = (s: string) => md.render(s.replace(/%%[\s\S]*?%%/g, "")).replace(/<\/?p>/g, "").replace(/\s+/g, " ").replace(/ ?(<[^>]+>) ?/g, "$1").trim();
-const canon = (s: string) => serializeMarkdown(parseMarkdown(s, { fallbackTitle: "t" }));
+const canon = (s: string) => serializeMarkdown(parseMarkdown(s, {  }));
 
 const CASES: Record<string, string> = {
   "两个列表中间夹文字": "# 性能\n\n如果主要用于：\n\n* GitHub\n* npm\n\n推荐升级为：\n\n* SOCKS5\n* Xray\n\n速度会明显更快。\n",
@@ -51,7 +51,7 @@ test("语义不变量：随机改名、删除、移动一个节点后，写回�
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   for (const [name, src] of Object.entries(CASES)) {
     for (let round = 0; round < 30; round++) {
-      const doc = parseMarkdown(src, { fallbackTitle: "t" });
+      const doc = parseMarkdown(src, {  });
       const nodes: MindNode[] = [];
       walk(doc.root, (n) => n.parent && nodes.push(n));
       if (!nodes.length) continue;
@@ -77,7 +77,7 @@ test("语义不变量：随机改名、删除、移动一个节点后，写回�
 
 test("语义不变量：删掉段落后面有序列表的第 1 项，剩下的 2. 3. 不会变成续行", () => {
   const src = "# N\n\n进度：\n1. 英文版\n2. 中文版\n3. 技能\n";
-  const doc = parseMarkdown(src, { fallbackTitle: "t" });
+  const doc = parseMarkdown(src, {  });
   removeNode(doc.root.children[0]);
   const out = preserveFormat(src, serializeMarkdown(doc), canon);
   assert.match(rendered(out), /<ol start="2"><li>中文版<\/li><li>技能<\/li><\/ol>/);
@@ -85,13 +85,13 @@ test("语义不变量：删掉段落后面有序列表的第 1 项，剩下的 2
 
 test("备注转义按位置判断：标题下的「2026.」续行不用包，列表项下的要包", () => {
   const note = "截至今年\n2026. 年底完成";
-  const doc = parseMarkdown("# N\n\n- 甲\n", { fallbackTitle: "t" });
+  const doc = parseMarkdown("# N\n\n- 甲\n", {  });
   doc.root.note = note;
   doc.root.children[0].note = note;
   const out = serializeMarkdown(doc);
   assert.equal(out, "# N\n\n截至今年\n2026. 年底完成\n\n- 甲\n\t> [!note]\n\t> 截至今年\n\t> 2026. 年底完成\n");
   // 写回再读回来，两段备注都还在原来的节点上
-  const back = parseMarkdown(out, { fallbackTitle: "t" });
+  const back = parseMarkdown(out, {  });
   assert.equal(back.root.note, note);
   assert.deepEqual(back.root.children.map((n) => n.text), ["甲"]);
   assert.equal(rendered(out).includes("<blockquote>[!note] 截至今年"), true);

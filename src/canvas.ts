@@ -1,3 +1,4 @@
+import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
  * 画布：把树渲染成 HTML 节点 + SVG 连线，负责平移缩放、选择（多选/框选）、拖拽换父、
  * 内联编辑、备注编辑、键盘操作。不依赖 obsidian 模块，浏览器调试页和代码块渲染器共用。
@@ -8,7 +9,6 @@ import { noteCardParts, type NoteCardFilter } from "./note-filter";
 import {
   addChild,
   addSibling,
-  addRootSibling,
   attachSubtree,
   createNode,
   findByPath,
@@ -294,8 +294,6 @@ export interface CanvasOptions {
   host?: CanvasHost;
   /** 树被编辑后调用（折叠、改文字、增删移节点、颜色、备注） */
   onChange?: (doc: MindDoc) => void;
-  /** 中心主题不是来自一级标题时显示什么（笔记视图是文件名；代码块里是空串） */
-  fallbackTitle?: () => string;
   onUndo?: () => void;
   onRedo?: () => void;
   onStructureChange?: (structure: Structure) => void;
@@ -1815,7 +1813,7 @@ export class MindMapCanvas {
     fixTopics(doc.root);
     const theme = resolveTheme(this.opts.theme);
     const branchOf = new Map<string, number>();
-    doc.root.children.forEach((c, i) => walkMap(c, (n) => branchOf.set(n.id, i % BRANCH_COLOR_COUNT)));
+    sceneRoots(doc).forEach(root => root.children.forEach((c, i) => walkMap(c, (n) => branchOf.set(n.id, i % BRANCH_COLOR_COUNT))));
     // 主主题这一层的概要主题：跟着它括住的第一个主主题配色
     for (const t of topicsOf(doc.root)) {
       const b = t.topicOf && branchOf.get(t.topicOf.id);
@@ -1836,10 +1834,11 @@ export class MindMapCanvas {
       return false;
     };
     const visit = (node: MindNode) => {
+      if (node.virtual) { for (const child of node.children) visit(child); return; }
       this.nodeById.set(node.id, node);
       // 事件里用的节点按编号现查：重新解析后没变的节点沿用编号、DOM 留着，事件绑定时的 node 已经不在树里了
       const live = (): MindNode => this.nodeById.get(node.id) ?? node;
-      const rel = node.depth - base.depth;
+      const rel = sceneDepth(node, base);
       const branch = theme.branchColors ? branchOf.get(node.id) : undefined;
       // 内容签名管子节点，整体签名再叠上纯表现的部分（选中、配色、层级）；
       // 只有前者变了才重建 DOM，选一下节点不该把里面的 iframe 打回重载
@@ -1932,7 +1931,7 @@ export class MindMapCanvas {
         const label = createDiv();
         label.className = "mm-label";
         const usedPreviews = new Set<string>();
-        renderInline(label, node.text || (node.depth === 0 ? t("canvas.centralTopic") : ""), {
+        renderInline(label, node.text || (isTreeRoot(node) ? t("canvas.centralTopic") : ""), {
           onLink: (href, internal, ev) => {
             this.keepLinkNode(node);
             this.opts.host?.openLink?.(href, internal, ev);
@@ -2230,7 +2229,7 @@ export class MindMapCanvas {
     walkMap(base, (n) => {
       const el = this.els.get(n.id);
       if (!el || el.classList.contains("has-width") || el.classList.contains("has-image")) return;
-      const rel = n.depth - base.depth;
+      const rel = sceneDepth(n, base);
       if (!tiers[tierOf(rel)]) return;
       const list = byDepth.get(rel) ?? [];
       list.push({ el, id: n.id });
@@ -2319,7 +2318,7 @@ export class MindMapCanvas {
     const spines = allSpines(this.layout);
 
     let edgeIndex = 0;
-    const anchorBottom = (p: Placed) => isUnderlineAt(theme, p.node.depth - base.depth) && !p.node.color;
+    const anchorBottom = (p: Placed) => isUnderlineAt(theme, sceneDepth(p.node, base)) && !p.node.color;
     for (const child of this.layout.placed.values()) {
       const parentNode = child.node.parent;
       if (!parentNode) continue;
@@ -2375,7 +2374,7 @@ export class MindMapCanvas {
         ? `M${round2(seg.x1)},${round2(seg.y1)} L${round2(seg.x2)},${round2(seg.y2)}`
         : edgePath(g, style, (this.opts.edge?.sharp ?? theme.sharp) ? 0 : 8) + straight + tail;
       if (path.getAttribute("d") !== d) path.setAttribute("d", d);
-      const depth = String(Math.min(child.node.depth - base.depth, 3));
+      const depth = String(Math.min(sceneDepth(child.node, base), 3));
       if (path.dataset.depth !== depth) path.dataset.depth = depth;
       const branch = this.els.get(child.node.id)?.dataset.branch;
       // 按层级着色开着时连线听层级（连到这一层的线用这一层的颜色），盖过「分支各一色」
@@ -4795,7 +4794,7 @@ export class MindMapCanvas {
 
   /** 设了自己结构、而且生效的分支根节点，或者画出来的这张图的根 */
   private isStructureRoot(n: MindNode): boolean {
-    return n === (this.focusRoot ?? this.doc?.root) || (!!n.layout && !this.branchLayoutBlocked(n));
+    return n === (this.focusRoot ?? this.doc?.root) || isTreeRoot(n) || (!!n.layout && !this.branchLayoutBlocked(n));
   }
 
   /**
@@ -4806,7 +4805,7 @@ export class MindMapCanvas {
     const base = this.focusRoot ?? this.doc?.root;
     for (let a: MindNode | null = node; a; a = a.parent) {
       if (!this.isStructureRoot(a)) continue;
-      const s = a === base ? this.baseStructure() : branchStructure(a.layout!, this.layout?.placed.get(a.id)?.side === "left").structure;
+      const s = a === base || isTreeRoot(a) && !a.layout ? this.baseStructure() : branchStructure(a.layout!, this.layout?.placed.get(a.id)?.side === "left").structure;
       if (a === node) return s;
       if (isTimelineH(s) || isFishbone(s)) return "tree-right";
       if (isTimeline(s)) return "logic-right";
@@ -5592,7 +5591,7 @@ export class MindMapCanvas {
             const tp = this.touchPress;
             this.touchPress = null;
             this.pan = null;
-            if (tp && this.opts.editable && node.depth > 0) {
+            if (tp && this.opts.editable && (node.depth > 0 || isTreeRoot(node))) {
               this.startDrag(node, tp.ev);
               this.capture(tp.ev);
             }
@@ -5656,7 +5655,7 @@ export class MindMapCanvas {
         if (Math.hypot(ev.clientX - this.pendingDrag.x, ev.clientY - this.pendingDrag.y) >= DRAG_THRESHOLD) {
           const node = this.pendingDrag.node;
           this.pendingDrag = null;
-          if (this.opts.editable && node.depth > 0) {
+          if (this.opts.editable && (node.depth > 0 || isTreeRoot(node))) {
             this.startDrag(node, ev);
             if (this.drag) this.capture(ev);
           }
@@ -6322,6 +6321,7 @@ export class MindMapCanvas {
       this.selected.clear();
       this.primary = null;
     }
+    if (node?.virtual) node = null;
     if (this.liveFrame && node?.id !== this.liveFrame) this.setLiveFrame(null);
     if (node) {
       if (mode === "toggle" && this.selected.has(node)) {
@@ -6368,7 +6368,7 @@ export class MindMapCanvas {
     if (!this.doc) return;
     this.selected.clear();
     walkMap(this.doc.root, (n) => {
-      if (n.depth > 0 && this.els.has(n.id)) this.selected.add(n);
+      if (!n.virtual && this.els.has(n.id)) this.selected.add(n);
     });
     this.primary = this.primary && this.selected.has(this.primary) ? this.primary : [...this.selected][0] ?? null;
     this.syncSelectionClasses();
@@ -6401,7 +6401,7 @@ export class MindMapCanvas {
     // 概要主题往回走到它括住的第一个兄弟；被括住的节点没有子节点时，往子节点方向走就到概要主题
     const back = (n: MindNode) => {
       if (isSummaryTopic(n)) this.select(n.topicOf!);
-      else if (n.parent && !this.isFloating(n)) this.select(n.parent);
+      else if (n.parent && !n.parent.virtual && !this.isFloating(n)) this.select(n.parent);
     };
     const forward = (kids: MindNode[]) => {
       if (kids.length) this.select(kids[Math.floor((kids.length - 1) / 2)]);
@@ -6460,7 +6460,7 @@ export class MindMapCanvas {
     }
     const towardChildren = (key === "ArrowRight" && p.side === "right") || (key === "ArrowLeft" && p.side === "left");
     if (key === "ArrowLeft" || key === "ArrowRight") {
-      if (node.depth === 0) {
+      if (isTreeRoot(node)) {
         const kids = visibleChildren(node).filter((c) => !this.isFloating(c) && this.layout!.placed.get(c.id)?.side === (key === "ArrowRight" ? "right" : "left"));
         if (kids.length) this.select(kids[Math.floor((kids.length - 1) / 2)]);
         return;
@@ -6642,7 +6642,7 @@ export class MindMapCanvas {
       const ry = r.top - host.top;
       if (rx < left + w && rx + r.width > left && ry < top + h && ry + r.height > top) {
         const node = this.nodeFromEl(el);
-        if (node && node.depth > 0) this.selected.add(node);
+        if (node && !node.virtual) this.selected.add(node);
       }
     }
     for (const [id, el] of this.els) {
@@ -6665,6 +6665,7 @@ export class MindMapCanvas {
   private startDrag(node: MindNode, ev: PointerEvent): void {
     const el = this.els.get(node.id);
     if (!el || !this.doc) return;
+    if (isTreeRoot(node)) ensureForest(this.doc);
     // 按住的是多选里的一个：整组一起拖（父子都选中时只拖外层的，子节点跟着走）
     const movers = (this.selected.has(node) && this.selected.size > 1 ? this.topLevelSelection() : [node]).filter((m) => !isSummaryTopic(m));
     if (!movers.length || isSummaryTopic(node)) return;
@@ -6724,7 +6725,7 @@ export class MindMapCanvas {
       .filter((k) => k && (!target.side || k.side === target.side))
       .sort((a, b) => (target.side ? a.y - b.y : 0));
     if (!kids.length) return;
-    const gap = target.parent.depth === 0 ? DEFAULT_LAYOUT.gapMain : DEFAULT_LAYOUT.gapSibling;
+    const gap = isTreeRoot(target.parent) ? DEFAULT_LAYOUT.gapMain : DEFAULT_LAYOUT.gapSibling;
     const side = kids[0].side;
     const pos =
       target.slot !== undefined
@@ -6790,7 +6791,9 @@ export class MindMapCanvas {
         .filter((c) => !exclude.has(c))
         .map((c) => this.layout!.placed.get(c.id))
         .filter((k): k is Placed => !!k);
-    if (this.baseStructure() === "mindmap" && base) {
+    const roots = this.focusRoot ? [this.focusRoot] : this.doc ? sceneRoots(this.doc) : [];
+    for (const base of roots) {
+      if (this.kidsStructure(base) !== "mindmap") continue;
       const rp = this.layout.placed.get(base.id);
       const kids = rp ? kidsOf(rp) : [];
       const side = rp && wx < rp.x + rp.w / 2 ? "left" : "right";
@@ -6809,7 +6812,7 @@ export class MindMapCanvas {
     let best: { t: DropTarget; size: number } | null = null;
     for (const p of placed) {
       // 中心主题下的主主题：思维导图在上面按左右两列找过了，鱼骨图按主骨找过了
-      if ((this.baseStructure() === "mindmap" && p.node === base) || fishRoots.includes(p)) continue;
+      if ((this.kidsStructure(p.node) === "mindmap" && (p.node === base || isTreeRoot(p.node))) || fishRoots.includes(p)) continue;
       const kids = kidsOf(p);
       if (!kids.length) continue;
       // 横向时间轴的主主题沿主轴从左往右排（分支朝下朝上都有）
@@ -6950,7 +6953,7 @@ export class MindMapCanvas {
       return;
     }
     // 自由主题：落在节点 / 空隙上就挂回去，落在空白处就挪到那里
-    if (commit && this.doc && this.isFloating(node)) {
+    if (commit && this.doc && (this.isFloating(node) || isTreeRoot(node))) {
       if (!target) {
         if (dropCenter) {
           node.float = this.floatPos(dropCenter);
@@ -7069,7 +7072,7 @@ export class MindMapCanvas {
   createFloatAt(center: { x: number; y: number }): void {
     if (!this.canFloat() || !this.doc) return;
     if (this.editing) this.commitEdit();
-    const node = addChild(this.doc.root, this.doc.style, "");
+    const node = addTree(this.doc, "");
     node.float = this.floatPos(center);
     this.select(node);
     this.render();
@@ -7100,7 +7103,7 @@ export class MindMapCanvas {
    */
   private floatMany(nodes: MindNode[], primary: MindNode, center: { x: number; y: number }): void {
     if (!this.doc) return;
-    const root = this.doc.root;
+    const root = ensureForest(this.doc);
     const c0 = this.centerOf(primary) ?? center;
     const offsets = new Map(nodes.map((n) => {
       const c = this.centerOf(n) ?? c0;
@@ -7130,12 +7133,13 @@ export class MindMapCanvas {
     if (c) this.floatMany([node], node, c);
   }
 
-  /** 自由主题挂回中心主题，排在主主题最后 */
+  /** 独立主题挂到另一棵树下；普通自由分支挂回当前中心。 */
   attachFloat(node: MindNode): void {
     if (!this.doc || !this.opts.editable || !node.float) return;
+    const parent = isTreeRoot(node) ? sceneRoots(this.doc).find(root => root !== node) : this.doc.root;
+    if (!parent || parent.virtual) return;
     node.float = undefined;
-    const root = this.doc.root;
-    moveNode(node, root, root.children.length, this.doc.style, this.promoted);
+    moveNode(node, parent, parent.children.length, this.doc.style, this.promoted);
     this.select(node);
     this.render();
     this.notify();
@@ -7348,18 +7352,18 @@ export class MindMapCanvas {
 
   /** 中心主题能不能加同级：它是唯一的一级标题、下面没有自由主题、能编辑（#27） */
   private canAddRootSibling(node: MindNode): boolean {
-    return !!this.doc && node === this.doc.root && this.doc.rootFromHeading && !node.children.some((c) => c.float);
+    return !!this.doc && isTreeRoot(node);
   }
 
   private addSiblingToSelected(before: boolean): void {
     const sel = this.primary;
     if (!sel || !this.doc) return;
-    if (this.isFloating(sel)) {
+    if (this.isFloating(sel) && !isTreeRoot(sel)) {
       this.addFloatNear(sel, before ? -1 : 1);
       return;
     }
     // 中心主题是唯一的一级标题：加同级 = 再加一个一级标题，中心主题换成文件名（#27）
-    const node = sel === this.doc.root ? addRootSibling(this.doc, this.opts.fallbackTitle?.() ?? "", !before) : addSibling(sel, "", !before);
+    const node = isTreeRoot(sel) ? addTree(this.doc, "", sel, !before) : addSibling(sel, "", !before);
     if (!node) return;
     if (sel.side) node.side = sel.side;
     this.select(node);
@@ -7370,6 +7374,7 @@ export class MindMapCanvas {
   }
 
   private deleteSelected(): void {
+    if (this.doc && this.selected.has(this.doc.root) && !this.doc.root.virtual) ensureForest(this.doc);
     const victims = [...this.selected].filter((n) => n.parent && ![...this.selected].some((o) => o !== n && isAncestor(o, n)));
     if (!victims.length) return;
     const primary = this.primary && victims.includes(this.primary) ? this.primary : victims[0];
@@ -7805,7 +7810,7 @@ export class MindMapCanvas {
     const top = this.focusRoot ?? this.doc.root;
     const base = from && from !== top && isAncestor(top, from) ? from : top;
     walkMap(base, (n) => {
-      if (n.children.length) n.folded = level !== null && n.depth - base.depth >= level;
+      if (n.children.length) n.folded = level !== null && sceneDepth(n, base) >= level;
     });
     this.render();
     if (base === top) this.fit();
@@ -8844,7 +8849,7 @@ export class MindMapCanvas {
         );
       }
       more.push({ title: t("menu.branchLayout"), icon: "network", submenu: this.branchLayoutMenu(node) });
-      if (this.isFloating(node)) more.push({ title: t("menu.attachFloat"), icon: "link", run: () => this.attachFloat(node) });
+      if (this.isFloating(node)) more.push({ title: t("menu.attachFloat"), icon: "link", disabled: isTreeRoot(node) && (!this.doc || sceneRoots(this.doc).length < 2), run: () => this.attachFloat(node) });
       else if (node.parent && !topic && this.canFloat()) more.push({ title: t("menu.toFloat"), icon: "square-dashed-mouse-pointer", run: () => this.convertToFloat(node) });
       more.push(sep);
     }

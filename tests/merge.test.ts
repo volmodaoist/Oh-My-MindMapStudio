@@ -33,11 +33,11 @@ test("三方合并：格式差异取原文，内容差异取新文本", () => {
   assert.deepEqual(merge3(base, ours, theirs), ["# A", "## B", "- c", "- new", "## D"]);
 });
 
-const canon = (s: string) => serializeMarkdown(parseMarkdown(s, { fallbackTitle: "t" }));
+const canon = (s: string) => serializeMarkdown(parseMarkdown(s, {  }));
 
 test("保留格式：没碰到的空行、行尾硬换行、懒续行原样不动", () => {
   const src = "# 标题\n## 一\n- 甲\n- 乙\n<!-- end -->\n## 二\n第一行  \n第二行\n";
-  const doc = parseMarkdown(src, { fallbackTitle: "t" });
+  const doc = parseMarkdown(src, {  });
   findByPath(doc.root, "0/1")!.text = "乙改";
   const out = preserveFormat(src, serializeMarkdown(doc), canon);
   assert.equal(out, "# 标题\n## 一\n- 甲\n- 乙改\n<!-- end -->\n## 二\n第一行  \n第二行\n");
@@ -45,32 +45,32 @@ test("保留格式：没碰到的空行、行尾硬换行、懒续行原样不�
 
 test("保留格式：插件自己的格式没有可保留的，直接用新文本；CRLF 保留", () => {
   const mine = "# A\n\n## B\n";
-  const d = parseMarkdown(mine, { fallbackTitle: "t" });
+  const d = parseMarkdown(mine, {  });
   d.root.children[0].text = "C";
   assert.equal(preserveFormat(mine, serializeMarkdown(d), canon), serializeMarkdown(d));
   const crlf = "# A\r\n## B\r\n## C\r\n";
-  const d2 = parseMarkdown(crlf, { fallbackTitle: "t" });
+  const d2 = parseMarkdown(crlf, {  });
   d2.root.children[1].text = "C2";
   assert.equal(preserveFormat(crlf, serializeMarkdown(d2), canon), "# A\r\n## B\r\n## C2\r\n");
 });
 
 test("保留格式：编辑和格式差异碰在一起时，改动的行沿用原文的缩进", () => {
   const src = "# 格式\n## 丙\n\t- 丙一\n\t- 丙二\n## 丁\n- 丁一\n";
-  const doc = parseMarkdown(src, { fallbackTitle: "t" });
+  const doc = parseMarkdown(src, {  });
   findByPath(doc.root, "0/0")!.color = "red";
-  assert.equal(preserveFormat(src, serializeMarkdown(doc), canon), "# 格式\n## 丙\n\t- 丙一 %%red%%\n\t- 丙二\n## 丁\n- 丁一\n");
+  assert.equal(preserveFormat(src, serializeMarkdown(doc), canon), "# 格式\n## 丙\n\t- 丙一\n\t%%color:#f9a3a3%%\n\t- 丙二\n## 丁\n- 丁一\n");
 });
 
 test("保留格式：换行符混用的文件不整篇改成 CRLF", () => {
   const src = "# A\n## B\r\n## C\n";
-  const d = parseMarkdown(src, { fallbackTitle: "t" });
+  const d = parseMarkdown(src, {  });
   d.root.children[1].text = "C2";
   assert.equal(preserveFormat(src, serializeMarkdown(d), canon), "# A\n## B\r\n## C2\n");
 });
 
 test("保留格式：只删父节点时，子节点按新层级写，不换回原来的缩进", () => {
   const src = "# A\n## 乙\n- 乙一\n\t- 乙一一\n- 乙二\n## 丙\n";
-  const doc = parseMarkdown(src, { fallbackTitle: "t" });
+  const doc = parseMarkdown(src, {  });
   const yi = findByPath(doc.root, "0/0")!;
   const kid = yi.children[0];
   yi.parent!.children.splice(0, 1, kid);
@@ -95,10 +95,10 @@ test("外部改动合并：两边改不同的地方都留下，改到同一处�
 });
 
 test("#25 挪走一大段后原位置不留一串空行：原文有多余空行时也一样，文末的空行原样", () => {
-  const canon = (t: string) => serializeMarkdown(parseMarkdown(t, { fallbackTitle: "" }));
+  const canon = (t: string) => serializeMarkdown(parseMarkdown(t, {  }));
   const body = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `${tag}${i + 1}`).join("\n\n");
   const src = `# 长文\n\n\n## 第一章\n\n\n${body(6, "一")}\n\n\n## 第二章\n\n${body(5, "二")}\n\n## 第三章\n\n${body(4, "三")}\n\n\n`;
-  const doc = parseMarkdown(src, { fallbackTitle: "" });
+  const doc = parseMarkdown(src, {  });
   moveNode(doc.root.children[0], doc.root, 3, doc.style);
   const out = preserveFormat(src, serializeMarkdown(doc), canon);
   // 原文最多连着两个空行，结果里也不超过

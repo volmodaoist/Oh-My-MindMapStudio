@@ -1,3 +1,4 @@
+import { layoutForest } from "@/src/engine/layout";
 /**
  * 布局引擎：不依赖 DOM，节点尺寸由调用方测量后传入。
  *
@@ -1214,8 +1215,21 @@ export function layoutMap(
   measureCallout?: (node: MindNode) => Size | null,
   measureNote?: (node: MindNode) => Size | null,
 ): LayoutResult {
+  const sub = (tree: MindNode) => layoutMapTree(tree, measure, tree.layout ? branchOptions(opts, branchStructure(tree.layout, false)) : opts, measureSummary, measureCallout, measureNote);
+  if (root.virtual) return layoutForest(visibleChildren(root), sub);
+  if (!root.parent && root.float) return layoutForest([root], sub);
+  return sub(root);
+}
+function layoutMapTree(
+  root: MindNode,
+  measure: (node: MindNode) => Size,
+  opts: LayoutOptions,
+  measureSummary?: (start: MindNode) => Size,
+  measureCallout?: (node: MindNode) => Size | null,
+  measureNote?: (node: MindNode) => Size | null,
+): LayoutResult {
   // 只有真正的中心主题下才有自由主题（聚焦某个分支时不算）
-  const floats = root.parent ? [] : visibleChildren(root).filter((c) => c.float);
+  const floats = root.parent && !root.parent.virtual ? [] : visibleChildren(root).filter((c) => c.float);
   if (!floats.length) return layoutTree(root, measure, opts, measureSummary, undefined, measureCallout, measureNote);
   const main = layoutTree(root, measure, opts, measureSummary, new Set(floats), measureCallout, measureNote);
   const floating = new Set<MindNode>(floats);

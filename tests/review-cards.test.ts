@@ -30,7 +30,7 @@ mindmap-review: k3j9x2
 \t\t- ==没有==成形的细胞核
 `;
 
-const parse = (s: string) => parseMarkdown(s, { fallbackTitle: "x" });
+const parse = (s: string) => parseMarkdown(s, {  });
 const kinds = (s: string) => extractCards(parse(s)).map((c) => `${c.kind}:${displayText(c.node.text)}`);
 
 test("三种写法：填空、问答（🙈）、选择题；答案和选项下面的高亮不单独出", () => {
@@ -52,8 +52,8 @@ test("frontmatter 里的牌组 id", () => {
   assert.equal(deckIdOf("---\nmindmap: true\n---"), null);
 });
 
-test("只加入分支：只出写了 %%review%% 的分支里的题", () => {
-  const src = MAP.replace("## 细胞器", "## 细胞器 %%review%%");
+test("只加入分支：只出写了 %%review:1%% 的分支里的题", () => {
+  const src = MAP.replace("## 细胞器", "## 细胞器 %%review:1%%");
   assert.deepEqual(kinds(src), ["answer:叶绿体", "choice:下列属于原核生物的是"]);
 });
 
@@ -65,10 +65,10 @@ test("补卡片 id：每个出题节点一个 rv，写回只多了标记；同�
   assert.ok(cards.every((c) => c.id));
   // 光合作用的==场所== 只有填空一张卡（它下面是 🙈，不是选择题）
   const out = serializeMarkdown(doc);
-  const rvs = [...out.matchAll(/%%rv=([a-z0-9]{6})%%/g)].map((m) => m[1]);
+  const rvs = [...out.matchAll(/%%reviewId:([a-z0-9]{6})%%/g)].map((m) => m[1]);
   assert.equal(rvs.length, 5);
   // 去掉 rv 标记后和原文一样
-  assert.equal(out.replace(/ %%rv=[a-z0-9]{6}%%/g, "").replace(/\n%%rv=[a-z0-9]{6}%%/g, ""), serializeMarkdown(parse(src)));
+  assert.equal(out.replace(/ %%reviewId:[a-z0-9]{6}%%/g, "").replace(/\n[ \t]*%%reviewId:[a-z0-9]{6}%%/g, ""), serializeMarkdown(parse(src)));
   // 再读回来 id 都在、再补一次不改
   const again = parse(out);
   assert.equal(assignReviewIds(again), false);
@@ -76,7 +76,7 @@ test("补卡片 id：每个出题节点一个 rv，写回只多了标记；同�
 });
 
 test("复制粘贴出来的重复 rv：后面那个换新的，前面的排期不丢", () => {
-  const src = "# 图\n\n- 甲 ==一== %%rv=aaaaaa%%\n- 乙 ==二== %%rv=aaaaaa%%\n";
+  const src = "# 图\n\n- 甲 ==一== %%reviewId:aaaaaa%%\n- 乙 ==二== %%reviewId:aaaaaa%%\n";
   const doc = parse(src);
   assert.deepEqual(extractCards(doc).map((c) => c.id), ["aaaaaa:c", null]);
   assignReviewIds(doc);
@@ -86,13 +86,13 @@ test("复制粘贴出来的重复 rv：后面那个换新的，前面的排期�
 });
 
 test("rv、review 和别的标记写在一起；不认识的值当普通文字", () => {
-  const doc = parse("# 图\n\n- 甲 ==一== %%red rv=abcdef review%%\n- 乙 %%rv=XYZ!%%\n");
+  const doc = parse("# 图\n\n- 甲 ==一== %%color:#f9a3a3,review:1,reviewId:abcdef%%\n- 乙 %%rv=XYZ!%%\n");
   const [a, b] = doc.root.children;
   assert.equal(a.reviewId, "abcdef");
   assert.equal(a.review, true);
-  assert.equal(a.color, "red");
+  assert.equal(a.color, "#f9a3a3");
   assert.equal(b.reviewId, undefined);
-  assert.match(serializeMarkdown(doc), /- 甲 ==一== %%red review rv=abcdef%%/);
+  assert.match(serializeMarkdown(doc), /- 甲 ==一== %%color:#f9a3a3,review:1,reviewId:abcdef%%/);
 });
 
 test("路径：中心主题到上级", () => {

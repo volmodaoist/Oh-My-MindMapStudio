@@ -9,7 +9,13 @@ export type Token =
 export function tokenize(lines: string[]): Token[] {
   const out: Token[] = [];
   let fence: { char: string; len: number } | null = null;
+  let block: "math" | "comment" | "html-comment" | null = null;
   for (const raw of lines) {
+    if (block) {
+      out.push({ t: "line", raw });
+      if ((block === "math" && /^\s*\$\$\s*$/.test(raw)) || (block === "comment" && raw.includes("%%")) || (block === "html-comment" && raw.includes("-->"))) block = null;
+      continue;
+    }
     const f = FENCE_RE.exec(raw);
     if (fence) {
       if (f && f[1][0] === fence.char && f[1].length >= fence.len && raw.trim() === f[1]) fence = null;
@@ -19,6 +25,13 @@ export function tokenize(lines: string[]): Token[] {
     if (f) {
       fence = { char: f[1][0], len: f[1].length };
       out.push({ t: "line", raw });
+      continue;
+    }
+    if (/^\s*\$\$/.test(raw) || /^\s*%%/.test(raw) && !/%%.*%%/.test(raw) || /^\s*<!--/.test(raw)) {
+      out.push({ t: "line", raw });
+      if (/^\s*\$\$/.test(raw) && !/^\s*\$\$.*\S.*\$\$\s*$/.test(raw)) block = "math";
+      else if (/^\s*%%/.test(raw)) block = "comment";
+      else if (!raw.includes("-->")) block = "html-comment";
       continue;
     }
     const h = HEADING_RE.exec(raw);

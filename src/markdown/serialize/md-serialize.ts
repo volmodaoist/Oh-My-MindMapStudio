@@ -1,8 +1,8 @@
-import { orderedBullet, fileChildren, fixTopics, normalizeBoxes, type MindDoc, type MindNode } from "@/src/engine/nodes";
-import { formatMarker } from "@/src/markdown/syntax/markers";
+import { orderedBullet, fileChildren, fixTopics, normalizeBoxes, nodeFromCanvas, type MindDoc, type MindNode } from "@/src/engine/nodes";
 import { normalizeNote, quoteListNote, isEscapedNote } from "@/src/markdown/syntax/notes";
 import { normalizeKinds } from "@/src/markdown/structure/structure";
 export function serializeMarkdown(doc: MindDoc): string {
+  if (doc.root.virtual && !fileChildren(doc.root).length) return (doc.frontmatter ? doc.frontmatter + (doc.source?.gap ?? "\n\n") : "") + doc.preamble;
   normalizeBoxes(doc.root);
   fixTopics(doc.root);
   normalizeKinds(doc);
@@ -14,7 +14,7 @@ export function serializeMarkdown(doc: MindDoc): string {
   };
   const pushBlock = (text: string) => {
     if (!text) return;
-    out.push(...text.split("\n"));
+    out.push(...text.replace(/\r\n?/g, "\n").split("\n"));
   };
 
   if (doc.frontmatter) out.push(...doc.frontmatter.split("\n"));
@@ -32,13 +32,12 @@ export function serializeMarkdown(doc: MindDoc): string {
     // 原文标题习惯紧挨着写时，紧跟在节点后面的标题不空行；中心主题后面、备注段落后面照样空一行
     const tight = !style.blankBeforeHeading && out.length === nodeEnd && lastNode !== doc.root;
     if (!tight) ensureBlank();
-    out.push(`${"#".repeat(level)} ${node.text}`.trimEnd());
-    // 标记单独一行写在标题下面，不进标题文字（见解析处的说明）
-    const marker = formatMarker(node).trim();
-    if (marker) {
-      // 原文标题和标记行之间空了行（Linter 加的）：照样空
+    const source = nodeFromCanvas(node).data.source;
+    const [text, ...directives] = source.raw.split("\n");
+    out.push(`${"#".repeat(level)} ${text}`.trimEnd());
+    if (directives.length) {
       for (let i = 0; i < (node.markerGap ?? 0); i++) out.push("");
-      out.push(marker);
+      out.push(...directives);
     }
     lastNode = node;
     nodeEnd = out.length;
@@ -97,9 +96,9 @@ export function serializeMarkdown(doc: MindDoc): string {
     if (node.lead) emitBlock(node.lead, depth);
     const bullet = numberedBullet(node) ?? (node.bullet || style.bullet);
     const blockId = node.blockId ? ` ^${node.blockId}` : "";
-    // 没有文字的节点（只放了表格）：标记紧跟在项目符号后面，不留两个空格
-    const marker = node.text ? formatMarker(node) : formatMarker(node).trimStart();
-    out.push(`${style.indent.repeat(depth)}${bullet} ${node.text}${marker}${blockId}`.trimEnd() + (node.hardBreak ? "  " : ""));
+    const [text, ...directives] = nodeFromCanvas(node).data.source.raw.split("\n");
+    out.push(`${style.indent.repeat(depth)}${bullet} ${text}${blockId}`.trimEnd() + (node.hardBreak ? "  " : ""));
+    for (const line of directives) out.push(`${style.indent.repeat(depth + 1)}${line}`);
     lastNode = node;
     nodeEnd = out.length;
     if (node.note) {

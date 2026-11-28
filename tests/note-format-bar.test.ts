@@ -33,9 +33,9 @@ test("选中一段加格式，选区跟着新文字", () => {
 });
 
 test("跨行选中：每行分别加，列表符号和行尾标记不动", () => {
-  const doc = "- 甲 %%red%%\n- 乙\n\n- 丙";
+  const doc = "- 甲 %%color:#f9a3a3%%\n- 乙\n\n- 丙";
   const r = run(doc, 0, doc.length, { kind: "bold" });
-  assert.equal(r?.doc, "- **甲** %%red%%\n- **乙**\n\n- **丙**");
+  assert.equal(r?.doc, "- **甲** %%color:#f9a3a3%%\n- **乙**\n\n- **丙**");
   // 选到下一行行首：那一行不算
   const r2 = run("甲\n乙", 0, 2, { kind: "bold" });
   assert.equal(r2?.doc, "**甲**\n乙");

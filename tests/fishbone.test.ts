@@ -124,7 +124,7 @@ for (const structure of STRUCTS) {
 }
 
 test("鱼骨图：主主题折叠了、没有子主题也能排；只有中心主题时没有主骨", () => {
-  const doc = parseMarkdown("# 问题\n\n## 甲 %%fold%%\n- 子\n\n## 乙\n");
+  const doc = parseMarkdown("# 问题\n\n## 甲 %%fold:1%%\n- 子\n\n## 乙\n");
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "fishbone-right" });
   const [a, b] = visibleChildren(doc.root);
   assert.ok(res.placed.get(a.id) && res.placed.get(b.id));
@@ -134,7 +134,7 @@ test("鱼骨图：主主题折叠了、没有子主题也能排；只有中心�
 });
 
 test("鱼头向右：概要挪到这一组的左边，小骨不从概要的括号、文字里穿过；鱼头向左照旧在右边", () => {
-  const src = "# 问题\n\n## 人\n- 甲 %%summary \"最关键\"%%\n- 乙\n- 丙 %%box=2 \"一组\"%%\n- 丁 %%summary%%\n";
+  const src = "# 问题\n\n## 人\n- 甲 %%sum:1 | 最关键%%\n- 乙\n- 丙 %%box:2 | 一组%%\n- 丁 %%sum:1%%\n";
   for (const structure of ["fishbone-right", "fishbone-left"] as Structure[]) {
     const doc = parseMarkdown(src);
     const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, () => ({ w: 60, h: 24 }));

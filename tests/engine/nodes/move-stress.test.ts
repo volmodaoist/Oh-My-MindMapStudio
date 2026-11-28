@@ -66,21 +66,21 @@ function indexPath(n: MindNode): number[] {
 test("移动压测：生成的各种写法的笔记，挪节点后结构正确、不多出空行", () => {
   let moves = 0;
   const problems: string[] = [];
-  const canon = (t: string) => serializeMarkdown(parseMarkdown(t, { fallbackTitle: "T" }));
+  const canon = (t: string) => serializeMarkdown(parseMarkdown(t, {  }));
   for (let seed = 1; seed <= 40; seed++) {
     const src = genNote(seed);
     const groups: number[][] = [];
-    walk(parseMarkdown(src, { fallbackTitle: "T" }).root, (n) => {
+    walk(parseMarkdown(src, {  }).root, (n) => {
       if (n.children.length >= 2) groups.push(indexPath(n));
     });
     for (const g of groups) {
       const parentOf = (root: MindNode) => g.reduce((p, i) => p.children[i], root);
-      const count = parentOf(parseMarkdown(src, { fallbackTitle: "T" }).root).children.length;
+      const count = parentOf(parseMarkdown(src, {  }).root).children.length;
       // 第一个挪到最后、最后一个挪到最前、每个往后隔一个
       const plan: [number, number][] = [[0, count], [count - 1, 0]];
       for (let i = 0; i + 2 <= count; i++) plan.push([i, i + 2]);
       for (const [from, to] of plan) {
-        const doc = parseMarkdown(src, { fallbackTitle: "T" });
+        const doc = parseMarkdown(src, {  });
         const p = parentOf(doc.root);
         if (!moveNode(p.children[from], p, to, doc.style)) continue;
         const next = serializeMarkdown(doc);

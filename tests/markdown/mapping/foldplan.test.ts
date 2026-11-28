@@ -8,15 +8,15 @@ mindmap: true
 # 根
 
 ## 甲
-%%fold%%
-- 甲一 %%fold%%
-\t备注
-\t- 甲一一
-\t\t- 甲一一一
+%%fold:1%%
+- 甲一 %%fold:1%%
+	备注
+	- 甲一一
+		- 甲一一一
 - 甲二
 
 ## 乙
-- 乙一 %%fold%%
+- 乙一 %%fold:1%%
 
 ## 丙
 - 丙一
@@ -29,7 +29,7 @@ test("折叠着的节点：从节点行到整个分支最后一个非空行，�
     plan.folds.map((f) => [lines[f.from], lines[f.to]]),
     [
       ["## 甲", "- 甲二"],
-      ["- 甲一 %%fold%%", "\t\t- 甲一一一"],
+      ["- 甲一 %%fold:1%%", "\t\t- 甲一一一"],
     ],
   );
   assert.deepEqual(plan.paths, ["0", "0/0"]);

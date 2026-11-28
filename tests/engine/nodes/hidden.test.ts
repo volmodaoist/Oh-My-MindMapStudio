@@ -27,19 +27,19 @@ const DOC = `# R
 
 ## A
 - a1
-- 秘密 %%hide%%
-\t- 秘密的子节点
+- 秘密 %%hidden:1%%
+	- 秘密的子节点
 - a2
 
 ## 隐藏标题
-%%hide%%
+%%hidden:1%%
 - h1
 
 ## B
 - b1
 `;
 
-test("%%hide%%：节点连同子树不进树，写回原样", () => {
+test("%%hidden:1%%：节点连同子树不进树，写回原样", () => {
   const doc = parseMarkdown(DOC);
   assert.deepEqual(texts(doc.root), ["A", "B"]);
   assert.deepEqual(texts(find(doc.root, "A")), ["a1", "a2"]);
@@ -52,48 +52,48 @@ test("%%hide%%：节点连同子树不进树，写回原样", () => {
   roundTrip(DOC, { showHidden: true });
 });
 
-test("%%hide%%：排在第一个、最后一个、连着几个，都原位写回", () => {
+test("%%hidden:1%%：排在第一个、最后一个、连着几个，都原位写回", () => {
   for (const src of [
-    "# R\n- 第一 %%hide%%\n- 二\n- 三\n",
-    "# R\n- 一\n- 二\n- 末 %%hide%%\n",
-    "# R\n- 一\n- x %%hide%%\n- y %%hide red%%\n- 二\n",
-    "# R\n- 全 %%hide%%\n- 都 %%hide%%\n",
+    "# R\n- 第一 %%hidden:1%%\n- 二\n- 三\n",
+    "# R\n- 一\n- 二\n- 末 %%hidden:1%%\n",
+    "# R\n- 一\n- x %%hidden:1%%\n- y %%color:#f9a3a3,hidden:1%%\n- 二\n",
+    "# R\n- 全 %%hidden:1%%\n- 都 %%hidden:1%%\n",
   ]) {
     roundTrip(src);
   }
 });
 
-test("%%hide%%：挪动、删除它前面那个节点，隐藏的节点留在原位，不丢", () => {
-  const src = "# R\n- 一\n- 二\n- 藏 %%hide%%\n- 三\n";
+test("%%hidden:1%%：挪动、删除它前面那个节点，隐藏的节点留在原位，不丢", () => {
+  const src = "# R\n- 一\n- 二\n- 藏 %%hidden:1%%\n- 三\n";
   const doc = parseMarkdown(src);
   moveNode(find(doc.root, "二"), doc.root, 3, doc.style);
-  assert.equal(serializeMarkdown(doc), "# R\n- 一\n- 藏 %%hide%%\n- 三\n- 二\n");
+  assert.equal(serializeMarkdown(doc), "# R\n- 一\n- 藏 %%hidden:1%%\n- 三\n- 二\n");
   const doc2 = parseMarkdown(src);
   removeNode(find(doc2.root, "二"));
-  assert.equal(serializeMarkdown(doc2), "# R\n- 一\n- 藏 %%hide%%\n- 三\n");
-  const doc3 = parseMarkdown("# R\n- 一\n- 藏 %%hide%%\n");
+  assert.equal(serializeMarkdown(doc2), "# R\n- 一\n- 藏 %%hidden:1%%\n- 三\n");
+  const doc3 = parseMarkdown("# R\n- 一\n- 藏 %%hidden:1%%\n");
   removeNode(find(doc3.root, "一"));
-  assert.equal(serializeMarkdown(doc3), "# R\n- 藏 %%hide%%\n");
+  assert.equal(serializeMarkdown(doc3), "# R\n- 藏 %%hidden:1%%\n");
 });
 
 test("右键隐藏：打上标记、从树里摘掉，外框少罩一个", () => {
-  const doc = parseMarkdown("# R\n- 一 %%box=3%%\n- 二\n- 三\n");
+  const doc = parseMarkdown("# R\n- 一 %%box:3%%\n- 二\n- 三\n");
   hideNode(find(doc.root, "二"));
   assert.deepEqual(texts(doc.root), ["一", "三"]);
   assert.equal(find(doc.root, "一").box?.span, 2);
-  assert.equal(serializeMarkdown(doc), "# R\n- 一 %%box=2%%\n- 二 %%hide%%\n- 三\n");
+  assert.equal(serializeMarkdown(doc), "# R\n- 一\n\t%%box:2%%\n- 二\n\t%%hidden:1%%\n- 三\n");
 });
 
-test("%%hide%%：外框跨度里夹着隐藏节点，没改过就原样写回", () => {
-  const src = "# R\n- 一 %%box=3 \"组\"%%\n- 藏 %%hide%%\n- 二\n- 三\n";
+test("%%hidden:1%%：外框跨度里夹着隐藏节点，没改过就原样写回", () => {
+  const src = "# R\n- 一 %%box:3 | 组%%\n- 藏 %%hidden:1%%\n- 二\n- 三\n";
   const doc = parseMarkdown(src);
   assert.equal(find(doc.root, "一").box?.span, 2);
   assert.equal(serializeMarkdown(doc), src);
 });
 
-test("%%hide%%：最高一级的标题全隐藏，写回的级别不变；行号和路径照可见的树算", () => {
-  roundTrip("## 藏 %%hide%%\n### 子\n## 二\n");
-  const src = "# R\n- 一\n- 藏 %%hide%%\n  藏的备注\n- 二\n";
+test("%%hidden:1%%：最高一级的标题全隐藏，写回的级别不变；行号和路径照可见的树算", () => {
+  roundTrip("## 藏 %%hidden:1%%\n### 子\n## 二\n");
+  const src = "# R\n- 一\n- 藏 %%hidden:1%%\n  藏的备注\n- 二\n";
   assert.equal(lineOfPath(src, "1"), 4);
   assert.equal(pathAtLine(src, 3), "0");
 });
@@ -104,8 +104,8 @@ const HEADINGS = `# 读书笔记
 
 ## 第一章
 - 要点一
-\t- 细节
-- 要点二 %%red%%
+	- 细节
+- 要点二 %%color:#f9a3a3%%
 
 1. 有序
 2. 列表
@@ -124,7 +124,7 @@ test("只把标题当节点：列表算进标题的备注，写回一字不动",
   assert.ok(find(doc.root, "第一章").note.includes("- 要点一\n\t- 细节"));
   roundTrip(HEADINGS, { headingsOnly: true });
   // 和隐藏一起用
-  roundTrip("# R\n## 藏 %%hide%%\n- x\n## 看得见\n- y\n", { headingsOnly: true });
+  roundTrip("# R\n## 藏 %%hidden:1%%\n- x\n## 看得见\n- y\n", { headingsOnly: true });
   // 行号互查用同一套规则
   assert.equal(lineOfPath(HEADINGS, "0/0", { headingsOnly: true }), 12);
   assert.equal(pathAtLine(HEADINGS, 6, { headingsOnly: true }), "0");
@@ -141,5 +141,5 @@ test("编辑后保存只动改了的那一行：只认标题时改标题名、�
   // 显示隐藏节点时取消隐藏：只去掉那一处标记
   const doc3 = parseMarkdown(DOC, { showHidden: true });
   find(doc3.root, "秘密").hidden = false;
-  assert.equal(save(DOC, doc3, { showHidden: true }), DOC.replace("- 秘密 %%hide%%\n", "- 秘密\n"));
+  assert.equal(save(DOC, doc3, { showHidden: true }), DOC.replace("- 秘密 %%hidden:1%%\n", "- 秘密\n"));
 });

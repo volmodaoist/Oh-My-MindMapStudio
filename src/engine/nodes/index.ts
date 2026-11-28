@@ -34,7 +34,6 @@ export {
   isAncestor,
   kindForNewChild,
   addChild,
-  addRootSibling,
   addSibling,
   allChildren,
   countHidden,
@@ -51,7 +50,7 @@ export {
   numberStart,
   numberLabel,
   adoptIds
-} from "@/src/engine/nodes/canvas-model";
+} from "./canvas-model";
 export type {
   NodeKind,
   BranchLayout,
@@ -65,4 +64,5 @@ export type {
   DocStyle,
   MindDoc,
   GroupKind
-} from "@/src/engine/nodes/canvas-model";
+} from "./canvas-model";
+export { isTreeRoot, sceneRoots, sceneDepth, ensureForest, addTree } from "./forest";

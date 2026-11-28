@@ -63,7 +63,7 @@ import { BlockEditorModal } from "./block-editor";
 import { isStructure } from "./layout";
 import { History } from "./history";
 import { CanvasHost, type CanvasOptions, flattenMenu, MenuEntry, MindMapCanvas, NodeCommand, nodeDecor, redrawAllCanvases, refreshAllBars, refreshAllNodebars, setSpacingScale } from "./canvas";
-import { fillTemplate, foldPlan, frontmatterValue, lineOfPath, parseMarkdown, parseNodeColors, pathAtLine, promoteRoot, RootRule, serializeMarkdown, setFrontmatterValue, withFrontmatter } from "@/src/markdown";
+import { fillTemplate, foldPlan, frontmatterValue, lineOfPath, parseMarkdown, parseNodeColors, pathAtLine, RootRule, serializeMarkdown, setFrontmatterValue, withFrontmatter } from "@/src/markdown";
 import { DEFAULT_LEVEL_COLORS, DEFAULT_SETTINGS, embedToolbarLayout, indentString, MindMapSettings, MindMapSettingTab, SavedViewport } from "./settings";
 import { edgeFromFrontmatter, isThemeId } from "./theme";
 import { customThemeCss, getCustomTheme, normalizeCustomTheme, PREVIEW_ID, setCustomThemes } from "./custom-theme";
@@ -646,7 +646,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** 笔记文件（不是代码块）的中心主题规则：设置「用文件名作中心主题」打开时，一级标题不再升格 */
   rootRule(): RootRule {
-    return { rootFromH1: !this.settings.fileNameAsRoot, headingsOnly: this.settings.headingsOnly, showHidden: this.showHidden, quoteListNotes: this.settings.quoteListNotes };
+    return { headingsOnly: this.settings.headingsOnly, showHidden: this.showHidden, quoteListNotes: this.settings.quoteListNotes };
   }
 
   /** 「在笔记里隐藏格式标签」：开关时换掉注册给编辑器的扩展，updateOptions 让打开着的笔记立刻生效 */
@@ -2273,7 +2273,7 @@ export default class MindMapPlugin extends Plugin {
       this.blockStates.set(key, state);
 
       const style = { maxHeadingLevel: this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) };
-      const doc = parseMarkdown(source, { fallbackTitle: "", style });
+      const doc = parseMarkdown(source, { style });
       const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
       const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
       let current = source.replace(/\n$/, "");
@@ -2282,7 +2282,7 @@ export default class MindMapPlugin extends Plugin {
 
       // 代码块里没被这次编辑碰到的行保持原样，和脑图笔记一样
       const keepFormat = (next: string) =>
-        blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { fallbackTitle: "", style })).replace(/\n$/, "")));
+        blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, "")));
       const writeBack = (next: string, pushHistory = true) => {
         next = next.replace(/\n$/, "");
         if (next === current) return;
@@ -2320,13 +2320,6 @@ export default class MindMapPlugin extends Plugin {
           this.openBlockEditor(ctx, el, state, current);
         },
         onChange: (d) => {
-          // 代码块没有文件名可用：补出来的中心主题被起了名字，就升格成一级标题写进去，不然重画后名字丢了（#26）
-          // 存不下时只撤掉中心主题的名字，同一次里别的改动照常写回
-          if (promoteRoot(d) === "full") {
-            new Notice(t("notice.rootNoRoom"));
-            d.root.text = "";
-            wrap.win.setTimeout(() => canvas.render(), 0);
-          }
           writeBack(keepFormat(serializeMarkdown(d)));
         },
         onUndo: () => {
@@ -2476,11 +2469,11 @@ export default class MindMapPlugin extends Plugin {
       this.app,
       t("blockEditor.title", { name }),
       (host, component) => {
-        const doc = parseMarkdown(current, { fallbackTitle: "", style });
+        const doc = parseMarkdown(current, { style });
         const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
         const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
         const keepFormat = (next: string) =>
-          blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { fallbackTitle: "", style })).replace(/\n$/, "")));
+          blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, "")));
         const writeBack = (next: string, pushHistory = true) => {
           next = next.replace(/\n$/, "");
           if (next === current) return;
@@ -2506,25 +2499,20 @@ export default class MindMapPlugin extends Plugin {
           toolbarLayout: () => mergeLayout(this.settings.toolbarLayout, TOOLBAR_DEFAULT),
           host: this.canvasHost(() => ctx.sourcePath, component),
           onChange: (d) => {
-            if (promoteRoot(d) === "full") {
-              new Notice(t("notice.rootNoRoom"));
-              d.root.text = "";
-              host.win.setTimeout(() => canvas.render(), 0);
-            }
             writeBack(keepFormat(serializeMarkdown(d)));
           },
           onUndo: () => {
             const prev = state.history.undo(current);
             if (prev !== null) {
               writeBack(prev, false);
-              canvas.setDoc(parseMarkdown(prev, { fallbackTitle: "", style }));
+              canvas.setDoc(parseMarkdown(prev, { style }));
             }
           },
           onRedo: () => {
             const next = state.history.redo(current);
             if (next !== null) {
               writeBack(next, false);
-              canvas.setDoc(parseMarkdown(next, { fallbackTitle: "", style }));
+              canvas.setDoc(parseMarkdown(next, { style }));
             }
           },
           onStructureChange: (s) => {

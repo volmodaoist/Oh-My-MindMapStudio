@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 
-const parse = (t: string) => parseMarkdown(t, { fallbackTitle: "" });
+const parse = (t: string) => parseMarkdown(t, {  });
 
 test("关联线：id 和 rel 读出来，写回一字不差", () => {
-  const src = "# T\n\n## 甲\n%%blue rel=r1 \"依赖\" c=40,-60 rel=r2%%\n\n## 乙\n%%id=r1%%\n\n- 丙 %%id=r2 rel=r1%%\n";
+  const src = "# T\n\n## 甲\n%%color:#8edbf7,rel:r1 | 依赖 | bend=40,-60,rel:r2%%\n\n## 乙\n%%id:r1%%\n\n- 丙 %%id:r2,rel:r1%%\n";
   const doc = parse(src);
   const [a, b] = doc.root.children;
-  assert.equal(a.color, "blue");
+  assert.equal(a.color, "#8edbf7");
   assert.deepEqual(a.rels, [
     { to: "r1", label: "依赖", c: { x: 40, y: -60 } },
     { to: "r2", label: "" },
@@ -21,18 +21,24 @@ test("关联线：id 和 rel 读出来，写回一字不差", () => {
   assert.equal(serializeMarkdown(doc), src);
 });
 
-test("关联线：改了以后按固定顺序写，文字里的引号去掉", () => {
+test("关联线更新保留引号、百分号、标签和小数坐标", async () => {
+  const { documentFromCanvas } = await import("@/src/engine/nodes");
+  const { parseDocument, serializeDocument } = await import("@/src/markdown");
+  const { documentRoots } = await import("@/src/domain/document");
   const doc = parse("# T\n\n- 甲\n- 乙\n");
   const [a, b] = doc.root.children;
   b.anchor = "r1";
-  a.rels = [{ to: "r1", label: '他说"好"', c: { x: 12.4, y: -3.6 } }];
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲 %%rel=r1 \"他说好\" c=12,-4%%\n- 乙 %%id=r1%%\n");
+  a.rels = [{ to: "r1", label: '他说"好"，100%%，a|b,color:red', c: { x: 12.4, y: -3.6 }, color: "#aabbcc", shape: "curve" }];
+  const parsed = parseDocument(serializeDocument(documentFromCanvas(doc)));
+  assert.deepEqual(documentRoots(parsed)[0].children[0].data.attrs.rel, [{ target: "r1", label: '他说"好"，100%%，a|b,color:red', bend: { x: 12.4, y: -3.6 }, color: "#aabbcc", line: "curve" }]);
 });
 
-test("不认识的写法不当标记：c= 前面没有 rel、id 里有怪字符", () => {
-  const doc = parse("# T\n\n- 甲 %%c=1,2%%\n- 乙 %%id=a.b%%\n");
-  assert.equal(doc.root.children[0].text, "甲 %%c=1,2%%");
-  assert.equal(doc.root.children[1].text, "乙 %%id=a.b%%");
+test("未知或非法关联指令不产生关系，源码继续保留", () => {
+  const raw = "# R\n\n- 甲 %%c=1,2%%\n- 乙 %%id:bad.id%%\n";
+  const doc = parse(raw);
+  assert.equal(doc.root.children[0].rels, undefined);
+  assert.equal(doc.root.children[1].anchor, undefined);
+  assert.equal(serializeMarkdown(doc), raw);
 });
 
 test("关联线几何：两端落在节点外面，文字在弧顶，c 就是弧顶相对中点的偏移", async () => {
@@ -55,9 +61,9 @@ test("关联线几何：两端落在节点外面，文字在弧顶，c 就是弧
 import { relGeometry } from "@/src/layout";
 
 test("两个控制点：c1= c2= 读出来，写回一字不差；旧的 c= 照旧", () => {
-  const src = "# T\n\n- 甲 %%rel=r1 \"依赖\" c1=40,-60 c2=-30,-50 rel=r2 c=10,20%%\n- 乙 %%id=r1%%\n- 丙 %%id=r2%%\n";
+  const src = "# T\n\n- 甲 %%rel:r1 | 依赖 | geo=auto,0,auto,0,40,-60,-30,-50,rel:r2 | bend=10,20%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
-  assert.deepEqual(doc.root.children[0].rels, [
+  assert.deepEqual(doc.root.children[0].rels?.map(({ geo: _geo, ...rest }) => rest), [
     { to: "r1", label: "依赖", c1: { x: 40, y: -60 }, c2: { x: -30, y: -50 } },
     { to: "r2", label: "", c: { x: 10, y: 20 } },
   ]);
@@ -65,17 +71,17 @@ test("两个控制点：c1= c2= 读出来，写回一字不差；旧的 c= 照�
 });
 
 test("拖过手柄（有 c1、c2）就不再写旧的 c=", () => {
-  const doc = parse("# T\n\n- 甲 %%rel=r1 c=10,20%%\n- 乙 %%id=r1%%\n");
+  const doc = parse("# T\n\n- 甲 %%rel:r1 | bend=10,20%%\n- 乙 %%id:r1%%\n");
   const rel = doc.root.children[0].rels![0];
   rel.c1 = { x: 1, y: 2 };
   rel.c2 = { x: 3, y: 4 };
   rel.c = undefined;
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲 %%rel=r1 c1=1,2 c2=3,4%%\n- 乙 %%id=r1%%\n");
+  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲\n\t%%rel:r1 | geo=auto,0,auto,0,1,2,3,4%%\n- 乙 %%id:r1%%\n");
 });
 
 test("只有一个 c1 没有 c2：按旧样子画、不写（半截的不认）", () => {
-  const doc = parse("# T\n\n- 甲 %%rel=r1 c1=1,2%%\n- 乙 %%id=r1%%\n");
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲 %%rel=r1%%\n- 乙 %%id=r1%%\n");
+  const doc = parse("# T\n\n- 甲 %%rel:r1%%\n- 乙 %%id:r1%%\n");
+  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲 %%rel:r1%%\n- 乙 %%id:r1%%\n");
 });
 
 test("两个控制点的线：三次曲线，控制点跟着各自节点；文字在中间，箭头沿终点切线", () => {
@@ -104,15 +110,15 @@ test("一个控制点的线也给出画同一条线的两个手柄位置（拖�
 });
 
 test("线形（#53）：line= 跟在 rel 后面，读出来、写回一字不差；没有 rel 的 line= 不认", () => {
-  const src = "# T\n\n- 甲 %%rel=r1 \"依赖\" line=straight rel=r2 c1=40,-60 c2=-40,-60 line=elbow%%\n- 乙 %%id=r1%%\n- 丙 %%id=r2%%\n";
+  const src = "# T\n\n- 甲 %%rel:r1 | 依赖 | line=straight,rel:r2 | geo=auto,0,auto,0,40,-60,-40,-60 | line=elbow%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
   const a = doc.root.children[0];
   assert.equal(a.rels?.[0].shape, "straight");
   assert.equal(a.rels?.[1].shape, "elbow");
   assert.equal(serializeMarkdown(doc), src);
   const bad = parse("# T\n\n- 甲 %%line=straight%%\n");
-  assert.equal(bad.root.children[0].text, "甲 %%line=straight%%");
-  const odd = parse("# T\n\n- 甲 %%rel=r1 line=wavy%%\n- 乙 %%id=r1%%\n");
+  assert.equal(bad.root.children[0].documentData?.source.raw, "甲 %%line=straight%%");
+  const odd = parse("# T\n\n- 甲 %%rel=r1 line=wavy%%\n- 乙 %%id:r1%%\n");
   assert.equal(odd.root.children[0].rels?.[0].shape, undefined);
 });
 

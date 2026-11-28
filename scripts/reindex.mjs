@@ -8,6 +8,7 @@ const index = join(root, ".agents/index.md");
 const lines = [
   "# 开发索引", "",
   "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",
+  "- [Markdown 契约](../docs/markdown-mindmap-standard.md)：H1、原文来源与指令字段。",
   "- `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。",
   "- 运行时画布投影归 engine；持久文档归 domain/document。", "",
   "## 代码结构索引", "",

@@ -56,7 +56,7 @@ test("思维导图：前一半在右、后一半在左且顺时针", () => {
 });
 
 test("折叠的节点不参与布局", () => {
-  const doc = parseMarkdown(src.replace("## A", "## A %%fold%%"));
+  const doc = parseMarkdown(src.replace("## A", "## A %%fold:1%%"));
   const res = layoutTree(doc.root, measure, DEFAULT_LAYOUT);
   let total = 0;
   walk(doc.root, () => total++);
@@ -206,14 +206,14 @@ test("图标值的识别：图标名、emoji、以及不该被误判的网址", 
 test("外框：框住子树，同层兄弟让出留白不重叠，各结构都成立", () => {
   const md = `# Root
 
-## A %%box "标题"%%
+## A %%box:1 | 标题%%
 - a1
-- a2 %%box=2%%
+- a2 %%box:2%%
 - a3
 
 ## B
 
-## C %%box%%
+## C %%box:1%%
 - c1
 `;
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
@@ -239,16 +239,16 @@ test("外框：框住子树，同层兄弟让出留白不重叠，各结构都�
   }
 });
 
-test("左右分布：%%left%% / %%right%% 固定在那边，其余按数量补齐；没标时和以前一样前一半在右", async () => {
+test("左右分布：%%side:left%% / %%side:right%% 固定在那边，其余按数量补齐；没标时和以前一样前一半在右", async () => {
   const { splitSides } = await import("@/src/layout");
   const names = (xs: { text: string }[]) => xs.map((x) => x.text).join("");
   const plain = parseMarkdown("# R\n\n## A\n\n## B\n\n## C\n\n## D\n");
   let s = splitSides(plain.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "AB|CD");
-  const marked = parseMarkdown("# R\n\n## A %%left%%\n\n## B\n\n## C\n\n## D\n");
+  const marked = parseMarkdown("# R\n\n## A %%side:left%%\n\n## B\n\n## C\n\n## D\n");
   s = splitSides(marked.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "BC|AD");
-  const allLeft = parseMarkdown("# R\n\n## A %%left%%\n\n## B %%left%%\n\n## C %%left%%\n");
+  const allLeft = parseMarkdown("# R\n\n## A %%side:left%%\n\n## B %%side:left%%\n\n## C %%side:left%%\n");
   s = splitSides(allLeft.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "|ABC");
   const res = layoutTree(allLeft.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
@@ -268,12 +268,12 @@ test("折线拐角：默认圆角，半径 0 时拐点就是直角", async () =>
 test("概要：括号在被括分支外侧，不压节点、不挪节点，整体范围包含括号和文字，各结构都成立", () => {
   const md = `# Root
 
-## A %%summary=2 "AB"%%
-- a1 %%summary "一"%%
+## A %%sum:2 | AB%%
+- a1 %%sum:1 | 一%%
 - a2
 
 ## B
-- b1 %%box%%
+- b1 %%box:1%%
 
 ## C
 - c1
@@ -314,7 +314,20 @@ test("概要：括号在被括分支外侧，不压节点、不挪节点，整�
 
 test("自由主题：不进主树、按位置单独排；主树坐标和去掉它时一样；左右分布时左边的向左展开；边界包含它", async () => {
   const { layoutMap } = await import("@/src/layout");
-  const withFloat = `# Root\n\n## A\n- a1\n\n## B\n\n## 浮 %%float x=400 y=-200%%\n- f1\n- f2\n\n## 左浮 %%float x=-500 y=100%%\n- g1\n`;
+  const withFloat = `# Root
+
+## A
+- a1
+
+## B
+
+## 浮 %%pos:400,-200%%
+- f1
+- f2
+
+## 左浮 %%pos:-500,100%%
+- g1
+`;
   const without = `# Root\n\n## A\n- a1\n\n## B\n`;
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
     const d1 = parseMarkdown(withFloat);
@@ -345,7 +358,14 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
 
 test("自由主题：外框不会跨过它；聚焦分支时不参与", async () => {
   const { layoutMap } = await import("@/src/layout");
-  const doc = parseMarkdown(`# Root\n\n## A %%box=3%%\n\n## 浮 %%float x=600 y=0%%\n\n## B\n`);
+  const doc = parseMarkdown(`# Root
+
+## A %%box:3%%
+
+## 浮 %%pos:600,0%%
+
+## B
+`);
   const r = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
   assert.equal(r.boxes.length, 1);
   const box = r.boxes[0];
@@ -359,26 +379,26 @@ test("自由主题：外框不会跨过它；聚焦分支时不参与", async ()
 
 test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿过气泡，外框、概要、边界都包含它，各结构都成立", async () => {
   const { layoutMap, CALLOUT_GAP } = await import("@/src/layout");
-  const md = `# Root %%callout "中心的标注"%%
+  const md = `# Root %%callout:"中心的标注"%%
 
-## A %%callout "短"%%
-- a1 %%callout "这是一段很长很长很长的标注文字，比节点宽很多"%%
+## A %%callout:"短"%%
+- a1 %%callout:"这是一段很长很长很长的标注文字，比节点宽很多"%%
 	- a1x
 	- a1y
-- a2 %%box callout "框里的"%%
+- a2 %%box:1,callout:"框里的"%%
 - a3
 
-## B %%callout "第一行<br>第二行<br>第三行"%%
+## B %%callout:"第一行\n第二行\n第三行"%%
 - b1
-- b2 %%summary "小结" callout "被括住的"%%
+- b2 %%callout:"被括住的",sum:1 | 小结%%
 
 ## C
 - c1
 
-## D %%callout "D 的标注也挺长的一段文字"%%
+## D %%callout:"D 的标注也挺长的一段文字"%%
 
-## 浮 %%float x=500 y=-300 callout "自由主题的"%%
-- f1 %%callout "f1 的"%%
+## 浮 %%pos:500,-300,callout:"自由主题的"%%
+- f1 %%callout:"f1 的"%%
 `;
   const measureCo = (n: { callout?: string }) => {
     const lines = (n.callout ?? "").split("\n");
@@ -450,7 +470,13 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
 
 test("标注：隐藏时（尺寸函数返回 null）排布和没有标注一模一样", async () => {
   const { layoutMap } = await import("@/src/layout");
-  const a = parseMarkdown(`# R %%callout "x"%%\n\n## A %%callout "y"%%\n- a1 %%callout "z"%%\n\n## B\n`);
+  const a = parseMarkdown(`# R %%callout:"x"%%
+
+## A %%callout:"y"%%
+- a1 %%callout:"z"%%
+
+## B
+`);
   const b = parseMarkdown(`# R\n\n## A\n- a1\n\n## B\n`);
   for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
     const ra = layoutMap(a.root, measure, { ...DEFAULT_LAYOUT, structure }, undefined, () => null);

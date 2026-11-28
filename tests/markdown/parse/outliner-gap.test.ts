@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseMarkdown, serializeMarkdown, subtreeToList } from "@/src/markdown";
+import { parseFragment as parseMarkdown, serializeMarkdown, subtreeToList } from "@/src/markdown";
 import { preserveFormat } from "@/src/merge";
 
 // 插件自己插进列表中间的空行写成「只有缩进的空白行」：Markdown 里一样是空行，
@@ -37,7 +37,7 @@ function outlinerListEnd(text: string): number {
 }
 
 const lastLine = (md: string) => md.replace(/\n$/, "").split("\n").length - 1;
-const on = { fallbackTitle: "", quoteListNotes: true };
+const on = { quoteListNotes: true };
 
 test("规则自查：真正的空行会让 Outliner 把列表断开", () => {
   assert.equal(outlinerListEnd("- 甲\n\t> 备注\n\n- 乙\n"), 1);
@@ -75,7 +75,7 @@ test("文件末尾的引用块备注后面不留空白行", () => {
 });
 
 test("复制节点：剪贴板里的标注块备注后面也是空白行，粘进别的列表不断开", () => {
-  const doc = parseMarkdown("- A\n\t- B\n", { fallbackTitle: "" });
+  const doc = parseMarkdown("- A\n\t- B\n", {  });
   doc.root.children[0].note = "- x";
   const md = subtreeToList(doc.root.children[0]);
   assert.equal(outlinerListEnd(md), lastLine(md), md);

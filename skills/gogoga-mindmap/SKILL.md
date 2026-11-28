@@ -50,10 +50,10 @@ Leave structure, theme and the edge keys out unless the user asks or the content
 
 ## Markers
 
-One `%%…%%` comment per node holds all its markers, separated by spaces, for example `%%blue fold%%`.
+One `%%…%%` comment per node holds all its markers, separated by spaces, for example `%%fold:1,color:#8edbf7%%`.
 
 - On a **heading**, put the comment on its own line right below the heading (a blank line between them is tolerated, but write it directly below).
-- On a **list item**, put it at the end of the line: `- Item %%red%%`.
+- On a **list item**, put it at the end of the line: `- Item %%color:#f9a3a3%%`.
 
 | Marker | Meaning |
 |---|---|
@@ -75,10 +75,10 @@ Text inside a marker can't contain straight double quotes `"` or `%%`. A comment
 
 ### Tables in nodes
 
-A node with the `table` marker draws the first Markdown table of its note inside the node box. The table is a standard GFM table, optionally followed on the next line by a `<!-- gogoga-table: {...} -->` comment the plugin writes for widths, colors and the like (leave it out when writing by hand). Leave a blank line between the item and the table; under a list item, indent the table to the item's child level. A node that holds only a table can have no text: `- %%table%%`.
+A node with the `table` marker draws the first Markdown table of its note inside the node box. The table is a standard GFM table, optionally followed on the next line by a `<!-- gogoga-table: {...} -->` comment the plugin writes for widths, colors and the like (leave it out when writing by hand). Leave a blank line between the item and the table; under a list item, indent the table to the item's child level. A node that holds only a table can have no text: `- %%table:1%%`.
 
 ```markdown
-- Pricing %%table%%
+- Pricing %%table:1%%
 
 	| Plan | Price |
 	| --- | ---: |
@@ -104,15 +104,16 @@ mindmap: true
 The launch plan for Q3.
 
 ## Goals
-%%blue%%
+%%color:#8edbf7%%
 
 - 10k sign-ups in the first month
 - Press coverage in two outlets
 
 ## Timeline
-%%green callout "Dates are tentative"%%
+%%color:#a3e5a2%%
+%%callout:"Dates are tentative"%%
 
-- Beta %%box "Phase 1"%%
+- Beta %%box:1 | "Phase 1"%%
 	- Invite 200 users
 	- Collect feedback
 - Public release
@@ -120,7 +121,8 @@ The launch plan for Q3.
 	- Newsletter
 
 ## Risks
-%%red fold%%
+%%fold:1%%
+%%color:#f9a3a3%%
 
 - ❗ Payment provider review
 	Approval can take up to three weeks.
@@ -130,7 +132,7 @@ The launch plan for Q3.
 	> - Autoscaling as a fallback
 
 ## Owners
-%%summary "Weekly sync on Mondays"%%
+%%sum:1 | "Weekly sync on Mondays"%%
 
 - Alice: product
 - Bob: engineering

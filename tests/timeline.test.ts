@@ -123,7 +123,7 @@ test("时间轴：只有中心主题、折叠的主主题都能排", () => {
   for (const s of STRUCTS) {
     const one = layoutMap(parseMarkdown("# 只有中心\n").root, measure, { ...DEFAULT_LAYOUT, structure: s });
     assert.equal(one.placed.size, 1);
-    const folded = layoutMap(parseMarkdown("# 根\n\n## A %%fold%%\n- a1\n\n## B\n- b1\n").root, measure, { ...DEFAULT_LAYOUT, structure: s });
+    const folded = layoutMap(parseMarkdown("# 根\n\n## A %%fold:1%%\n- a1\n\n## B\n- b1\n").root, measure, { ...DEFAULT_LAYOUT, structure: s });
     assert.equal(folded.placed.size, 4);
   }
 });
@@ -131,9 +131,9 @@ test("时间轴：只有中心主题、折叠的主主题都能排", () => {
 test("时间轴：套着主主题的外框、概要不盖住框外的节点", () => {
   const measureSummary = (s: MindNode) => ({ w: 16 + (s.summary?.text.length ?? 0) * 12, h: 24 });
   const srcs = [
-    "# 根\n\n## 甲 %%box=2 \"前期\"%%\n- 一条比较长的要点文字\n\t- 细节\n\n## 乙\n- 乙一\n\n## 丙\n- 丙一\n- 丙二\n\n## 丁\n- 丁一\n",
-    "# 根\n\n## 甲\n- 甲一\n\n## 乙 %%summary=2 \"中段的概要文字\"%%\n- 乙一\n- 乙二\n\n## 丙\n- 丙一\n\n## 丁\n- 丁一\n\t- 丁一一\n",
-    "# 根\n\n## 甲 %%box=2 summary=2 \"框加概要\"%%\n- 甲一\n\n## 乙\n- 乙一\n\n## 丙\n- 一条比较长的要点文字\n- 丙二\n",
+    "# 根\n\n## 甲 %%box:2 | 前期%%\n- 一条比较长的要点文字\n\t- 细节\n\n## 乙\n- 乙一\n\n## 丙\n- 丙一\n- 丙二\n\n## 丁\n- 丁一\n",
+    "# 根\n\n## 甲\n- 甲一\n\n## 乙 %%sum:2 | 中段的概要文字%%\n- 乙一\n- 乙二\n\n## 丙\n- 丙一\n\n## 丁\n- 丁一\n\t- 丁一一\n",
+    "# 根\n\n## 甲 %%box:2,sum:2 | 框加概要%%\n- 甲一\n\n## 乙\n- 乙一\n\n## 丙\n- 一条比较长的要点文字\n- 丙二\n",
   ];
   for (const structure of STRUCTS) {
     for (const src of srcs) {
