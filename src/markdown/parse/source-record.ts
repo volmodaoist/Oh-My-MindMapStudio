@@ -1,6 +1,6 @@
-import type { Token } from "@/src/markdown/syntax/tokens";
+import type { Token } from "@/src/markdown/syntax";
 import type { MarkdownSource } from "@/src/domain/document";
-import { isDirectiveLine } from "@/src/markdown/syntax/node-source";
+import { isDirectiveLine } from "@/src/markdown/syntax";
 /** Directives may be separated from a heading by blank lines; retain their gap as source metadata. */
 export function readSource(text: string, start: number, tokens: Token[]): { raw: string; end: number; gap: number } {
   const directives: string[] = [];

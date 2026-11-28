@@ -10,7 +10,9 @@ const lines = [
   "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",
   "- [Markdown 契约](../docs/markdown-mindmap-standard.md)：H1、原文来源与指令字段。",
   "- `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。",
-  "- 运行时画布投影归 engine；持久文档归 domain/document。", "",
+  "- 运行时画布投影归 engine；持久文档归 domain/document。",
+  "- `index.ts` 暴露稳定能力；依赖宿主的视图、弹窗和注册函数使用明确入口，避免纯逻辑导入宿主组件。",
+  "- 同步的第三方表格内部保留原始相对路径；同步脚本为共享文件转换项目入口。", "",
   "## 代码结构索引", "",
 ];
 const sources = [];

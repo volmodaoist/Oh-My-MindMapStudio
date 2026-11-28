@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseFragment as parseMarkdown, serializeMarkdown, subtreeToList } from "@/src/markdown";
-import { preserveFormat } from "@/src/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 
 // 插件自己插进列表中间的空行写成「只有缩进的空白行」：Markdown 里一样是空行，
 // 但 Outliner 插件把真正的空行（长度 0）当成列表结束，上下移动列表项跨不过去。

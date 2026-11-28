@@ -1,5 +1,5 @@
 import type { MindNode } from "@/src/engine/nodes";
-import type { LayoutResult } from "@/src/layout";
+import type { LayoutResult } from "./layout";
 /** Translate an independently laid out tree, including its spines, labels and notes. */
 function translated(scene: LayoutResult, dx: number, dy: number): LayoutResult {
   const rect = <T extends { x: number; y: number }>(r: T): T => ({ ...r, x: r.x + dx, y: r.y + dy });

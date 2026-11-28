@@ -1,9 +1,9 @@
 /** Markdown 数据与画布节点之间的单向投影；父指针/临时样式不进入持久数据。 */
 import type { MarkdownDocument, MarkdownNode, MarkdownNodeData, NodeAttributes, RelationRef } from "@/src/domain/document";
 import { documentRoots, nodeMarkdown, isNodeTextEdited } from "@/src/domain/document";
-import { plainText } from "@/src/domain/content/plain-text";
-import { persistentColor } from "@/src/domain/content/node-colors";
-import { writeNodeAttributes } from "@/src/markdown/syntax/attributes-write";
+import { plainText } from "@/src/domain/content";
+import { persistentColor } from "@/src/domain/content";
+import { writeNodeAttributes } from "@/src/markdown/syntax";
 import { allChildren, createNode, isBranchLayout, stripHidden, type MindDoc, type MindNode, type Relation } from "./canvas-model";
 
 const span = (group: { span: number; raw?: { span: number; visible: number } }) => group.raw?.visible === group.span ? group.raw.span : group.span;

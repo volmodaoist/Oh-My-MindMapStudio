@@ -4,13 +4,13 @@
  */
 import { type App, normalizePath, TFile } from "obsidian";
 import type { FSRS } from "ts-fsrs";
-import { parseMarkdown, type RootRule, serializeMarkdown, setFrontmatterValue } from "../markdown";
-import { preserveFormat } from "../merge";
+import { parseMarkdown, type RootRule, serializeMarkdown, setFrontmatterValue } from "@/src/markdown";
+import { preserveFormat } from "@/src/markdown/merge";
 import { type MindDoc, pathOf } from "@/src/engine/nodes";
-import { blankBeforeNodeTables } from "../node-table";
-import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "./core/schedule";
-import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "./core/session";
-import { ReviewStore } from "./core/store";
+import { blankBeforeNodeTables } from "@/src/features/table";
+import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "@/src/review/core";
+import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "@/src/review/core";
+import { ReviewStore } from "@/src/review/core";
 import { assignReviewIds, deckIdOf, extractCards, type MapCard, newReviewId, REVIEW_KEY } from "./mindmap-cards";
 
 export interface ReviewHost {

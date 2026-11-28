@@ -261,21 +261,21 @@ Rendering reuses DOM elements by node ID and only rebuilds elements whose conten
 |---|---|
 | `src/markdown.ts` | Markdown ⇄ tree, lossless round-trip |
 | `src/engine/nodes/canvas-model.ts` | Tree model and add/delete/move operations |
-| `src/layout.ts` | Layout engine (logic chart / left-and-right) and connector geometry |
-| `src/canvas.ts` | Rendering, pan and zoom, selection, inline editing, keyboard |
-| `src/view.ts` | Obsidian `TextFileView`: reads and writes the file, and holds the undo stack |
+| `src/engine/layout/layout.ts` | Layout engine (logic chart / left-and-right) and connector geometry |
+| `src/features/canvas/canvas.ts` | Rendering, pan and zoom, selection, inline editing, keyboard |
+| `src/features/view/view.ts` | Obsidian `TextFileView`: reads and writes the file, and holds the undo stack |
 | `src/main.ts` | View registration and redirection, commands, code blocks (including write-back), menus |
-| `src/codeblock.ts` | Locates and replaces the mindmap code block in the host note |
-| `src/export.ts` | SVG / PNG export with embedded fonts |
-| `src/xmind.ts` | .xmind reading (built-in zip and XML parsing) → Markdown |
-| `src/xmind-view.ts` | Read-only .xmind view and conversion |
-| `src/outline.ts` | Outline panel |
-| `src/note-picker.ts` | Picker modal for linking notes |
-| `src/theme.ts` | Theme registry: connector shape, branch colors, underline levels, spacing |
-| `src/icon.ts` | The plugin's own mind map icon (Phosphor tree-structure) |
-| `src/icon-picker.ts` | Icon picker in settings, searchable, supports emoji |
-| `src/icon-value.ts` | Pure logic for icon values (prefixes, emoji detection) |
-| `src/property-icon.ts` | Preview for the icon row in the Properties panel; click it to pick an icon |
+| `src/markdown/blocks/codeblock.ts` | Locates and replaces the mindmap code block in the host note |
+| `src/features/export/export.ts` | SVG / PNG export with embedded fonts |
+| `src/features/xmind/xmind.ts` | .xmind reading (built-in zip and XML parsing) → Markdown |
+| `src/features/xmind/xmind-view.ts` | Read-only .xmind view and conversion |
+| `src/ui/outline/outline.ts` | Outline panel |
+| `src/ui/note-editor/note-picker.ts` | Picker modal for linking notes |
+| `src/ui/themes/theme.ts` | Theme registry: connector shape, branch colors, underline levels, spacing |
+| `src/ui/common/icon.ts` | The plugin's own mind map icon (Phosphor tree-structure) |
+| `src/ui/common/icon-picker.ts` | Icon picker in settings, searchable, supports emoji |
+| `src/domain/content/icon-value.ts` | Pure logic for icon values (prefixes, emoji detection) |
+| `src/ui/markdown-editor/property-icon.ts` | Preview for the icon row in the Properties panel; click it to pick an icon |
 | `styles.css` | Theme variables and each theme's `[data-theme]` color block, following Obsidian's light/dark mode |
 
 ## Release

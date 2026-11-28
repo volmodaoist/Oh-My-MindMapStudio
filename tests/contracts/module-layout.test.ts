@@ -25,3 +25,9 @@ test("画布投影仅从节点能力入口导出，原平铺模型已移除", ()
   assert(entry.includes("MindNode"));
   assert(!entry.includes("export *"));
 });
+
+test("组合根之外的源码与测试不再平铺", () => {
+  assert.deepEqual(readdirSync("src").filter(file => file.endsWith(".ts")).sort(), ["main.ts", "markdown-text.d.ts"]);
+  assert.deepEqual(readdirSync("tests").filter(file => file.endsWith(".test.ts")), []);
+  for (const entry of ["domain/content", "domain/document", "core/content", "engine/nodes", "engine/layout", "features/canvas", "features/view", "ui/themes"]) assert(existsSync(`src/${entry}/index.ts`), `${entry} 缺少公开入口`);
+});

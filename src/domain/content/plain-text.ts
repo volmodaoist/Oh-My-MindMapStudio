@@ -1,5 +1,5 @@
 /** Markdown 显示文本派生；原文始终由 source 保留。 */
-import { highlightColor } from "@/src/format";
+import { highlightColor } from "./format";
 
 export function plainText(text: string): string {
   return text

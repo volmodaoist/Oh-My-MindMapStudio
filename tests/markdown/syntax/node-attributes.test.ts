@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseNodeAttributes } from "@/src/markdown/syntax/node-attributes";
-import { writeNodeAttributes } from "@/src/markdown/syntax/attributes-write";
+import { parseNodeAttributes } from "@/src/markdown/syntax";
+import { writeNodeAttributes } from "@/src/markdown/syntax";
 
 test("解析 source 中的新指令，字段名称与 attrs 一致", () => {
   assert.deepEqual(parseNodeAttributes("React\n%%side:left,fold:1%%\n%%id:a1b2c3%%\n%%color:#AABBCC%%\n%%pos:320,-80%%"), {
