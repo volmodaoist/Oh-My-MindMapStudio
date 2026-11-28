@@ -1,3 +1,4 @@
+import { DocumentRegistry } from "@/src/services/document";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
 import { dailyNote } from "@/src/platform/files/daily-note";
 import { confirmBox } from "@/src/ui/common/confirm";
@@ -52,7 +53,7 @@ import { blankBeforeNodeTables, toggleTableMarkerAt } from "@/src/features/table
 import { preserveFormat } from "@/src/markdown/merge";
 import { parseColorList } from "@/src/domain/content";
 import { htmlCharset, titleFromHtml } from "@/src/domain/content";
-import { PdfExcerpt } from "./pdf-excerpt";
+import { PdfExcerpt } from "@/src/features/pdf-excerpt";
 import { Key, setLocale, t } from "@/src/core/i18n";
 import { setLanguage as setTableLanguage } from "@/src/table/editor/i18n";
 import { MARKDOWN_ICON, MINDMAP_ICON, MINDMAP_LIST_ICON } from "@/src/ui/common";
@@ -248,6 +249,8 @@ export function versionBefore(a: string, b: string): boolean {
 }
 
 export default class MindMapPlugin extends Plugin {
+  readonly documents = new DocumentRegistry(this.app, () => ({ ...this.rootRule(), style: { maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) } }));
+
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
   review!: ReviewService;
@@ -355,6 +358,7 @@ export default class MindMapPlugin extends Plugin {
   }
 
   async onload(): Promise<void> {
+    this.register(() => { void this.documents.flushAll().catch(error => console.error("mindmap-studio: document flush", error)); });
     // 只在 Obsidian 启动时把打开着的脑图笔记换成脑图视图（工作区恢复时可能早于 setViewState 的拦截）。
     // 插件被重新加载、更新、启用时工作区早就好了，用户这时以 Markdown 开着的是他自己选的，不去动。
     // 要在任何 await 之前判断：启动时等加载设置的工夫里工作区就可能好了
@@ -646,7 +650,7 @@ export default class MindMapPlugin extends Plugin {
     else doc.body.style.setProperty("--mm-table-max-h", `${th}px`);
   }
 
-  /** 笔记文件（不是代码块）的中心主题规则：设置「用文件名作中心主题」打开时，一级标题不再升格 */
+  /** 所有文件和会话使用相同的标题、列表和隐藏节点规则。 */
   rootRule(): RootRule {
     return { headingsOnly: this.settings.headingsOnly, showHidden: this.showHidden, quoteListNotes: this.settings.quoteListNotes };
   }
@@ -965,7 +969,7 @@ export default class MindMapPlugin extends Plugin {
           }
         }
         if (!swaps.length) continue;
-        await this.app.vault.process(srcFile, (text) => {
+        await this.documents.process(srcFile, (text) => {
           for (const [a, b] of swaps) {
             if (!text.includes(a)) continue;
             text = text.split(a).join(b);
@@ -1781,6 +1785,7 @@ export default class MindMapPlugin extends Plugin {
   private createReviewService(): void {
     this.review = new ReviewService({
       app: this.app,
+      processDocument: (file, update) => this.documents.process(file, update),
       dir: this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
       prefs: () => this.settings.review,
       rootRule: () => this.rootRule(),
@@ -2592,7 +2597,7 @@ export default class MindMapPlugin extends Plugin {
       return;
     }
     let failed = false;
-    await this.app.vault.process(file, (data) => {
+    await this.documents.process(file, (data) => {
       const range = locateBlock(data, hint, expectedInner);
       if (!range) {
         failed = true;

@@ -1000,8 +1000,8 @@ export class MindMapCanvas {
 
   // ---------- 公共 API ----------
 
-  setDoc(doc: MindDoc): void {
-    this.flush();
+  setDoc(doc: MindDoc, flushPending = true): void {
+    if (flushPending) this.flush();
     const paths = [...this.selected].map(pathOf);
     const primaryPath = this.primary ? pathOf(this.primary) : null;
     const focusPath = this.focusRoot ? pathOf(this.focusRoot) : null;
