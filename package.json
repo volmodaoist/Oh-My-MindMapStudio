@@ -11,7 +11,7 @@
     "test": "node scripts/run-tests.mjs",
     "install-vault": "node scripts/install-vault.mjs",
     "gen-bench": "node scripts/gen-bench.mjs",
-    "lint": "eslint .",
+    "lint": "pnpm run lint:fix && pnpm run lint:check",
     "check:gates": "node scripts/check-gates.mjs",
     "verify:navigation": "node scripts/verify-navigation.mjs",
     "verify:plugins": "node scripts/verify-plugin-content.mjs",
@@ -19,7 +19,9 @@
     "verify:footnotes": "node scripts/verify-footnotes.mjs",
     "verify:document": "node scripts/verify-document-editing.mjs",
     "verify:entry": "node scripts/verify-entry.mjs",
-    "bench:canvas": "node scripts/bench-canvas.mjs"
+    "bench:canvas": "node scripts/bench-canvas.mjs",
+    "lint:fix": "node scripts/format-code.mjs",
+    "lint:check": "node scripts/format-code.mjs --check && eslint ."
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",
@@ -35,6 +37,7 @@
     "markdown-it": "14.1.0",
     "obsidian": "^1.14.4",
     "playwright": "1.56.1",
+    "prettier": "3.10.1",
     "ts-fsrs": "5.4.2",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.71.2"
