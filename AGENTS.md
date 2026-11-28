@@ -1,23 +1,32 @@
-# 导入分支开发约定
+# 开发约定
 
-- 当前阶段
-  - 此分支以 gogoga-mindmap 0.94.0 的实现为新基线，尚未接入本项目的数据契约和完整能力。
-  - 首批保留原始运行行为、许可证、品牌与发布文件；后续接入时统一恢复本项目标识与入口。
-  - 批次顺序和验收见 [替换方案](docs/plans/gogoga-foundation.md)，源码与测试见 [索引](.agents/index.md)。
-- 数据与架构
-  - 目标是本项目的 `text / source / attrs` 模型和 Markdown 指令；允许破坏旧协议，打开不自动迁移或写盘。
-  - 每个 H1 是独立中心，同文件允许多树；文件名只负责文件管理。
-  - 文档会话独占权威文档、撤销和保存；UI、布局、渲染不得另建正文写入路径。
-  - 原文、派生文本和属性解析同步更新；不得把显示文本当作 Markdown 源码。
-  - 按职责重构上游大文件，能力模块提供具名 index 出口；源码和测试目录随能力对齐。
-  - 更新 src/tests 文件清单或文件规模时同步 `.agents/index.md`；新增源文件不超过 300 行。
-- 验证与提交
-  - 首批 `pnpm run check:gates` 顺序执行 build → test → lint，首败即停。
-  - 后续 DOM/交互改动增加浏览器和真实 Obsidian 回归；性能用同输入、同环境的前后测量验收。
-  - 小步提交，说明记录摘要、决策依据与实际验证结果。
-  - 每次提交前运行 `python3 .github/check-commit.py <消息文件>`，通过后 `git commit -F <消息文件>`，核对实际提交说明。
-  - 提交说明不带署名或工具身份；原作者提交元数据与代码版权保留。
-- 工作区与安装
-  - 不改动原工作区的未提交文件，不自动推送、创建 PR、发布或替换日常 vault 插件。
-  - 本批原样基线的 manifest 仍是 gogoga-mindmap；日常安装需等本项目身份和数据契约接入后按当轮授权执行。
-  - 本项目插件 ID `mindmap-studio`、既有命令入口、安装路径与版权在正式接入时保留。
+## 当前项目
+
+- Oh-My-Mindmap-Studio，Obsidian 插件 ID `mindmap-studio`。
+- 以 gogoga-mindmap 0.94.0 为界面与交互基线；保留原作者历史与 MIT 版权。
+- 入口 `src/main.ts`；命令 ID 位于 `src/features/commands/ids.ts`，保留既有发布入口。
+- TypeScript + esbuild，依赖使用 pnpm；构建产物 `dist/main.js`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
+
+## 数据与模块
+
+- Markdown 是唯一存储；每个 H1 是独立中心，允许同文件多树，文件名不控制中心名称。
+- 沿用 `text / source / attrs`：显示文本不代替 Markdown 原文；正文在 `source.body`，显式批注在 `attrs.note`。
+- 原生脚注是共享悬停说明，编号不跳转；文件末尾定义属于文档。
+- 文档会话独占权威文档、撤销与保存；UI、画布和插件组件不得另建正文写入管线。
+- 按能力归组；模块提供具名 `index.ts`，纯入口不得间接加载宿主组件；跨目录用 `@/`，同目录用 `./`。
+- 源码与测试按能力对齐。源码/测试清单或超限文件行数变化后运行 `node scripts/reindex.mjs`；新增源文件不超过 300 行。
+- 导航与索引见 [.agents/index.md](.agents/index.md)，数据标准见 [Markdown 契约](docs/markdown-mindmap-standard.md)。
+
+## 验证与提交
+
+- 小步提交；每次先运行 `pnpm run check:gates`（build → test → lint，首败即停）。纯逻辑直测，DOM/交互增加真实宿主回归。
+- 每次提交前必须运行 `python3 .github/check-commit.py <消息文件>`，通过后 `git commit -F <消息文件>`，核对实际说明；不加工具署名，保留原作者元数据。
+- 实机脚本使用独立测试库并串行执行；不要修改用户测试中的笔记或关闭其窗口。
+- 本轮性能验收上限 5000 节点；更大规模仅作复杂度估算，不再运行实机基准，见 [性能说明](docs/plans/performance.md)。
+
+## 安装与协作
+
+- `make check` 验证；`make install vault="/path/to/vault"` 构建、备份并复制三件套，不改用户设置。
+- 替换后重载 Obsidian 才会使用新代码；仅插件 disable/enable 不保证重新读取 main.js。
+- 不覆盖其他工作区的未提交改动；不自动推送、创建 PR、发布或替换日常 vault，除非当前会话明确授权。
+- 进度与已知问题维护在 [改造路线](docs/plans/gogoga-foundation.md)；未运行或失败的测试不得标为通过。
