@@ -1,11 +1,11 @@
 import { Component, MarkdownRenderer, type App } from "obsidian";
 import { fencedBlocks, replaceFencedBlock } from "@/src/markdown/blocks/fenced-blocks";
 import { getCodeTabApi, renderCodeTab, type CodeTabSession } from "./plugins/code-tab";
-import type { ContentTarget } from "./model";
+import type { ContentTarget, ContentPresentation } from "./model";
 
 interface Part { source: string; kind: "markdown" | "tab" | "tikz"; blockIndex?: number }
-interface RenderPart extends Part { el: HTMLElement; scope: Component; controller: AbortController; session?: CodeTabSession; ready: Promise<void> }
-interface Mount { el: HTMLElement; scope: Component; controller: AbortController; parts: RenderPart[]; target?: ContentTarget; ro: ResizeObserver; mo: MutationObserver; connected: boolean }
+interface RenderPart extends Part { el: HTMLElement; scope: Component; controller: AbortController; session?: CodeTabSession; ready: Promise<void>; sourcePath: string; readOnly: boolean; footnotes: string }
+interface Mount { el: HTMLElement; scope: Component; controller: AbortController; parts: RenderPart[]; target?: ContentTarget; presentation?: ContentPresentation; ro: ResizeObserver; mo: MutationObserver; connected: boolean }
 
 function split(markdown: string): Part[] {
   const out: Part[] = []; let position = 0;
@@ -24,17 +24,16 @@ export class ContentRenderer {
   private watches = new Map<Document, MutationObserver>();
   constructor(private app: App, private owner: Component, private sourcePath: () => string) {
     owner.register(() => this.dispose());
+    owner.registerEvent(app.vault.on("rename", file => { if (file.path === sourcePath()) this.refreshContext(); }));
   }
-  render(el: HTMLElement, markdown: string, target?: ContentTarget): void {
+  render(el: HTMLElement, markdown: string, target?: ContentTarget, presentation?: ContentPresentation): void {
     const parts = split(markdown), previous = this.mounts.get(el);
     if (previous && previous.parts.length === parts.length && previous.parts.every((part, i) => part.kind === parts[i].kind)) {
       previous.target = target;
+      previous.presentation = presentation;
       parts.forEach((part, index) => {
         const live = previous.parts[index]; live.blockIndex = part.blockIndex;
-        if (live.source === part.source) return;
-        live.source = part.source;
-        if (live.session) live.session.update({ source: part.source, sourcePath: this.sourcePath(), readOnly: target?.readOnly() ?? true });
-        else { live.controller.abort(); previous.scope.removeChild(live.scope); live.scope = previous.scope.addChild(new Component()); live.controller = new AbortController(); live.el.empty(); live.ready = this.renderPart(previous, live); }
+        this.refreshPart(previous, live, part.source);
       });
       return;
     }
@@ -42,7 +41,7 @@ export class ContentRenderer {
     const doc = el.ownerDocument, win = doc.defaultView!;
     const scope = this.owner.addChild(new Component());
     const changed = () => { this.mounts.get(el)?.target?.changed(); };
-    const mount: Mount = { el, scope, controller: new AbortController(), parts: [], target, connected: el.isConnected,
+    const mount: Mount = { el, scope, controller: new AbortController(), parts: [], target, presentation, connected: el.isConnected,
       ro: new win.ResizeObserver(changed), mo: new win.MutationObserver(changed) };
     this.mounts.set(el, mount); mount.ro.observe(el); mount.mo.observe(el, { childList: true, subtree: true });
     if (!this.watches.has(doc)) {
@@ -56,8 +55,32 @@ export class ContentRenderer {
       observer.observe(doc.body, { childList: true, subtree: true }); this.watches.set(doc, observer);
     }
     for (const part of parts) {
-      const live: RenderPart = { ...part, el: el.createDiv("mm-plugin-content"), scope: scope.addChild(new Component()), controller: new AbortController(), ready: Promise.resolve() };
+      const live: RenderPart = { ...part, el: el.createDiv("mm-plugin-content"), scope: scope.addChild(new Component()), controller: new AbortController(), ready: Promise.resolve(), sourcePath: this.sourcePath(), readOnly: target?.readOnly() ?? true,
+        footnotes: part.kind === "markdown" ? presentation?.footnotes(part.source) ?? "" : "" };
       mount.parts.push(live); live.ready = this.renderPart(mount, live);
+    }
+  }
+  /** File identity and editability can change without any Markdown source change. */
+  refreshContext(): void {
+    for (const mount of this.mounts.values()) for (const part of mount.parts) this.refreshPart(mount, part, part.source);
+  }
+  private refreshPart(mount: Mount, part: RenderPart, source: string): void {
+    const sourcePath = this.sourcePath(), readOnly = mount.target?.readOnly() ?? true;
+    const footnotes = part.kind === "markdown" ? mount.presentation?.footnotes(source) ?? "" : "";
+    const presentationChanged = part.footnotes !== footnotes;
+    const sourceChanged = part.source !== source, pathChanged = part.sourcePath !== sourcePath, modeChanged = part.readOnly !== readOnly;
+    if (!sourceChanged && !pathChanged && !modeChanged && !presentationChanged) {
+      if (part.kind === "markdown") mount.presentation?.onRendered(part.el, source);
+      return;
+    }
+    part.source = source; part.sourcePath = sourcePath; part.readOnly = readOnly; part.footnotes = footnotes;
+    if (part.session) {
+      // Do not submit unchanged source while a live editor is typing; context-only updates remain context-only.
+      part.session.update({ ...(sourceChanged ? { source } : {}), ...(pathChanged ? { sourcePath } : {}), ...(modeChanged ? { readOnly } : {}) });
+    } else if (sourceChanged || pathChanged || presentationChanged) {
+      part.controller.abort(); mount.scope.removeChild(part.scope);
+      part.scope = mount.scope.addChild(new Component()); part.controller = new AbortController();
+      part.el.empty(); part.ready = this.renderPart(mount, part);
     }
   }
   private async renderPart(mount: Mount, part: RenderPart): Promise<void> {
@@ -69,8 +92,8 @@ export class ContentRenderer {
         const stop = (event: Event) => { if ((event.target as Element).closest("button,input,textarea,select,[contenteditable],.cm-editor,[role=tab]")) event.stopPropagation(); };
         for (const type of ["pointerdown", "dblclick", "keydown", "keyup", "contextmenu"]) part.el.addEventListener(type, stop);
         part.scope.register(() => { for (const type of ["pointerdown", "dblclick", "keydown", "keyup", "contextmenu"]) part.el.removeEventListener(type, stop); });
-        part.session = await renderCodeTab({ container: part.el, component: part.scope, id: `${mount.target?.id ?? "preview"}:${part.blockIndex}`, source: part.source, sourcePath: this.sourcePath(),
-          readOnly: mount.target?.readOnly() ?? true,
+        part.session = await renderCodeTab({ container: part.el, component: part.scope, id: `${mount.target?.id ?? "preview"}:${part.blockIndex}`, source: part.source, sourcePath: part.sourcePath,
+          readOnly: part.readOnly,
           onEditingChange: () => mount.target?.changed(),
           onChange: async (expected, next) => {
             const target = mount.target;
@@ -91,7 +114,10 @@ export class ContentRenderer {
       // No OpenAPI: show the unhandled block as code without invoking an old plugin's independent writer.
       if (part.kind === "tab") { part.el.createEl("pre").createEl("code", { text: source }); return; }
       if (part.kind === "tikz") await this.renderTikz(part, signal);
-      else await MarkdownRenderer.render(this.app, source, part.el, this.sourcePath(), part.scope);
+      else {
+        await MarkdownRenderer.render(this.app, source + (part.footnotes ? `\n\n${part.footnotes}` : ""), part.el, part.sourcePath, part.scope);
+        if (!signal.aborted) mount.presentation?.onRendered(part.el, part.source);
+      }
       mount.target?.changed();
     } catch (error) {
       if (signal.aborted || mount.controller.signal.aborted) return;
@@ -101,6 +127,7 @@ export class ContentRenderer {
   }
   private async renderTikz(part: RenderPart, signal: AbortSignal): Promise<void> {
     const root = part.el, win = root.ownerDocument.defaultView!;
+    root.classList.add("mm-plugin-tikz");
     let finish!: () => void;
     const ready = new Promise<void>(resolve => { finish = resolve; });
     const onFinished = () => queueMicrotask(finish);
@@ -108,8 +135,8 @@ export class ContentRenderer {
     signal.addEventListener("abort", finish, { once: true });
     let timeout: number | undefined;
     try {
-      await MarkdownRenderer.render(this.app, part.source, root, this.sourcePath(), part.scope);
-      if (root.querySelector('script[type="text/tikz"]')) {
+      await MarkdownRenderer.render(this.app, part.source, root, part.sourcePath, part.scope);
+      if (root.querySelector('script[type="text/tikz"],svg')) {
         await Promise.race([ready, new Promise<never>((_resolve, reject) => { timeout = win.setTimeout(() => reject(new Error("TikZ 渲染超时")), 60000); })]);
       }
       if (signal.aborted) return;

@@ -45,6 +45,7 @@
       - [source.ts](../src/domain/document/source.ts)
   - `engine/`
     - `content/`
+      - [footnotes.ts](../src/engine/content/footnotes.ts)
       - [index.ts](../src/engine/content/index.ts)
       - [task-progress.ts](../src/engine/content/task-progress.ts)
     - `layout/`
@@ -121,6 +122,7 @@
     - `syntax/`
       - [attributes-write.ts](../src/markdown/syntax/attributes-write.ts)
       - [fence.ts](../src/markdown/syntax/fence.ts)
+      - [footnotes.ts](../src/markdown/syntax/footnotes.ts)
       - [frontmatter.ts](../src/markdown/syntax/frontmatter.ts)
       - [index.ts](../src/markdown/syntax/index.ts)
       - [markers.ts](../src/markdown/syntax/markers.ts)
@@ -192,11 +194,15 @@
       - [editor.ts](../src/table/editor/editor.ts)
       - [i18n.ts](../src/table/editor/i18n.ts)
   - `ui/`
+    - `annotations/`
+      - [editor.ts](../src/ui/annotations/editor.ts)
+      - [index.ts](../src/ui/annotations/index.ts)
     - `common/`
       - [block-editor.ts](../src/ui/common/block-editor.ts)
       - [color-palette.ts](../src/ui/common/color-palette.ts)
       - [confirm.ts](../src/ui/common/confirm.ts)
       - [format-bar.ts](../src/ui/common/format-bar.ts)
+      - [hover-preview.ts](../src/ui/common/hover-preview.ts)
       - [icon-picker.ts](../src/ui/common/icon-picker.ts)
       - [icon.ts](../src/ui/common/icon.ts)
       - [index.ts](../src/ui/common/index.ts)
@@ -263,6 +269,7 @@
       - [source.test.ts](../tests/domain/document/source.test.ts)
   - `engine/`
     - `content/`
+      - [footnotes.test.ts](../tests/engine/content/footnotes.test.ts)
       - [task-progress.test.ts](../tests/engine/content/task-progress.test.ts)
     - `layout/`
       - [fishbone.test.ts](../tests/engine/layout/fishbone.test.ts)
@@ -320,6 +327,7 @@
       - [semantic.test.ts](../tests/markdown/parse/semantic.test.ts)
     - `syntax/`
       - [fence.test.ts](../tests/markdown/syntax/fence.test.ts)
+      - [footnotes.test.ts](../tests/markdown/syntax/footnotes.test.ts)
       - [node-attributes.test.ts](../tests/markdown/syntax/node-attributes.test.ts)
       - [quote-notes.test.ts](../tests/markdown/syntax/quote-notes.test.ts)
   - `platform/`
@@ -365,17 +373,17 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 1916 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 1933 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1014 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11152 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11257 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 946 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3136 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3110 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
@@ -387,5 +395,5 @@
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
 | `src/ui/common/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/ui/outline/outline.ts` | 341 | 上游导入存量；分期收敛 |
-| `src/ui/rendering/inline.ts` | 552 | 上游导入存量；分期收敛 |
+| `src/ui/rendering/inline.ts` | 564 | 上游导入存量；分期收敛 |
 | `src/ui/themes/custom-theme-modal.ts` | 407 | 上游导入存量；分期收敛 |

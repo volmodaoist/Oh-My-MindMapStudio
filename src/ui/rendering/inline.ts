@@ -34,6 +34,8 @@ export interface InlineOptions {
   onTag?: (tag: string, ev: MouseEvent) => void;
   /** 点了任务复选框 */
   onTaskToggle?: (ev: MouseEvent) => void;
+  /** A document-aware badge; unknown definitions remain visible as their Markdown reference. */
+  renderFootnote?: (id: string) => HTMLElement | null;
   /**
    * 取回这个节点上已经建好的 iframe。iframe 一旦从 DOM 里摘下来再插回去就会重新加载，
    * 所以视频这类内容必须复用同一个元素，不能每次重渲染都新建。
@@ -97,7 +99,7 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
   let last = 0;
   for (const m of rest.matchAll(TOKEN_RE)) {
     const idx = m.index ?? 0;
-    if (idx > last) el.appendChild(plainNode(rest.slice(last, idx)));
+    if (idx > last) appendPlain(el, rest.slice(last, idx), opts);
     last = idx + m[0].length;
     if (m[1] !== undefined) {
       el.appendChild(image(m[1], m[2], m[1], opts));
@@ -152,7 +154,17 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
       el.appendChild(e);
     }
   }
-  if (last < rest.length) el.appendChild(plainNode(rest.slice(last)));
+  if (last < rest.length) appendPlain(el, rest.slice(last), opts);
+}
+
+function appendPlain(el: HTMLElement, text: string, opts: InlineOptions): void {
+  let position = 0;
+  for (const match of text.matchAll(/\[\^([^\]\n]+)\]/g)) {
+    const badge = opts.renderFootnote?.(match[1]); if (!badge) continue;
+    if (match.index > position) el.appendChild(plainNode(text.slice(position, match.index)));
+    el.append(badge); position = match.index + match[0].length;
+  }
+  if (position < text.length) el.appendChild(plainNode(text.slice(position)));
 }
 
 /** 普通文字：&nbsp; 显示成不换行空格（Obsidian 渲染 Markdown 也是这样），不露出字样；代码里的照原样 */

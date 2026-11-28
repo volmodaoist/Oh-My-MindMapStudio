@@ -2,6 +2,8 @@
 export { writeNodeAttributes } from "./attributes-write";
 export { fencedLines, openCodeFence, closesCodeFence } from "./fence";
 export type { CodeFence } from "./fence";
+export { footnoteDefinitions, footnoteReferences } from "./footnotes";
+export type { FootnoteDefinition } from "./footnotes";
 export { frontmatterValue, setFrontmatterValue, fillTemplate, withFrontmatter } from "./frontmatter";
 export { COLOR_NAMES, MARKER_RE, splitBlockId, newBlockId, parseNodeColors, DEFAULT_STYLE, markerText, splitMarker, mergeMarker, formatMarker } from "./markers";
 export type { ColorName, Marker } from "./markers";

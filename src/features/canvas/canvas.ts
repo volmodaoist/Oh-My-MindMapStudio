@@ -1,8 +1,11 @@
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
-import type { ContentTarget } from "@/src/platform/rendering";
-import { paintSelection } from "@/src/ui/common";
+import { indexFootnotes, type IndexedFootnote } from "@/src/engine/content";
+import type { ContentTarget, ContentPresentation } from "@/src/platform/rendering";
+import { footnoteReferences } from "@/src/markdown/syntax";
+import { AnnotationEditor } from "@/src/ui/annotations";
+import { paintSelection, HoverPreview } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
  * 画布：把树渲染成 HTML 节点 + SVG 连线，负责平移缩放、选择（多选/框选）、拖拽换父、
@@ -108,8 +111,9 @@ export interface CanvasHost {
   /** 嵌入的图拿到焦点时，截下会和画布按键撞车的 Obsidian 全局热键交给 onKey；返回注销函数 */
   claimKeys?: (el: HTMLElement, onKey: (ev: KeyboardEvent) => void) => () => void;
   /** 渲染节点备注（Obsidian 里用 MarkdownRenderer），缺省为纯文本 */
-  renderNote?: (el: HTMLElement, markdown: string, target?: ContentTarget) => void;
+  renderNote?: (el: HTMLElement, markdown: string, target?: ContentTarget, presentation?: ContentPresentation) => void;
   prepareContent?: () => Promise<void>;
+  refreshContentContext?: () => void;
   /**
    * 分栏预览用：一个单独的渲染作用域，反复 render 时前一次的渲染随即释放，弹窗关掉时 dispose。
    * 不给就没有分栏预览
@@ -809,6 +813,10 @@ export class MindMapCanvas {
   private tableEds = new Map<string, { ed: TableEditor; src: string; node: MindNode }>();
   /** 这一轮渲染里节点编号 → 节点（事件里按编号现查当前的节点；按元素找节点也用它） */
   private nodeById = new Map<string, MindNode>();
+  private footnotes = new Map<string, IndexedFootnote>();
+  private footnotePreview: HoverPreview;
+  private annotationPreview: HoverPreview;
+  private annotationEditor: AnnotationEditor;
   /** 正在拖右下角改大小的那条备注：松手前还没记进 cardState，重新布局时按它来，不然会被改回旧尺寸、一闪一闪 */
   private cardDrag: { id: string; size: NoteCardState } | null = null;
 
@@ -919,6 +927,13 @@ export class MindMapCanvas {
   constructor(container: HTMLElement, opts: CanvasOptions) {
     this.opts = { ...opts };
     this.el = container;
+    this.footnotePreview = new HoverPreview(this.el, (body, source) => {
+      this.wireNoteBody(body); this.fillNoteBody(body, source);
+    }, body => this.releaseNoteTables(body));
+    this.annotationEditor = new AnnotationEditor(this.el);
+    this.annotationPreview = new HoverPreview(this.el, (body, source) => {
+      this.wireNoteBody(body); this.fillNoteBody(body, source);
+    }, body => this.releaseNoteTables(body), "mm-annotation-preview");
     this.el.classList.add("gg-mm-root");
     liveCanvases.add(this);
     this.el.tabIndex = 0;
@@ -1545,6 +1560,7 @@ export class MindMapCanvas {
       this.reflow();
     }
     this.positionNodebar();
+    this.opts.host?.refreshContentContext?.();
     this.opts.onEditableChange?.(editable);
   }
 
@@ -1596,6 +1612,9 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.footnotePreview.dispose();
+    this.annotationPreview.dispose();
+    this.annotationEditor.close();
     for (const editor of this.auxiliaryEdits.keys()) editor.destroy();
     this.auxiliaryEdits.clear();
     if (this.selectionFrame !== null) this.el.win.cancelAnimationFrame(this.selectionFrame);
@@ -1813,6 +1832,11 @@ export class MindMapCanvas {
    */
   private rebuild(): void {
     const doc = this.doc!;
+    this.footnotePreview.invalidate();
+    this.annotationPreview.invalidate();
+    this.footnotes = indexFootnotes(doc);
+    this.opts.host?.refreshContentContext?.();
+    const footnoteOrder = [...this.footnotes].map(([id, def]) => `${id}:${def.number}`).join("\u0001");
     // 概要主题跟着起始节点（编辑挪动之后对上 parent、深度、写法）
     fixTopics(doc.root);
     const theme = resolveTheme(this.opts.theme);
@@ -1855,9 +1879,10 @@ export class MindMapCanvas {
       const prog = progMode === "off" || inReview(node) ? null : taskProgress(node);
       const progText = prog ? progressLabel(prog, progMode) : "";
       const progBelow = !!prog && this.opts.taskProgressPos?.() === "below";
-      const contentSig = [node.text, num ?? "", progText + (progBelow ? "\u0002" : ""), this.noteShown(node) ? "n" : "", tableSig, node.folded ? "f" : "", node.children.length, this.opts.theme, node.callout && this.calloutsHidden ? "c" : "", node.hidden ? "h" : ""].join("\u0001");
+      const contentSig = [node.text, node.annotation ?? "", num ?? "", progText + (progBelow ? "\u0002" : ""), this.noteShown(node) ? "n" : "", tableSig, node.folded ? "f" : "", node.children.length, this.opts.theme, node.callout && this.calloutsHidden ? "c" : "", node.hidden ? "h" : ""].join("\u0001");
+      const signature = node.text.includes("[^") ? `${contentSig}\u0001${footnoteOrder}` : contentSig;
       const sig = [
-        contentSig,
+        signature,
         node.color ?? "",
         node.width ?? "",
         isUnderlineAt(theme, rel) ? "u" : "",
@@ -1876,7 +1901,7 @@ export class MindMapCanvas {
         return;
       }
       const el = reused ?? createDiv();
-      const keepChildren = !!reused && (this.elContent.get(reused) === contentSig || this.editing === node);
+      const keepChildren = !!reused && (this.elContent.get(reused) === signature || this.editing === node);
       if (reused) {
         if (!keepChildren) {
           this.dropTable(node.id);
@@ -1890,7 +1915,7 @@ export class MindMapCanvas {
       }
       if (this.editing !== node) {
         this.elSigs.set(el, sig);
-        this.elContent.set(el, contentSig);
+        this.elContent.set(el, signature);
       }
       el.className = "gg-mm-node";
       if (this.editing === node) el.classList.add("is-editing");
@@ -1949,6 +1974,7 @@ export class MindMapCanvas {
           renderPdfCrop: this.opts.host?.renderPdfCrop,
           onImageLoad: () => this.scheduleReflow(),
           onTag: (tag) => this.opts.host?.openTag?.(tag),
+          renderFootnote: id => this.footnoteBadge(id),
           onTaskToggle: () => {
             // 背诵模式下勾选框是题目的答案，点了不能改
             if (!this.opts.editable || this.recite) return;
@@ -2019,6 +2045,20 @@ export class MindMapCanvas {
         // 放下面：前面插一个占满整行的空元素把它挤到下一行，宽度只有胶囊自己那么宽
         if (progBelow) el.append(createSpan({ cls: "mm-progress-break" }));
         el.append(chip);
+      }
+
+      if (!keepChildren && node.annotation) {
+        const badge = this.el.ownerDocument.createElement("button");
+        badge.type = "button"; badge.className = "mm-annotation-icon";
+        badge.setAttribute("aria-label", t("annotation.view"));
+        badge.append(icon("callout"));
+        badge.addEventListener("pointerdown", event => event.stopPropagation());
+        badge.addEventListener("mouseenter", () => this.annotationPreview.show(badge, () => live().annotation ?? null));
+        badge.addEventListener("mouseleave", () => this.annotationPreview.hideSoon());
+        badge.addEventListener("focus", () => this.annotationPreview.show(badge, () => live().annotation ?? null));
+        badge.addEventListener("blur", () => this.annotationPreview.hideSoon());
+        badge.addEventListener("click", event => { event.stopPropagation(); if (this.opts.editable && !this.locked) this.editAnnotation(live()); });
+        el.append(badge);
       }
 
       if (!keepChildren && this.noteShown(node)) {
@@ -6314,6 +6354,24 @@ export class MindMapCanvas {
     return found;
   }
 
+  private footnoteBadge(id: string): HTMLElement | null {
+    const definition = this.footnotes.get(id); if (!definition) return null;
+    const badge = this.el.ownerDocument.createElement("sup"); badge.className = "mm-footnote";
+    const button = badge.createEl("button", { text: String(definition.number || id), attr: { type: "button", "aria-label": `[^${id}]` } });
+    button.dataset.footnoteId = id;
+    badge.addEventListener("pointerdown", event => event.stopPropagation());
+    badge.addEventListener("dblclick", event => event.stopPropagation());
+    badge.addEventListener("click", event => {
+      event.stopPropagation();
+      const uid = this.footnotes.get(id)?.uid;
+      const target = uid && this.doc ? findById(this.doc.root, uid) : null;
+      if (target) { this.unfoldAncestors(target); this.revealPath(pathOf(target)); }
+    });
+    badge.addEventListener("mouseenter", () => this.footnotePreview.show(badge, () => this.footnotes.get(id)?.body ?? null));
+    badge.addEventListener("mouseleave", () => this.footnotePreview.hideSoon());
+    return badge;
+  }
+
   /** 从别处定位过来选中的（分屏联动、点链接跳过来、从 Markdown 切过来）：不弹浮动工具栏；在这张图里点一下、键盘挪一下就照常出（zhiqiang 反馈） */
   private quietSel = false;
 
@@ -8791,6 +8849,8 @@ export class MindMapCanvas {
         { title: `${node.body ? t("menu.editNote") : t("menu.addNote")}  ${sc("Mod", "Shift", "M")}`, icon: "sticky-note", run: () => this.toggleNotePopover(node, true) },
       );
       if (this.noteShown(node)) entries.push({ title: t("menu.deleteNote"), icon: "trash-2", run: () => this.deleteNote(node) });
+      entries.push({ title: t(node.annotation ? "annotation.edit" : "annotation.add"), icon: "message-square", run: () => this.editAnnotation(node) });
+      if (node.annotation) entries.push({ title: t("annotation.delete"), icon: "trash-2", run: () => this.saveAnnotation(node.id, node.annotation ?? "", "") });
       entries.push(
         // 带标注的节点：编辑、颜色、删除收进「标注」二级菜单（颜色原来只在气泡上右键才有，不好找，蝈蝈）；
         // 第一层项数不变，菜单才放得进窗口
@@ -9719,6 +9779,22 @@ export class MindMapCanvas {
     this.render();
     this.el.focus({ preventScroll: true });
     this.notify();
+  }
+
+  /** Annotation writes use the same notify/session pipeline as node edits, independently of body cards. */
+  editAnnotation(node: MindNode): void {
+    if (!this.opts.editable || this.locked || this.recite) return;
+    this.closePopover();
+    this.annotationPreview.dispose();
+    this.annotationEditor.open(node.annotation ?? "", (expected, next) => this.saveAnnotation(node.id, expected, next));
+  }
+
+  private saveAnnotation(uid: string, expected: string, next: string): void {
+    const node = this.nodeById.get(uid);
+    if (!node || !this.opts.editable || this.locked || this.recite || (node.annotation ?? "") !== expected) throw new Error("Annotation changed or is read-only");
+    if (expected === next) return;
+    node.annotation = next || undefined;
+    this.render(); this.notify();
   }
 
   /** 删掉备注：右键的是选中的节点之一时，选中的几个一起删 */
@@ -11047,28 +11123,57 @@ export class MindMapCanvas {
     };
   }
 
-  async prepareContent(): Promise<void> { await this.opts.host?.prepareContent?.(); }
+  private readonly notePresentation: ContentPresentation = {
+    footnotes: markdown => [...new Set(footnoteReferences(markdown, false))].flatMap(id => {
+      const def = this.footnotes.get(id);
+      return def ? [`[^${id}]: ${def.body.replace(/\n/g, "\n    ")}`] : [];
+    }).join("\n\n"),
+    onRendered: (root, markdown) => {
+      const refs = footnoteReferences(markdown, false).filter(id => this.footnotes.has(id));
+      const native = [...root.querySelectorAll<HTMLElement>("sup.footnote-ref")];
+      if (native.length === refs.length) native.forEach((el, i) => { const badge = this.footnoteBadge(refs[i]); if (badge) el.replaceWith(badge); });
+      for (const badge of root.querySelectorAll<HTMLElement>(".mm-footnote")) {
+        const button = badge.querySelector<HTMLButtonElement>("button"), id = button?.dataset.footnoteId;
+        if (id && button) { const def = this.footnotes.get(id); if (def) button.textContent = String(def.number || id); else badge.replaceWith(root.ownerDocument.createTextNode(`[^${id}]`)); }
+      }
+      for (const section of root.querySelectorAll(".footnotes")) if (section.querySelector(".footnote-backref")) section.remove();
+    },
+  };
 
-  private fillNoteBody(body: HTMLElement, note: string, node?: MindNode): void {
-    // 换掉了的卡片、关掉的窗口里的表格：销毁（表格编辑器在文档上挂着监听）
+  async prepareContent(): Promise<void> {
+    // Async content may create cards or change their size before ResizeObserver's queued layout runs.
+    // Measure it, await any mounts created by that layout, then capture the complete scene.
+    for (let pass = 0; pass < 2; pass++) {
+      await this.opts.host?.prepareContent?.();
+      if (this.reflowTimer !== null) { this.el.win.clearTimeout(this.reflowTimer); this.reflowTimer = null; }
+      if (this.doc && this.els.size) this.reflow();
+    }
+  }
+
+  private releaseNoteTables(body: HTMLElement): void {
     for (const t of this.noteTableEds) {
       if (t.el.isConnected && !body.contains(t.el)) continue;
       t.ed.destroy();
       this.noteTableEds.delete(t);
     }
+  }
+
+  private fillNoteBody(body: HTMLElement, note: string, node?: MindNode): void {
+    // 换掉了的卡片、关掉的窗口里的表格：销毁（表格编辑器在文档上挂着监听）
+    this.releaseNoteTables(body);
     const host = this.opts.host;
     if (host?.renderNote) {
       body.classList.add("markdown-rendered");
       const parts = splitNoteTables(unescapeNote(note));
       if (parts.length === 1 && "md" in parts[0]) {
-        host.renderNote(body, parts[0].md, node ? this.noteTarget(node) : undefined);
+        host.renderNote(body, parts[0].md, node ? this.noteTarget(node) : undefined, this.notePresentation);
         return;
       }
       body.empty();
       // 带 gogoga-table 注释的表格用脑图的表格组件画（只读）：合并单元格、底色、列宽和节点表格一样显示
       for (const part of parts) {
         if ("md" in part) {
-          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md, node ? this.noteTarget(node) : undefined);
+          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md, node ? this.noteTarget(node) : undefined, this.notePresentation);
           continue;
         }
         const wrap = body.createDiv({ cls: "mm-node-table mm-note-table" });
@@ -11079,7 +11184,7 @@ export class MindMapCanvas {
         const ed = new TableEditor(wrap, part.table, {
           readonly: true,
           onChange: () => {},
-          renderMarkdown: (cell, md) => host.renderNote!(cell, md),
+          renderMarkdown: (cell, md) => host.renderNote!(cell, md, undefined, this.notePresentation),
           setIcon: host.setIcon,
           openLink: host.openLink ? (href, ev) => host.openLink!(href, true, ev) : undefined,
           hoverLink: host.hoverLink,
