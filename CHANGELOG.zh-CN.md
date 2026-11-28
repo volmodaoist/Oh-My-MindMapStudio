@@ -4,6 +4,10 @@ gogoga Mind Map 每个版本的主要变化都记在这里。格式参照 [Keep 
 
 ## [Unreleased]
 
+## [0.3.3] - Foundation development
+
+- 采用 gogoga 0.94.0 为基础，加入 H1 森林、原文文档会话、原生大纲、缩略图和插件内容渲染。此为开发快照，保留上游作者信息。
+
 ## [0.94.0] - 2026-11-23
 
 ### 新增
@@ -1395,3 +1399,5 @@ gogoga Mind Map 每个版本的主要变化都记在这里。格式参照 [Keep 
 [0.3.2]: https://github.com/JackWeiGogoga/gogoga-mindmap/compare/0.3.1...0.3.2
 [0.3.1]: https://github.com/JackWeiGogoga/gogoga-mindmap/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/JackWeiGogoga/gogoga-mindmap/releases/tag/0.3.0
+
+[0.3.3]: https://github.com/volmodaoist/Obsidian-Mindmap-Studio/compare/cbb2517...feat/gogoga-foundation

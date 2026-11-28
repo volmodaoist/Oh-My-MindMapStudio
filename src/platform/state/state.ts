@@ -27,7 +27,7 @@ export type StateSection = keyof SectionValues;
 type StateData = { [S in StateSection]: Record<string, SectionValues[S]> };
 
 const SECTIONS: StateSection[] = ["hiddenCallouts", "locked", "notesExpanded", "noteCards"];
-const VIEWPORT_KEY = "gogoga-mindmap-viewports";
+const VIEWPORT_KEY = "mindmap-studio-viewports";
 const MAX_VIEWPORTS = 50;
 
 /** 记下的平移、画布宽高的绝对值上限：再大就是坏数据（正常的图远到不了） */
@@ -148,11 +148,6 @@ export class FileStateStore {
     this.saveSoon();
   }
 
-  /** 迁移用：只补上还没有的键，已有的（比如别的设备先迁好的）不覆盖 */
-  fill<S extends StateSection>(section: S, entries: Record<string, SectionValues[S]>): void {
-    for (const [path, value] of Object.entries(entries)) if (this.data[section][path] === undefined) this.set(section, path, value);
-  }
-
   rename(oldPath: string, newPath: string): void {
     for (const s of SECTIONS) {
       const v = this.data[s][oldPath];
@@ -254,15 +249,6 @@ export class ViewportStore {
     this.save();
   }
 
-  /** 迁移用：只补上还没有的 */
-  fill(entries: Record<string, SavedViewport>): void {
-    for (const [k, v] of Object.entries(entries)) {
-      const ok = cleanViewport(v);
-      if (ok) this.all[k] ??= ok;
-    }
-    this.save();
-  }
-
   rename(oldPath: string, newPath: string): void {
     const vp = this.all[oldPath];
     if (!vp) return;
@@ -286,12 +272,3 @@ export class ViewportStore {
     this.app.saveLocalStorage(VIEWPORT_KEY, Object.keys(this.all).length ? JSON.stringify(this.all) : null);
   }
 }
-
-/** 0.28.2 以前记在 data.json 里的按文件状态，加载时迁走 */
-export interface LegacyFileState {
-  viewports?: Record<string, SavedViewport>;
-  hiddenCallouts?: string[];
-  notesExpandedFiles?: Record<string, boolean>;
-  lockedFiles?: string[];
-}
-export const LEGACY_KEYS: (keyof LegacyFileState)[] = ["viewports", "hiddenCallouts", "notesExpandedFiles", "lockedFiles"];

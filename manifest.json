@@ -1,11 +1,10 @@
 {
-  "id": "gogoga-mindmap",
-  "name": "gogoga Mind Map",
-  "version": "0.94.0",
-  "minAppVersion": "1.8.7",
+  "id": "mindmap-studio",
+  "name": "Oh-My-Mindmap-Studio",
+  "version": "0.3.3",
+  "minAppVersion": "1.13.0",
   "description": "Edit Markdown notes as XMind-style mind maps. Headings and list items become nodes, and edits on either side stay in sync.",
-  "author": "jackwei",
+  "author": "volmodaoist",
   "isDesktopOnly": false,
-  "authorUrl": "https://github.com/JackWeiGogoga",
-  "fundingUrl": "https://afdian.com/a/jackweigogoga"
+  "authorUrl": "https://github.com/volmodaoist"
 }
