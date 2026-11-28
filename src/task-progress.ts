@@ -1,5 +1,5 @@
 import { taskState } from "./inline";
-import type { MindNode } from "./model";
+import type { MindNode } from "@/src/engine/nodes";
 
 /** 任务完成度怎么显示（群里蝈蝈的建议）：关、百分比、完成数/总数、两者都显示 */
 export type TaskProgressMode = "off" | "percent" | "count" | "both";

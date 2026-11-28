@@ -13,7 +13,7 @@
  */
 
 import { t } from "./i18n";
-import { boxGroups, type BranchLayout, isSummaryTopic, MindNode, type RelShape, summaryGroups, visibleChildren } from "./model";
+import { boxGroups, type BranchLayout, isSummaryTopic, MindNode, type RelShape, summaryGroups, visibleChildren } from "@/src/engine/nodes";
 
 export type Structure =
   | "logic-right"

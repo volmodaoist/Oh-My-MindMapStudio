@@ -4,7 +4,7 @@
  */
 
 import { t } from "./i18n";
-import { type BranchLayout, createNode, DocStyle, MindDoc, MindNode } from "./model";
+import { type BranchLayout, createNode, DocStyle, MindDoc, MindNode } from "@/src/engine/nodes";
 import { isFishbone, isTimeline, isTimelineH, type Structure } from "./layout";
 import { DEFAULT_STYLE, serializeMarkdown } from "./markdown";
 

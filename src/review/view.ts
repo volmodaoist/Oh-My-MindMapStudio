@@ -8,7 +8,7 @@
 import { ItemView, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, setTooltip, TFile, type WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n";
 import { subtreeToList } from "../markdown";
-import { type MindNode, pathOf } from "../model";
+import { type MindNode, pathOf } from "@/src/engine/nodes";
 import { taskState } from "../inline";
 import { dayNumber, formatInterval, type Grade, Rating, State } from "./core/schedule";
 import { Session } from "./core/session";

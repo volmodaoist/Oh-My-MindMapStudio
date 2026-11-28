@@ -8,7 +8,7 @@
  */
 import { isAnswer, splitMarkers, taskState } from "../inline";
 import { frontmatterValue } from "../markdown";
-import type { MindDoc, MindNode } from "../model";
+import type { MindDoc, MindNode } from "@/src/engine/nodes";
 
 export const REVIEW_KEY = "mindmap-review";
 

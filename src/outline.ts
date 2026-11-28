@@ -9,7 +9,7 @@ import type { MindMapCanvas } from "./canvas";
 import { t } from "./i18n";
 import { InlineEditor } from "./inline-editor";
 import { plainText } from "./inline";
-import { isSummaryTopic, MindNode, numberLabel, walkMap, withTopics } from "./model";
+import { isSummaryTopic, MindNode, numberLabel, walkMap, withTopics } from "@/src/engine/nodes";
 
 /** 大纲折叠（#49）：默认大纲自己记折叠，不动脑图；打开 sync 就和以前一样直接折叠脑图 */
 export interface OutlineFoldOptions {

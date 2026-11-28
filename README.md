@@ -260,7 +260,7 @@ Rendering reuses DOM elements by node ID and only rebuilds elements whose conten
 | File | Responsibility |
 |---|---|
 | `src/markdown.ts` | Markdown ⇄ tree, lossless round-trip |
-| `src/model.ts` | Tree model and add/delete/move operations |
+| `src/engine/nodes/canvas-model.ts` | Tree model and add/delete/move operations |
 | `src/layout.ts` | Layout engine (logic chart / left-and-right) and connector geometry |
 | `src/canvas.ts` | Rendering, pan and zoom, selection, inline editing, keyboard |
 | `src/view.ts` | Obsidian `TextFileView`: reads and writes the file, and holds the undo stack |

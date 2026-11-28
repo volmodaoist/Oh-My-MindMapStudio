@@ -8,7 +8,7 @@
 import { blockTable, findTables, writeBlock } from "./table/core/find";
 import { emptyTable, serializeBlock, type Table } from "./table/core/table";
 import { MARKER_RE, normalizeNote, parseMarkdown, pathAtLine, unescapeNote, type RootRule } from "./markdown";
-import { findByPath, type MindNode } from "./model";
+import { findByPath, type MindNode } from "@/src/engine/nodes";
 
 export interface NoteTable {
   table: Table;

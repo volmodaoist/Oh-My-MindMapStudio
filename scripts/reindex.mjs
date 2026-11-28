@@ -1,0 +1,45 @@
+/** 根据实际文件维护代码索引；--check 只核对，默认写回。 */
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join, relative } from "node:path";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const index = join(root, ".agents/index.md");
+const lines = [
+  "# 开发索引", "",
+  "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",
+  "- `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。",
+  "- 运行时画布投影归 engine；持久文档归 domain/document。", "",
+  "## 代码结构索引", "",
+];
+const sources = [];
+function list(directory, depth) {
+  const entries = readdirSync(join(root, directory), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of entries) {
+    const path = `${directory}/${entry.name}`;
+    if (entry.isDirectory()) {
+      lines.push(`${"  ".repeat(depth)}- \`${entry.name}/\``);
+      list(path, depth + 1);
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".json")) {
+      lines.push(`${"  ".repeat(depth)}- [${entry.name}](../${path})`);
+      if (directory.startsWith("src")) sources.push(path);
+    }
+  }
+}
+for (const directory of ["src", "tests"]) {
+  lines.push(`- \`${directory}/\``);
+  list(directory, 1);
+  lines.push("");
+}
+lines.push("## 文件规模与导入豁免", "",
+  "- 超限项为上游导入存量，按职责分期收敛；新增源文件不超过 300 行。",
+  "- 索引由 `node scripts/reindex.mjs` 更新，`--check` 核对实际清单和行数。", "",
+  "| 文件 | 行数 | 原因 |", "|---|---:|---|");
+for (const path of sources.sort()) {
+  const count = readFileSync(join(root, path), "utf8").split(/\r?\n/).length - 1;
+  if (count > 300) lines.push(`| \`${path}\` | ${count} | 上游导入存量；分期收敛 |`);
+}
+const expected = lines.join("\n") + "\n";
+if (process.argv.includes("--check")) {
+  if (readFileSync(index, "utf8") !== expected) throw new Error(`${relative(root, index)} is stale; run node scripts/reindex.mjs`);
+} else writeFileSync(index, expected);
