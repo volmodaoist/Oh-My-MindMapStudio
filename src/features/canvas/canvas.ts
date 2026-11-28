@@ -7,7 +7,7 @@ import {
   type StrokePoint,
 } from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
-import { selectionDrag } from "./drag-mode";
+import { selectionDrag, rootDragPans } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
@@ -7556,12 +7556,34 @@ export class MindMapCanvas {
           this.setPrimary(node);
           this.opts.onSelectionChange?.(this.primary, [...this.selected]);
         }
+        // 单个 H1 的中心主题充当画布拖动入口，不创建自由主题或写入 pos。
+        if (
+          ev.button === 0 &&
+          ev.pointerType !== "touch" &&
+          this.doc &&
+          rootDragPans(node, this.doc)
+        ) {
+          this.capture(ev);
+          this.pan = {
+            x: ev.clientX,
+            y: ev.clientY,
+            tx: this.tx,
+            ty: this.ty,
+            moved: false,
+            onNode: true,
+            button: 0,
+          };
+          return;
+        }
         if (ev.pointerType === "touch") {
           // 触屏没有悬停，按住 400ms 不动才拖节点；一动就当作平移画布
           this.cancelTouchPress();
           const timer = window.setTimeout(() => {
             const tp = this.touchPress;
             this.touchPress = null;
+            if (this.doc && rootDragPans(node, this.doc)) {
+              return;
+            }
             this.pan = null;
             if (tp && this.opts.editable && (node.depth > 0 || isTreeRoot(node))) {
               this.startDrag(node, tp.ev);
@@ -9186,7 +9208,10 @@ export class MindMapCanvas {
     this.drag.ghost.style.top = `${ev.clientY - host.top + 12}px`;
     const w = this.toWorld(ev.clientX, ev.clientY);
     this.drag.last = w;
-    const target = this.findDropTarget(w.x, w.y, this.drag.subtree);
+    // H1 中心主题保持独立的树身份，不参与分支挂接判定。
+    const target = isTreeRoot(this.drag.node)
+      ? null
+      : this.findDropTarget(w.x, w.y, this.drag.subtree);
     this.drag.target = target;
     for (const el of this.els.values()) {
       el.classList.remove("is-drop-target");
