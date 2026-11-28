@@ -383,7 +383,7 @@
 |---|---:|---|
 | `src/core/i18n/i18n.ts` | 1935 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
-| `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
+| `src/engine/layout/layout.ts` | 1590 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
 | `src/features/canvas/canvas.ts` | 11280 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
