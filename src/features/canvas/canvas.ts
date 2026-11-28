@@ -1,3 +1,4 @@
+import { selectionDrag } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
@@ -5667,7 +5668,7 @@ export class MindMapCanvas {
       this.capture(ev);
       this.pendingMenu = null;
       if (ev.button === 0) this.activateGroup(null);
-      if (ev.button === 0 && (ev.shiftKey || marqueeMode)) {
+      if (selectionDrag(ev, marqueeMode)) {
         this.startMarquee(ev, ev.shiftKey || ev.metaKey || ev.ctrlKey);
         return;
       }

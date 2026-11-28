@@ -14,6 +14,19 @@ try{
  const beforePan=await host.page.evaluate(()=>__entryView.canvas.getViewState().tx);
  await host.page.mouse.move(canvasBox.x+80,canvasBox.y+80);await host.page.mouse.down();await host.page.mouse.move(canvasBox.x+120,canvasBox.y+100);await host.page.mouse.up();
  const afterPan=await host.page.evaluate(()=>__entryView.canvas.getViewState().tx);if(Math.abs(afterPan-beforePan)<20)throw Error('Default drag did not pan');
+ const panState=await host.page.evaluate(()=>__entryView.canvas.getViewState());
+ await host.page.keyboard.down('Meta');
+ await host.page.mouse.move(canvasBox.x+50,canvasBox.y+50);await host.page.mouse.down();await host.page.mouse.move(canvasBox.x+200,canvasBox.y+180);
+ if(!await host.page.locator('.mm-marquee').count())throw Error('Cmd drag did not create marquee');
+ await host.page.mouse.up();await host.page.keyboard.up('Meta');
+ if(await host.page.evaluate(()=>__entryView.canvas.getViewState().tx)!==panState.tx)throw Error('Cmd marquee moved viewport');
+ await host.page.evaluate(()=>{__entryView.canvas.opts.marqueeDrag=()=>true;});
+ await host.page.mouse.move(canvasBox.x+50,canvasBox.y+50);await host.page.mouse.down();await host.page.mouse.move(canvasBox.x+200,canvasBox.y+180);
+ if(!await host.page.locator('.mm-marquee').count())throw Error('Selection default did not create marquee');
+ await host.page.mouse.up();await host.page.keyboard.down('Meta');
+ await host.page.mouse.move(canvasBox.x+50,canvasBox.y+50);await host.page.mouse.down();await host.page.mouse.move(canvasBox.x+100,canvasBox.y+100);await host.page.mouse.up();await host.page.keyboard.up('Meta');
+ if(await host.page.locator('.mm-marquee').count())throw Error('Cmd pan created marquee');
+ await host.page.evaluate(()=>{__entryView.canvas.opts.marqueeDrag=()=>false;});
  await host.page.locator('.gg-mm-root').first().dblclick({position:{x:70,y:70}});
  if(await host.page.evaluate(()=>__entryView.canvas.layout.placed.size)!==4)throw Error('Blank double click created a topic');
  const report=await host.page.evaluate(async()=>{
