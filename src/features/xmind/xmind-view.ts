@@ -7,7 +7,7 @@ import { describeLost, imageExt, parseXmind, sheetImageUrls, XmindSheet, xmindRo
 import { VIEW_TYPE_MINDMAP } from "@/src/features/view";
 import type MindMapPlugin from "@/src/main";
 
-export const VIEW_TYPE_XMIND = "mindmap-xmind";
+export const VIEW_TYPE_XMIND = "mindmap-studio-xmind";
 
 /** 直接打开 vault 里的 .xmind：只读渲染，可一键转成 Markdown 笔记 */
 export class XmindView extends FileView {

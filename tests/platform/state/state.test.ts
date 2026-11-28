@@ -48,7 +48,7 @@ test("state.json：别的设备改过文件，本机改动合并上去，不覆�
   assert.equal(s.get("locked", "远端.md"), true);
 });
 
-test("state.json：改名、删除、迁移只补不覆盖、坏文件当空", async () => {
+test("state.json：改名、删除和坏文件当空", async () => {
   const { adapter, files, remote } = fakeAdapter();
   const s = new FileStateStore(adapter, "s.json");
   s.set("locked", "old.md", true);
@@ -58,9 +58,7 @@ test("state.json：改名、删除、迁移只补不覆盖、坏文件当空", a
   s.remove("new.md");
   assert.equal(s.get("locked", "new.md"), undefined);
   s.set("notesExpanded", "c.md", false);
-  s.fill("notesExpanded", { "c.md": true, "d.md": true });
   assert.equal(s.get("notesExpanded", "c.md"), false);
-  assert.equal(s.get("notesExpanded", "d.md"), true);
   await s.flush();
   assert.ok(files.has("s.json"));
   remote("{oops");

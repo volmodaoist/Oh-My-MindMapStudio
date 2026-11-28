@@ -1,7 +1,7 @@
 {
-  "name": "gogoga-mindmap",
-  "version": "0.94.0",
-  "description": "XMind 风格的 Obsidian 思维导图：Markdown 与脑图双向互转，现代审美，零依赖。",
+  "name": "oh-my-mindmap-studio",
+  "version": "0.3.3",
+  "description": "Local-first Markdown mind map editor for Obsidian, with H1 forests and source-preserving editing.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,14 @@
     "install-vault": "node scripts/install-vault.mjs",
     "gen-bench": "node scripts/gen-bench.mjs",
     "lint": "eslint .",
-    "check:gates": "node scripts/check-gates.mjs"
+    "check:gates": "node scripts/check-gates.mjs",
+    "verify:navigation": "node scripts/verify-navigation.mjs",
+    "verify:plugins": "node scripts/verify-plugin-content.mjs",
+    "verify:annotations": "node scripts/verify-annotations.mjs",
+    "verify:footnotes": "node scripts/verify-footnotes.mjs",
+    "verify:document": "node scripts/verify-document-editing.mjs",
+    "verify:entry": "node scripts/verify-entry.mjs",
+    "bench:canvas": "node scripts/bench-canvas.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",

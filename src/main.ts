@@ -61,7 +61,7 @@ import { htmlCharset, titleFromHtml } from "@/src/domain/content";
 import { PdfExcerpt } from "@/src/features/pdf-excerpt";
 import { Key, setLocale, t } from "@/src/core/i18n";
 import { setLanguage as setTableLanguage } from "@/src/table/editor/i18n";
-import { MARKDOWN_ICON, MINDMAP_ICON, MINDMAP_LIST_ICON } from "@/src/ui/common";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
 import { registerMindMapIcon } from "@/src/ui/common/register-icons";
 import { PropertyIconDecorator } from "@/src/ui/markdown-editor/property-icon";
 import { MenuLike, registerNotebookNavigatorMenus } from "@/src/platform/workspace";
@@ -94,11 +94,11 @@ import { VIEW_TYPE_XMIND, XmindView } from "@/src/features/xmind/xmind-view";
 import { MindMapEmbed, registerMindMapEmbeds } from "@/src/features/embed";
 import { AttachmentJanitor } from "@/src/platform/files";
 import { scrollEditorLineToCenter, scrollParentWithin, scrollWithin } from "@/src/ui/markdown-editor";
-import { FileStateStore, LEGACY_KEYS, LegacyFileState, NoteCards, ViewportStore } from "@/src/platform/state";
+import { FileStateStore, NoteCards, ViewportStore } from "@/src/platform/state";
 
 const FRONTMATTER_KEY = "mindmap";
 /** 页面预览的来源 id；注册后「页面预览」设置里会出现本插件的开关，默认和 Obsidian 一样按住 ⌘ 才弹 */
-const HOVER_SOURCE = "gogoga-mindmap";
+const HOVER_SOURCE = "mindmap-studio";
 /** 文件列表插件（Notebook Navigator、Iconize 等）读的图标属性 */
 const ICON_KEY = "icon";
 
@@ -553,7 +553,8 @@ export default class MindMapPlugin extends Plugin {
   }
 
   async loadSettings(): Promise<void> {
-    const raw = ((await this.loadData()) as (Partial<MindMapSettings> & LegacyFileState) | null) ?? {};
+    const saved = ((await this.loadData()) as Partial<MindMapSettings> | null) ?? {};
+    const raw = Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter(key => key in saved).map(key => [key, saved[key as keyof MindMapSettings]])) as Partial<MindMapSettings>;
     this.settings = { ...DEFAULT_SETTINGS, ...raw };
     // 复习选项是嵌套的：缺的项用默认值补上，也别和默认值共用一个对象
     this.settings.review = { ...DEFAULT_REVIEW_PREFS, ...(raw.review ?? {}) };
@@ -562,36 +563,8 @@ export default class MindMapPlugin extends Plugin {
     this.fileState = new FileStateStore(this.app.vault.adapter, `${this.manifest.dir}/state.json`);
     await this.fileState.load();
     this.viewports = new ViewportStore(this.app);
-    // 0.28.2 以前这些按文件的状态都记在 data.json 里：搬过去，再从设置里删掉
-    if (LEGACY_KEYS.some((k) => k in raw)) {
-      const flags = (list?: string[]) => Object.fromEntries((list ?? []).map((p) => [p, true]));
-      this.fileState.fill("hiddenCallouts", flags(raw.hiddenCallouts));
-      this.fileState.fill("locked", flags(raw.lockedFiles));
-      this.fileState.fill("notesExpanded", raw.notesExpandedFiles ?? {});
-      if (raw.viewports) this.viewports.fill(raw.viewports);
-      const s = this.settings as MindMapSettings & LegacyFileState;
-      for (const k of LEGACY_KEYS) delete s[k];
-      await this.fileState.flush();
-      await this.saveSettings();
-    }
     this.settings.customThemes = this.settings.customThemes.map(normalizeCustomTheme);
-    // 0.60 以前「嵌入的脑图隐藏工具栏」是个开关：开着的迁到「自动隐藏」，旧键删掉
-    if ("embedToolbarAutoHide" in raw) {
-      const s = this.settings as MindMapSettings & { embedToolbarAutoHide?: boolean };
-      if (!("embedToolbar" in raw) && s.embedToolbarAutoHide) this.settings.embedToolbar = "autohide";
-      delete s.embedToolbarAutoHide;
-      await this.saveSettings();
-    }
-    // 0.56 以前的「打 1. 开始编号」叫 autoNumber、默认关；改名后按新默认（开）来，旧键删掉
-    if ("autoNumber" in raw) {
-      delete (this.settings as MindMapSettings & { autoNumber?: boolean }).autoNumber;
-      await this.saveSettings();
-    }
-    // 0.3.x 用的是借来的 lucide:git-fork；裸的 mindmap-tree 又不被文件列表插件认，统一迁到带前缀的值
-    if (this.settings.listIcon === "lucide:git-fork" || this.settings.listIcon === MINDMAP_ICON) {
-      this.settings.listIcon = MINDMAP_LIST_ICON;
-      await this.saveSettings();
-    }
+
   }
 
   /**
