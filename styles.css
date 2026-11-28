@@ -398,7 +398,6 @@ body { --gg-mm-styles-loaded: 1; }
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: default;
-  transition: box-shadow 0.12s ease;
 }
 
 /* 按层级着色（设置里）：背景上叠一层很淡的层级色，原来的背景、文字不变；下划线式的主题没有背景，不叠 */

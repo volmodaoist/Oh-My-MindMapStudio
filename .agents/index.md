@@ -180,6 +180,7 @@
       - [icon.ts](../src/ui/common/icon.ts)
       - [index.ts](../src/ui/common/index.ts)
       - [register-icons.ts](../src/ui/common/register-icons.ts)
+      - [selection.ts](../src/ui/common/selection.ts)
     - `markdown-editor/`
       - [index.ts](../src/ui/markdown-editor/index.ts)
       - [note-colors-core.ts](../src/ui/markdown-editor/note-colors-core.ts)
@@ -302,6 +303,8 @@
   - `table/`
     - [table-sync.test.ts](../tests/table/table-sync.test.ts)
   - `ui/`
+    - `common/`
+      - [selection.test.ts](../tests/ui/common/selection.test.ts)
     - `markdown-editor/`
       - [note-colors.test.ts](../tests/ui/markdown-editor/note-colors.test.ts)
       - [note-format-bar.test.ts](../tests/ui/markdown-editor/note-format-bar.test.ts)
@@ -326,7 +329,7 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11074 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11071 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 301 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1347 | 上游导入存量；分期收敛 |

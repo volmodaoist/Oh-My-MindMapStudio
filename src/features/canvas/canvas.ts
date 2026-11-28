@@ -1,3 +1,4 @@
+import { paintSelection } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
  * 画布：把树渲染成 HTML 节点 + SVG 连线，负责平移缩放、选择（多选/框选）、拖拽换父、
@@ -892,6 +893,7 @@ export class MindMapCanvas {
   private retryTimer: number | null = null;
   private retries = 0;
   private disposers: (() => void)[] = [];
+  private selectionFrame: number | null = null;
   private opts: CanvasOptions;
   private formatBar: HTMLElement | null = null;
   /** 正在编辑备注时：格式命令、快捷键改的是备注里选中的字，不是节点 */
@@ -1568,6 +1570,7 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    if (this.selectionFrame !== null) this.el.win.cancelAnimationFrame(this.selectionFrame);
     if (this.mapReview) this.endMapReview();
     if (this.zen) this.setZen(false);
     liveCanvases.delete(this);
@@ -6347,15 +6350,13 @@ export class MindMapCanvas {
   }
 
   private syncSelectionClasses(): void {
-    for (const [id, el] of this.els) {
-      let node: MindNode | null = null;
-      for (const s of this.selected) if (s.id === id) node = s;
-      el.classList.toggle("is-selected", node !== null);
-    }
+    paintSelection(this.els, this.selected);
     if (this.selected.size) this.activeGroup = null;
     if (this.selected.size && this.activeRel) this.activateRel(null);
     this.syncRangeHandles();
-    this.positionNodebar();
+    // Read geometry after the browser applies selection styles, rather than forcing layout inside the pointer handler.
+    if (this.selectionFrame !== null) this.el.win.cancelAnimationFrame(this.selectionFrame);
+    this.selectionFrame = this.el.win.requestAnimationFrame(() => { this.selectionFrame = null; this.positionNodebar(); });
     this.opts.onSelectionChange?.(this.primary, [...this.selected]);
   }
 
@@ -6617,11 +6618,7 @@ export class MindMapCanvas {
         if (node && !node.virtual) this.selected.add(node);
       }
     }
-    for (const [id, el] of this.els) {
-      let hit = false;
-      for (const s of this.selected) if (s.id === id) hit = true;
-      el.classList.toggle("is-selected", hit);
-    }
+    paintSelection(this.els, this.selected);
   }
 
   private endMarquee(): void {
