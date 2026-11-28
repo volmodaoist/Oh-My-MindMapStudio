@@ -1,6 +1,5 @@
 /** CodeTab OpenAPI：发现、活动句柄与宿主最新值同步；Busy 等状态通知重试，不覆盖草稿。 */
 import { createSerialQueue } from '@/src/core/concurrency';
-import { createWarnOnce } from '@/src/core/errors';
 import type { CodeTabApi, CodeTabApiRequest, CodeTabHandle, CodeTabRenderOptions, CodeTabUpdate } from './code-tab-api';
 
 export function getCodeTabApi(doc: Document): CodeTabApi | null {
@@ -19,7 +18,7 @@ function hasCode(error: unknown, code: string): boolean {
 /** 更新串行执行；只保留最新宿主值，订阅只排任务，避免保存回调同步等待 update。 */
 export class CodeTabSession {
 	private readonly serial = createSerialQueue();
-	private readonly warn = createWarnOnce();
+	private readonly warn = (message: string, error: unknown): void => console.error(message, error);
 	private pending: CodeTabUpdate | null = null;
 	private queued = false;
 	private closed = false;

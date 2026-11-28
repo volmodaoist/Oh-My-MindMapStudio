@@ -1,71 +1,122 @@
-/** Markdown 文档契约；不依赖引擎、宿主或 DOM。 */
-import type { MdNodeMeta } from './node-meta';
-import type { NodeAttributes } from './node-attributes';
+/** 持久文档模型；没有 DOM、父指针或引擎实例。Markdown 是唯一文件格式。 */
+export type BranchSide = "left" | "right" | "auto";
+export interface Position { x: number; y: number }
+export type AnchorSide = "left" | "right" | "top" | "bottom" | "auto";
 
-/** 节点源码绑定；新建节点可以尚未绑定，解析器保证 raw 和 derivedText 同源。 */
-export interface NodeSource {
-	/** 原始内容（不含标题/列表前缀），含续行和指令；不能用显示文本替代。 */
-	raw?: string;
-	/** 与 raw 同次解析的显示文本基线。 */
-	derivedText?: string;
-	/** 从显示文本剥离的尾部指令，正文编辑后仍需保留。 */
-	directiveTail?: string;
+/** auto 锚点由布局计算；固定锚点的控制量相对边缘端点。 */
+export interface RelationGeometry {
+  fromDir: AnchorSide;
+  fromRange: number;
+  toDir: AnchorSide;
+  toRange: number;
+  ctl1: Position;
+  ctl2: Position;
 }
-
+export interface RelationRef {
+  target: string;
+  label: string;
+  geo?: RelationGeometry;
+  /** 尚未拖出双控制点时的弧顶偏移，位于两节点中点之外。 */
+  bend?: Position;
+  color?: string;
+  line?: "curve" | "straight" | "elbow";
+}
+export interface SummaryEntry {
+  count: number;
+  text: string;
+  width?: number;
+  topic?: MarkdownNode;
+}
+export interface NodeAttributes {
+  id?: string;
+  side?: BranchSide;
+  fold?: boolean;
+  color?: string;
+  rel?: RelationRef[];
+  sum?: SummaryEntry[];
+  /** 节点直接可见的显式批注，保存为 %%note:"…"%%；不控制正文展开。 */
+  note?: string;
+  pos?: Position;
+  layout?: string;
+  width?: number;
+  box?: { count: number; title: string };
+  callout?: string;
+  calloutColor?: string;
+  hidden?: boolean;
+  numbered?: boolean;
+  table?: boolean;
+  review?: boolean;
+  reviewId?: string;
+  summaryTopic?: number;
+}
+export interface NodeSource {
+  /** 节点标签下面的 Markdown 正文；代码块、表格与插件内容均存于此。 */
+  body?: string;
+  /** 原始节点内容，不含标题/列表前缀；包含隐藏的指令行。 */
+  raw: string;
+  /** 与 raw 同次解析的显示文本基线，不能用它替换原文。 */
+  derivedText: string;
+  directiveTail?: string;
+  /** 原文件行内注释的位置绑定；新写入统一使用独立指令行。 */
+  inlineDirective?: string;
+  /** 结构和原文位置归源码绑定，不属于 %% 属性。 */
+  kind: "heading" | "list";
+  level: number;
+  bullet: string;
+  lead?: string;
+  tail?: string;
+  hardBreak?: boolean;
+  markerGap?: number;
+  blockId?: string;
+}
 /**
- * 源码绑定与节点身份；额外投影字段由所属适配层提供类型。
- *
  * @example
- * Markdown 输入：
- * ```markdown
- * # 学习 [[React笔记|React]]
- * %%side:left,fold:1%%
- * %%id:a1b2c3%%
- * ```
- * 解析后的节点 data（省略结构与引擎字段）：
- * ```ts
  * {
  *   text: "学习 React",
  *   source: {
- *     raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%\n%%id:a1b2c3%%",
+ *     raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
  *     derivedText: "学习 React",
- *     directiveTail: "%%side:left,fold:1%%\n%%id:a1b2c3%%"
+ *     directiveTail: "%%side:left,fold:1%%",
+ *     kind: "heading", level: 1, bullet: ""
  *   },
- *   attrs: { id: "a1b2c3", side: "left", fold: true }
+ *   attrs: { side: "left", fold: true }
  * }
- * ```
- * derivedText 是与原文同次解析的文本基线；若 text 被编辑，可据此判断原文已过期。
- * directiveTail 保留隐藏的指令原文，attrs 提供其类型化结果；接受原文提交时同步重建。
- * raw 不包含标题前缀 #，其类型和级别分别保存在 mdType/mdLevel 中。
  */
-export interface MarkdownNodeData extends MdNodeMeta {
-	text?: string;
-	uid?: string;
-	/** 由源码解析的文档属性；仅通过 Markdown 提交通道更新。 */
-	attrs?: NodeAttributes;
-	/** 原文与解析基线随节点身份和历史快照一起传递。 */
-	source?: NodeSource;
-	[key: string]: unknown;
+export interface MarkdownNodeData {
+  uid: string;
+  text: string;
+  source: NodeSource;
+  attrs: NodeAttributes;
 }
-
-/** 权威树的结构面；泛型允许适配层携带类型明确的派生字段。 */
-export interface MarkdownNode<TData extends MarkdownNodeData = MarkdownNodeData> {
-	data: TData;
-	children: MarkdownNode<TData>[];
+export interface MarkdownNode {
+  data: MarkdownNodeData;
+  children: MarkdownNode[];
 }
-
-/** 原始文件分段；三段相接必须逐字还原输入，包括 BOM、CRLF 与头后空行。 */
 export interface MarkdownSource {
-	/** 文件头（含围栏和闭合行换行）；无 YAML 时可仅为 BOM，否则 null。 */
-	frontmatter: string | null;
-	/** 文件头与正文之间的空白行；没有文件头时为空。 */
-	gap: string;
-	/** 原始正文，不是序列化后的规范化结果。 */
-	body: string;
+  frontmatter: string | null;
+  gap: string;
+  body: string;
 }
-
-/** 解析结果同时保留原始来源与可编辑树；树的根仍是文件名对应的虚拟根。 */
-export interface MarkdownDocument<TData extends MarkdownNodeData = MarkdownNodeData>
-	extends MarkdownSource {
-	tree: MarkdownNode<TData>;
+export interface MarkdownStyle {
+  indent: string;
+  bullet: string;
+  blankBeforeList: boolean;
+  blankBeforeHeading: boolean;
+  maxHeadingLevel: number;
+  headingsOnly?: boolean;
+  quoteListNotes?: boolean;
+}
+/** 有序块是唯一结构来源；不同时维护可写 roots 和 blocks。 */
+export type DocumentBlock = { kind: "raw"; raw: string } | { kind: "tree"; root: MarkdownNode };
+export interface MarkdownDocument {
+  /** 文件末尾脚注定义的 Markdown 原文；属于文件，可被多个节点共享。 */
+  footnotes?: string;
+  source: MarkdownSource;
+  /** Current header; source.frontmatter remains the original formatting baseline. */
+  frontmatter?: string | null;
+  blocks: DocumentBlock[];
+  style: MarkdownStyle;
+}
+export function documentRoots(document: MarkdownDocument): MarkdownNode[] {
+  return document.blocks.flatMap(block => block.kind === "tree" ? [block.root] : []);
 }

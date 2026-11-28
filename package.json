@@ -1,63 +1,47 @@
 {
-	"name": "oh-my-mindmap-studio",
-	"version": "0.3.3",
-	"author": "volmodaoist",
-	"description": "Render notes as mind maps while keeping them Markdown. Declare a note with the Mindmap property and one of six layouts, then edit it as a map with lossless round-trip, wikilinks, images, search, auto-arrange and PNG and SVG export.",
-	"main": "main.js",
-	"type": "module",
-	"scripts": {
-		"dev": "node config/esbuild.config.mjs",
-		"build": "tsc -noEmit -skipLibCheck && node config/esbuild.config.mjs production",
-		"test": "vitest run",
-		"test:watch": "vitest",
-		"test:coverage": "vitest run --coverage",
-		"version": "node scripts/version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint . --max-warnings 0",
-		"lint:css": "stylelint --config config/stylelint.config.mjs \"**/*.css\"",
-		"check:dead-code": "knip --config config/knip.json --include files,exports,types",
-		"check:release": "node scripts/check-release-metadata.mjs",
-		"check:gates": "node scripts/check-gates.mjs",
-		"lint:scanner": "node scripts/scanner-lint.mjs",
-		"verify:visual": "node scripts/verify-visual.mjs",
-		"build:vendor": "node scripts/build-vendor.mjs"
-	},
-	"keywords": [
-		"obsidian",
-		"mind-map",
-		"simple-mind-map"
-	],
-	"license": "MIT",
-	"engines": {
-		"node": ">=20"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/volmodaoist/Obsidian-Mindmap-Studio.git"
-	},
-	"devDependencies": {
-		"@eslint/js": "^9.39.4",
-		"@types/node": "^22.15.17",
-		"@vitest/coverage-v8": "^3.2.7",
-		"esbuild": "0.25.5",
-		"eslint": "^9.39.5",
-		"eslint-plugin-obsidianmd": "^0.4.2",
-		"fast-check": "^3.22.0",
-		"globals": "^17.6.0",
-		"jiti": "^2.6.1",
-		"knip": "^6.36.0",
-		"obsidian": "^1.13.1",
-		"playwright": "^1.58.2",
-		"stylelint": "^17.15.0",
-		"stylelint-no-unsupported-browser-features": "^8.1.2",
-		"typescript": "^5.8.3",
-		"typescript-eslint": "^8.59.1",
-		"vitest": "^3.2.7"
-	},
-	"allowScripts": {
-		"esbuild@0.25.5": true,
-		"esbuild@0.28.2": true
-	},
-	"dependencies": {
-		"pele": "1.13.0"
-	}
+  "name": "oh-my-mindmap-studio",
+  "version": "0.3.3",
+  "description": "Local-first Markdown mind map editor for Obsidian, with H1 forests and source-preserving editing.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "install-vault": "node scripts/install-vault.mjs",
+    "gen-bench": "node scripts/gen-bench.mjs",
+    "lint": "eslint .",
+    "check:gates": "node scripts/check-gates.mjs",
+    "verify:navigation": "node scripts/verify-navigation.mjs",
+    "verify:plugins": "node scripts/verify-plugin-content.mjs",
+    "verify:annotations": "node scripts/verify-annotations.mjs",
+    "verify:footnotes": "node scripts/verify-footnotes.mjs",
+    "verify:document": "node scripts/verify-document-editing.mjs",
+    "verify:entry": "node scripts/verify-entry.mjs",
+    "bench:canvas": "node scripts/bench-canvas.mjs"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@eslint/js": "^9.39.5",
+    "@eslint/json": "0.14.0",
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "0.4.2",
+    "markdown-it": "14.1.0",
+    "obsidian": "^1.14.4",
+    "playwright": "1.56.1",
+    "ts-fsrs": "5.4.2",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.71.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
 }
