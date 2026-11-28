@@ -4,6 +4,7 @@
 > 日期：2026-11-23。
 > 当前代码基线：`cef8e71`，插件版本 `0.3.3`；工作区已有文档草稿与 Agent 文档目录迁移，独立保留。
 > 参考：gogoga-mindmap `9364cea` / `0.94.0`。
+> 2026-11-24 根语义更新：每个 H1 是独立中心，同文件允许多树；详见 [H1 多树方案](h1-forest.md)。其余现状数字来自上述早期基线。
 
 先读[改造摘要](#改造摘要)、[需要确认的决策](#需要确认的决策)和[实施路线](#实施路线)。数据与验收细节供实现时查阅。
 
@@ -11,7 +12,7 @@
 
 - 将产品继续推进为完整的 Obsidian 导图编辑器，保留 Markdown 存储与已有流畅交互。
 - 建立我们自己的文档与主题模型，将主题、Markdown 备注、引用和批注明确区分。
-- 专用导图的中心主题成为内容，文件名只负责文件管理；两者仅在新建时允许使用同一个初始值。
+- 每个 H1 是一棵树的中心，同文件多树共享画布；文件名只负责文件管理，中心来自 Markdown 内容。
 - 统一主题与备注的输入接口、节点几何和组件生命周期；保留共享文档会话、自动保存与撤销基础。
 - 支持分支方向的持久化，再逐步实现混合布局与更丰富的内容操作。
 - 允许破坏性调整现有语义，但打开文件不自动迁移、规范化或补写数据。
@@ -93,14 +94,9 @@
 
 ### 中心主题
 
-- 专用 `.mindmap.md` 推荐使用唯一的首个 H1 作为真实中心；分支从 H2 或列表开始。
-- 新建时可用文件名播种 H1 一次；之后改中心只保存内容，改文件名只更新文件上下文。
-- 文件名规则不限制中心文本中的 `/`、`:`、`?` 等字符。
-- 普通 Markdown 临时导图仍支持文档概览根，不因打开而加 frontmatter 或 H1。
-- 没有 H1、多个 H1、空中心和层级跳跃必须有明确规则。
-  - 专用文件格式不满足规则时不猜测、降级层级或自动写盘；保留原 Markdown/可读预览。
-  - 用户显式编辑或转换才允许建立真实中心；是否提供一次性转换工具单独决定。
-  - 普通笔记的概览根与专用中心不应共用重命名副作用。
+- 已确认每个有效 `#` 开始一棵独立树，分支从 H2 或列表开始；没有可见文件名根。
+- 多树、无 H1、前置原文、新建和跨树操作的规则统一维护在 [H1 多树方案](h1-forest.md)。
+- 专用文件与普通笔记使用同一根规则；临时打开不写属性或 H1，中心编辑不改文件名。
 
 ### Markdown 备注
 
@@ -157,11 +153,11 @@ const [count, setCount] = useState(0);
 ### 布局和状态
 
 - 整图布局继续保持单一文件配置来源。
-- 分支侧别推荐 `auto/left/right`；首批只固定中心的直接分支，后代继承方向。
-- 分支标记语法复用/扩展本项目现有指令体系，阶段 0 确认具体写法与导出边界。
+- 分支方向与折叠已实现正文指令（K224）；新模型把侧别作用域改为各 H1 根的直接分支。
+- 界面建议用“取消固定”表达 auto，后代继承方向；多树位置与树内侧别分别处理。
 - 内容身份、引用、方向和自由位置属于可跨设备的文档数据。
 - 视口、缩放、当前选择、弹层位置属于本机编辑状态，推荐使用 Obsidian 的库内本机存储 API。
-- 折叠状态需确认是文档状态还是本机状态；只保留一个权威来源，打开不补写。
+- 折叠状态已确认写入 Markdown 跨设备同步；临时定位揭示仍是视图行为，打开不补写。
 - 自由位置只有在持久化、拖回结构节点、撤销和重开一致性齐备后才开放。
 
 ## 架构与职责
@@ -352,7 +348,7 @@ src/
 
 ## 首批验收
 
-- [ ] 专用导图新建真实中心；改中心不改文件名，改文件名不改中心，重开一致。
+- [ ] 每个 H1 显示为独立中心，多树共享画布；改中心不改文件名，改文件名不改中心，重开一致。
 - [ ] 仅打开、浏览、缩放、选择和异步渲染不改正文。
 - [ ] 备注中的列表、代码围栏、callout、图片、表格和空行保存重开不变成主题或丢失。
 - [ ] 引用/批注展示与编辑各有正确来源，悬停和尺寸更新不保存旧源码。
@@ -371,9 +367,9 @@ src/
 
 ## 需要确认的决策
 
-1. **新 Markdown 根与备注协议**：推荐专用图唯一首个 H1 + 明确备注边界；先比较原生阅读效果和复杂备注往返，再冻结标准。
+1. **新 Markdown 根与备注协议**：H1 多树及文件名解耦已确认，按 [多树方案](h1-forest.md) 验证；备注边界仍需单独确定。
 2. **批注与引用**：推荐标准脚注承载悬停批注、原生链接承载引用；常显气泡作为后续展示模式。
-3. **跨解析身份与折叠状态**：哪些节点需要持久锚点、折叠是否跨设备同步，必须有唯一来源。
+3. **跨解析身份与折叠状态**：折叠已确认写入 Markdown；持久锚点按实际引用需求写入，多树身份不能依赖标题文本。
 4. **引擎路线**：默认先验证现有引擎适配，同时用同协议的小型对照原型评估替换价值；数据协议与会话边界先独立。
 5. **模块与公共入口策略**：推荐分层内能力聚合、受控 index/命名门面、模块内禁反向 import 入口；先试点文档/编辑模块，再扩展依赖门禁。
 
@@ -381,7 +377,7 @@ src/
 
 ## 源码依据
 
-- 本项目：[节点 data 边界](../../src/core/node-data.ts)、[Markdown 元数据](../../src/domain/md-meta.ts)、[共享会话](../../src/services/document-session.ts)、[会话注册表](../../src/services/document-session-registry.ts)。
+- 本项目：[节点 data 边界](../../src/core/node-data.ts)、[Markdown 文档模型](../../src/domain/document/model.ts)、[共享会话](../../src/services/document/document-session.ts)、[会话注册表](../../src/services/document/document-session-registry.ts)。
 - 本项目：[共同输入接口](../../src/core/editor-input.ts)、[编辑组件](../../src/ui/node-editor/node-editor.ts)、[内容写回](../../src/features/content/node-content-write.ts)、[第三方渲染桥](../../src/platform/rendering/plugins/bridge.ts)。
 - gogoga 固定快照：[主题模型](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/model.ts)、[根与标记解析](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/markdown.ts)、[布局](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/layout.ts)。
 - gogoga 固定快照：[短文本编辑器](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/inline-editor.ts)、[原生备注编辑器](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/live-note-editor.ts)、[视图写回](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/view.ts)、[状态](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/state.ts)。

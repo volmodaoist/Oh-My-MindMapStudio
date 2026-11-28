@@ -10,6 +10,7 @@ Obsidian 社区插件（TypeScript → esbuild → `main.js`）。把「声明�
 - 引擎 `vendor/simple-mind-map.cjs` = `simple-mind-map 0.14.0-fix.3`，思绪（sxmind.cn）发布的第三方修订版（fork 自 wanglin2/mind-map 0.14.0）。**不 vendor 其 CSS**——上游 dist CSS 100% 是 Quill 富文本样式（本插件不注册 RichText），引擎样式由 bundle 运行时注入 `document.head`；修订与打包流程见 `vendor/BUILD.md`
 - 源码/测试模块路径：`@/` 表示项目根，跨目录用别名，同目录保留 `./`；Node 脚本和文件 URL 保留原生有效路径（见 K223）。
 - 依赖单向 `domain → core → {links,markdown,media,engine,platform} → {ui,services} → features → 组合根`，由 eslint 强制
+- 每次提交的时候，使用 .github/check-commit.py 检查 commit message
 
 ## 环境与安装
 
