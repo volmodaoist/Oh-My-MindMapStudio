@@ -1,3 +1,4 @@
+import { openCodeFence, closesCodeFence } from "@/src/markdown/syntax/fence";
 export interface FencedBlock {
   start: number;
   end: number;
@@ -5,24 +6,25 @@ export interface FencedBlock {
   source: string;
   opener: string;
   closer: string;
+  lineStart: number;
+  lineEnd: number;
 }
 
-/** Byte offsets into the original JS string; a shorter nested fence never closes the outer block. */
+/** UTF-16 offsets into the original JS string; a shorter nested fence never closes the outer block. */
 export function fencedBlocks(markdown: string): FencedBlock[] {
   const lines = [...markdown.matchAll(/[^\n]*(?:\n|$)/g)].filter(line => line[0]);
   const out: FencedBlock[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const opening = /^ {0,3}(`{3,}|~{3,})([^\r\n]*)/.exec(lines[i][0]);
-    if (!opening || opening[1][0] === "`" && opening[2].includes("`")) continue;
+    const opening = openCodeFence(lines[i][0]);
+    if (!opening) continue;
     const start = lines[i].index, body = start + lines[i][0].length;
     let end = i + 1;
     for (; end < lines.length; end++) {
-      const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/.exec(lines[end][0]);
-      if (closing && closing[1][0] === opening[1][0] && closing[1].length >= opening[1].length) break;
+      if (closesCodeFence(lines[end][0], opening)) break;
     }
     if (end === lines.length) break;
     const close = lines[end];
-    out.push({ start, end: close.index + close[0].length, language: opening[2].trim().split(/\s/)[0].toLowerCase(), source: markdown.slice(body, close.index), opener: lines[i][0], closer: close[0] });
+    out.push({ start, end: close.index + close[0].length, language: opening.info.split(/\s/)[0].toLowerCase(), source: markdown.slice(body, close.index), opener: lines[i][0], closer: close[0], lineStart: i, lineEnd: end });
     i = end;
   }
   return out;
@@ -40,7 +42,7 @@ export function replaceFencedBlock(markdown: string, index: number, expected: st
     const fence = char.repeat(Math.max(delimiter.length, ...runs.map(length => length + 1)));
     const opener = block.opener.replace(delimiter, fence), closer = block.closer.replace(/`{3,}|~{3,}/, fence);
     const newline = block.opener.endsWith("\r\n") ? "\r\n" : "\n";
-    replacement = opener + next + (next.endsWith("\n") ? "" : newline) + closer;
+    replacement = opener + next + (!next || next.endsWith("\n") ? "" : newline) + closer;
   }
   return markdown.slice(0, block.start) + replacement + markdown.slice(block.end);
 }

@@ -3,8 +3,11 @@
  * 优先用渲染时拿到的行号，行号对不上（上文被编辑过、块被移动）就按内容找唯一匹配。
  */
 
-const OPEN_RE = /^\s{0,3}(`{3,}|~{3,})\s*(?:gogoga-)?mindmap(?![\w-])/;
-const CLOSE_RE = /^\s{0,3}(`{3,}|~{3,})\s*$/;
+import { fencedBlocks, replaceFencedBlock } from "./fenced-blocks";
+
+function isMindmapLanguage(language: string): boolean {
+  return language === "mindmap" || language === "gogoga-mindmap";
+}
 
 export interface BlockRange {
   /** 开围栏所在行（0 起） */
@@ -19,23 +22,9 @@ function stripTrailingNewline(s: string): string {
 
 /** 列出文本里所有 mindmap 代码块 */
 export function findMindmapBlocks(text: string): (BlockRange & { inner: string })[] {
-  const lines = text.split("\n");
-  const blocks: (BlockRange & { inner: string })[] = [];
-  let open: { line: number; fence: string } | null = null;
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    if (open) {
-      const m = CLOSE_RE.exec(l);
-      if (m && m[1][0] === open.fence[0] && m[1].length >= open.fence.length) {
-        blocks.push({ lineStart: open.line, lineEnd: i, inner: lines.slice(open.line + 1, i).join("\n") });
-        open = null;
-      }
-      continue;
-    }
-    const m = OPEN_RE.exec(l);
-    if (m) open = { line: i, fence: m[1] };
-  }
-  return blocks;
+  return fencedBlocks(text).filter(block => isMindmapLanguage(block.language)).map(block => ({
+    lineStart: block.lineStart, lineEnd: block.lineEnd, inner: stripTrailingNewline(block.source),
+  }));
 }
 
 /**
@@ -51,18 +40,13 @@ export function locateBlock(text: string, hint: BlockRange | null, expectedInner
   }
   const same = blocks.filter((b) => stripTrailingNewline(b.inner) === expected);
   if (same.length === 1) return { lineStart: same[0].lineStart, lineEnd: same[0].lineEnd };
-  if (same.length === 0 && hint) {
-    // 内容对不上但行号处确实是个 mindmap 块（比如上一次写回后缓存没刷新），也接受
-    const hit = blocks.find((b) => b.lineStart === hint.lineStart && b.lineEnd === hint.lineEnd);
-    if (hit) return { lineStart: hit.lineStart, lineEnd: hit.lineEnd };
-  }
   return null;
 }
 
 /** 用 nextInner 替换 range 里的块内容，返回新文本 */
 export function replaceBlock(text: string, range: BlockRange, nextInner: string): string {
-  const lines = text.split("\n");
-  const inner = stripTrailingNewline(nextInner);
-  const body = inner === "" ? [] : inner.split("\n");
-  return [...lines.slice(0, range.lineStart + 1), ...body, ...lines.slice(range.lineEnd)].join("\n");
+  const blocks = fencedBlocks(text);
+  const index = blocks.findIndex(block => isMindmapLanguage(block.language) && block.lineStart === range.lineStart && block.lineEnd === range.lineEnd);
+  if (index < 0) throw new Error("导图代码块已移动或删除");
+  return replaceFencedBlock(text, index, blocks[index].source, stripTrailingNewline(nextInner));
 }

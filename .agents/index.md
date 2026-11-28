@@ -362,7 +362,7 @@
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 937 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3147 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3148 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
