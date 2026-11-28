@@ -7950,6 +7950,22 @@ export class MindMapCanvas {
           this.editBoxTitle(box);
           return;
         }
+        // 只接受画布背景本身，避免工具栏、关系线或插件控件冒泡时创建主题。
+        const background = [this.el, this.viewport, this.nodesEl, this.overlay, this.svg];
+        if (
+          ev.button === 0 &&
+          !ev.metaKey &&
+          !ev.ctrlKey &&
+          !ev.altKey &&
+          !ev.shiftKey &&
+          background.includes(ev.target as HTMLElement) &&
+          this.canFloat()
+        ) {
+          ev.preventDefault();
+          // 保留双击时的视口，新增树不应触发适应画布而改变指针对应的位置。
+          this.userView = true;
+          this.createFloatAt(this.toWorld(ev.clientX, ev.clientY));
+        }
         return;
       }
       ev.preventDefault();
