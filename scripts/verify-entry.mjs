@@ -79,8 +79,14 @@ try {
     .locator(".gg-mm-root")
     .first()
     .dblclick({ position: { x: 70, y: 70 } });
+  if (!(await host.page.evaluate(() => __entryView.canvas.editingIsNew))) {
+    throw Error("Blank double click did not create an editable topic");
+  }
+  await host.page.keyboard.insertText("Independent topic");
+  await host.page.keyboard.press("Enter");
+  await host.page.evaluate(() => __entryView.undo());
   if ((await host.page.evaluate(() => __entryView.canvas.layout.placed.size)) !== 4) {
-    throw Error("Blank double click created a topic");
+    throw Error("Topic creation did not undo in one step");
   }
   const report = await host.page.evaluate(async () => {
     const plugin = app.plugins.plugins["mindmap-studio"];
@@ -119,7 +125,7 @@ try {
     }
     app.workspace.setActiveLeaf(leaf, { focus: true });
     app.commands.executeCommandById("mindmap-studio:mindmap-open-md-as-view");
-    return { commands: ids, foldExpanded: true, defaultPan: true, noBlankCreation: true, source };
+    return { commands: ids, foldExpanded: true, defaultPan: true, blankH1Creation: true, source };
   });
   await host.page.waitForFunction(
     () => __plainLeaf.view.getViewType() === "mindmap-view" && __plainLeaf.view.canvas?.layout,
