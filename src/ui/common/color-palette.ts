@@ -306,11 +306,17 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
   custom.textContent = o.text.custom;
   custom.addEventListener("click", (ev) => {
     ev.stopPropagation();
+    // 回调可能关闭色板，因此先记录按钮在视口中的位置，供系统取色器锚定。
+    const anchor = custom.getBoundingClientRect();
     const apply = o.onCustom?.() ?? ((c: string) => o.onPick(c));
     // 取色器的输入框挂在 body 上：选颜色时编辑器可能已经失焦、色板跟着关掉，输入框还得在
     const input = doc.createElement("input");
     input.type = "color";
     input.className = "mm-palette-native";
+    input.style.left = `${anchor.left}px`;
+    input.style.top = `${anchor.top}px`;
+    input.style.width = `${anchor.width}px`;
+    input.style.height = `${anchor.height}px`;
     doc.body.append(input);
     const done = () => {
       input.remove();

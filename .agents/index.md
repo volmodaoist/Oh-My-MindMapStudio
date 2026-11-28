@@ -404,7 +404,7 @@
 | `src/review/core/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/review/service.ts` | 340 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 824 | 上游导入存量；分期收敛 |
-| `src/table/core/color-palette.ts` | 389 | 上游导入存量；分期收敛 |
+| `src/table/core/color-palette.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/table/core/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/table/core/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/table/core/ops.ts` | 1304 | 上游导入存量；分期收敛 |
@@ -412,7 +412,7 @@
 | `src/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
 | `src/table/editor/editor.ts` | 4900 | 上游导入存量；分期收敛 |
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
-| `src/ui/common/color-palette.ts` | 389 | 上游导入存量；分期收敛 |
+| `src/ui/common/color-palette.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/ui/markdown-editor/note-tags.ts` | 346 | 上游导入存量；分期收敛 |
 | `src/ui/node-editor/inline-editor.ts` | 334 | 上游导入存量；分期收敛 |
 | `src/ui/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |

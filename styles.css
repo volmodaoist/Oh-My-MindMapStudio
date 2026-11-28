@@ -5132,7 +5132,7 @@ body.is-mobile .ggt-menu { z-index: 2147483000; backdrop-filter: none; -webkit-b
 .mm-palette-hex { font-family: var(--font-monospace, monospace); color: var(--text-muted, #888); font-size: 11px; }
 .mm-palette-custom { all: unset; cursor: pointer; color: var(--text-accent, #7b6cd9); font-size: 12px; padding: 2px 4px; border-radius: 4px; }
 .mm-palette-custom:hover { background: var(--background-modifier-hover, rgba(0, 0, 0, 0.06)); }
-.mm-palette-native { position: fixed; left: -100px; top: -100px; width: 1px; height: 1px; opacity: 0; }
+.mm-palette-native { position: fixed; opacity: 0; pointer-events: none; }
 .mm-hl-chip[data-highlight="red"] { background: var(--highlight-background-red, rgba(var(--color-red-rgb, 233, 49, 71), 0.3)); }
 .mm-hl-chip[data-highlight="orange"] { background: var(--highlight-background-orange, rgba(var(--color-orange-rgb, 236, 117, 0), 0.3)); }
 .mm-hl-chip[data-highlight="yellow"] { background: var(--highlight-background-yellow, rgba(var(--color-yellow-rgb, 224, 172, 0), 0.3)); }
