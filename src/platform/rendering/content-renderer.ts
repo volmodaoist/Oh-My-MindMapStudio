@@ -121,6 +121,7 @@ export class ContentRenderer {
       mount.target?.changed();
     } catch (error) {
       if (signal.aborted || mount.controller.signal.aborted) return;
+      part.el.dataset.renderState = "error";
       console.error("mindmap-studio: content render", error);
       part.el.createEl("pre", { text: part.source });
     }
@@ -128,9 +129,10 @@ export class ContentRenderer {
   private async renderTikz(part: RenderPart, signal: AbortSignal): Promise<void> {
     const root = part.el, win = root.ownerDocument.defaultView!;
     root.classList.add("mm-plugin-tikz");
+    root.dataset.renderState = "pending";
     let finish!: () => void;
     const ready = new Promise<void>(resolve => { finish = resolve; });
-    const onFinished = () => queueMicrotask(finish);
+    const onFinished = () => queueMicrotask(() => { root.dataset.renderState = "ready"; finish(); });
     root.addEventListener("tikzjax-load-finished", onFinished);
     signal.addEventListener("abort", finish, { once: true });
     let timeout: number | undefined;
@@ -143,6 +145,7 @@ export class ContentRenderer {
       const svg = root.querySelector("svg");
       if (svg && !svg.hasAttribute("viewBox") && svg.width.baseVal.value > 0 && svg.height.baseVal.value > 0) svg.setAttribute("viewBox", `0 0 ${svg.width.baseVal.value} ${svg.height.baseVal.value}`);
       if (svg) Object.assign(svg.style, { maxWidth: "100%", height: "auto", display: "block" });
+      root.dataset.renderState = "ready";
     } finally { if (timeout !== undefined) win.clearTimeout(timeout); root.removeEventListener("tikzjax-load-finished", onFinished); signal.removeEventListener("abort", finish); }
   }
   async prepare(): Promise<void> {
