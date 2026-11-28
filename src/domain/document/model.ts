@@ -34,7 +34,7 @@ export interface NodeAttributes {
   color?: string;
   rel?: RelationRef[];
   sum?: SummaryEntry[];
-  /** 悬停批注的 Markdown 内容，保存为 %%note:"…"%%；不控制正文展开。 */
+  /** 节点直接可见的显式批注，保存为 %%note:"…"%%；不控制正文展开。 */
   note?: string;
   pos?: Position;
   layout?: string;
@@ -109,6 +109,8 @@ export interface MarkdownStyle {
 /** 有序块是唯一结构来源；不同时维护可写 roots 和 blocks。 */
 export type DocumentBlock = { kind: "raw"; raw: string } | { kind: "tree"; root: MarkdownNode };
 export interface MarkdownDocument {
+  /** 文件末尾脚注定义的 Markdown 原文；属于文件，可被多个节点共享。 */
+  footnotes?: string;
   source: MarkdownSource;
   /** Current header; source.frontmatter remains the original formatting baseline. */
   frontmatter?: string | null;

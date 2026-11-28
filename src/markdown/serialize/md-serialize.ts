@@ -2,7 +2,7 @@ import { orderedBullet, fileChildren, fixTopics, normalizeBoxes, nodeFromCanvas,
 import { normalizeNote, quoteListNote, isEscapedNote } from "@/src/markdown/syntax";
 import { normalizeKinds } from "@/src/markdown/structure/structure";
 export function serializeMarkdown(doc: MindDoc): string {
-  if (doc.root.virtual && !fileChildren(doc.root).length) return (doc.frontmatter ? doc.frontmatter + (doc.source?.gap ?? "\n\n") : "") + doc.preamble;
+  if (doc.root.virtual && !fileChildren(doc.root).length) return (doc.frontmatter ? doc.frontmatter + (doc.source?.gap ?? "\n\n") : "") + doc.preamble + (doc.footnotes ? (doc.preamble.trim() ? "\n\n" : "") + doc.footnotes : "");
   normalizeBoxes(doc.root);
   fixTopics(doc.root);
   normalizeKinds(doc);
@@ -143,6 +143,7 @@ export function serializeMarkdown(doc: MindDoc): string {
     for (const c of headingKids) emitHeading(c, Math.min(level, 6));
   }
 
+  if (doc.footnotes) { ensureBlank(); pushBlock(doc.footnotes); }
   while (out.length && out[out.length - 1].trim() === "") out.pop();
   return out.join("\n") + "\n";
 }

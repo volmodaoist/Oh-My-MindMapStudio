@@ -16,6 +16,8 @@ export class HoverPreview {
       popup.addEventListener("pointerenter", () => this.cancelHide());
       popup.addEventListener("pointerleave", () => this.hideSoon());
       for (const type of ["pointerdown", "wheel", "keydown", "dblclick"]) popup.addEventListener(type, event => event.stopPropagation());
+      // Footnote previews are text surfaces, never another link/navigation entry point.
+      popup.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); }, true);
       this.popup = popup; this.parent.append(popup); this.render(popup, source);
       const host = this.parent.getBoundingClientRect(), target = anchor.getBoundingClientRect();
       popup.style.maxHeight = `${Math.max(100, Math.min(420, host.height - 16))}px`;

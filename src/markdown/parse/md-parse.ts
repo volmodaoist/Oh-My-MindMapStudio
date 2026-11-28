@@ -1,4 +1,4 @@
-import { parseNodeSource } from "@/src/markdown/syntax";
+import { splitTrailingFootnotes, parseNodeSource } from "@/src/markdown/syntax";
 import { readSource, splitDocumentSource } from "./source-record";
 import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, nodeToCanvas, nodeFromCanvas, type MindNode } from "@/src/engine/nodes";
 import type { ParseOptions } from "./options";
@@ -7,7 +7,8 @@ import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/s
 import { unquoteListNote } from "@/src/markdown/syntax";
 import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax";
 export function parseOutline(src: string, opts: ParseOptions = {}, fragment = false): MindDoc {
-  const lines = src.replace(/\r\n?/g, "\n").split("\n");
+  const { content, footnotes } = splitTrailingFootnotes(src);
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();
 
   let frontmatter = "";
@@ -253,6 +254,6 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   const rootOffset = originalLines.slice(0, start + firstRoot).join("").length;
   const bodyOffset = src.length - source.body.length;
   const rawPreamble = firstRoot > 0 ? src.slice(bodyOffset, rootOffset) : "";
-  return { root, source, frontmatter, preamble: !fragment && firstRoot < 0 ? source.body : !fragment ? rawPreamble : joinNote(preamble), rootFromHeading, style };
+  return { root, source, ...(footnotes ? { footnotes } : {}), frontmatter, preamble: !fragment && firstRoot < 0 ? splitDocumentSource(content).body : !fragment ? rawPreamble : joinNote(preamble), rootFromHeading, style };
 }
 

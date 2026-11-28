@@ -36,7 +36,7 @@ export interface MindNode {
   text: string;
   /** 标签下面的 Markdown 正文，无则为空串；展开、编辑和插件渲染只使用 body。 */
   body: string;
-  /** 独立悬停批注，映射 attrs.note；不参与正文卡片布局。 */
+  /** 直接可见的显式批注，映射 attrs.note；与正文卡片独立。 */
   annotation?: string;
   /** 子节点之后的段落：标题是列表子节点之后、下一个标题之前；列表项是子列表之后、同样缩进的段落 */
   tail: string;
@@ -194,6 +194,8 @@ export interface DocStyle {
 }
 
 export interface MindDoc {
+  /** Shared document-level footnote definitions, never owned by the last node. */
+  footnotes?: string;
   /** 原始文件绑定，保存不依赖画布的父指针或 DOM。 */
   source?: MarkdownSource;
   root: MindNode;

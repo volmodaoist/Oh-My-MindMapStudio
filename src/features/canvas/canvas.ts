@@ -1,7 +1,7 @@
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
-import { indexFootnotes, type IndexedFootnote } from "@/src/engine/content";
+import { indexFootnotes, footnoteHoverText, type IndexedFootnote } from "@/src/engine/content";
 import type { ContentTarget, ContentPresentation } from "@/src/platform/rendering";
 import { footnoteReferences } from "@/src/markdown/syntax";
 import { AnnotationEditor } from "@/src/ui/annotations";
@@ -815,7 +815,6 @@ export class MindMapCanvas {
   private nodeById = new Map<string, MindNode>();
   private footnotes = new Map<string, IndexedFootnote>();
   private footnotePreview: HoverPreview;
-  private annotationPreview: HoverPreview;
   private annotationEditor: AnnotationEditor;
   /** 正在拖右下角改大小的那条备注：松手前还没记进 cardState，重新布局时按它来，不然会被改回旧尺寸、一闪一闪 */
   private cardDrag: { id: string; size: NoteCardState } | null = null;
@@ -928,12 +927,9 @@ export class MindMapCanvas {
     this.opts = { ...opts };
     this.el = container;
     this.footnotePreview = new HoverPreview(this.el, (body, source) => {
-      this.wireNoteBody(body); this.fillNoteBody(body, source);
+      this.fillNoteBody(body, source);
     }, body => this.releaseNoteTables(body));
     this.annotationEditor = new AnnotationEditor(this.el);
-    this.annotationPreview = new HoverPreview(this.el, (body, source) => {
-      this.wireNoteBody(body); this.fillNoteBody(body, source);
-    }, body => this.releaseNoteTables(body), "mm-annotation-preview");
     this.el.classList.add("gg-mm-root");
     liveCanvases.add(this);
     this.el.tabIndex = 0;
@@ -1613,7 +1609,6 @@ export class MindMapCanvas {
 
   destroy(): void {
     this.footnotePreview.dispose();
-    this.annotationPreview.dispose();
     this.annotationEditor.close();
     for (const editor of this.auxiliaryEdits.keys()) editor.destroy();
     this.auxiliaryEdits.clear();
@@ -1833,7 +1828,6 @@ export class MindMapCanvas {
   private rebuild(): void {
     const doc = this.doc!;
     this.footnotePreview.invalidate();
-    this.annotationPreview.invalidate();
     this.footnotes = indexFootnotes(doc);
     this.opts.host?.refreshContentContext?.();
     const footnoteOrder = [...this.footnotes].map(([id, def]) => `${id}:${def.number}`).join("\u0001");
@@ -1901,6 +1895,13 @@ export class MindMapCanvas {
         return;
       }
       const el = reused ?? createDiv();
+      if (!reused) {
+        el.addEventListener("mouseenter", () => this.footnotePreview.show(el, () => {
+          const current = this.nodeById.get(node.id);
+          return current ? footnoteHoverText(current.text, this.footnotes) : null;
+        }));
+        el.addEventListener("mouseleave", () => this.footnotePreview.hideSoon());
+      }
       const keepChildren = !!reused && (this.elContent.get(reused) === signature || this.editing === node);
       if (reused) {
         if (!keepChildren) {
@@ -1974,7 +1975,7 @@ export class MindMapCanvas {
           renderPdfCrop: this.opts.host?.renderPdfCrop,
           onImageLoad: () => this.scheduleReflow(),
           onTag: (tag) => this.opts.host?.openTag?.(tag),
-          renderFootnote: id => this.footnoteBadge(id),
+          renderFootnote: id => this.footnoteBadge(id, false),
           onTaskToggle: () => {
             // 背诵模式下勾选框是题目的答案，点了不能改
             if (!this.opts.editable || this.recite) return;
@@ -2011,6 +2012,18 @@ export class MindMapCanvas {
         }
         // 编号（这组同级开了编号时）：放在标题前面，不在文字里，编辑时也留着
         if (num) el.append(createSpan({ cls: "mm-num", text: num }));
+        if (node.annotation) {
+          const note = label.createDiv({ cls: "mm-annotation-text" });
+          note.setAttribute("role", "note"); note.tabIndex = 0;
+          note.setAttribute("aria-label", t("annotation.view"));
+          for (const line of node.annotation.split("\n")) renderInline(note.createDiv(), line || "\u200b", this.summaryInlineOptions());
+          for (const type of ["pointerdown", "pointerup", "click"]) note.addEventListener(type, event => event.stopPropagation());
+          note.addEventListener("dblclick", event => { event.stopPropagation(); this.editAnnotation(live()); });
+          note.addEventListener("keydown", event => {
+            event.stopPropagation();
+            if (event.target === note && event.key === "Enter") { event.preventDefault(); this.editAnnotation(live()); }
+          });
+        }
         el.append(label);
         if (nt) this.mountTable(node, el, nt.table);
       } else if (nt) {
@@ -2045,20 +2058,6 @@ export class MindMapCanvas {
         // 放下面：前面插一个占满整行的空元素把它挤到下一行，宽度只有胶囊自己那么宽
         if (progBelow) el.append(createSpan({ cls: "mm-progress-break" }));
         el.append(chip);
-      }
-
-      if (!keepChildren && node.annotation) {
-        const badge = this.el.ownerDocument.createElement("button");
-        badge.type = "button"; badge.className = "mm-annotation-icon";
-        badge.setAttribute("aria-label", t("annotation.view"));
-        badge.append(icon("callout"));
-        badge.addEventListener("pointerdown", event => event.stopPropagation());
-        badge.addEventListener("mouseenter", () => this.annotationPreview.show(badge, () => live().annotation ?? null));
-        badge.addEventListener("mouseleave", () => this.annotationPreview.hideSoon());
-        badge.addEventListener("focus", () => this.annotationPreview.show(badge, () => live().annotation ?? null));
-        badge.addEventListener("blur", () => this.annotationPreview.hideSoon());
-        badge.addEventListener("click", event => { event.stopPropagation(); if (this.opts.editable && !this.locked) this.editAnnotation(live()); });
-        el.append(badge);
       }
 
       if (!keepChildren && this.noteShown(node)) {
@@ -6354,21 +6353,17 @@ export class MindMapCanvas {
     return found;
   }
 
-  private footnoteBadge(id: string): HTMLElement | null {
+  /** Footnote numbers are passive markers; neither selection nor navigation is attached to them. */
+  private footnoteBadge(id: string, standalone = true): HTMLElement | null {
     const definition = this.footnotes.get(id); if (!definition) return null;
     const badge = this.el.ownerDocument.createElement("sup"); badge.className = "mm-footnote";
-    const button = badge.createEl("button", { text: String(definition.number || id), attr: { type: "button", "aria-label": `[^${id}]` } });
-    button.dataset.footnoteId = id;
-    badge.addEventListener("pointerdown", event => event.stopPropagation());
-    badge.addEventListener("dblclick", event => event.stopPropagation());
-    badge.addEventListener("click", event => {
-      event.stopPropagation();
-      const uid = this.footnotes.get(id)?.uid;
-      const target = uid && this.doc ? findById(this.doc.root, uid) : null;
-      if (target) { this.unfoldAncestors(target); this.revealPath(pathOf(target)); }
-    });
-    badge.addEventListener("mouseenter", () => this.footnotePreview.show(badge, () => this.footnotes.get(id)?.body ?? null));
-    badge.addEventListener("mouseleave", () => this.footnotePreview.hideSoon());
+    const marker = badge.createSpan({ text: String(definition.number || id), attr: { "aria-label": `[^${id}]` } });
+    marker.dataset.footnoteId = id;
+    for (const type of ["pointerdown", "dblclick", "click"]) badge.addEventListener(type, event => event.stopPropagation());
+    if (standalone) {
+      badge.addEventListener("mouseenter", () => this.footnotePreview.show(badge, () => this.footnotes.get(id)?.body ?? null));
+      badge.addEventListener("mouseleave", () => this.footnotePreview.hideSoon());
+    }
     return badge;
   }
 
@@ -9785,7 +9780,7 @@ export class MindMapCanvas {
   editAnnotation(node: MindNode): void {
     if (!this.opts.editable || this.locked || this.recite) return;
     this.closePopover();
-    this.annotationPreview.dispose();
+    this.footnotePreview.dispose();
     this.annotationEditor.open(node.annotation ?? "", (expected, next) => this.saveAnnotation(node.id, expected, next));
   }
 
@@ -11133,8 +11128,8 @@ export class MindMapCanvas {
       const native = [...root.querySelectorAll<HTMLElement>("sup.footnote-ref")];
       if (native.length === refs.length) native.forEach((el, i) => { const badge = this.footnoteBadge(refs[i]); if (badge) el.replaceWith(badge); });
       for (const badge of root.querySelectorAll<HTMLElement>(".mm-footnote")) {
-        const button = badge.querySelector<HTMLButtonElement>("button"), id = button?.dataset.footnoteId;
-        if (id && button) { const def = this.footnotes.get(id); if (def) button.textContent = String(def.number || id); else badge.replaceWith(root.ownerDocument.createTextNode(`[^${id}]`)); }
+        const marker = badge.querySelector<HTMLElement>("[data-footnote-id]"), id = marker?.dataset.footnoteId;
+        if (id && marker) { const def = this.footnotes.get(id); if (def) marker.textContent = String(def.number || id); else badge.replaceWith(root.ownerDocument.createTextNode(`[^${id}]`)); }
       }
       for (const section of root.querySelectorAll(".footnotes")) if (section.querySelector(".footnote-backref")) section.remove();
     },

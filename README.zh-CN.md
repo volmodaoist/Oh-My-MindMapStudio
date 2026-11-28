@@ -2,7 +2,7 @@
 
 [English](README.md) · [Markdown 数据契约](docs/markdown-mindmap-standard.md) · [改造路线](docs/plans/gogoga-foundation.md)
 
-适用于 Obsidian 的本地思维导图编辑器。在画布上编辑 Markdown，提供多种布局、键盘操作、双链、正文、悬停批注和联系线。
+适用于 Obsidian 的本地思维导图编辑器。在画布上编辑 Markdown，提供多种布局、键盘操作、双链、正文、批注和联系线。
 
 当前开发分支采用 [gogoga Mind Map](https://github.com/JackWeiGogoga/gogoga-mindmap) 的界面与交互引擎，再接入原文保真、共享文档会话和 H1 森林。此分支仍在开发；Obsidian 社区中的 gogoga 条目发布的是上游插件。
 
@@ -11,7 +11,7 @@
 - 左右方向、折叠和主题坐标写入 Markdown 指令。画布视口和缩略图开关保存在本设备。
 - 同一文件的多个视图共用文档、撤销和保存队列。外部冲突保留一条可撤销恢复的草稿。
 - 底部工具栏开关缩略图。右侧原生 Outline 区域显示可编辑树大纲，离开导图时恢复原内容。
-- 正文与悬停批注独立：正文保存普通 Markdown，批注保存为 `%%note:"…"%%`。正文经 Obsidian 渲染；安装 Beyond-CodeTab 后支持活动标签和受控编辑，安装 TikZJax 后支持 SVG 图形。
+- 正文、显式批注与隐式说明独立：`%%note:"…"%%` 直接显示在节点下方；原生 `[^id]` 在悬停节点时显示共享说明，编号不跳转。正文经 Obsidian 渲染；安装 Beyond-CodeTab 后支持活动标签和受控编辑，安装 TikZJax 后支持 SVG 图形。
 
 ```markdown
 # React 技术体系
