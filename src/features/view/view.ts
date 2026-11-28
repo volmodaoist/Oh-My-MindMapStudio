@@ -715,7 +715,14 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
    */
   async save(_clear?: boolean): Promise<void> {
     this.canvas?.syncPending();
-    await this.session?.flush();
+    const session = this.session;
+    await session?.flush();
+    if (session && this.session === session) {
+      // TextFileView exposes no mark-saved API. Keep its native flags aligned after our sole write queue succeeds.
+      const native = this as unknown as { dirty?: boolean; lastSavedData?: string | null };
+      if (Object.getOwnPropertyDescriptor(native, "dirty")?.writable && typeof native.dirty === "boolean") native.dirty = session.dirty;
+      if (Object.getOwnPropertyDescriptor(native, "lastSavedData")?.writable) native.lastSavedData = session.saved;
+    }
   }
 
   setViewData(data: string, clear: boolean): void {
@@ -801,16 +808,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (saved?.sel != null) this.canvas?.selectPath(saved.sel);
   }
 
-  /**
-   * 旁边的 Markdown 编辑器正在改同一个文件：不等它落盘（约 2 秒），直接跟上。
-   * 脑图这边有没提交的编辑时跳过，等落盘后走 setViewData 的正常合并。
-   * path 是那段文字所属的文件：脑图这时已经换了别的文件就不收，免得把一篇笔记的内容存进另一篇（#30）
-   */
-  syncFromEditor(text: string, path: string): void {
-    if (!this.canvas || !this.file || this.file.path !== path || text === this.data || this.canvas.isBusy()) return;
-    this.session?.submitText(text, this.session.text);
-  }
-
   clear(): void {
     this.data = this.local = "";
     this.doc = null;
@@ -868,12 +865,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     let next = blankBeforeNodeTables(preserveFormat(this.data, serializeMarkdown(doc), (text) => serializeMarkdown(this.parseText(text))));
     // 设置「列表项下的备注写成引用块」：这次改过的引用块备注后面补空行（合并时会被当成格式差异去掉）
     if (this.plugin.settings.quoteListNotes) next = blankAfterQuotedNotes(next, this.data);
-    // 标题的标记从行末挪到下一行后，标题文字变了：别的笔记里指向旧标题（带着 %%标记%%）的链接跟着改
-    if (this.file && next !== this.data) this.plugin.fixHeadingLinks(this.file, strippedMarkerRenames(this.data, next));
     if (next === this.data) return;
-    if (!this.session) return;
-    this.session.submitText(next, this.local, this, documentFromCanvas(doc));
-    this.data = this.local = this.session.text;
+    const session = this.session, file = this.sessionFile;
+    if (!session || file !== this.file || doc !== this.doc) return;
+    const previous = this.local;
+    const accepted = session.submitText(next, previous, this, documentFromCanvas(doc));
+    if (accepted && file) this.plugin.fixHeadingLinks(file, strippedMarkerRenames(previous, session.text));
+    this.data = this.local = session.text;
     this.imagesChanged();
     // 「Markdown 跟着脑图折叠」：折叠状态变了就马上存，不等 Obsidian 两秒的延迟保存，Markdown 那边才跟得上
     const folds = this.plugin.settings.foldFollow ? foldedSignature(doc) : null;

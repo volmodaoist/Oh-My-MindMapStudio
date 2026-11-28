@@ -17,6 +17,7 @@
     - `content/`
       - [index.ts](../src/core/content/index.ts)
       - [markers.ts](../src/core/content/markers.ts)
+      - [text-change.ts](../src/core/content/text-change.ts)
     - `history/`
       - [history.ts](../src/core/history/history.ts)
       - [index.ts](../src/core/history/index.ts)
@@ -139,6 +140,7 @@
       - [index.ts](../src/platform/state/index.ts)
       - [state.ts](../src/platform/state/state.ts)
     - `workspace/`
+      - [editor-document-sync.ts](../src/platform/workspace/editor-document-sync.ts)
       - [index.ts](../src/platform/workspace/index.ts)
       - [nn-menus.ts](../src/platform/workspace/nn-menus.ts)
       - [outline-sidebar.ts](../src/platform/workspace/outline-sidebar.ts)
@@ -235,6 +237,9 @@
   - `contracts/`
     - [changelog.test.ts](../tests/contracts/changelog.test.ts)
     - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
+  - `core/`
+    - `content/`
+      - [text-change.test.ts](../tests/core/content/text-change.test.ts)
   - `domain/`
     - `content/`
       - [clear-format.test.ts](../tests/domain/content/clear-format.test.ts)
@@ -355,9 +360,9 @@
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 939 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 937 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3168 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3147 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |

@@ -1,3 +1,4 @@
+import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";
 import { ContentRenderer } from "@/src/platform/rendering";
 import { OutlineSidebar } from "@/src/platform/workspace";
 import { DocumentRegistry } from "@/src/services/document";
@@ -1604,29 +1605,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** Markdown 编辑器打字时，同一文件的脑图视图随之更新（分屏预览靠它做到实时） */
   private registerEditorSync(): void {
-    const timers = new Map<string, number>();
-    this.registerEvent(
-      this.app.workspace.on("editor-change", (editor, info) => {
-        const path = info.file?.path;
-        if (!path) return;
-        const mapsOf = () =>
-          this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).map((l) => l.view).filter((v): v is MindMapView => v instanceof MindMapView && v.file?.path === path);
-        if (!mapsOf().length) return;
-        window.clearTimeout(timers.get(path));
-        timers.set(
-          path,
-          window.setTimeout(() => {
-            timers.delete(path);
-            // 等的这 150ms 里编辑器、脑图都可能换了文件（跟随当前笔记、在库内外笔记间来回切）：
-            // 编辑器已经不是这篇就不推；脑图按现在显示的文件重新找，不用当初记下的（#30：库内笔记被库外笔记的内容覆盖）
-            if (info.file?.path !== path) return;
-            const text = editor.getValue();
-            for (const v of mapsOf()) v.syncFromEditor(text, path);
-          }, 150),
-        );
-      }),
-    );
-    this.register(() => timers.forEach((id) => window.clearTimeout(id)));
+    registerEditorDocumentSync(this, file => this.documents.get(file));
   }
 
   /**
