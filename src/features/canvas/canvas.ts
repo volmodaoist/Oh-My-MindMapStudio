@@ -1,3 +1,4 @@
+import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
 import { selectionDrag } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
@@ -14,7 +15,7 @@ import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src
  */
 
 import { progressLabel, taskProgress, type TaskProgressMode } from "@/src/engine/content";
-import { noteCardParts, type NoteCardFilter } from "@/src/domain/content";
+import { type NoteCardFilter } from "@/src/domain/content";
 import {
   addChild,
   addSibling,
@@ -1032,7 +1033,7 @@ export class MindMapCanvas {
       const id = this.popover.dataset.id!;
       const previous = this.nodeById.get(id), next = findById(doc.root, id);
       // 无关节点更新保留备注编辑器；冲突或删除释放 UI，不能把旧草稿再写回新投影。
-      if (!this.popoverApply || !next || previous?.body !== next.body) this.closePopover(false);
+      if (!this.popoverApply || !next || previous?.[this.popover.dataset.slot === "tail" ? "tail" : "body"] !== next[this.popover.dataset.slot === "tail" ? "tail" : "body"]) this.closePopover(false);
     }
     const editing = this.editing && findById(doc.root, this.editing.id);
     const keepEditor = !!editing && editing.text === this.editing?.text;
@@ -2064,12 +2065,13 @@ export class MindMapCanvas {
       if (!keepChildren && this.noteShown(node)) {
         const n = icon("note");
         n.classList.add("mm-note-icon");
-        this.tip(n, t("canvas.viewNote"));
+        if (this.nodeHasCodeTabs(node)) n.dataset.contentType = "tab";
+        this.tip(n, this.nodeHasCodeTabs(node) ? t("canvas.viewCodeTabs") : t("canvas.viewNote"));
         n.addEventListener("pointerdown", (ev) => ev.stopPropagation());
         n.addEventListener("click", (ev) => {
           ev.stopPropagation();
           // 展开备注时图标管这一条的收起 / 展开；收起时（或卡片按设置没有可显示的）还是弹窗看
-          if (this.notesExpanded && this.cardText(live())) this.toggleNoteCard(live());
+          if (this.bodyExpanded(live()) && this.cardText(live())) this.toggleNoteCard(live());
           else this.toggleNotePopover(live());
         });
         el.append(n);
@@ -9801,7 +9803,7 @@ export class MindMapCanvas {
     // 先关掉开着的备注弹窗：关的时候会把编辑框里的内容存回去
     this.closePopover();
     // 节点框里的表格也存在备注里：删备注只删表格以外的部分
-    for (const n of targets) n.body = this.nodeTable(n) ? noteOnlyTable(n.body) : "";
+    for (const n of targets) { n.body = this.nodeTable(n) ? noteOnlyTable(n.body) : ""; n.tail = ""; }
     this.render();
     this.notify();
   }
@@ -10014,9 +10016,13 @@ export class MindMapCanvas {
 
   /** 备注图标、展开的备注、备注弹窗看的部分：节点框里画了表格时去掉那张表；没有就是空串 */
   private noteShown(node: MindNode): string {
-    if (!node.body) return "";
-    return this.nodeTable(node) ? noteRest(node.body) : node.body;
+    const body = this.nodeTable(node) ? noteRest(node.body) : node.body;
+    return contentParts(body, node.tail).map(part => part.markdown).join("\n\n");
   }
+
+  private nodeHasCodeTabs(node: MindNode): boolean { return hasCodeTabs(node.body) || hasCodeTabs(node.tail); }
+  private bodyExpanded(node: MindNode): boolean { return this.notesExpanded || this.nodeHasCodeTabs(node); }
+  private defaultBodySlot(node: MindNode): BodySlot { return hasCodeTabs(node.tail) && !hasCodeTabs(node.body) ? "tail" : node.body || !node.tail ? "body" : "tail"; }
 
   /**
    * 编辑后的备注原文 → 存储形式。只把标题当节点时，标题下备注里的列表读回来还是备注，不用包成 > [!note]
@@ -10031,10 +10037,8 @@ export class MindMapCanvas {
    * 免得两处各自从 1 开始的有序列表被接成一个。空串表示没有可显示的（只留图标，点开弹窗看全文）
    */
   private cardText(node: MindNode): string {
-    const note = this.noteShown(node);
-    const mode = this.opts.noteCardFilter?.() ?? "all";
-    if (mode === "all" || !note) return note;
-    return noteCardParts(note, mode).join("\n\n<!-- -->\n\n");
+    const body = this.nodeTable(node) ? noteRest(node.body) : node.body;
+    return contentParts(body, node.tail, this.opts.noteCardFilter?.() ?? "all", !this.notesExpanded).map(part => part.markdown).join("\n\n");
   }
 
   /** 在节点里（标题下面）挂一张表格编辑器 */
@@ -10230,10 +10234,10 @@ export class MindMapCanvas {
       const note = this.noteShown(n);
       if (note) {
         const card = this.cardState.get(n.id);
-        const text = this.notesExpanded ? this.cardText(n) : "";
-        const shown = this.notesExpanded && !card?.collapsed && !!text;
+        const text = this.bodyExpanded(n) ? this.cardText(n) : "";
+        const shown = this.bodyExpanded(n) && !card?.collapsed && !!text;
         const icon = this.els.get(n.id)?.querySelector<HTMLElement>(".mm-note-icon");
-        const state = !this.notesExpanded || !text ? "popover" : shown ? "open" : "closed";
+        const state = !this.bodyExpanded(n) || !text ? "popover" : shown ? "open" : "closed";
         if (icon && icon.dataset.state !== state) {
           icon.dataset.state = state;
           icon.classList.toggle("is-expanded", shown);
@@ -10252,7 +10256,7 @@ export class MindMapCanvas {
             const body = el.querySelector<HTMLElement>(".mm-note-card-body")!;
             if (!this.opts.host?.renderNote) body.empty();
             body.scrollTop = 0;
-            this.fillNoteBody(body, text, n);
+            this.fillNodeBody(body, n);
           }
           this.applyCardSize(el, this.cardDrag?.id === n.id ? { ...card, ...this.cardDrag.size } : card);
         }
@@ -10375,12 +10379,14 @@ export class MindMapCanvas {
 
   /** 在卡片原位打开编辑框：和弹窗编辑是同一套（粘贴图片、拖入笔记都能用），起码留出能写字的大小 */
   /** 双击渲染好的备注：双击的字在原文里的位置和鼠标高度（见 toggleNotePopover 的 spot）；对不上返回 undefined，光标照旧放在最后 */
-  private noteSpot(body: HTMLElement, ev: MouseEvent, node: MindNode): { at: number; y: number } | undefined {
-    const at = spotInSource(body, ev.clientX, ev.clientY, unescapeNote(node.body));
-    return at === null ? undefined : { at, y: ev.clientY };
+  private noteSpot(body: HTMLElement, ev: MouseEvent, node: MindNode): { at: number; y: number; slot: BodySlot } | undefined {
+    const part = (ev.target as HTMLElement).closest<HTMLElement>("[data-content-slot]");
+    const slot: BodySlot = part?.dataset.contentSlot === "tail" ? "tail" : part?.dataset.contentSlot === "body" ? "body" : this.defaultBodySlot(node);
+    const at = spotInSource(part ?? body, ev.clientX, ev.clientY, unescapeNote(node[slot]));
+    return { at: at ?? 0, y: ev.clientY, slot };
   }
 
-  private editNoteCard(node: MindNode, card: HTMLElement, spot?: { at: number; y: number }): void {
+  private editNoteCard(node: MindNode, card: HTMLElement, spot?: { at: number; y: number; slot?: BodySlot }): void {
     const r = card.getBoundingClientRect();
     const host = this.el.getBoundingClientRect();
     const w = Math.min(Math.max(r.width, 260), Math.max(160, host.width - 16));
@@ -10539,7 +10545,7 @@ export class MindMapCanvas {
     const out: NoteCards = {};
     walkMap(this.doc.root, (n) => {
       const c = this.cardState.get(n.id);
-      if (c && n.body) out[noteKey(n)] = c;
+      if (c && this.noteShown(n)) out[noteKey(n)] = c;
     });
     if (JSON.stringify(out) === JSON.stringify(this.cardKeys)) return;
     this.cardKeys = out;
@@ -10574,6 +10580,9 @@ export class MindMapCanvas {
         else this.cardState.delete(id);
       }
     }
+    if (!this.notesExpanded && this.doc) walkMap(this.doc.root, node => {
+      if (this.nodeHasCodeTabs(node)) this.cardState.set(node.id, { ...this.cardState.get(node.id), collapsed: true });
+    });
     this.emitNoteCards();
     this.opts.onNotesExpandedChange?.(this.notesExpanded);
     this.render();
@@ -10597,8 +10606,9 @@ export class MindMapCanvas {
    * spot：双击查看中的备注进来时，双击的字在原文里的位置和鼠标的高度。编辑框打开后光标放在那里、那一行留在鼠标原来的高度，
    * 不用在长备注里重新找刚才看到哪
    */
-  private toggleNotePopover(node: MindNode, edit = false, at?: { left: string; top: string; w: number; h: number }, spot?: { at: number; y: number }): void {
-    const sameNode = this.popover?.dataset.id === node.id;
+  private toggleNotePopover(node: MindNode, edit = false, at?: { left: string; top: string; w: number; h: number }, spot?: { at: number; y: number; slot?: BodySlot }): void {
+    const slot = spot?.slot ?? this.defaultBodySlot(node);
+    const sameNode = this.popover?.dataset.id === node.id && this.popover?.dataset.slot === slot;
     const alreadyEditing = !!this.popover?.querySelector("textarea");
     // 再点一次图标就收起；但「编辑」请求要把查看态切成编辑态，不能当成收起
     if (sameNode && (!edit || alreadyEditing)) {
@@ -10614,12 +10624,13 @@ export class MindMapCanvas {
     const pop = createDiv();
     pop.className = "mm-popover";
     pop.dataset.id = node.id;
+    pop.dataset.slot = slot;
     pop.addEventListener("pointerdown", (ev) => ev.stopPropagation());
     pop.addEventListener("wheel", (ev) => ev.stopPropagation());
     pop.addEventListener("dragstart", () => (this.dragFromPopover = true));
     pop.addEventListener("dragend", () => (this.dragFromPopover = false));
-    const editable = this.opts.editable && (edit || !node.body);
-    if (editable && this.opts.noteLiveEdit?.() && this.opts.host?.createNoteEditor && this.openLiveNote(node, pop, nodeEl, keep, spot)) {
+    const editable = this.opts.editable && (edit || !node[slot]);
+    if (editable && this.opts.noteLiveEdit?.() && this.opts.host?.createNoteEditor && this.openLiveNote(node, pop, nodeEl, keep, spot, slot)) {
       this.popover = pop;
       return;
     }
@@ -10628,10 +10639,10 @@ export class MindMapCanvas {
       const ta = createEl("textarea");
       ta.className = "mm-note-editor";
       ta.placeholder = t("canvas.notePlaceholder");
-      const plain = unescapeNote(node.body);
+      const plain = unescapeNote(node[slot]);
       ta.value = plain;
       ta.rows = Math.min(12, Math.max(3, plain.split("\n").length + 1));
-      const initial = node.body;
+      const initial = node[slot];
       // 分栏预览：旁边（窄的时候在下面）实时渲染，停手 150ms 后刷新
       const scope = this.opts.notePreview?.() ? this.opts.host?.notePreviewScope?.() : undefined;
       let preview: HTMLElement | null = null;
@@ -10643,8 +10654,8 @@ export class MindMapCanvas {
         const current = currentNode();
         if (!current) return false;
         const next = this.storeNote(current, ta.value.replace(/\s+$/, ""));
-        if (next === current.body) return false;
-        current.body = next;
+        if (next === current[slot]) return false;
+        current[slot] = next;
         return true;
       };
       let saved = false;
@@ -10660,7 +10671,7 @@ export class MindMapCanvas {
         scope?.dispose();
         if (commit) apply();
         const current = currentNode();
-        if (commit && current && current.body !== initial) {
+        if (commit && current && current[slot] !== initial) {
           this.render();
           this.notify();
         }
@@ -10710,7 +10721,7 @@ export class MindMapCanvas {
         // 存附件期间弹窗已经关了：直接接到备注末尾
         const current = currentNode();
         if (!current) return;
-        current.body = this.storeNote(current, [unescapeNote(current.body), text].filter(Boolean).join("\n"));
+        current[slot] = this.storeNote(current, [unescapeNote(current[slot]), text].filter(Boolean).join("\n"));
         this.render();
         this.notify();
       };
@@ -10757,12 +10768,12 @@ export class MindMapCanvas {
         if (!current) return;
         const from = sel?.from ?? ta.selectionStart;
         const to = sel?.to ?? ta.selectionEnd;
-        const text = ta.isConnected ? ta.value : unescapeNote(current.body);
+        const text = ta.isConnected ? ta.value : unescapeNote(current[slot]);
         const r = formatLines(text, from, to, fmt);
         if (!r || r.text === text) return;
         if (!ta.isConnected) {
           // 取色时弹窗已经关了（系统取色器抢走焦点）：直接改存好的备注
-          current.body = this.storeNote(current, r.text.replace(/\s+$/, ""));
+          current[slot] = this.storeNote(current, r.text.replace(/\s+$/, ""));
           this.render();
           this.notify();
           return;
@@ -10872,7 +10883,7 @@ export class MindMapCanvas {
       const body = createDiv();
       body.className = "mm-popover-body";
       this.wireNoteBody(body);
-      this.fillNoteBody(body, node.body, node);
+      this.fillNoteBody(body, node[slot], node, slot);
       pop.append(body);
       if (this.opts.editable) {
         const editBtn = createEl("button");
@@ -10904,17 +10915,17 @@ export class MindMapCanvas {
    * 和普通输入框一样：边打边存、点到外面或 Esc / ⌘↵ 关掉、顶上一排格式按钮、⌘B ⌘⇧H 这些只改选中的字、粘贴拖入图片存成附件。
    * 编辑器建不起来（Obsidian 改了内部结构）返回 false，调用方用普通输入框
    */
-  private openLiveNote(node: MindNode, pop: HTMLElement, nodeEl: HTMLElement, keep: { left: string; top: string; w: number; h: number } | null, spot?: { at: number; y: number }): boolean {
+  private openLiveNote(node: MindNode, pop: HTMLElement, nodeEl: HTMLElement, keep: { left: string; top: string; w: number; h: number } | null, spot?: { at: number; y: number; slot?: BodySlot }, slot: BodySlot = "body"): boolean {
     const host = this.opts.host!;
-    const initial = node.body;
+    const initial = node[slot];
     const currentNode = () => this.nodeById.get(node.id);
     let ed: LiveNoteEditor | null = null;
     const apply = () => {
       const current = currentNode();
       if (!ed || !current) return false;
       const next = this.storeNote(current, ed.value.replace(/\s+$/, ""));
-      if (next === current.body) return false;
-      current.body = next;
+      if (next === current[slot]) return false;
+      current[slot] = next;
       return true;
     };
     let saved = false;
@@ -10927,7 +10938,7 @@ export class MindMapCanvas {
       if (commit) apply();
       ed?.destroy();
       const current = currentNode();
-      if (commit && current && current.body !== initial) {
+      if (commit && current && current[slot] !== initial) {
         this.render();
         this.notify();
       }
@@ -10936,12 +10947,12 @@ export class MindMapCanvas {
       const current = currentNode();
       if (!current) return;
       const live = ed && ed.el.isConnected ? ed : null;
-      const text = live ? live.value : unescapeNote(current.body);
+      const text = live ? live.value : unescapeNote(current[slot]);
       const { from, to } = sel ?? live?.selection ?? { from: 0, to: 0 };
       const r = formatLines(text, from, to, fmt);
       if (!r || r.text === text) return;
       if (!live) {
-        current.body = this.storeNote(current, r.text.replace(/\s+$/, ""));
+        current[slot] = this.storeNote(current, r.text.replace(/\s+$/, ""));
         this.render();
         this.notify();
         return;
@@ -10963,7 +10974,7 @@ export class MindMapCanvas {
       }
       const current = currentNode();
       if (!current) return;
-      current.body = this.storeNote(current, [unescapeNote(current.body), ...links].filter(Boolean).join("\n"));
+      current[slot] = this.storeNote(current, [unescapeNote(current[slot]), ...links].filter(Boolean).join("\n"));
       this.render();
       this.notify();
     };
@@ -10975,9 +10986,9 @@ export class MindMapCanvas {
     pop.classList.add("is-live");
     // 有表格时左边多留出表格手柄的位置（styles.css）；边写边看，插进表格、删掉表格都跟着变
     const markTable = (text: string) => pop.classList.toggle("has-table", /^[ \t]*\|.*\|[ \t]*$/m.test(text));
-    markTable(unescapeNote(node.body));
+    markTable(unescapeNote(node[slot]));
     ed = host.createNoteEditor!(pop, {
-      text: unescapeNote(node.body),
+      text: unescapeNote(node[slot]),
       caret: spot?.at,
       caretY: spot?.y,
       onChange: () => {
@@ -11099,21 +11110,21 @@ export class MindMapCanvas {
     });
   }
 
-  private noteTarget(node: MindNode): ContentTarget {
+  private noteTarget(node: MindNode, slot: BodySlot = "body"): ContentTarget {
     const live = () => {
       const current = this.nodeById.get(node.id);
       if (!current) throw new Error("节点已删除或隐藏，请重新打开内容");
       return current;
     };
     return {
-      id: node.id,
-      read: () => unescapeNote(live().body),
+      id: `${node.id}:${slot}`,
+      read: () => unescapeNote(live()[slot]),
       readOnly: () => !this.opts.editable || this.locked || this.recite,
       changed: () => this.scheduleReflow(),
       change: async (expected, next) => {
         const current = live();
-        if (!this.opts.editable || this.locked || unescapeNote(current.body) !== expected) throw new Error("节点内容已变更或不可编辑");
-        current.body = this.storeNote(current, next);
+        if (!this.opts.editable || this.locked || unescapeNote(current[slot]) !== expected) throw new Error("节点内容已变更或不可编辑");
+        current[slot] = this.storeNote(current, next);
         this.notify(); this.render();
       },
     };
@@ -11154,7 +11165,23 @@ export class MindMapCanvas {
     }
   }
 
-  private fillNoteBody(body: HTMLElement, note: string, node?: MindNode): void {
+  private fillNodeBody(body: HTMLElement, node: MindNode): void {
+    const text = this.nodeTable(node) ? noteRest(node.body) : node.body;
+    const parts = contentParts(text, node.tail, this.opts.noteCardFilter?.() ?? "all", !this.notesExpanded);
+    for (const child of [...body.children]) {
+      if (!parts.some(part => part.slot === (child as HTMLElement).dataset.contentSlot)) { this.releaseNoteTables(child as HTMLElement); child.remove(); }
+    }
+    for (const part of parts) {
+      let el = body.querySelector<HTMLElement>(`[data-content-slot="${part.slot}"]`);
+      if (!el) { el = body.createDiv({ cls: "mm-content-slot" }); el.dataset.contentSlot = part.slot; }
+      if (el.dataset.raw !== part.markdown) {
+        el.dataset.raw = part.markdown;
+        this.fillNoteBody(el, part.markdown, node, part.slot);
+      }
+    }
+  }
+
+  private fillNoteBody(body: HTMLElement, note: string, node?: MindNode, slot: BodySlot = "body"): void {
     // 换掉了的卡片、关掉的窗口里的表格：销毁（表格编辑器在文档上挂着监听）
     this.releaseNoteTables(body);
     const host = this.opts.host;
@@ -11162,14 +11189,14 @@ export class MindMapCanvas {
       body.classList.add("markdown-rendered");
       const parts = splitNoteTables(unescapeNote(note));
       if (parts.length === 1 && "md" in parts[0]) {
-        host.renderNote(body, parts[0].md, node ? this.noteTarget(node) : undefined, this.notePresentation);
+        host.renderNote(body, parts[0].md, node ? this.noteTarget(node, slot) : undefined, this.notePresentation);
         return;
       }
       body.empty();
       // 带 gogoga-table 注释的表格用脑图的表格组件画（只读）：合并单元格、底色、列宽和节点表格一样显示
       for (const part of parts) {
         if ("md" in part) {
-          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md, node ? this.noteTarget(node) : undefined, this.notePresentation);
+          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md, node ? this.noteTarget(node, slot) : undefined, this.notePresentation);
           continue;
         }
         const wrap = body.createDiv({ cls: "mm-node-table mm-note-table" });

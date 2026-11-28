@@ -66,6 +66,7 @@
   - `features/`
     - `canvas/`
       - [canvas.ts](../src/features/canvas/canvas.ts)
+      - [content-source.ts](../src/features/canvas/content-source.ts)
       - [drag-mode.ts](../src/features/canvas/drag-mode.ts)
       - [index.ts](../src/features/canvas/index.ts)
     - `commands/`
@@ -300,6 +301,7 @@
       - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
   - `features/`
     - `canvas/`
+      - [content-source.test.ts](../tests/features/canvas/content-source.test.ts)
       - [drag-mode.test.ts](../tests/features/canvas/drag-mode.test.ts)
       - [pdf.test.ts](../tests/features/canvas/pdf.test.ts)
       - [search-match.test.ts](../tests/features/canvas/search-match.test.ts)
@@ -379,11 +381,11 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 1933 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 1935 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11253 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11280 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
