@@ -11,6 +11,12 @@ const host = await launchObsidianHost(markdown, [{ id: 'mindmap-studio', path: a
 const errors = []; host.page.on('pageerror', error => errors.push(String(error)));
 try {
   await host.page.evaluate(async () => {
+    window.__tailHandles = [];
+    document.addEventListener('obsidian-code-tab-api', event => {
+      const api = event.detail.api;
+      if (api) event.detail.api = { ...api, render: async options => { const handle = await api.render(options); __tailHandles.push(handle); return handle; } };
+    });
+    window.__tailHandle = () => { for (const h of [...__tailHandles].reverse()) { try { h.getSnapshot(); return h; } catch {} } };
     const leaf = app.workspace.getLeaf(true);
     await leaf.setViewState({ type: 'mindmap-view', state: { file: 'Test.mindmap.md' }, active: true });
     window.__tailView = leaf.view;
@@ -20,7 +26,7 @@ try {
     const c = __tailView.canvas;
     const n = [...c.nodeById.values()].find(n => n.text.includes('A1.') && n.text.includes('进程通信'));
     if (!n || !n.tail.includes('````tab')) throw Error('Real tail fixture missing');
-    window.__tailNode = n;
+    window.__tailNode = n; window.__tailBody = n.body;
     if (c.isNotesExpanded()) c.toggleNotes();
     await c.prepareContent();
     return { node: n.text, body: n.body, tail: n.tail, expanded: c.isNotesExpanded() };
@@ -32,16 +38,27 @@ try {
     __tailView.canvas.render(); __tailView.canvas.reflow();
     if (!__liveTab.isConnected) throw Error('Reflow discarded live tab');
   });
+  await host.page.waitForFunction(() => __tailHandle() && !__tailHandle().getSnapshot().rendering);
+  await host.page.evaluate(() => __tailHandle().selectTab(1));
+  await host.page.waitForFunction(() => __tailHandle().getSnapshot().activeIndex === 1 && !__tailHandle().getSnapshot().rendering);
+  await host.page.evaluate(async () => {
+    const h = __tailHandle(), snapshot = h.getSnapshot();
+    await h.apply([{ type: "replace-tab", index: 1, tab: { title: "回归", content: "CodeTab tail API edit" } }], { expectedRevision: snapshot.revision });
+    await __tailView.save();
+    if (!__tailView.data.includes("CodeTab tail API edit") || __tailView.canvas.nodeById.get(__tailNode.id).body !== __tailBody) throw Error("OpenAPI saved to wrong slot");
+    __tailView.undo(); await __tailView.save(); await __tailView.canvas.prepareContent();
+    if (__tailView.data.includes("CodeTab tail API edit")) throw Error("OpenAPI undo failed");
+  });
   const report = await host.page.evaluate(async () => {
     const c = __tailView.canvas, n = c.nodeById.get(__tailNode.id);
     const target = c.noteTarget(n, 'tail'), before = target.read();
     await target.change(before, before + '\nTail edit regression');
     await __tailView.save();
     const saved = await app.vault.read(__tailView.file);
-    if (!saved.includes('Tail edit regression') || n.body !== __tailNode.body) throw Error('Tail edit lost source');
+    if (!saved.includes('Tail edit regression') || n.body !== __tailBody) throw Error('Tail edit lost source');
     __tailView.undo(); await __tailView.save();
     if (__tailView.data.includes('Tail edit regression')) throw Error('Tail undo failed');
-    return { defaultVisible: true, liveReflow: true, saveUndo: true, buttons: __liveTab.querySelectorAll('button').length };
+    return { defaultVisible: true, liveReflow: true, saveUndo: true, tabSwitch: true, openApiSaveUndo: true, buttons: __liveTab.querySelectorAll('button').length };
   });
   await host.page.screenshot({ path: '/tmp/mindmap-os-tail.png' });
   console.log(JSON.stringify({ node: result.node, expanded: result.expanded, report, errors }));
