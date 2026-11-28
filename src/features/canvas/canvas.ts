@@ -1,3 +1,4 @@
+import type { ContentTarget } from "@/src/platform/rendering";
 import { paintSelection } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
@@ -104,7 +105,8 @@ export interface CanvasHost {
   /** 嵌入的图拿到焦点时，截下会和画布按键撞车的 Obsidian 全局热键交给 onKey；返回注销函数 */
   claimKeys?: (el: HTMLElement, onKey: (ev: KeyboardEvent) => void) => () => void;
   /** 渲染节点备注（Obsidian 里用 MarkdownRenderer），缺省为纯文本 */
-  renderNote?: (el: HTMLElement, markdown: string) => void;
+  renderNote?: (el: HTMLElement, markdown: string, target?: ContentTarget) => void;
+  prepareContent?: () => Promise<void>;
   /**
    * 分栏预览用：一个单独的渲染作用域，反复 render 时前一次的渲染随即释放，弹窗关掉时 dispose。
    * 不给就没有分栏预览
@@ -10144,9 +10146,9 @@ export class MindMapCanvas {
           if (el.dataset.raw !== text) {
             el.dataset.raw = text;
             const body = el.querySelector<HTMLElement>(".mm-note-card-body")!;
-            body.empty();
+            if (!this.opts.host?.renderNote) body.empty();
             body.scrollTop = 0;
-            this.fillNoteBody(body, text);
+            this.fillNoteBody(body, text, n);
           }
           this.applyCardSize(el, this.cardDrag?.id === n.id ? { ...card, ...this.cardDrag.size } : card);
         }
@@ -10758,7 +10760,7 @@ export class MindMapCanvas {
       const body = createDiv();
       body.className = "mm-popover-body";
       this.wireNoteBody(body);
-      this.fillNoteBody(body, node.note);
+      this.fillNoteBody(body, node.note, node);
       pop.append(body);
       if (this.opts.editable) {
         const editBtn = createEl("button");
@@ -10978,7 +10980,29 @@ export class MindMapCanvas {
     });
   }
 
-  private fillNoteBody(body: HTMLElement, note: string): void {
+  private noteTarget(node: MindNode): ContentTarget {
+    const live = () => {
+      const current = this.nodeById.get(node.id);
+      if (!current) throw new Error("节点已删除或隐藏，请重新打开内容");
+      return current;
+    };
+    return {
+      id: node.id,
+      read: () => unescapeNote(live().note),
+      readOnly: () => !this.opts.editable || this.locked || this.recite,
+      changed: () => this.scheduleReflow(),
+      change: async (expected, next) => {
+        const current = live();
+        if (!this.opts.editable || this.locked || unescapeNote(current.note) !== expected) throw new Error("节点内容已变更或不可编辑");
+        current.note = this.storeNote(current, next);
+        this.notify(); this.render();
+      },
+    };
+  }
+
+  async prepareContent(): Promise<void> { await this.opts.host?.prepareContent?.(); }
+
+  private fillNoteBody(body: HTMLElement, note: string, node?: MindNode): void {
     // 换掉了的卡片、关掉的窗口里的表格：销毁（表格编辑器在文档上挂着监听）
     for (const t of this.noteTableEds) {
       if (t.el.isConnected && !body.contains(t.el)) continue;
@@ -10990,13 +11014,14 @@ export class MindMapCanvas {
       body.classList.add("markdown-rendered");
       const parts = splitNoteTables(unescapeNote(note));
       if (parts.length === 1 && "md" in parts[0]) {
-        host.renderNote(body, parts[0].md);
+        host.renderNote(body, parts[0].md, node ? this.noteTarget(node) : undefined);
         return;
       }
+      body.empty();
       // 带 gogoga-table 注释的表格用脑图的表格组件画（只读）：合并单元格、底色、列宽和节点表格一样显示
       for (const part of parts) {
         if ("md" in part) {
-          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md);
+          host.renderNote(body.createDiv({ cls: "mm-note-part" }), part.md, node ? this.noteTarget(node) : undefined);
           continue;
         }
         const wrap = body.createDiv({ cls: "mm-node-table mm-note-table" });
