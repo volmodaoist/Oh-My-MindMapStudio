@@ -131,6 +131,7 @@
     - `workspace/`
       - [index.ts](../src/platform/workspace/index.ts)
       - [nn-menus.ts](../src/platform/workspace/nn-menus.ts)
+      - [outline-sidebar.ts](../src/platform/workspace/outline-sidebar.ts)
   - `review/`
     - `core/`
       - [index.ts](../src/review/core/index.ts)
@@ -192,6 +193,10 @@
       - [note-tags.ts](../src/ui/markdown-editor/note-tags.ts)
       - [property-icon.ts](../src/ui/markdown-editor/property-icon.ts)
       - [scroll-inside.ts](../src/ui/markdown-editor/scroll-inside.ts)
+    - `minimap/`
+      - [geometry.ts](../src/ui/minimap/geometry.ts)
+      - [index.ts](../src/ui/minimap/index.ts)
+      - [minimap.ts](../src/ui/minimap/minimap.ts)
     - `node-editor/`
       - [cm-format.ts](../src/ui/node-editor/cm-format.ts)
       - [index.ts](../src/ui/node-editor/index.ts)
@@ -309,6 +314,8 @@
       - [note-colors.test.ts](../tests/ui/markdown-editor/note-colors.test.ts)
       - [note-format-bar.test.ts](../tests/ui/markdown-editor/note-format-bar.test.ts)
       - [note-markers.test.ts](../tests/ui/markdown-editor/note-markers.test.ts)
+    - `minimap/`
+      - [geometry.test.ts](../tests/ui/minimap/geometry.test.ts)
     - `note-editor/`
       - [note-spot.test.ts](../tests/ui/note-editor/note-spot.test.ts)
     - `rendering/`
@@ -325,17 +332,17 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 1914 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 1916 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11071 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11080 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 301 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 1347 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 916 | 上游导入存量；分期收敛 |
+| `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 939 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3168 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3171 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |

@@ -121,3 +121,9 @@ test("ViewportStore：读到坏的视口时当没记过，并顺手删掉", () =
   vs.set("c.md", { tx: NaN, ty: 0, k: 1, sel: null, at: 3 });
   assert.equal(vs.get("c.md"), undefined);
 });
+
+test("缩略图显示状态随本机视口保存，坏值不传入视图", () => {
+  const value = { tx: 1, ty: 2, k: 1, sel: null, at: 1, minimap: true };
+  assert.deepEqual(cleanViewport(value), value);
+  assert.equal(cleanViewport({ ...value, minimap: "true" })?.minimap, undefined);
+});

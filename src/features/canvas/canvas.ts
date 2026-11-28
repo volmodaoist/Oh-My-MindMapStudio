@@ -282,6 +282,8 @@ export interface CanvasOptions {
   onSelectionChange?: (primary: MindNode | null, all: MindNode[]) => void;
   /** 提供则工具栏出现「大纲」按钮 */
   onToggleOutline?: () => void;
+  onToggleMiniMap?: () => void;
+  miniMapOpen?: () => boolean;
   /** 提供则空白处右键菜单里有「Markdown 和思维导图分屏对照」（只在脑图视图里，嵌入的没有） */
   onSideBySide?: () => void;
   /** 禅模式开关（#43）：视图收起 / 还原 Obsidian 自己的界面；嵌入的脑图不给，就没有禅模式 */
@@ -536,6 +538,7 @@ const ICONS: Record<string, string> = {
   quick: '<svg viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>',
   split: '<svg viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+  minimap: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="10" width="7" height="5" rx="1"/><path d="M16 7h2M16 11h2M6 7h6"/></svg>',
   outline: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
   // 加下级 / 加同级（#44）：方框是主题，虚线框是要加的那个；下级在右边连一条短横，同级在下面用「[」连起来
   child: '<svg viewBox="0 0 24 24"><rect x="2" y="8" width="7" height="8" rx="1.5"/><rect x="15" y="8" width="7" height="8" rx="1.5" stroke-dasharray="2.5 2.5"/><path d="M9 12h6"/></svg>',
@@ -1395,6 +1398,8 @@ export class MindMapCanvas {
     this.formatBar = null;
     this.updateFormatBar();
   }
+
+  getSceneLayout(): LayoutResult | null { return this.layout; }
 
   getViewState(): ViewState {
     const cw = this.el.clientWidth;
@@ -4496,6 +4501,10 @@ export class MindMapCanvas {
     };
     if (this.opts.onToggleOutline) {
       btn("outline", t("canvas.outline"), () => this.opts.onToggleOutline?.());
+    }
+    if (this.opts.onToggleMiniMap) {
+      const button = btn("minimap", t("canvas.minimap"), () => { this.opts.onToggleMiniMap?.(); button.classList.toggle("is-active", this.opts.miniMapOpen?.() ?? false); });
+      button.classList.toggle("is-active", this.opts.miniMapOpen?.() ?? false);
     }
     if (this.opts.onLockChange) {
       const onLock = this.opts.onLockChange;

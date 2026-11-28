@@ -1,3 +1,4 @@
+import { OutlineSidebar } from "@/src/platform/workspace";
 import { DocumentRegistry } from "@/src/services/document";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
 import { dailyNote } from "@/src/platform/files/daily-note";
@@ -249,6 +250,7 @@ export function versionBefore(a: string, b: string): boolean {
 }
 
 export default class MindMapPlugin extends Plugin {
+  outlineSidebar: OutlineSidebar | null = null;
   readonly documents = new DocumentRegistry(this.app, () => ({ ...this.rootRule(), style: { maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) } }));
 
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
@@ -427,6 +429,7 @@ export default class MindMapPlugin extends Plugin {
       useFallbackViewType();
       this.registerView(VIEW_TYPE_MINDMAP, (leaf) => new MindMapView(leaf, this));
     }
+    this.outlineSidebar = new OutlineSidebar(this, leaf => leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null, () => t("outline.title"));
     this.registerView(VIEW_TYPE_XMIND, (leaf) => new XmindView(leaf, this));
     this.setupReview();
     try {
