@@ -3,7 +3,7 @@ import { decodeText, pipeParts } from "./scalars";
 import type { AnchorSide, NodeAttributes, Position, RelationGeometry, RelationRef, SummaryEntry } from "@/src/domain/document";
 
 export interface DirectiveSegment { key: string; value: string; raw: string }
-export const ATTRIBUTE_KEYS = ["id", "side", "fold", "color", "rel", "sum", "pos", "layout", "width", "box", "callout", "calloutColor", "hidden", "numbered", "table", "review", "reviewId", "summaryTopic"] as const;
+export const ATTRIBUTE_KEYS = ["note", "id", "side", "fold", "color", "rel", "sum", "pos", "layout", "width", "box", "callout", "calloutColor", "hidden", "numbered", "table", "review", "reviewId", "summaryTopic"] as const;
 export type AttributeKey = typeof ATTRIBUTE_KEYS[number];
 
 export function directiveSegments(raw: string): DirectiveSegment[] {
@@ -94,7 +94,7 @@ export function parseNodeAttributes(raw: string): NodeAttributes {
       case "layout": if (value) attrs.layout = value; break;
       case "width": case "summaryTopic": { const v = number(value); if (v && v > 0) attrs[key] = v; break; }
       case "box": { const v = summary(value); if (v) attrs.box = { count: v.count, title: v.text }; break; }
-      case "callout": { const v = decodeText(value); if (v !== undefined) attrs.callout = v; break; }
+      case "note": case "callout": { const v = decodeText(value); if (v !== undefined) attrs[key] = v; break; }
       case "calloutColor": { const v = normalizeColor(value); if (v) attrs.calloutColor = v; break; }
       case "reviewId": { const v = identifier(value); if (v) attrs.reviewId = v; break; }
       case "hidden": case "numbered": case "table": case "review": { const v = bool(value); if (v !== undefined) attrs[key] = v; break; }

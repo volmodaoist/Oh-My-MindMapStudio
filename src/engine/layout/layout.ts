@@ -324,7 +324,7 @@ export function layoutTree(
   };
   const noteSizes = new Map<string, Size | null>();
   const noteOf = (n: MindNode): Size | null => {
-    if (!n.note || !measureNote) return null;
+    if (!n.body || !measureNote) return null;
     let c = noteSizes.get(n.id);
     if (c === undefined) {
       c = measureNote(n);

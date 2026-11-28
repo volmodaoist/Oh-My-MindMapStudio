@@ -11,7 +11,7 @@ import { visibleChildren, walk, type MindNode } from "@/src/engine/nodes";
 
 const STRUCTS: Structure[] = ["timeline-h", "timeline-h-alt", "timeline-v-right", "timeline-v-left", "timeline-v-alt"];
 const measure = (n: MindNode) => ({ w: 24 + Math.min(n.text.length, 24) * 9, h: n.depth === 0 ? 48 : n.depth === 1 ? 34 : 26 });
-const measureNote = (n: MindNode) => (n.note ? { w: 60 + (n.note.length % 7) * 30, h: 22 + (n.note.length % 3) * 16 } : null);
+const measureNote = (n: MindNode) => (n.body ? { w: 60 + (n.body.length % 7) * 30, h: 22 + (n.body.length % 3) * 16 } : null);
 
 function rng(seed: number): () => number {
   let s = seed;

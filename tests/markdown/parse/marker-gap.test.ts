@@ -13,9 +13,9 @@ test("标题和标记行之间隔了空行：标记照样认（关联线、颜�
   const [a, b] = d.root.children;
   assert.deepEqual(a.rels, [{ to: "r1", label: "" }]);
   assert.equal(a.color, "#f9a3a3");
-  assert.equal(a.note, "备注文字");
+  assert.equal(a.body, "备注文字");
   assert.equal(b.anchor, "r1");
-  assert.equal(b.note, "");
+  assert.equal(b.body, "");
 });
 
 test("隔了空行的标记行写回时照样空行，文件一个字不变", () => {

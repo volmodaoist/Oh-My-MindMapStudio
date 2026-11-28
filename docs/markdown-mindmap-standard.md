@@ -3,7 +3,7 @@
 - Markdown 是唯一持久格式，打开文件不会补属性、迁移指令或写盘。
 - 每个有效 `#` 是一棵树的中心。同文件允许多个 H1，文件名只负责文件管理。
 - 无 H1 时保留原文，导图没有中心；通过明确的新增主题操作添加 H1。
-- H2–H6、列表和备注延续 Markdown 的层级语义。代码、公式和注释内的伪标题不建树。
+- H2–H6、列表和正文延续 Markdown 的层级语义。代码、公式和注释内的伪标题不建树。
 
 ## 一个文件可以包含多棵树
 
@@ -46,6 +46,7 @@
       raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
       derivedText: "学习 React",
       directiveTail: "%%side:left,fold:1%%",
+      body: "这里是正文，支持普通 Markdown 和插件代码块。",
       kind: "heading",
       level: 1,
       bullet: ""
@@ -57,7 +58,7 @@
 ```
 
 - `text` 是显示文本。编辑器和渲染器通过 `source` 读取 Markdown，保留双链、公式和格式。
-- `source.raw` 不含标题/列表前缀，包含节点行的原文与隐藏指令；备注归 `attrs.note`。
+- `source.raw` 不含标题/列表前缀，包含节点行的原文与隐藏指令；节点正文归 `source.body`，悬停批注归 `attrs.note`。
 - `derivedText` 是同次解析的显示基线。直接修改 `text` 会令基线过期，保存时接受新的纯文本。
 - `directiveTail` 保留独立指令；`inlineDirective` 绑定原文件已有的行内注释。
 - `uid` 是本机对象标识，不写进文件；`attrs.id` 是持久关系锚点。
@@ -72,6 +73,7 @@
 
 | 字段 | attrs 类型与含义 | 示例 |
 |---|---|---|
+| `note` | JSON 字符串，独立悬停批注 | `%%note:"需要复习"%%` |
 | `id` | 1–64 位字母、数字、下划线、连字符 | `%%id:react%%` |
 | `side` | `left` / `right` / `auto` | `%%side:left%%` |
 | `fold` | boolean，文件中为 `0` / `1` | `%%fold:1%%` |
@@ -86,7 +88,10 @@
 | `reviewId` | 复习卡片的持久标识 | `%%reviewId:abcdef%%` |
 | `summaryTopic` | 概要主题涵盖的前置兄弟数 | `%%summaryTopic:2%%` |
 
-- `note` 保存节点下的 Markdown 正文，不使用隐藏指令编码。列表项的备注按其所在层缩进。
+- `source.body` 保存标签下的普通 Markdown 块；列表项正文按所在层缩进，CodeTab/TikZ 等围栏原文保留。
+- `attrs.note` 仅表示悬停批注，使用 `%%note:"批注 Markdown"%%`；正文展开/收起、编辑/删除与批注相互独立。
+- 批注支持 JSON 字符串中的多行、引号和 `%%`；编码器转义百分号，避免截断注释。
+- 批注通过独立按钮悬停查看、点击编辑；右键菜单分别提供正文和批注操作。批注修改经共享会话保存与撤销。
 - 有序列表可以推导运行时编号，无需为每组列表再添加 `numbered` 指令。
 - 非默认布局、表格、概要、外框和复习仍由各自能力解释；指令扫描不依赖 UI。
 

@@ -86,13 +86,13 @@ test("语义不变量：删掉段落后面有序列表的第 1 项，剩下的 2
 test("备注转义按位置判断：标题下的「2026.」续行不用包，列表项下的要包", () => {
   const note = "截至今年\n2026. 年底完成";
   const doc = parseMarkdown("# N\n\n- 甲\n", {  });
-  doc.root.note = note;
-  doc.root.children[0].note = note;
+  doc.root.body = note;
+  doc.root.children[0].body = note;
   const out = serializeMarkdown(doc);
   assert.equal(out, "# N\n\n截至今年\n2026. 年底完成\n\n- 甲\n\t> [!note]\n\t> 截至今年\n\t> 2026. 年底完成\n");
   // 写回再读回来，两段备注都还在原来的节点上
   const back = parseMarkdown(out, {  });
-  assert.equal(back.root.note, note);
+  assert.equal(back.root.body, note);
   assert.deepEqual(back.root.children.map((n) => n.text), ["甲"]);
   assert.equal(rendered(out).includes("<blockquote>[!note] 截至今年"), true);
 });

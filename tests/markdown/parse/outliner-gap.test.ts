@@ -47,36 +47,36 @@ test("规则自查：真正的空行会让 Outliner 把列表断开", () => {
 test("引用块备注、标注块备注、节点表格之后，整个列表在 Outliner 看来还是一个", () => {
   const doc = parseMarkdown("- 任务2\n\t- 子项1\n\t- 子项2\n\t\t- 孙\n\t- 子项3\n- 任务3\n", on);
   const [t2, t3] = doc.root.children;
-  t2.children[0].note = "备注一些内容";
-  t2.children[1].children[0].note = "- 备注里的列表";
-  t2.children[2].note = "| a | b |\n| --- | --- |\n| 1 | 2 |";
+  t2.children[0].body = "备注一些内容";
+  t2.children[1].children[0].body = "- 备注里的列表";
+  t2.children[2].body = "| a | b |\n| --- | --- |\n| 1 | 2 |";
   t2.children[2].table = true;
-  t3.note = "最后一项的备注";
+  t3.body = "最后一项的备注";
   const md = serializeMarkdown(doc);
   assert.ok(!/\n\n/.test(md), md);
   assert.equal(outlinerListEnd(md), lastLine(md), md);
   // 读回来结构和备注都不变，再写一遍一字不差
   const back = parseMarkdown(md, on);
-  assert.equal(back.root.children[0].children[0].note, "备注一些内容");
+  assert.equal(back.root.children[0].children[0].body, "备注一些内容");
   assert.deepEqual(back.root.children[0].children.map((n) => n.text), ["子项1", "子项2", "子项3"]);
   assert.equal(serializeMarkdown(back), md);
 });
 
 test("列表后面接标题：列表最后的空白行换成真正的空行，不多空一行", () => {
   const doc = parseMarkdown("# T\n\n## 甲\n\n- 一\n\n## 乙\n", on);
-  doc.root.children[0].children[0].note = "备注";
+  doc.root.children[0].children[0].body = "备注";
   assert.equal(serializeMarkdown(doc), "# T\n\n## 甲\n\n- 一\n\t> 备注\n\n## 乙\n");
 });
 
 test("文件末尾的引用块备注后面不留空白行", () => {
   const doc = parseMarkdown("- 一\n", on);
-  doc.root.children[0].note = "备注";
+  doc.root.children[0].body = "备注";
   assert.equal(serializeMarkdown(doc), "- 一\n\t> 备注\n");
 });
 
 test("复制节点：剪贴板里的标注块备注后面也是空白行，粘进别的列表不断开", () => {
   const doc = parseMarkdown("- A\n\t- B\n", {  });
-  doc.root.children[0].note = "- x";
+  doc.root.children[0].body = "- x";
   const md = subtreeToList(doc.root.children[0]);
   assert.equal(outlinerListEnd(md), lastLine(md), md);
 });
@@ -85,7 +85,7 @@ test("旧文件里已经有的真正空行：没碰过的地方合并写回时�
   const ser = (t: string) => serializeMarkdown(parseMarkdown(t, on));
   const original = "- 甲\n\t> 旧备注\n\n- 乙\n";
   const doc = parseMarkdown(original, on);
-  assert.equal(doc.root.children[0].note, "旧备注");
+  assert.equal(doc.root.children[0].body, "旧备注");
   doc.root.children[1].text = "乙改了";
   assert.equal(preserveFormat(original, serializeMarkdown(doc), ser), "- 甲\n\t> 旧备注\n\n- 乙改了\n");
 });

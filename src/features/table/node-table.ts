@@ -159,7 +159,7 @@ export function toggleTableMarkerAt(src: string, line: number, rule: RootRule = 
   const doc = parseMarkdown(src, { lines, ...rule });
   const node = findByPath(doc.root, path);
   const at = node ? lines.get(node) : undefined;
-  if (!node || node === doc.root || at === undefined || at >= line || !noteTable(node.note)) return null;
+  if (!node || node === doc.root || at === undefined || at >= line || !noteTable(node.body)) return null;
   const on = !node.table;
   const orig = srcLines[at];
   const hard = / {2}$/.test(orig) ? "  " : "";

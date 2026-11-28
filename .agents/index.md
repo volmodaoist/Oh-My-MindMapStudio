@@ -310,6 +310,7 @@
     - `merge/`
       - [merge.test.ts](../tests/markdown/merge/merge.test.ts)
     - `parse/`
+      - [body-annotation.test.ts](../tests/markdown/parse/body-annotation.test.ts)
       - [edge-spaces.test.ts](../tests/markdown/parse/edge-spaces.test.ts)
       - [h1-forest.test.ts](../tests/markdown/parse/h1-forest.test.ts)
       - [markdown.test.ts](../tests/markdown/parse/markdown.test.ts)
@@ -367,7 +368,7 @@
 | `src/core/i18n/i18n.ts` | 1916 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1014 | 上游导入存量；分期收敛 |
 | `src/features/canvas/canvas.ts` | 11152 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |

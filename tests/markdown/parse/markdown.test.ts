@@ -38,7 +38,7 @@ test("规范格式往返完全一致", () => {
   const doc = parseMarkdown(canonical);
   assert.equal(doc.rootFromHeading, true);
   assert.equal(doc.root.text, "周末露营计划");
-  assert.equal(doc.root.note, "计划说明作为根节点备注。");
+  assert.equal(doc.root.body, "计划说明作为根节点备注。");
   assert.equal(doc.root.children.length, 2);
   assert.equal(doc.root.children[0].color, "#a3e5a2");
   assert.equal(doc.root.children[0].children[0].children.length, 2);
@@ -81,7 +81,7 @@ test("代码块里的 # 和 - 不当作节点", () => {
 `;
   const doc = parseMarkdown(src);
   assert.equal(doc.root.children.length, 2);
-  assert.equal(doc.root.children[0].note, "```sh\n# comment\n- not a list\n```");
+  assert.equal(doc.root.children[0].body, "```sh\n# comment\n- not a list\n```");
   assert.equal(serializeMarkdown(doc), src);
 });
 
@@ -107,8 +107,8 @@ Paragraph after the list belongs to A.
 `;
   const doc = parseMarkdown(src);
   const a = doc.root.children[0];
-  assert.equal(a.children[0].note, "note line for one");
-  assert.equal(a.children[1].note, "lazy continuation of two");
+  assert.equal(a.children[0].body, "note line for one");
+  assert.equal(a.children[1].body, "lazy continuation of two");
   assert.equal(a.tail, "Paragraph after the list belongs to A.");
   // 懒延续行写回时规范成缩进的备注行，语义不变
   assert.equal(serializeMarkdown(doc), src.replace("\nlazy continuation", "\n\tlazy continuation"));
@@ -250,20 +250,20 @@ test("备注里的列表和标题会包成 callout，往返后原文不变", () 
   assert.equal(unescapeNote("> 用户自己写的引用"), "> 用户自己写的引用", "普通引用块不动");
 
   const doc = parseMarkdown("# R\n\n## A\n- a1\n");
-  doc.root.children[0].note = plain;
+  doc.root.children[0].body = plain;
   const md = serializeMarkdown(doc);
   const again = parseMarkdown(md);
   assert.equal(again.root.children[0].children.length, 1, "备注里的列表没有变成子节点");
-  assert.equal(unescapeNote(again.root.children[0].note), plain);
+  assert.equal(unescapeNote(again.root.children[0].body), plain);
   assert.equal(serializeMarkdown(again), md);
 
   // 列表节点的备注同样处理，且保持缩进
-  doc.root.children[0].children[0].note = "- x\n- y";
+  doc.root.children[0].children[0].body = "- x\n- y";
   const md2 = serializeMarkdown(doc);
   assert.ok(md2.includes("- a1\n\t> [!note]\n\t> - x\n\t> - y\n"), md2);
   const again2 = parseMarkdown(md2);
   assert.equal(again2.root.children[0].children[0].children.length, 0);
-  assert.equal(unescapeNote(again2.root.children[0].children[0].note), "- x\n- y");
+  assert.equal(unescapeNote(again2.root.children[0].children[0].body), "- x\n- y");
   assert.equal(escapeNote("a\n\nb"), "> [!note]\n> a\n>\n> b");
 });
 
@@ -297,7 +297,7 @@ test("复制子树 → 缩进列表 → 粘贴回来结构、标记、备注都�
   assert.equal(nodes.length, 1);
   assert.equal(nodes[0].text, "A");
   assert.equal(nodes[0].color, "#a3e5a2");
-  assert.equal(nodes[0].note, "段落备注");
+  assert.equal(nodes[0].body, "段落备注");
   assert.equal(nodes[0].children[0].children[0].folded, true);
 
   // 粘到 B（二级标题）下：顶层变 H3，再深的按 maxHeadingLevel=3 变列表

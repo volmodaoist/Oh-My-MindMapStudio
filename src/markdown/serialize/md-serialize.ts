@@ -41,16 +41,16 @@ export function serializeMarkdown(doc: MindDoc): string {
     }
     lastNode = node;
     nodeEnd = out.length;
-    if (node.note) {
+    if (node.body) {
       ensureBlank();
-      pushBlock(normalizeNote(node.note, false, style.headingsOnly));
+      pushBlock(normalizeNote(node.body, false, style.headingsOnly));
     }
     const kids = fileChildren(node);
     const headingKids = kids.filter((c) => c.kind === "heading" && level < 6);
     // 列表子节点先于标题子节点写出（标题会吞掉后面所有列表，顺序只能如此）
     const listKids = kids.filter((c) => !headingKids.includes(c));
     if (listKids.length) {
-      if (node.note || style.blankBeforeList) ensureBlank();
+      if (node.body || style.blankBeforeList) ensureBlank();
       for (const c of listKids) emitList(c, 0);
     }
     if (node.tail) {
@@ -101,8 +101,8 @@ export function serializeMarkdown(doc: MindDoc): string {
     for (const line of directives) out.push(`${style.indent.repeat(depth + 1)}${line}`);
     lastNode = node;
     nodeEnd = out.length;
-    if (node.note) {
-      let note = normalizeNote(node.note);
+    if (node.body) {
+      let note = normalizeNote(node.body);
       // 设置「列表项下的备注写成引用块」：每行前加 >（节点表格不包，不然节点里认不出表格）
       const plainNote = note;
       if (doc.style.quoteListNotes && !(node.table && note.startsWith("|"))) note = quoteListNote(note);
@@ -124,16 +124,16 @@ export function serializeMarkdown(doc: MindDoc): string {
   if (doc.rootFromHeading) {
     emitHeading(root, 1);
   } else {
-    if (root.note) {
+    if (root.body) {
       ensureBlank();
-      pushBlock(normalizeNote(root.note, false, style.headingsOnly));
+      pushBlock(normalizeNote(root.body, false, style.headingsOnly));
     }
     const level = Math.max(1, root.level + 1);
     const rootKids = fileChildren(root);
     const headingKids = rootKids.filter((c) => c.kind === "heading");
     const listKids = rootKids.filter((c) => c.kind !== "heading");
     if (listKids.length) {
-      if (root.note) ensureBlank();
+      if (root.body) ensureBlank();
       for (const c of listKids) emitList(c, 0);
     }
     if (root.tail) {
