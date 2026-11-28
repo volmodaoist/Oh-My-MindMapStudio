@@ -490,3 +490,13 @@ test("标注：隐藏时（尺寸函数返回 null）排布和没有标注一模
     }
   }
 });
+
+test("树形与普通分支都遵循曲线或折线选择", async () => {
+  const { edgePath } = await import("@/src/engine/layout");
+  for (const side of ["left", "right", "down", "up", "tree", "tree-up"] as const) {
+    const g = { x1: 10, y1: 20, x2: 100, y2: 140, parent: {} as Placed, child: { side } as Placed };
+    assert.match(edgePath(g, "curve"), / C/);
+    assert.doesNotMatch(edgePath(g, "elbow"), / C/);
+    assert.ok(edgePath(g, "curve").endsWith("100,140"));
+  }
+});

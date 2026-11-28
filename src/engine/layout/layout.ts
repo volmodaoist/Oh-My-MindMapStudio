@@ -1323,12 +1323,17 @@ export function ribGeometry(parent: Placed, child: Placed, y: number): EdgeGeome
 /** 按子节点方向选路径：水平/垂直 S 曲线、圆角折线、树形图的竖干折线 */
 /** radius：折线拐角的圆角半径，0 为尖角 */
 export function edgePath(e: EdgeGeometry, style: "curve" | "elbow" | "straight", radius = 8): string {
-  if (e.child.side === "tree") return treePath(e, radius);
-  if (e.child.side === "tree-up") return treeUpPath(e, radius);
+  if (e.child.side === "tree") return style === "curve" ? treeCurvePath(e) : treePath(e, radius);
+  if (e.child.side === "tree-up") return style === "curve" ? treeCurvePath(e) : treeUpPath(e, radius);
   if (e.child.side === "rib") return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
   if (style === "straight") return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
   if (e.child.side === "down" || e.child.side === "up") return style === "curve" ? curvePathVertical(e) : elbowPathVertical(e, radius);
   return style === "curve" ? curvePath(e) : elbowPath(e, radius);
+}
+
+/** Tree branches leave the parent vertically and enter the child horizontally. */
+function treeCurvePath(e: EdgeGeometry): string {
+  return `M${r(e.x1)},${r(e.y1)} C${r(e.x1)},${r(e.y1 + (e.y2 - e.y1) * 0.5)} ${r(e.x1 + (e.x2 - e.x1) * 0.5)},${r(e.y2)} ${r(e.x2)},${r(e.y2)}`;
 }
 
 /** S 形三次贝塞尔：两端水平出入 */

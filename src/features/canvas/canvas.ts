@@ -1100,8 +1100,8 @@ export class MindMapCanvas {
   }
 
   private edgeTipText(): string {
-    const shape = this.opts.edge?.shape;
-    return t("canvas.edgeTip", { name: shape ? t(`edge.${shape}`) : t("edge.theme") });
+    const shape = this.opts.edge?.shape === "elbow" ? "elbow" : "curve";
+    return t("canvas.edgeTip", { name: t(`edge.${shape}`) });
   }
 
   private toggleEdgeMenu(anchor: HTMLElement): void {
@@ -1117,12 +1117,12 @@ export class MindMapCanvas {
       this.setEdge(next);
       this.opts.onEdgeChange?.(next);
     };
-    const shapes: (EdgeStyle | undefined)[] = [undefined, "curve", "elbow", "straight"];
+    const shapes: EdgeStyle[] = ["curve", "elbow"];
     this.edgeMenu = this.buildMenu(
       [
         ...shapes.map((shape) => ({
-          label: shape ? t(`edge.${shape}`) : t("edge.theme"),
-          active: cur.shape === shape,
+          label: t(`edge.${shape}`),
+          active: (cur.shape === "elbow" ? "elbow" : "curve") === shape,
           run: () => pick({ ...cur, shape }),
         })),
         { label: t("edge.dashed"), active: dashed, run: () => pick({ ...cur, dashed: !dashed }) },
@@ -2389,7 +2389,7 @@ export class MindMapCanvas {
         // 树形分支（树形图、横向时间轴主题下面那一列）也从文字底下接进来，下划线才不会从字中间穿过去
         g.y2 = child.y + child.h;
       }
-      const style = this.opts.edge?.shape ?? (parentNode === base ? theme.rootEdge : theme.edge);
+      const style = this.opts.edge?.shape === "elbow" ? "elbow" : "curve";
       // 复用已有的 path，只改变了的属性；重新创建几千个 SVG 元素会让布局整体失效
       let path = this.edgePaths[edgeIndex];
       if (!path) {
