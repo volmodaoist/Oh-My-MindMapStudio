@@ -66,7 +66,7 @@
   - 验收：能构建、测试和加载；工具栏、编辑、折叠、保存、撤销正常。
 - 2. 文档契约与能力边界
   - 使用 `text / source / attrs`；Markdown 字段与 attrs 名称对应，解析与提交由同一入口更新。
-  - `source.raw` 存原文；`source.derivedText` 是同次解析的显示基线；`source.directiveTail` 保留隐藏指令。
+  - `source.raw` 存原文；`source.derivedText` 是同次解析的显示基线；`source.inlineDirective` 绑定行尾分号指令。
   - `id / side / fold / color / rel / sum` 沿用已有语义；note、pos、布局、外框等新增属性必须同步定义模型和 Markdown 标准。
   - 上游 text 是行内 Markdown，本项目 text 是显示文本：重构渲染、格式操作和编辑的源码访问，不能只批量替换字段名。
   - 节点运行时 parent/depth、临时 ID、DOM 和尺寸不写进文档；通过投影提供上游画布所需形态。

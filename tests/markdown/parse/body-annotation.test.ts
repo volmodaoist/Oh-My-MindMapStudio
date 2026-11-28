@@ -7,7 +7,7 @@ import { writeNodeAttributes } from "@/src/markdown/syntax";
 test("多树的标题/列表正文与 JSON 批注分别解析，打开保持原文", () => {
   const note = 'Review "React", 100%%\n[[Link|Alias]]';
   const directive = writeNodeAttributes({ note });
-  const source = `# React\n${directive}\n\n\`\`\`\`tab\ntab: A\n\`\`\`shell\necho ok\n\`\`\`\n\`\`\`\`\n\n# Vue\n\n- Topic\n  ${directive}\n\n  List body\n`;
+  const source = `# React ${directive}\n\n\`\`\`\`tab\ntab: A\n\`\`\`shell\necho ok\n\`\`\`\n\`\`\`\`\n\n# Vue\n\n- Topic ${directive}\n\n  List body\n`;
   const doc = parseDocument(source);
   const roots = documentRoots(doc);
   assert.equal(roots[0].data.attrs.note, note);
@@ -18,7 +18,7 @@ test("多树的标题/列表正文与 JSON 批注分别解析，打开保持原�
 });
 
 test("批注编辑只写指令，正文编辑只改正文，删除彼此独立", () => {
-  const source = '# R\n%%note:"Initial"%%\n\nBody\n';
+  const source = '# R %%note:"Initial"%%\n\nBody\n';
   const doc = parseDocument(source);
   const node = documentRoots(doc)[0];
   node.data.attrs.note = "Updated\n**annotation**";
@@ -38,7 +38,7 @@ test("批注编辑只写指令，正文编辑只改正文，删除彼此独立",
 
 test("空批注与非法 JSON 不清空正文，围栏内伪指令仍是代码", () => {
   const source =
-    '# R\n%%note:""%%\n\n```text\n%%note:"Code only"%%\n```\n\n# Second\n%%note:"unterminated%%\n\nKeep\n';
+    '# R %%note:""%%\n\n```text\n%%note:"Code only"%%\n```\n\n# Second %%note:"unterminated%%\n\nKeep\n';
   const doc = parseDocument(source);
   const roots = documentRoots(doc);
   assert.equal(roots[0].data.attrs.note, undefined);

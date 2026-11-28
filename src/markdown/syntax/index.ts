@@ -32,7 +32,7 @@ export {
   parseNodeAttributes,
 } from "./node-attributes";
 export type { DirectiveSegment, AttributeKey } from "./node-attributes";
-export { isDirectiveLine, parseNodeSource } from "./node-source";
+export { parseNodeSource } from "./node-source";
 export {
   noteNeedsEscape,
   quoteListNote,

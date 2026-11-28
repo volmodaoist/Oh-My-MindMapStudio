@@ -11,7 +11,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, name), join(artifact, name));
 }
 const source =
-  '# Topic[^b]\n%%note:"**Independent annotation**"%%\n\nBody content[^b]\n\n# Definitions\n\n[^b]: **Footnote body**\n';
+  '# Topic[^b] %%note:"**Independent annotation**"%%\n\nBody content[^b]\n\n# Definitions\n\n[^b]: **Footnote body**\n';
 const pluginId = JSON.parse(await readFile(join(root, "manifest.json"), "utf8")).id;
 const host = await launchObsidianHost(source, [{ id: pluginId, path: artifact }]);
 const errors = [];

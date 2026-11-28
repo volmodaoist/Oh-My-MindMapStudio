@@ -59,7 +59,7 @@ export function attributesFromCanvas(node: MindNode): NodeAttributes {
   assign(attrs, "width", node.width);
   assign(attrs, "box", node.box && { count: span(node.box), title: node.box.title });
   assign(attrs, "callout", node.callout);
-  assign(attrs, "calloutColor", persistentColor(node.calloutColor));
+  assign(attrs, "calloutColor", node.callout ? persistentColor(node.calloutColor) : undefined);
   assign(attrs, "hidden", node.hidden);
   assign(
     attrs,
@@ -112,9 +112,7 @@ function relationFromCanvas(ref: Relation): RelationRef {
 export function nodeFromCanvas(node: MindNode): MarkdownNode {
   const attrs = attributesFromCanvas(node);
   const previous = node.documentData?.source;
-  const previousTail = [previous?.inlineDirective, previous?.directiveTail]
-    .filter(Boolean)
-    .join("\n");
+  const previousTail = previous?.inlineDirective ?? "";
   const tail = writeNodeAttributes(attrs, previousTail);
   const markdown =
     previous && node.text === nodeMarkdown(previous).trimEnd() ? nodeMarkdown(previous) : node.text;
@@ -127,9 +125,9 @@ export function nodeFromCanvas(node: MindNode): MarkdownNode {
     attrs,
     source: {
       ...(unchanged ? previous : {}),
-      raw: unchanged ? previous.raw : markdown + (tail ? `\n${tail}` : ""),
+      raw: unchanged ? previous.raw : markdown + (tail ? ` ${tail.trim()}` : ""),
       derivedText: text,
-      ...(!unchanged && tail ? { directiveTail: tail } : {}),
+      ...(!unchanged && tail ? { inlineDirective: ` ${tail.trim()}` } : {}),
       body: node.body || undefined,
       kind: node.kind,
       level: node.level,
@@ -137,7 +135,6 @@ export function nodeFromCanvas(node: MindNode): MarkdownNode {
       ...(node.lead ? { lead: node.lead } : {}),
       ...(node.tail ? { tail: node.tail } : {}),
       ...(node.hardBreak ? { hardBreak: true } : {}),
-      ...(node.markerGap ? { markerGap: node.markerGap } : {}),
       ...(node.blockId ? { blockId: node.blockId } : {}),
     },
   };
@@ -158,7 +155,6 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
     lead: source.lead,
     tail: source.tail,
     hardBreak: source.hardBreak,
-    markerGap: source.markerGap,
     blockId: source.blockId,
     body: source.body,
     annotation: attrs.note,

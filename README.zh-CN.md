@@ -15,17 +15,14 @@
 - 正文、显式批注与隐式说明独立：`%%note:"…"%%` 直接显示在节点下方；原生 `[^id]` 在悬停节点时显示共享说明，编号不跳转。正文经 Obsidian 渲染；安装 Beyond-CodeTab 后支持活动标签和受控编辑，安装 TikZJax 后支持 SVG 图形。
 
 ```markdown
-# React 技术体系
-%%id:react,pos:0,0%%
+# React 技术体系 %%id:react;pos:0,0%%
 
-## 基础
-%%side:left,fold:1%%
+## 基础 %%side:left;fold:1%%
 
 - JSX
 - Hooks
 
-# Vue 技术体系
-%%pos:700,100%%
+# Vue 技术体系 %%pos:700,100%%
 ```
 
 本地构建与安装：

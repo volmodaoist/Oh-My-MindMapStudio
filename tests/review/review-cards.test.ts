@@ -110,14 +110,14 @@ test("复制粘贴出来的重复 rv：后面那个换新的，前面的排期�
 
 test("rv、review 和别的标记写在一起；不认识的值当普通文字", () => {
   const doc = parse(
-    "# 图\n\n- 甲 ==一== %%color:#f9a3a3,review:1,reviewId:abcdef%%\n- 乙 %%rv=XYZ!%%\n",
+    "# 图\n\n- 甲 ==一== %%color:#f9a3a3;review:1;reviewId:abcdef%%\n- 乙 %%rv=XYZ!%%\n",
   );
   const [a, b] = doc.root.children;
   assert.equal(a.reviewId, "abcdef");
   assert.equal(a.review, true);
   assert.equal(a.color, "#f9a3a3");
   assert.equal(b.reviewId, undefined);
-  assert.match(serializeMarkdown(doc), /- 甲 ==一== %%color:#f9a3a3,review:1,reviewId:abcdef%%/);
+  assert.match(serializeMarkdown(doc), /- 甲 ==一== %%color:#f9a3a3;review:1;reviewId:abcdef%%/);
 });
 
 test("路径：中心主题到上级", () => {

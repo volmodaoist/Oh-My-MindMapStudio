@@ -331,8 +331,8 @@
       - [body-annotation.test.ts](../tests/markdown/parse/body-annotation.test.ts)
       - [edge-spaces.test.ts](../tests/markdown/parse/edge-spaces.test.ts)
       - [h1-forest.test.ts](../tests/markdown/parse/h1-forest.test.ts)
+      - [inline-directives.test.ts](../tests/markdown/parse/inline-directives.test.ts)
       - [markdown.test.ts](../tests/markdown/parse/markdown.test.ts)
-      - [marker-gap.test.ts](../tests/markdown/parse/marker-gap.test.ts)
       - [mixed.test.ts](../tests/markdown/parse/mixed.test.ts)
       - [outliner-gap.test.ts](../tests/markdown/parse/outliner-gap.test.ts)
       - [semantic.test.ts](../tests/markdown/parse/semantic.test.ts)
@@ -389,7 +389,7 @@
 | `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1266 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
 | `src/features/canvas/canvas.ts` | 15607 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
@@ -398,7 +398,7 @@
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 4340 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
-| `src/markdown/parse/md-parse.ts` | 418 | 上游导入存量；分期收敛 |
+| `src/markdown/parse/md-parse.ts` | 412 | 上游导入存量；分期收敛 |
 | `src/platform/rendering/content-renderer.ts` | 365 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/review/core/session.ts` | 353 | 上游导入存量；分期收敛 |
@@ -413,7 +413,6 @@
 | `src/table/editor/editor.ts` | 4900 | 上游导入存量；分期收敛 |
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
 | `src/ui/common/color-palette.ts` | 389 | 上游导入存量；分期收敛 |
-| `src/ui/markdown-editor/note-markers-core.ts` | 390 | 上游导入存量；分期收敛 |
 | `src/ui/markdown-editor/note-tags.ts` | 346 | 上游导入存量；分期收敛 |
 | `src/ui/node-editor/inline-editor.ts` | 334 | 上游导入存量；分期收敛 |
 | `src/ui/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |

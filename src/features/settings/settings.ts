@@ -208,7 +208,7 @@ export interface MindMapSettings {
   syncSplit: boolean;
   /** 分屏对照（还没分屏、要新分一屏时）脑图放在哪边：右边（默认）/ 左边 */
   splitMapSide: "right" | "left";
-  /** 分屏联动定位到折叠着的节点时，把它展开（会改文件里的 %%fold%%，默认关） */
+  /** 分屏联动定位到折叠着的节点时，把它展开（会改文件里的 %%fold:1%%，默认关） */
   followExpand: boolean;
   /** Markdown 跟着脑图折叠：编辑器和阅读视图里对应的节点按脑图的折叠状态折起来（默认关） */
   foldFollow: boolean;

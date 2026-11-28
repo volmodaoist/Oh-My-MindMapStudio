@@ -55,15 +55,8 @@ export function serializeMarkdown(doc: MindDoc): string {
     if (!tight) {
       ensureBlank();
     }
-    const source = nodeFromCanvas(node).data.source;
-    const [text, ...directives] = source.raw.split("\n");
-    out.push(`${"#".repeat(level)} ${text}`.trimEnd());
-    if (directives.length) {
-      for (let i = 0; i < (node.markerGap ?? 0); i++) {
-        out.push("");
-      }
-      out.push(...directives);
-    }
+    const text = nodeFromCanvas(node).data.source.raw;
+    out.push(`${"#".repeat(level)} ${text}${node.blockId ? ` ^${node.blockId}` : ""}`.trimEnd());
     lastNode = node;
     nodeEnd = out.length;
     if (node.body) {
@@ -133,14 +126,11 @@ export function serializeMarkdown(doc: MindDoc): string {
     }
     const bullet = numberedBullet(node) ?? (node.bullet || style.bullet);
     const blockId = node.blockId ? ` ^${node.blockId}` : "";
-    const [text, ...directives] = nodeFromCanvas(node).data.source.raw.split("\n");
+    const text = nodeFromCanvas(node).data.source.raw;
     out.push(
       `${style.indent.repeat(depth)}${bullet} ${text}${blockId}`.trimEnd() +
         (node.hardBreak ? "  " : ""),
     );
-    for (const line of directives) {
-      out.push(`${style.indent.repeat(depth + 1)}${line}`);
-    }
     lastNode = node;
     nodeEnd = out.length;
     if (node.body) {

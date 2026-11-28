@@ -15,11 +15,11 @@ The plugin has no file format of its own: a mind map is a plain Markdown note. H
 
 ## What becomes a node
 
-- The single `#` heading is the central topic. Write exactly one. Without one, the file name is used.
+- Every `#` heading starts an independent tree. Multiple H1 roots are allowed; the filename never supplies a root. Without H1 the note has no map tree.
 - `##` to `######` headings are the levels below it, in order. Don't skip levels.
 - Below headings, nested list items (`-`) are deeper levels. Indent with one tab per level.
 - Numbered children: write list children as an ordered list (`1.` `2.` `3.`); the map shows the numbers. For heading children, put `num` in the parent's marker instead (see Markers).
-- A plain paragraph right under a heading or list item is that node's **note** (shown behind a ≡ icon, not on the canvas). Under a list item, indent it to the item's child level.
+- A plain paragraph right under a heading or list item is that node's **body** (shown behind a ≡ icon, not on the canvas). Under a list item, indent it to the item's child level.
 - A note that itself contains list items or headings must be wrapped in a `> [!note]` callout, every line prefixed with `> `. Otherwise those lines turn into nodes. Always leave one blank line after the last `>` line, even when the next node follows right away: without it, Obsidian's Live Preview pulls the next list items into the callout.
 - Keep node text short: a keyword or a short phrase. Put explanations in notes.
 
@@ -42,7 +42,7 @@ A `# comment` after a value is fine (as in YAML), but keep the values themselves
 | `mindmap` | `true`. Only for a mind map note; not needed inside a code block |
 | `mindmap-structure` | `logic-right` (default), `mindmap` (left and right), `org-down`, `tree-right`, `timeline-h`, `timeline-h-alt`, `timeline-v-right`, `timeline-v-left`, `timeline-v-alt`, `fishbone-right`, `fishbone-left` |
 | `mindmap-theme` | `snow` (default), `rainbow`, `business`, `warm`, `mono`, `line`, `forest` |
-| `mindmap-edge` | Line shape: `curve`, `elbow`, `straight`. Leave out to follow the theme |
+| `mindmap-edge` | Line shape: `curve` or `elbow`. Defaults to Bézier curves |
 | `mindmap-edge-dash` | `true` (dashed), `false` (solid). Leave out to follow the theme |
 | `mindmap-edge-corner` | Corners of elbow lines: `sharp`, `round`. Leave out to follow the theme |
 
@@ -50,28 +50,34 @@ Leave structure, theme and the edge keys out unless the user asks or the content
 
 ## Markers
 
-One `%%…%%` comment per node holds all its markers, separated by spaces, for example `%%fold:1,color:#8edbf7%%`.
+Each heading or list item stores its attributes in one comment at the end of the same line:
 
-- On a **heading**, put the comment on its own line right below the heading (a blank line between them is tolerated, but write it directly below).
-- On a **list item**, put it at the end of the line: `- Item %%color:#f9a3a3%%`.
+```markdown
+## Topic %%id:topic;side:left;fold:1;pos:320,-80%%
+```
 
-| Marker | Meaning |
+Semicolons separate attributes. Commas belong to coordinates. Text values use JSON double quotes; semicolons inside quotes are ordinary text. Escape a literal comment delimiter with `\u0025\u0025`.
+
+| Attribute | Meaning |
 |---|---|
-| `red` `orange` `yellow` `green` `teal` `blue` `purple` `pink` `gray`, or a hex color without `#` like `a3e5a2` | Node color |
-| `fold` | Collapsed: children are hidden until clicked |
-| `num` | Number this node's children (1. 2. 3.). Only needed when the children are headings; list children are numbered by writing them as an ordered list |
-| `w=240` | Fixed node width in pixels (60–1200); the text wraps |
-| `left` / `right` | In the `mindmap` structure, pin a main topic to that side |
-| `table` | The node shows a table: the first Markdown table in its note (see below) |
-| `box` / `box=3` / `box "Title"` | Dashed frame around this node and its whole branch; `=3` also takes in the next two siblings |
-| `summary "Text"` / `summary=2 "Text"` | Curly brace on the outer side of this node and its whole branch, with the summary text after it; `=2` stretches it over the next sibling too. To summarize several siblings, put it on the first one. `sw=240` after it sets the summary's width |
-| `summary-topic=2` | A summary that has its own subtopics: put it on an item written **right after** the siblings it sums up; the item becomes the summary (after the brace) and its children hang off it. `=2` is how many preceding siblings it covers. Use the plain `summary "Text"` when it's just a line |
-| `callout "Text"` | Small always-visible bubble next to the node; `<br>` for a line break, add `cc=yellow` (a color name or hex) to fill it. Colored text inside is `<span style='color:#e03e3e'>text</span>` with **single** quotes |
-| `hide` | Kept in the note but not shown in the map |
-| `float x=320 y=-80` | Floating topic: a child of the central topic drawn unconnected, at that offset in pixels from the central topic |
-| `id=r1` and `rel=r1 "Text"` | Relationship: a dashed arrow from the node with `rel=r1` to the node with `id=r1`. Pick any short id (letters, digits, `-`, `_`); one `id=` per node, several `rel=` allowed. The plugin may add `c=40,-60` or `c1=… c2=…` right after a `rel=` for a curve dragged by hand; keep them if present, don't write them yourself |
+| `color:#a3e5a2` | Node color in six-digit hex |
+| `fold:1` / `fold:0` | Collapse / expand children |
+| `numbered:1` | Number heading children; use ordered lists for list children |
+| `width:240` | Node width in pixels |
+| `side:left` / `side:right` / `side:auto` | Explicit or automatic branch direction |
+| `table:1` | Show the body's first Markdown table inside the node |
+| `box:3 \| "Title"` | Boundary covering this branch and the next two siblings |
+| `sum:2 \| "Text" \| width=240` | Summary covering two sibling branches |
+| `summaryTopic:2` | Summary topic placed after the two branches it covers |
+| `callout:"Text"`; `calloutColor:#f7e48e` | Callout content and color |
+| `note:"Text"` | Explicit visible node annotation; native `[^id]` footnotes provide hover notes |
+| `hidden:1` | Keep the node in Markdown while hiding it on the canvas |
+| `pos:320,-80` | Independent tree or floating topic center in canvas coordinates |
+| `id:r1`; `rel:r2 \| "Text"` | Persistent relationship anchors; repeated `rel` attributes are allowed |
+| `layout:org-down` | Layout for this branch |
+| `review:1`; `reviewId:abcdef` | Review metadata |
 
-Text inside a marker can't contain straight double quotes `"` or `%%`. A comment with any word the plugin doesn't know is treated as an ordinary comment and none of it applies, so spell markers exactly as above.
+Attributes on separate lines are ordinary Markdown comments and are not node metadata. Preserve unknown fields and existing relationship geometry when editing a node.
 
 ### Tables in nodes
 
@@ -103,15 +109,12 @@ mindmap: true
 
 The launch plan for Q3.
 
-## Goals
-%%color:#8edbf7%%
+## Goals %%color:#8edbf7%%
 
 - 10k sign-ups in the first month
 - Press coverage in two outlets
 
-## Timeline
-%%color:#a3e5a2%%
-%%callout:"Dates are tentative"%%
+## Timeline %%color:#a3e5a2;callout:"Dates are tentative"%%
 
 - Beta %%box:1 | "Phase 1"%%
 	- Invite 200 users
@@ -120,9 +123,7 @@ The launch plan for Q3.
 	- Blog post
 	- Newsletter
 
-## Risks
-%%fold:1%%
-%%color:#f9a3a3%%
+## Risks %%fold:1;color:#f9a3a3%%
 
 - ❗ Payment provider review
 	Approval can take up to three weeks.
@@ -131,8 +132,7 @@ The launch plan for Q3.
 	> - Load test in week 2
 	> - Autoscaling as a fallback
 
-## Owners
-%%sum:1 | "Weekly sync on Mondays"%%
+## Owners %%sum:1 | "Weekly sync on Mondays"%%
 
 - Alice: product
 - Bob: engineering
@@ -166,8 +166,8 @@ mindmap-structure: org-down
 
 ## Checklist before handing it over
 
-- Exactly one `#` heading, no skipped heading levels, tabs for list indentation.
-- Markers under headings are on their own line; markers on list items are at the end of the line. Every word in a marker is one the table above lists.
-- No `#` comments after frontmatter values.
+- One or more independent H1 trees, no skipped heading levels, tabs for list indentation.
+- Attributes are in one line-end comment per node, separated by semicolons.
+- Valid YAML frontmatter; inline YAML comments are permitted.
 - Notes containing lists or headings are wrapped in `> [!note]` and followed by a blank line.
 - For a mind map note, `mindmap: true` is in the frontmatter.

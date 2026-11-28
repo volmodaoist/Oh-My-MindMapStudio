@@ -39,8 +39,7 @@ const DOC = `# R
 	- 秘密的子节点
 - a2
 
-## 隐藏标题
-%%hidden:1%%
+## 隐藏标题 %%hidden:1%%
 - h1
 
 ## B
@@ -64,7 +63,7 @@ test("%%hidden:1%%：排在第一个、最后一个、连着几个，都原位�
   for (const src of [
     "# R\n- 第一 %%hidden:1%%\n- 二\n- 三\n",
     "# R\n- 一\n- 二\n- 末 %%hidden:1%%\n",
-    "# R\n- 一\n- x %%hidden:1%%\n- y %%color:#f9a3a3,hidden:1%%\n- 二\n",
+    "# R\n- 一\n- x %%hidden:1%%\n- y %%color:#f9a3a3;hidden:1%%\n- 二\n",
     "# R\n- 全 %%hidden:1%%\n- 都 %%hidden:1%%\n",
   ]) {
     roundTrip(src);
@@ -89,7 +88,7 @@ test("右键隐藏：打上标记、从树里摘掉，外框少罩一个", () =>
   hideNode(find(doc.root, "二"));
   assert.deepEqual(texts(doc.root), ["一", "三"]);
   assert.equal(find(doc.root, "一").box?.span, 2);
-  assert.equal(serializeMarkdown(doc), "# R\n- 一\n\t%%box:2%%\n- 二\n\t%%hidden:1%%\n- 三\n");
+  assert.equal(serializeMarkdown(doc), "# R\n- 一 %%box:2%%\n- 二 %%hidden:1%%\n- 三\n");
 });
 
 test("%%hidden:1%%：外框跨度里夹着隐藏节点，没改过就原样写回", () => {

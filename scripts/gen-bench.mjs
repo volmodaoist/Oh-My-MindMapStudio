@@ -16,7 +16,17 @@ const out =
     `脑图性能测试 ${total}.md`,
   );
 
-const COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"];
+const COLORS = [
+  "#f9a3a3",
+  "#ffc078",
+  "#f7e48e",
+  "#a3e5a2",
+  "#96e5c7",
+  "#8edbf7",
+  "#bda7f7",
+  "#f5b5db",
+  "#c8cbd1",
+];
 const WORDS = [
   "指标",
   "转化",
@@ -54,7 +64,10 @@ const label = (i) => `${WORDS[i % WORDS.length]}${i} ${(rand() * 1000).toFixed(0
 // 二级标题 → 三级标题 → 列表（三到四层），宽度与深度都接近真实脑图
 const mains = Math.max(4, Math.round(Math.sqrt(total) / 1.6));
 outer: for (let a = 0; a < mains; a++) {
-  lines.push(`## ${WORDS[a % WORDS.length]}板块 ${a + 1} %%${COLORS[a % COLORS.length]}%%`, "");
+  lines.push(
+    `## ${WORDS[a % WORDS.length]}板块 ${a + 1} %%color:${COLORS[a % COLORS.length]}%%`,
+    "",
+  );
   if (++made >= total) {
     break;
   }
@@ -66,7 +79,7 @@ outer: for (let a = 0; a < mains; a++) {
     }
     const items = Math.max(2, Math.round(total / mains / subs / 2));
     for (let c = 0; c < items; c++) {
-      const marker = c === 0 && a % 3 === 0 ? " %%green%%" : "";
+      const marker = c === 0 && a % 3 === 0 ? " %%color:#a3e5a2%%" : "";
       lines.push(`- ${label(made)}${marker}`);
       if (++made >= total) {
         break outer;

@@ -69,7 +69,7 @@ function build(
 }
 
 /** mode：dot 画成小圆点（点一下露出原文）；hide 什么都不画。两种都一样防改坏。
- * 标题下面的标记行要连换行一起藏，跨行的替换只能由 StateField 提供（ViewPlugin 不行） */
+ * 行尾指令由 StateField 提供替换装饰，以便编辑事务与原子范围保持一致 */
 export function noteMarkersExtension(
   mode: "dot" | "hide",
   active: (s: EditorState) => boolean,

@@ -55,12 +55,11 @@ export interface NodeAttributes {
 export interface NodeSource {
   /** 节点标签下面的 Markdown 正文；代码块、表格与插件内容均存于此。 */
   body?: string;
-  /** 原始节点内容，不含标题/列表前缀；包含隐藏的指令行。 */
+  /** 原始节点内容，不含标题/列表前缀；包含行尾的隐藏指令。 */
   raw: string;
   /** 与 raw 同次解析的显示文本基线，不能用它替换原文。 */
   derivedText: string;
-  directiveTail?: string;
-  /** 原文件行内注释的位置绑定；新写入统一使用独立指令行。 */
+  /** 节点行尾指令的位置绑定；属性之间使用分号。 */
   inlineDirective?: string;
   /** 结构和原文位置归源码绑定，不属于 %% 属性。 */
   kind: "heading" | "list";
@@ -69,7 +68,6 @@ export interface NodeSource {
   lead?: string;
   tail?: string;
   hardBreak?: boolean;
-  markerGap?: number;
   blockId?: string;
 }
 /**
@@ -77,9 +75,9 @@ export interface NodeSource {
  * {
  *   text: "学习 React",
  *   source: {
- *     raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
+ *     raw: "学习 [[React笔记|React]] %%side:left;fold:1%%",
  *     derivedText: "学习 React",
- *     directiveTail: "%%side:left,fold:1%%",
+ *     inlineDirective: " %%side:left;fold:1%%",
  *     kind: "heading", level: 1, bullet: ""
  *   },
  *   attrs: { side: "left", fold: true }

@@ -1,15 +1,6 @@
 /**
- * 「笔记里的脑图节点标记」（缩成小圆点或完全隐藏）的核心（不碰 DOM，方便单测）。脑图笔记的实时预览里藏两种标记：
- * - 行尾的 %%…%%（节点颜色、折叠、id、关联线……）；
- * - 标题下面单独一行的 %%…%%（标题行保持干净，链接才对得上）：连同标题行尾的换行一起藏，看上去标题下面直接是正文，
- *   小圆点画在标题末尾。
- * 标记必须留在原处脑图才认（行尾的在行尾；标题的紧跟在标题下面），所以：
- * - 光标不停在藏着的标记后面：挪到前面，打字、输入法、粘贴都写在标记前面；从标记前往右走直接到下一行；
- * - 在标记前回车：换行放到标记后面；
- * - 退格、选中删只删看得见的字；在标记前按 Delete 不动；一行的字整个删掉（删整行）时连它的标记一起删；
- * - 在下一行开头退格接行：字接到标记前面（标题的就接到标题末尾）；
- * - 上下移动行：标题和它下面的标记行当成一个整体移动，别的行也不会被移到它们中间。
- * 光标进到标记里（点小圆点）就露出原文，可以手改；改动都在露出的标记里时不拦。不是脑图标记的普通注释不动
+ * 实时预览中隐藏节点行尾指令。编辑标签、回车、接行和删除时保留属性归属；
+ * 光标进入指令内部时展示原文，允许用户显式编辑。独立注释行属于普通 Markdown 正文。
  */
 
 import {
@@ -22,7 +13,7 @@ import {
   findClusterBreak,
 } from "@codemirror/state";
 import { fencedLines } from "@/src/markdown/syntax";
-import { MARKER_RE, splitMarker } from "@/src/markdown";
+import { MARKER_RE, splitMarker, splitBlockId } from "@/src/markdown";
 
 export interface MarkerRange {
   /** 藏起来的那段在文档里的开头、结尾（行尾标记：含前面的空格到行尾；标题的标记行：标题行尾到标记行尾） */
@@ -32,77 +23,40 @@ export interface MarkerRange {
   inner: number;
   /** 这个标记属于哪一行（行尾标记是它自己那行，标记行是上面的标题）的行首 */
   owner: number;
-  /** 标题下面单独一行的标记 */
-  own: boolean;
 }
 
-const HEADING_LINE = /^#{1,6}(?:[ \t]|$)/;
+const NODE_LINE = /^\s*(?:#{1,6}(?:[ \t]|$)|(?:[-*+]|\d{1,9}[.)])[ \t]+)/;
 
 /** 一行行尾有没有脑图认得的标记（只看这一行的文字） */
 export function markerInLine(text: string, lineFrom: number): MarkerRange | null {
-  if (!text.includes("%%")) {
+  if (!NODE_LINE.test(text) || !text.includes("%%")) {
     return null;
   }
-  const m = MARKER_RE.exec(text);
+  const { text: body } = splitBlockId(text);
+  const m = MARKER_RE.exec(body);
   if (!m) {
     return null;
   }
-  if (splitMarker(text).text === text.trimEnd()) {
+  if (splitMarker(body).text === body.trimEnd()) {
     return null;
   }
   const open = text.indexOf("%%", m.index);
   return {
     from: lineFrom + m.index,
-    to: lineFrom + text.length,
+    to: lineFrom + body.length,
     inner: lineFrom + open + 2,
     owner: lineFrom,
-    own: false,
   };
 }
 
-/** 第 n 行是不是标题下面单独一行的标记（上一行是标题） */
-function ownMarkerLine(doc: Text, n: number): MarkerRange | null {
-  if (n < 2) {
-    return null;
+/** 属于第 n 行的行尾指令；独立注释行不绑定到前面的节点。 */
+export function markersOfLine(doc: Text, n: number): MarkerRange[] {
+  if (n < 1 || n > doc.lines) {
+    return [];
   }
   const line = doc.line(n);
-  const t = line.text;
-  if (!t.trimStart().startsWith("%%") || splitMarker(t.trim()).text !== "") {
-    return null;
-  }
-  const prev = doc.line(n - 1);
-  if (!HEADING_LINE.test(prev.text)) {
-    return null;
-  }
-  return {
-    from: prev.to,
-    to: line.to,
-    inner: line.from + t.indexOf("%%") + 2,
-    owner: prev.from,
-    own: true,
-  };
-}
-
-/** 属于第 n 行的标记（它自己的行尾标记、下面一行的标记行），不管露没露、在不在代码块里 */
-export function markersOfLine(doc: Text, n: number): MarkerRange[] {
-  const out: MarkerRange[] = [];
-  if (n < 1 || n > doc.lines) {
-    return out;
-  }
-  if (!ownMarkerLine(doc, n)) {
-    const line = doc.line(n);
-    const r = markerInLine(line.text, line.from);
-    if (r) {
-      out.push(r);
-    }
-  }
-  if (n < doc.lines) {
-    const own = ownMarkerLine(doc, n + 1);
-    if (own) {
-      out.push(own);
-    }
-  }
-  return out;
+  const marker = markerInLine(line.text, line.from);
+  return marker ? [marker] : [];
 }
 
 /** 光标、选区的一头在标记里面（不含两头）：露出原文 */
@@ -255,8 +209,7 @@ function guardEdits(active: (s: EditorState) => boolean): Extension {
       // 0 一行的文字整个删掉了（Obsidian 删整行会连前一行的换行一起删、删到行尾为止）：它的标记也删，
       // 不然标记会接到上一行末尾变成别的节点的，或者标题的标记行没了主
       // 只选中看得见的文字删（打算重写这一行）不算：要带上换行，或者一直选到行尾
-      const wholeLine =
-        c.from < r.owner || (r.own && c.to > r.from) || (c.from <= r.owner && c.to >= r.to);
+      const wholeLine = c.from < r.owner || (c.from <= r.owner && c.to >= r.to);
       if (
         wholeLine &&
         c.from < r.from &&
@@ -265,7 +218,7 @@ function guardEdits(active: (s: EditorState) => boolean): Extension {
         c.to <= r.to &&
         !c.insert
       ) {
-        const to = Math.min(doc.length, r.to + (r.own && c.to > r.from ? 1 : 0));
+        const to = Math.min(doc.length, r.to);
         return spec([{ from: c.from, to }], c.from);
       }
       // 1 接行：删掉标记后面的换行（下一行开头退格、标记后 Delete），下一行的字接到标记前面
@@ -275,7 +228,7 @@ function guardEdits(active: (s: EditorState) => boolean): Extension {
           return tr;
         }
         // 下一行是带标记行的标题：接上来它的标记行就没主了，不接
-        if (markersOfLine(doc, next.number).some((x) => x.own)) {
+        if (markersOfLine(doc, next.number).length > 0) {
           return [];
         }
         return spec(
@@ -290,7 +243,7 @@ function guardEdits(active: (s: EditorState) => boolean): Extension {
       if (
         c.insert.startsWith("\n") &&
         c.from >= r.from &&
-        c.from <= r.from + (r.own ? 0 : r.inner - 2 - r.from) &&
+        c.from <= r.inner - 2 &&
         c.to <= r.inner - 2
       ) {
         return spec([{ from: r.to, insert: c.insert }], r.to + c.insert.length);
@@ -327,64 +280,6 @@ function guardEdits(active: (s: EditorState) => boolean): Extension {
   });
 }
 
-/** 上下移动行（userEvent move.line）：标题和它下面的标记行是一个整体，挪的时候一起走、也不让别的行插进中间 */
-function keepUnitsOnMove(active: (s: EditorState) => boolean): Extension {
-  return EditorState.transactionFilter.of((tr) => {
-    if (!tr.docChanged || !tr.isUserEvent("move.line")) {
-      return tr;
-    }
-    const st = tr.startState;
-    if (!active(st) || st.selection.ranges.length > 1) {
-      return tr;
-    }
-    const doc = st.doc;
-    const skip = fenced(doc, doc.lines);
-    // 第 n 行所在的整体：[开始行, 结束行]
-    const unit = (n: number): [number, number] => {
-      if (!skip[n - 1] && n < doc.lines && !skip[n] && ownMarkerLine(doc, n + 1)) {
-        return [n, n + 1];
-      }
-      if (!skip[n - 1] && ownMarkerLine(doc, n)) {
-        return [n - 1, n];
-      }
-      return [n, n];
-    };
-    const sel = st.selection.main;
-    const l1 = doc.lineAt(sel.from).number;
-    const l2 =
-      doc.lineAt(sel.to).number - (sel.to > sel.from && doc.lineAt(sel.to).from === sel.to ? 1 : 0);
-    const start = unit(l1)[0];
-    const end = unit(Math.max(l1, l2))[1];
-    let up = false;
-    tr.changes.iterChanges((from) => {
-      if (from < doc.line(l1).from) {
-        up = true;
-      }
-    });
-    const nb = up ? (start > 1 ? unit(start - 1) : null) : end < doc.lines ? unit(end + 1) : null;
-    if (!nb) {
-      return [];
-    }
-    // 都是单行：编辑器自己的移动就对
-    if (start === l1 && end === Math.max(l1, l2) && nb[0] === nb[1]) {
-      return tr;
-    }
-    const text = (a: number, b: number) => doc.sliceString(doc.line(a).from, doc.line(b).to);
-    const block = text(start, end);
-    const other = text(nb[0], nb[1]);
-    const from = doc.line(up ? nb[0] : start).from;
-    const to = doc.line(up ? end : nb[1]).to;
-    const insert = up ? `${block}\n${other}` : `${other}\n${block}`;
-    const shift = up ? -(other.length + 1) : other.length + 1;
-    return {
-      changes: { from, to, insert },
-      selection: EditorSelection.range(sel.anchor + shift, sel.head + shift),
-      userEvent: "move.line",
-      scrollIntoView: true,
-    };
-  });
-}
-
 export function markerGuards(active: (s: EditorState) => boolean): Extension {
-  return [keepUnitsOnMove(active), guardEdits(active), keepCursorBefore(active)];
+  return [guardEdits(active), keepCursorBefore(active)];
 }

@@ -64,8 +64,7 @@ test("标题里的概要主题：原样往返", () => {
 
 ## 乙
 
-## 小结
-%%summaryTopic:2%%
+## 小结 %%summaryTopic:2%%
 - 一
 - 二
 
@@ -117,7 +116,7 @@ test("挂不上的当普通节点，标记原样写回", () => {
     `# 根
 
 - a
-- 主题 %%hidden:1,summaryTopic:1%%
+- 主题 %%hidden:1;summaryTopic:1%%
 `,
     // 起始节点是隐藏的
     `# 根
@@ -149,7 +148,7 @@ test("跨度写大了按前面实际的兄弟数算", () => {
 - 主题 %%summaryTopic:5%%
 `);
   assert.equal(doc.root.children[0].summary?.span, 2);
-  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- 主题\n\t%%summaryTopic:2%%\n");
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- 主题 %%summaryTopic:2%%\n");
 });
 
 test("范围里夹着隐藏的兄弟：原样往返", () => {
@@ -222,7 +221,7 @@ test("只删起始节点本身：概要交给接上来的第一个子节点，�
 `;
   const doc = parseMarkdown(src);
   removeNodeKeepChildren(doc.root.children[0], doc.style);
-  assert.equal(serializeMarkdown(doc), "# 根\n\n- a1\n- a2\n- b\n- 主题\n\t%%summaryTopic:3%%\n");
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a1\n- a2\n- b\n- 主题 %%summaryTopic:3%%\n");
 });
 
 test("隐藏起始节点：概要交给下一个兄弟，概要主题不丢", () => {
@@ -236,7 +235,7 @@ test("隐藏起始节点：概要交给下一个兄弟，概要主题不丢", ()
   hideNode(doc.root.children[0]);
   assert.equal(
     serializeMarkdown(doc),
-    "# 根\n\n- a\n\t%%hidden:1%%\n- b\n- 主题\n\t%%summaryTopic:1%%\n\t- 子\n",
+    "# 根\n\n- a %%hidden:1%%\n- b\n- 主题 %%summaryTopic:1%%\n\t- 子\n",
   );
 });
 
@@ -269,7 +268,7 @@ test("改概要范围：概要主题跟着挪到新范围后面", () => {
 `);
   const next = setGroupRange(doc.root.children[1], "summary", 0, 2);
   assert.equal(next.summary?.topic?.text, "主题");
-  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- c\n- 主题\n\t%%summaryTopic:3%%\n");
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- c\n- 主题 %%summaryTopic:3%%\n");
 });
 
 test("插入父节点：括住的被收进去，概要主题跟着范围走", () => {
@@ -284,7 +283,7 @@ test("插入父节点：括住的被收进去，概要主题跟着范围走", ()
   doc.root.children[0].text = "新";
   assert.equal(
     serializeMarkdown(doc),
-    "# 根\n\n- 新\n\t- a\n\t- b\n- 主题\n\t%%summaryTopic:1%%\n- c\n",
+    "# 根\n\n- 新\n\t- a\n\t- b\n- 主题 %%summaryTopic:1%%\n- c\n",
   );
 });
 
@@ -319,16 +318,14 @@ test("克隆是深拷贝：改副本不动原来的概要主题", () => {
 test("没有 summary-topic 的笔记：解析写回和以前一样（普通概要、外框、隐藏、自由主题）", () => {
   const src = `# 根
 
-## A
-%%sum:2 | 两条%%
+## A %%sum:2 | 两条%%
 - a1 %%box:2%%
 - a2
 
 ## B
 - b %%hidden:1%%
 
-## F
-%%pos:300,-80%%
+## F %%pos:300,-80%%
 `;
   assert.equal(roundTrip(src), src);
 });

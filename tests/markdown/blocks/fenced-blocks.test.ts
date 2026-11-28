@@ -21,7 +21,7 @@ test("闭合行不能带语言或正文；新增更长内层围栏时自动加�
   assert.throws(() => replaceFencedBlock(source, 0, "stale", "new"), /其他编辑/);
 });
 test("CRLF、波浪围栏、多块与未闭合块保留各自边界", () => {
-  const source = "~~~tikz\r\nlatex\r\n~~~\r\n\n```js\na\n```\n\n````tab\nunclosed";
+  const source = "~~~tikz\r\nlatex\r\n~~~\r\n\r\n```js\r\na\r\n```\r\n\r\n````tab\r\nunclosed";
   const blocks = fencedBlocks(source);
   assert.equal(blocks.length, 2);
   assert.equal(blocks[0].source, "latex\r\n");
