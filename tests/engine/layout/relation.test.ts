@@ -6,7 +6,7 @@ const parse = (t: string) => parseMarkdown(t, {});
 
 test("关联线：id 和 rel 读出来，写回一字不差", () => {
   const src =
-    "# T\n\n## 甲\n%%color:#8edbf7,rel:r1 | 依赖 | bend=40,-60,rel:r2%%\n\n## 乙\n%%id:r1%%\n\n- 丙 %%id:r2,rel:r1%%\n";
+    "# T\n\n## 甲 %%color:#8edbf7;rel:r1 | 依赖 | bend=40,-60;rel:r2%%\n\n## 乙 %%id:r1%%\n\n- 丙 %%id:r2;rel:r1%%\n";
   const doc = parse(src);
   const [a, b] = doc.root.children;
   assert.equal(a.color, "#8edbf7");
@@ -79,7 +79,7 @@ import { relGeometry } from "@/src/engine/layout";
 
 test("两个控制点：c1= c2= 读出来，写回一字不差；旧的 c= 照旧", () => {
   const src =
-    "# T\n\n- 甲 %%rel:r1 | 依赖 | geo=auto,0,auto,0,40,-60,-30,-50,rel:r2 | bend=10,20%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
+    "# T\n\n- 甲 %%rel:r1 | 依赖 | geo=auto,0,auto,0,40,-60,-30,-50;rel:r2 | bend=10,20%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
   assert.deepEqual(
     doc.root.children[0].rels?.map(({ geo: _geo, ...rest }) => rest),
@@ -99,7 +99,7 @@ test("拖过手柄（有 c1、c2）就不再写旧的 c=", () => {
   rel.c = undefined;
   assert.equal(
     serializeMarkdown(doc),
-    "# T\n\n- 甲\n\t%%rel:r1 | geo=auto,0,auto,0,1,2,3,4%%\n- 乙 %%id:r1%%\n",
+    "# T\n\n- 甲 %%rel:r1 | geo=auto,0,auto,0,1,2,3,4%%\n- 乙 %%id:r1%%\n",
   );
 });
 
@@ -144,7 +144,7 @@ test("一个控制点的线也给出画同一条线的两个手柄位置（拖�
 
 test("线形（#53）：line= 跟在 rel 后面，读出来、写回一字不差；没有 rel 的 line= 不认", () => {
   const src =
-    "# T\n\n- 甲 %%rel:r1 | 依赖 | line=straight,rel:r2 | geo=auto,0,auto,0,40,-60,-40,-60 | line=elbow%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
+    "# T\n\n- 甲 %%rel:r1 | 依赖 | line=straight;rel:r2 | geo=auto,0,auto,0,40,-60,-40,-60 | line=elbow%%\n- 乙 %%id:r1%%\n- 丙 %%id:r2%%\n";
   const doc = parse(src);
   const a = doc.root.children[0];
   assert.equal(a.rels?.[0].shape, "straight");

@@ -8,17 +8,14 @@
 ## 一个文件可以包含多棵树
 
 ```markdown
-# React 技术体系
-%%id:react,pos:0,0%%
+# React 技术体系 %%id:react;pos:0,0%%
 
-## 基础
-%%side:left,fold:1%%
+## 基础 %%side:left;fold:1%%
 
 - JSX
 - Hooks
 
-# Vue 技术体系
-%%id:vue,pos:700,100%%
+# Vue 技术体系 %%id:vue;pos:700,100%%
 
 ## 组件
 ```
@@ -44,9 +41,9 @@
     uid: "n1",
     text: "学习 React",
     source: {
-      raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
+      raw: "学习 [[React笔记|React]] %%side:left;fold:1%%",
       derivedText: "学习 React",
-      directiveTail: "%%side:left,fold:1%%",
+      inlineDirective: " %%side:left;fold:1%%",
       body: "这里是正文，支持普通 Markdown 和插件代码块。",
       kind: "heading",
       level: 1,
@@ -59,16 +56,16 @@
 ```
 
 - `text` 是显示文本。编辑器和渲染器通过 `source` 读取 Markdown，保留双链、公式和格式。
-- `source.raw` 不含标题/列表前缀，包含节点行的原文与隐藏指令；节点正文归 `source.body`，显式批注归 `attrs.note`。
+- `source.raw` 不含标题/列表前缀，包含节点行的原文与行尾隐藏指令；节点正文归 `source.body`，显式批注归 `attrs.note`。
 - `derivedText` 是同次解析的显示基线。直接修改 `text` 会令基线过期，保存时接受新的纯文本。
-- `directiveTail` 保留独立指令；`inlineDirective` 绑定原文件已有的行内注释。
+- `inlineDirective` 绑定节点行尾注释；没有独立指令尾或指令间隔状态。
 - `uid` 是本机对象标识，不写进文件；`attrs.id` 是持久关系锚点。
 - 标题级别、列表符号、块 ID 和指令间空行归 `source`，不混入导图属性。
 
 ## 指令字段与 attrs 同名
 
-- 指令使用 Obsidian 注释：`%%key:value%%`，可合并标量字段，如 `%%side:left,fold:1%%`。
-- 可以读取行内指令；实际变化的字段以独立指令行写回。
+- 属性统一写在标题/列表行尾的一个 Obsidian 注释中：`%%side:left;fold:1;pos:320,-80%%`。分号分隔字段，逗号属于坐标和几何值。
+- 只解析节点行尾的分号指令；独立注释行是普通 Markdown 正文，不绑定到前面的节点。文本值使用 JSON 引号，值中的分号不分隔属性。
 - 未改字段、未知字段与非法原始段继续保留。不存在裸 `%%red fold%%` 或 `key=value` 的兼容解码。
 - 默认值不用额外写入；原文已有的 `auto` / `0` 不因加载而删除。
 

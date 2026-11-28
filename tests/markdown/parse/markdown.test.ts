@@ -32,14 +32,12 @@ mindmap: true
 
 计划说明作为根节点备注。
 
-## 装备清单
-%%color:#a3e5a2%%
+## 装备清单 %%color:#a3e5a2%%
 - 帐篷 2 顶
 	- 睡袋 4 个
 	- 防潮垫 4 张
 
-## 路线与行程
-%%color:#f9a3a3%%
+## 路线与行程 %%color:#f9a3a3%%
 
 ### 第一天 出发
 - 车程 3 小时
@@ -51,7 +49,7 @@ mindmap: true
 - 傍晚返程
 	- 采购清单 6 项
 		- 木炭 2 袋 %%color:#f9a3a3%%
-		- 饮用水 12 瓶 %%fold:1,color:#a3e5a2%%
+		- 饮用水 12 瓶 %%fold:1;color:#a3e5a2%%
 			- 隐藏的子节点
 `;
 
@@ -115,7 +113,7 @@ test("代码块里的 # 和 - 不当作节点", () => {
 });
 
 test("标记解析：认识的才摘出来，其余注释留在文本里", () => {
-  assert.deepEqual(splitMarker("hello %%fold:1,color:#f9a3a3%%"), {
+  assert.deepEqual(splitMarker("hello %%fold:1;color:#f9a3a3%%"), {
     text: "hello",
     marker: { color: "#f9a3a3", folded: true },
   });
@@ -323,8 +321,7 @@ import { attachSubtree } from "@/src/engine/nodes";
 test("复制子树 → 缩进列表 → 粘贴回来结构、标记、备注都在", () => {
   const doc = parseMarkdown(`# R
 
-## A
-%%color:#a3e5a2%%
+## A %%color:#a3e5a2%%
 
 段落备注
 
@@ -449,7 +446,7 @@ test("整层兄弟在标题与列表之间转换", () => {
 });
 
 test("节点颜色以六位 hex 保存，加载不迁移原文", async () => {
-  const src = "# R\n\n## A\n%%color:#a3e5a2%%\n\n## B\n%%color:#f9a3a3%%\n";
+  const src = "# R\n\n## A %%color:#a3e5a2%%\n\n## B %%color:#f9a3a3%%\n";
   const doc = parseMarkdown(src);
   assert.equal(doc.root.children[0].color, "#a3e5a2");
   assert.equal(doc.root.children[1].color, "#f9a3a3");
@@ -463,15 +460,13 @@ test("节点颜色以六位 hex 保存，加载不迁移原文", async () => {
 test("外框标记：box / box=N / 带标题，与颜色、折叠共存且往返不变", () => {
   const md = `# 根
 
-## A
-%%box:1 | 第一组%%
-- a1 %%color:#f9a3a3,box:2%%
+## A %%box:1 | 第一组%%
+- a1 %%color:#f9a3a3;box:2%%
 - a2
-- a3 %%fold:1,box:3 | 跨 度%%
+- a3 %%fold:1;box:3 | 跨 度%%
 	- a31
 
-## B
-%%box:2%%
+## B %%box:2%%
 
 ## C
 `;
@@ -486,21 +481,16 @@ test("外框标记：box / box=N / 带标题，与颜色、折叠共存且往返
   // 只剩自己一个兄弟，写回时跨度收窄成 1
   assert.deepEqual(a3.box, { span: 3, title: "跨 度" });
   const out = serializeMarkdown(doc);
-  assert.equal(
-    out,
-    md.replace("- a3 %%fold:1,box:3 | 跨 度%%", '- a3\n\t%%fold:1%%\n\t%%box:1 | "跨 度"%%'),
-  );
+  assert.equal(out, md.replace("- a3 %%fold:1;box:3 | 跨 度%%", '- a3 %%fold:1;box:1 | "跨 度"%%'));
   assert.equal(serializeMarkdown(parseMarkdown(out)), out);
   // 不认识的写法整段留在文字里
   assert.equal(splitMarker("x %%boxer%%").text, "x %%boxer%%");
 });
 
 test("节点宽度 %%w=N%%：与其他标记共存、往返不变、超范围收进区间", () => {
-  const md = `# 根
-%%width:480%%
+  const md = `# 根 %%width:480%%
 
-## A
-%%color:#f9a3a3,width:200,box:1%%
+## A %%color:#f9a3a3;width:200;box:1%%
 - a1 %%width:1200%%
 `;
   const doc = parseMarkdown(md);
@@ -518,11 +508,9 @@ test("节点宽度 %%w=N%%：与其他标记共存、往返不变、超范围收
 test("主主题左右标记 %%side:left%% / %%side:right%% 往返不变", () => {
   const md = `# 根
 
-## A
-%%side:left,color:#f9a3a3%%
+## A %%side:left;color:#f9a3a3%%
 
-## B
-%%side:right,width:200,box:1%%
+## B %%side:right;width:200;box:1%%
 `;
   const doc = parseMarkdown(md);
   assert.equal(findByPath(doc.root, "0")!.side, "left");
@@ -533,16 +521,14 @@ test("主主题左右标记 %%side:left%% / %%side:right%% 往返不变", () => 
 test("概要标记：summary / summary=N / 带文字，与外框、颜色共存且往返不变；跨度超出时收窄", () => {
   const md = `# R
 
-## A
-%%box:1,sum:2 | 核心卖点%%
+## A %%box:1;sum:2 | 核心卖点%%
 
-- a1 %%color:#f9a3a3,sum:1%%
+- a1 %%color:#f9a3a3;sum:1%%
 - a2
 
 ## B
 
-## C
-%%sum:5 | 超出%%
+## C %%sum:5 | 超出%%
 `;
   const doc = parseMarkdown(md, {});
   const [a, b, c] = doc.root.children;
@@ -565,7 +551,7 @@ test("概要文字的引号、百分号、双链和管道符完整保存", async
   const { writeNodeAttributes } = await import("@/src/markdown/syntax");
   const text = '看 [[链接|别名]]、他说"好"，100%%，a|b,color:red';
   const raw =
-    "# R\n" + writeNodeAttributes({ sum: [{ count: 1, text, width: 240 }] }) + "\n\n## A\n";
+    "# R " + writeNodeAttributes({ sum: [{ count: 1, text, width: 240 }] }) + "\n\n## A\n";
   const doc = parseDocument(raw);
   assert.deepEqual(documentRoots(doc)[0].data.attrs.sum, [{ count: 1, text, width: 240 }]);
   assert.equal(serializeDocument(doc), raw);
@@ -574,8 +560,7 @@ test("概要文字的引号、百分号、双链和管道符完整保存", async
 test("仅删除节点：子节点按顺序接到原位置，标题降成的列表跟随兄弟，外框跨度跟着变", () => {
   const src = `# 根
 
-## 甲
-%%box:3%%
+## 甲 %%box:3%%
 
 ## 乙
 - 乙一
@@ -602,8 +587,7 @@ test("仅删除节点：子节点按顺序接到原位置，标题降成的列�
     serializeMarkdown(doc),
     `# 根
 
-## 甲
-%%box:4%%
+## 甲 %%box:4%%
 
 ## 乙一
 - 乙一一
@@ -650,7 +634,7 @@ test("调整概要 / 外框范围：两头都能伸缩，标记挪到新起点�
   assert.deepEqual(groupRange(a, "box"), [0, 5]);
   assert.equal(
     serializeMarkdown(doc),
-    '# 根\n- A\n\t%%box:6%%\n- B\n- C\n- D\n\t%%sum:1 | "小结" | width=120%%\n- E %%sum:1%%\n- F\n',
+    '# 根\n- A %%box:6%%\n- B\n- C\n- D %%sum:1 | "小结" | width=120%%\n- E %%sum:1%%\n- F\n',
   );
 });
 
@@ -685,22 +669,20 @@ test("插入父节点：同一父节点下的选中节点收进一个新节点�
 test("插入父节点：标题跟着降级；这一层的外框 / 概要把收进去的节点换成新节点重算范围", () => {
   const doc = parseMarkdown(`# 根
 
-## A
-%%box:3 | 框%%
+## A %%box:3 | 框%%
 
 ## B
 
 ## C
 
-## D
-%%sum:1 | 结%%
+## D %%sum:1 | 结%%
 `);
   const [a, b] = doc.root.children;
   const [wrap] = insertParents([a, b], doc.style);
   wrap.text = "新";
   assert.equal(
     serializeMarkdown(doc),
-    '# 根\n\n## 新\n%%box:2 | "框"%%\n\n### A\n\n### B\n\n## C\n\n## D\n%%sum:1 | 结%%\n',
+    '# 根\n\n## 新 %%box:2 | "框"%%\n\n### A\n\n### B\n\n## C\n\n## D %%sum:1 | 结%%\n',
   );
 });
 
@@ -728,7 +710,7 @@ test("节点 ⇄ 行号：标题、列表项、备注行都能对上，frontmatt
 });
 
 test("pos 与节点属性一起保存，移入普通分支时清除自由位置", async () => {
-  const doc = parseMarkdown('# R\n\n## A\n\n## F\n%%pos:300,-80,callout:"自由主题"%%\n');
+  const doc = parseMarkdown('# R\n\n## A\n\n## F %%pos:300,-80;callout:"自由主题"%%\n');
   const [a, f] = doc.root.children;
   assert.deepEqual(f.float, { x: 300, y: -80 });
   assert.equal(f.callout, "自由主题");
@@ -744,13 +726,11 @@ test("自由主题：给它插入父节点，新节点接替它当自由主题�
   const { insertParents: ip, groupLimits: gl } = await import("@/src/engine/nodes");
   const doc = parseMarkdown(`# 根
 
-## A
-%%box:1%%
+## A %%box:1%%
 
 ## B
 
-## 浮
-%%pos:300,0%%
+## 浮 %%pos:300,0%%
 
 ## C
 `);
@@ -784,7 +764,7 @@ test("callout 使用 JSON 保存多行和特殊字符，不改变原文字义", 
   const callout = '第一行\n他说"好"，100%%，[[笔记|别名]]';
   const tail = writeNodeAttributes({ callout, fold: true, color: "#aabbcc" });
   assert.deepEqual(parseNodeAttributes(tail), { callout, fold: true, color: "#aabbcc" });
-  const doc = parseMarkdown("# R\n\n## A\n" + tail + "\n");
+  const doc = parseMarkdown("# R\n\n## A " + tail + "\n");
   assert.equal(doc.root.children[0].callout, callout);
   assert.equal(doc.root.children[0].folded, true);
   assert.equal(doc.root.children[0].color, "#aabbcc");
@@ -794,10 +774,9 @@ test("callout 使用 JSON 保存多行和特殊字符，不改变原文字义", 
 test("标注颜色：cc=颜色名或 hex 跟着 callout 读写，往返不变；没有标注时不写", () => {
   const md = `# R
 
-## A
-%%color:#f9a3a3,callout:"要点",calloutColor:#f7e48e%%
+## A %%color:#f9a3a3;callout:"要点";calloutColor:#f7e48e%%
 
-- a1 %%callout:"十六进制",calloutColor:#ff8800%%
+- a1 %%callout:"十六进制";calloutColor:#ff8800%%
 - a2 %%callout:"没颜色"%%
 `;
   const doc = parseMarkdown(md, {});
@@ -811,7 +790,7 @@ test("标注颜色：cc=颜色名或 hex 跟着 callout 读写，往返不变；
   assert.equal(cloneTree(a).calloutColor, "#f7e48e");
   // 删了标注，颜色一起不写
   a.callout = undefined;
-  assert.ok(serializeMarkdown(doc).includes("## A\n%%color:#f9a3a3%%\n"));
+  assert.ok(serializeMarkdown(doc).includes("## A %%color:#f9a3a3%%\n"));
   // 不认识的 cc 值：整段当普通文字
   assert.equal(splitMarker('x %%callout "y" cc=nope%%').text, 'x %%callout "y" cc=nope%%');
 });
@@ -924,34 +903,34 @@ test("列表中间夹着的文字：节点删掉、挪走、只删本身、粘�
   ]);
 });
 
-test("行内和独立指令都能解析，实际编辑只更新变化字段", async () => {
+test("行尾分号指令解析，实际编辑只更新变化字段", async () => {
   const { preserveFormat } = await import("@/src/markdown/merge");
-  const src = "# 根\n\n## 甲 %%fold:1,color:#f9a3a3%%\n- a\n\n## 乙\n%%future:keep%%\n- b\n";
+  const src = "# 根\n\n## 甲 %%fold:1;color:#f9a3a3%%\n- a\n\n## 乙 %%future:keep%%\n- b\n";
   const canon = (text: string) => serializeMarkdown(parseMarkdown(text));
   const doc = parseMarkdown(src);
   assert.equal(canon(src), src);
   doc.root.children[0].folded = false;
   const next = preserveFormat(src, serializeMarkdown(doc), canon);
   assert.equal(parseMarkdown(next).root.children[0].folded, false);
-  assert.match(next, /## 甲\n%%color:#f9a3a3%%/);
-  assert.match(next, /## 乙\n%%future:keep%%\n- b/);
-  assert.equal(doc.root.children[1].documentData?.source.directiveTail, "%%future:keep%%");
+  assert.match(next, /## 甲 %%color:#f9a3a3%%/);
+  assert.match(next, /## 乙 %%future:keep%%\n- b/);
+  assert.equal(doc.root.children[1].documentData?.source.inlineDirective, " %%future:keep%%");
 });
 
 test("标题迁到新写法时，找出要跟着改链接的旧标题", async () => {
   const { strippedMarkerRenames, headingTexts } = await import("@/src/markdown");
   const before =
-    "---\nmindmap: true\n---\n# 根\n\n## 甲 %%fold:1,color:#f9a3a3%%\n\n## 乙 %%box:1%%\n\n```\n## 代码里的 %%color:#f9a3a3%%\n```\n";
+    "---\nmindmap: true\n---\n# 根\n\n## 甲 %%fold:1;color:#f9a3a3%%\n\n## 乙 %%box:1%%\n\n```\n## 代码里的 %%color:#f9a3a3%%\n```\n";
   const after =
-    "---\nmindmap: true\n---\n# 根\n\n## 甲\n%%color:#f9a3a3%%\n\n## 乙 %%box:1%%\n\n```\n## 代码里的 %%color:#f9a3a3%%\n```\n";
-  assert.deepEqual(headingTexts(before), ["根", "甲 %%fold:1,color:#f9a3a3%%", "乙 %%box:1%%"]);
+    "---\nmindmap: true\n---\n# 根\n\n## 甲\n\n## 乙 %%box:1%%\n\n```\n## 代码里的 %%color:#f9a3a3%%\n```\n";
+  assert.deepEqual(headingTexts(before), ["根", "甲 %%fold:1;color:#f9a3a3%%", "乙 %%box:1%%"]);
   assert.deepEqual(
     [...strippedMarkerRenames(before, after)],
-    [["甲 %%fold:1,color:#f9a3a3%%", "甲"]],
+    [["甲 %%fold:1;color:#f9a3a3%%", "甲"]],
   );
   // 标题真的改名（不只是去掉标记）不算
   assert.deepEqual(
-    [...strippedMarkerRenames("# 甲 %%color:#f9a3a3%%\n", "# 丙\n%%color:#f9a3a3%%\n")],
+    [...strippedMarkerRenames("# 甲 %%color:#f9a3a3%%\n", "# 丙 %%color:#f9a3a3%%\n")],
     [],
   );
 });
@@ -971,7 +950,7 @@ test("标注里的 HTML 样式与引号完整往返", async () => {
   const { writeNodeAttributes } = await import("@/src/markdown/syntax");
   const raw =
     '<span style="color:#e03e3e">红字</span>和<mark style="background:#ffd43b">荧光</mark>，他说"好"';
-  const doc = parseMarkdown("# R\n" + writeNodeAttributes({ callout: raw }) + "\n");
+  const doc = parseMarkdown("# R " + writeNodeAttributes({ callout: raw }) + "\n");
   assert.equal(doc.root.callout, raw);
   assert.equal(parseMarkdown(serializeMarkdown(doc)).root.callout, raw);
 });

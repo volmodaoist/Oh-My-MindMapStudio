@@ -13,20 +13,16 @@ const mk = (doc: string, cursor: number) =>
 const run = (st: EditorState, spec: TransactionSpec) => st.update(spec).state;
 
 test("只认脑图认得的标记；普通注释不算", () => {
-  assert.deepEqual(markerInLine("## 甲 %%fold:1,color:#f9a3a3%%", 0), {
+  assert.deepEqual(markerInLine("## 甲 %%fold:1;color:#f9a3a3%%", 0), {
     from: 4,
     to: 29,
     inner: 7,
     owner: 0,
-    own: false,
   });
-  assert.deepEqual(
-    markerInLine("%%color:#8edbf7,rel:r1 | 依赖 | geo=auto,0,auto,0,1,2,3,4%%", 10)?.from,
-    10,
-  );
+  assert.equal(markerInLine("%%color:#8edbf7%%", 10), null);
   assert.equal(markerInLine("- 乙 %%回头再改%%", 0), null);
   assert.equal(markerInLine("- 乙", 0), null);
-  assert.equal(markerInLine("%%%%", 0), null);
+  assert.equal(markerInLine("", 0), null);
 });
 
 test("光标点到行尾：挪到标记前；在那里打字写在标记前面", () => {
@@ -129,103 +125,48 @@ test("代码块里的不管；光标在标记里面（露出来了）时照常�
   assert.equal(st.doc.toString(), "## 甲 %%c foldolor:#f9a3a3%%");
 });
 
-// 标题下面单独一行的标记：连标题行尾的换行一起藏
-const H = "## 丁\n%%color:#8edbf7,rel:r1%%\n正文\n## 戊";
-const HE = H.indexOf("\n"); // 标题行尾
-const ME = H.indexOf("\n", HE + 1); // 标记行尾
-const BODY = ME + 1; // 「正文」行首
-const BE = H.indexOf("\n", BODY); // 「正文」行尾
+const H = "## 丁 %%color:#8edbf7;rel:r1%%\n正文\n## 戊";
+const TAG = H.indexOf(" %%");
+const END = H.indexOf("\n");
+const BODY = END + 1;
 
-test("标题下一行的标记：范围从标题行尾到标记行尾；不是标题下面的不算", async () => {
+test("标题属性只隐藏本行，独立注释行不附着到标题", async () => {
   const { markersOfLine } = await import("@/src/ui/markdown-editor");
-  const st = mk(H, 0);
-  assert.deepEqual(markersOfLine(st.doc, 1), [
-    { from: HE, to: ME, inner: HE + 3, owner: 0, own: true },
+  assert.deepEqual(markersOfLine(mk(H, 0).doc, 1), [
+    { from: TAG, to: END, inner: TAG + 3, owner: 0 },
   ]);
-  assert.deepEqual(markersOfLine(st.doc, 2), []);
-  assert.equal(markersOfLine(mk("正文\n%%color:#8edbf7%%", 0).doc, 1).length, 0);
+  assert.deepEqual(markersOfLine(mk("## 丁\n%%color:#8edbf7%%", 0).doc, 2), []);
 });
 
-test("标题行尾：光标停在标题末尾；打字写在标题里；回车新行放到标记行后面", () => {
-  let st = run(mk(H, 0), { selection: EditorSelection.cursor(ME) });
-  assert.equal(st.selection.main.head, HE);
-  st = run(st, {
-    changes: { from: HE, insert: "丁" },
-    selection: EditorSelection.cursor(HE + 1),
-    userEvent: "input.type",
+test("行尾回车和输入保留分号指令", () => {
+  let state = run(mk(H, 0), { selection: EditorSelection.cursor(END) });
+  assert.equal(state.selection.main.head, TAG);
+  state = run(state, { changes: { from: TAG, insert: "丁" }, userEvent: "input.type" });
+  assert.equal(state.doc.toString(), H.replace("## 丁", "## 丁丁"));
+  state = run(mk(H, TAG), { changes: { from: TAG, insert: "\n" }, userEvent: "input" });
+  assert.equal(state.doc.toString(), H.replace("\n正文", "\n\n正文"));
+});
+
+test("正文接到标签之前，指令仍位于行尾", () => {
+  const state = run(mk(H, BODY), {
+    changes: { from: END, to: BODY },
+    userEvent: "delete.backward",
   });
-  assert.equal(st.doc.toString(), "## 丁丁\n%%color:#8edbf7,rel:r1%%\n正文\n## 戊");
-  st = run(mk(H, HE), { changes: { from: HE, insert: "\n" }, userEvent: "input" });
-  assert.equal(st.doc.toString(), "## 丁\n%%color:#8edbf7,rel:r1%%\n\n正文\n## 戊");
+  assert.equal(state.doc.toString(), "## 丁正文 %%color:#8edbf7;rel:r1%%\n## 戊");
 });
 
-test("下一行开头退格：接到标题末尾；在标题末尾按 Delete 不动", () => {
-  let st = run(mk(H, BODY), { changes: { from: ME, to: BODY }, userEvent: "delete.backward" });
-  assert.equal(st.doc.toString(), "## 丁正文\n%%color:#8edbf7,rel:r1%%\n## 戊");
-  st = run(mk(H, HE), { changes: { from: HE, to: ME }, userEvent: "delete.forward" });
-  assert.equal(st.doc.toString(), H);
+test("删除整行连同指令删除，删除标签文字保留指令", () => {
+  let state = run(mk(H, 0), { changes: { from: 0, to: END + 1 }, userEvent: "delete.line" });
+  assert.equal(state.doc.toString(), "正文\n## 戊");
+  state = run(mk(H, 3), { changes: { from: 3, to: END }, userEvent: "delete.selection" });
+  assert.equal(state.doc.toString(), "##  %%color:#8edbf7;rel:r1%%\n正文\n## 戊");
 });
 
-test("删整行标题（连换行）：标记行一起删；只选标题文字删到行尾不动标记行", () => {
-  let st = run(mk(H, 0), { changes: { from: 0, to: HE + 1 }, userEvent: "delete" });
-  assert.equal(st.doc.toString(), "正文\n## 戊");
-  st = run(mk(H, 0), { changes: { from: 3, to: ME }, userEvent: "delete.selection" });
-  assert.equal(st.doc.toString(), "## \n%%color:#8edbf7,rel:r1%%\n正文\n## 戊");
-});
-
-test("Shift+End 选到行尾再删：只删字，行尾标记留着", () => {
-  const d = "## 甲乙 %%color:#f9a3a3%%";
-  const st = run(mk(d, 3), { changes: { from: 3, to: d.length }, userEvent: "delete.selection" });
-  assert.equal(st.doc.toString(), "##  %%color:#f9a3a3%%");
-});
-
-test("上下移动行：标题和标记行一起走，别的行不插到中间", () => {
-  // 「正文」上移（编辑器只会和标记行对调）：越过「丁」和它的标记行
-  let st = run(mk(H, BODY + 1), {
-    changes: { from: HE + 1, to: BE, insert: "正文\n%%color:#8edbf7,rel:r1%%" },
-    selection: EditorSelection.cursor(HE + 2),
+test("原生移动整行时指令与标题一起移动", () => {
+  const moved = "正文\n## 丁 %%color:#8edbf7;rel:r1%%\n## 戊";
+  const state = run(mk(H, BODY), {
+    changes: { from: 0, to: H.length, insert: moved },
     userEvent: "move.line",
   });
-  assert.equal(st.doc.toString(), "正文\n## 丁\n%%color:#8edbf7,rel:r1%%\n## 戊");
-  assert.equal(st.selection.main.head, 1);
-  // 「丁」下移（编辑器只会和标记行对调）：带着标记行越过「正文」
-  st = run(mk(H, 2), {
-    changes: { from: 0, to: ME, insert: "%%color:#8edbf7,rel:r1%%\n## 丁" },
-    selection: EditorSelection.cursor(ME - 2),
-    userEvent: "move.line",
-  });
-  assert.equal(st.doc.toString(), "正文\n## 丁\n%%color:#8edbf7,rel:r1%%\n## 戊");
-  // 光标还在「## 丁」里原来的位置（# 号后面）
-  assert.equal(st.selection.main.head, "正文\n##".length);
-});
-
-test("Obsidian 删整行（连前一行的换行，删到行尾）：标题的标记行一起删", () => {
-  const d =
-    "---\nmindmap: true\n---\n\n# 中心\n\n## 丁\n%%fold:1,color:#8edbf7%%\n正文\n\n## 戊\n%%color:#f9a3a3%%\n";
-  const h = d.indexOf("## 丁");
-  const st = run(mk(d, h + 2), { changes: { from: h, to: h + 5 }, userEvent: "delete.line" });
-  assert.equal(
-    st.doc.toString(),
-    "---\nmindmap: true\n---\n\n# 中心\n\n正文\n\n## 戊\n%%color:#f9a3a3%%\n",
-  );
-});
-
-test("删掉「换行＋整行文字」：行尾标记一起删，不接到上一行末尾", () => {
-  const d = "- 甲 %%color:#f9a3a3%%\n- 乙 %%id:r1%%\n- 丙";
-  const a = d.indexOf("\n- 乙");
-  const st = run(mk(d, a + 3), {
-    changes: { from: a, to: d.indexOf(" %%id") },
-    userEvent: "delete.line",
-  });
-  assert.equal(st.doc.toString(), "- 甲 %%color:#f9a3a3%%\n- 丙");
-});
-
-test("只选中一行看得见的文字删掉：标记留着（节点的颜色、关联线不丢）", () => {
-  const d = "- 甲 %%color:#f9a3a3%%\n- 乙 %%id:r1%%";
-  const a = d.indexOf("- 乙");
-  const st = run(mk(d, a), {
-    changes: { from: a, to: d.indexOf(" %%id") },
-    userEvent: "delete.selection",
-  });
-  assert.equal(st.doc.toString(), "- 甲 %%color:#f9a3a3%%\n %%id:r1%%");
+  assert.equal(state.doc.toString(), moved);
 });

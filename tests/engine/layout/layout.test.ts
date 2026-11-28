@@ -475,19 +475,21 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
 - a1 %%callout:"这是一段很长很长很长的标注文字，比节点宽很多"%%
 	- a1x
 	- a1y
-- a2 %%box:1,callout:"框里的"%%
+- a2 %%box:1;callout:"框里的"%%
 - a3
 
-## B %%callout:"第一行\n第二行\n第三行"%%
+## B %%callout:"第一行
+第二行
+第三行"%%
 - b1
-- b2 %%callout:"被括住的",sum:1 | 小结%%
+- b2 %%callout:"被括住的";sum:1 | 小结%%
 
 ## C
 - c1
 
 ## D %%callout:"D 的标注也挺长的一段文字"%%
 
-## 浮 %%pos:500,-300,callout:"自由主题的"%%
+## 浮 %%pos:500,-300;callout:"自由主题的"%%
 - f1 %%callout:"f1 的"%%
 `;
   const measureCo = (n: { callout?: string }) => {

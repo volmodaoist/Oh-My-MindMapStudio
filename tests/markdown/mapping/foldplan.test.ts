@@ -7,8 +7,7 @@ mindmap: true
 ---
 # 根
 
-## 甲
-%%fold:1%%
+## 甲 %%fold:1%%
 - 甲一 %%fold:1%%
 	备注
 	- 甲一一
@@ -28,7 +27,7 @@ test("折叠着的节点：从节点行到整个分支最后一个非空行，�
   assert.deepEqual(
     plan.folds.map((f) => [lines[f.from], lines[f.to]]),
     [
-      ["## 甲", "- 甲二"],
+      ["## 甲 %%fold:1%%", "- 甲二"],
       ["- 甲一 %%fold:1%%", "\t\t- 甲一一一"],
     ],
   );

@@ -27,23 +27,13 @@ export function isNamedColor(c: string): boolean {
 export function lineColors(doc: Text, upTo = doc.lines): Map<number, NodeColor> {
   const out = new Map<number, NodeColor>();
   const last = Math.min(upTo, doc.lines);
-  // 标题的标记行在下一行：多看一行
-  const fenced = fencedLines((i) => doc.line(i + 1).text, Math.min(last + 1, doc.lines));
+  // 只读取节点本行的属性，独立注释行不提供节点颜色。
+  const fenced = fencedLines((i) => doc.line(i + 1).text, last);
   for (let n = 1; n <= last; n++) {
     if (fenced[n - 1]) {
       continue;
     }
     const text = doc.line(n).text;
-    // 标题下面单独一行的标记：颜色算上一行（标题）的
-    if (HEADING_LINE.test(text) && n < doc.lines && !fenced[n]) {
-      const next = doc.line(n + 1).text.trim();
-      if (next.startsWith("%%") && splitMarker(next).text === "") {
-        const color = splitMarker(next).marker.color;
-        if (color) {
-          out.set(n, { color, named: isNamedColor(color) });
-        }
-      }
-    }
     if (text.trim().startsWith("%%")) {
       continue;
     }

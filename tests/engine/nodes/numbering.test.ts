@@ -50,7 +50,7 @@ test("标题子节点编号记在父节点的 %%numbered:1%%；列表子节点�
   const doc = parse("# T\n\n## 第一章\n\n## 第二章\n");
   doc.root.numbered = true;
   const md = serializeMarkdown(doc);
-  assert.equal(md, "# T\n%%numbered:1%%\n\n## 第一章\n\n## 第二章\n");
+  assert.equal(md, "# T %%numbered:1%%\n\n## 第一章\n\n## 第二章\n");
   const back = parse(md);
   assert.equal(back.root.numbered, true);
   assert.deepEqual(back.root.children.map(numberLabel), ["1.", "2."]);

@@ -57,7 +57,7 @@ test("frontmatter、备注保留", () => {
 });
 
 test("独立 H1 有自由主题时也能添加同级，不改变原子树", () => {
-  const doc = parseMarkdown("# 甲\n\n## 浮\n%%pos:100,50%%\n");
+  const doc = parseMarkdown("# 甲\n\n## 浮 %%pos:100,50%%\n");
   assert.ok(addTree(doc));
   assert.equal(doc.root.text, "");
   assert.deepEqual(doc.root.children[0].children[0].float, { x: 100, y: 50 });

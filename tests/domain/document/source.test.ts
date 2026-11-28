@@ -13,9 +13,9 @@ test("原文与显示基线分开，隐藏指令不进入编辑正文", () => {
     text: "学习 React",
     attrs: { side: "left", fold: true },
     source: {
-      raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
+      raw: "学习 [[React笔记|React]] %%side:left;fold:1%%",
       derivedText: "学习 React",
-      directiveTail: "%%side:left,fold:1%%",
+      inlineDirective: " %%side:left;fold:1%%",
       kind: "heading",
       level: 1,
       bullet: "",

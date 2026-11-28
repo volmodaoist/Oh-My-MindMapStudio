@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { splitDocumentLinks, splitNodeLinks, sceneRoots } from "@/src/engine/nodes";
 test("全图拆分保留多树和原属性，一次操作后再次执行为空操作", () => {
-  const doc = parseMarkdown("# 学习 [[React]]\n%%id:a,side:left,fold:1%%\n\n# 另一棵树\n");
+  const doc = parseMarkdown("# 学习 [[React]] %%id:a;side:left;fold:1%%\n\n# 另一棵树\n");
   assert.equal(splitDocumentLinks(doc), 1);
   const root = sceneRoots(doc)[0];
   assert.equal(root.text, "学习React");
@@ -15,7 +15,7 @@ test("全图拆分保留多树和原属性，一次操作后再次执行为空�
 });
 test("单节点提交只拆被编辑的节点，兄弟与另一棵树的原文不变", () => {
   const doc = parseMarkdown(
-    "# Root\n\n## 学习 [[A]]\n%%id:one,color:#aabbcc%%\n\n## 比较 [[B]]\n\n# Other [[C]]\n",
+    "# Root\n\n## 学习 [[A]] %%id:one;color:#aabbcc%%\n\n## 比较 [[B]]\n\n# Other [[C]]\n",
   );
   const roots = sceneRoots(doc);
   const node = roots[0].children[0];

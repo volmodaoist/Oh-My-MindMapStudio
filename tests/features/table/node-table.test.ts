@@ -16,7 +16,7 @@ const parse = (t: string) => parseMarkdown(t, {});
 
 test("%%table:1%% 标记读写：列表项、标题都行，和别的标记并存", () => {
   const md =
-    "# T\n\n## 价格\n%%table:1%%\n\n| 方案 | 月费 |\n| --- | --- |\n| 基础 | 10 |\n\n- 功能\n\t- 同步 %%color:#f9a3a3,table:1%%\n\t\t\n\t\t| 平台 | 支持 |\n\t\t| --- | --- |\n\t\t| Mac | ✅ |\n";
+    "# T\n\n## 价格 %%table:1%%\n\n| 方案 | 月费 |\n| --- | --- |\n| 基础 | 10 |\n\n- 功能\n\t- 同步 %%color:#f9a3a3;table:1%%\n\t\t\n\t\t| 平台 | 支持 |\n\t\t| --- | --- |\n\t\t| Mac | ✅ |\n";
   const doc = parse(md);
   const price = doc.root.children[0];
   assert.equal(price.table, true);
@@ -94,8 +94,8 @@ test("列表项下面的节点表格前面空一行（没装表格插件时阅�
 
 test("保存时给 0.46.0 写的节点表格补空行：只动带 %%table:1%% 的列表项，代码块里的不动", () => {
   assert.equal(
-    blankBeforeNodeTables("- 同步 %%color:#f9a3a3,table:1%%\n\t| a |\n\t| --- |\n- 下"),
-    "- 同步 %%color:#f9a3a3,table:1%%\n\t\n\t| a |\n\t| --- |\n- 下",
+    blankBeforeNodeTables("- 同步 %%color:#f9a3a3;table:1%%\n\t| a |\n\t| --- |\n- 下"),
+    "- 同步 %%color:#f9a3a3;table:1%%\n\t\n\t| a |\n\t| --- |\n- 下",
   );
   assert.equal(
     blankBeforeNodeTables("- 同步 %%table:1%%\n\n\t| a |"),
@@ -129,16 +129,16 @@ test("Markdown 里把光标所在的表格设为 / 取消节点表格：只改�
   const r = toggleTableMarkerAt(src, 4);
   assert.deepEqual(r, { line: 1, text: "- 甲 %%table:1%%", on: true });
   // 已经是节点表格：去掉
-  const src2 = `# 根\n- 甲 %%color:#f9a3a3,fold:1,table:1%% ^blk-1\n\n${T}\n`;
+  const src2 = `# 根\n- 甲 %%color:#f9a3a3;fold:1;table:1%% ^blk-1\n\n${T}\n`;
   assert.deepEqual(toggleTableMarkerAt(src2, 3), {
     line: 1,
-    text: "- 甲 %%fold:1,color:#f9a3a3%% ^blk-1",
+    text: "- 甲 %%fold:1;color:#f9a3a3%% ^blk-1",
     on: false,
   });
   // 已有别的标记、行尾有块标识：加在标记里，块标识留在最后
   assert.deepEqual(toggleTableMarkerAt(`# 根\n- 甲 %%color:#f9a3a3%% ^blk-1\n\n${T}\n`, 5), {
     line: 1,
-    text: "- 甲 %%color:#f9a3a3,table:1%% ^blk-1",
+    text: "- 甲 %%color:#f9a3a3;table:1%% ^blk-1",
     on: true,
   });
   // 标题下面的表格

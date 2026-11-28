@@ -55,7 +55,7 @@ const fixtures: Record<string, string> = {
 
 ## B
 
-## C %%box:1,sum:1 | 框加概要%%
+## C %%box:1;sum:1 | 框加概要%%
 - c1
 `,
   sides: `# 根

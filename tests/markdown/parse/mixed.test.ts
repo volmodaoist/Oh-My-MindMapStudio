@@ -16,9 +16,9 @@ import {
   type MindNode,
 } from "@/src/engine/nodes";
 
-test("标记读写：%%layout=…%%", () => {
+test("标记读写： %%layout=…%%", () => {
   const src =
-    "# 根\n\n- 进度 %%layout:timeline-h%%\n\t- 立项\n- 原因 %%color:#f9a3a3,layout:fishbone%%\n\t- 人\n\n## 标题分支\n%%layout:org-down%%\n\n- 子\n";
+    "# 根\n\n- 进度 %%layout:timeline-h%%\n\t- 立项\n- 原因 %%color:#f9a3a3;layout:fishbone%%\n\t- 人\n\n## 标题分支 %%layout:org-down%%\n\n- 子\n";
   const doc = parseMarkdown(src);
   const [a, b, h] = doc.root.children;
   assert.equal(a.layout, "timeline-h");
@@ -215,7 +215,7 @@ test("混合结构：分支的子节点按它自己的方向长", () => {
 
 test("混合结构：左右分布的左半边，逻辑图分支往左长、鱼骨图鱼头朝右", () => {
   const doc = parseMarkdown(
-    "# 根\n\n- 右 %%side:right%%\n- 逻辑 %%side:left,layout:logic-right%%\n\t- 甲\n- 鱼 %%side:left,layout:fishbone%%\n\t- 原因1\n\t\t- 细\n\t- 原因2\n",
+    "# 根\n\n- 右 %%side:right%%\n- 逻辑 %%side:left;layout:logic-right%%\n\t- 甲\n- 鱼 %%side:left;layout:fishbone%%\n\t- 原因1\n\t\t- 细\n\t- 原因2\n",
   );
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
   const [, logic, fish] = doc.root.children;
@@ -403,7 +403,7 @@ test("混合结构：父节点连到分支根的线不从分支里穿过去", ()
 
 test("混合结构：自由主题按自己的结构排，左边的朝左", () => {
   const doc = parseMarkdown(
-    "---\nmindmap-structure: mindmap\n---\n# 根\n\n- 甲\n- 右边自由 %%pos:500,0,layout:org-down%%\n\t- 一\n\t- 二\n- 左边自由 %%pos:-500,0,layout:fishbone%%\n\t- 原因一\n\t- 原因二\n",
+    "---\nmindmap-structure: mindmap\n---\n# 根\n\n- 甲\n- 右边自由 %%pos:500,0;layout:org-down%%\n\t- 一\n\t- 二\n- 左边自由 %%pos:-500,0;layout:fishbone%%\n\t- 原因一\n\t- 原因二\n",
   );
   const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
   const [, r, l] = doc.root.children;

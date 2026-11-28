@@ -1,5 +1,5 @@
 import { decodeText, pipeParts } from "./scalars";
-/** 独立 %%key:value%% 指令；这里只解释新协议，不读取上游裸颜色/fold 等旧标记。 */
+/** 行尾 %%key:value;key:value%% 指令；分号分隔属性，逗号属于坐标值。 */
 import type {
   AnchorSide,
   NodeAttributes,
@@ -37,59 +37,57 @@ export const ATTRIBUTE_KEYS = [
 ] as const;
 export type AttributeKey = (typeof ATTRIBUTE_KEYS)[number];
 
+/** 只读取一个单行注释；分隔符在引号外且后面有字段名时才生效。 */
 export function directiveSegments(raw: string): DirectiveSegment[] {
+  const match = /^[ \t]*%%([^\r\n]*)%%[ \t]*$/.exec(raw);
+  if (!match) {
+    return [];
+  }
+  const body = match[1];
   const result: DirectiveSegment[] = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const match = /^\s*%%([\s\S]*)%%\s*$/.exec(line);
-    if (!match) {
+  const keys: { index: number; token: string; key: string }[] = [];
+  let quoted = false;
+  let escaped = false;
+  for (let at = 0; at < body.length; at++) {
+    const char = body[at];
+    if (escaped) {
+      escaped = false;
       continue;
     }
-    const body = match[1];
-    const keys: { index: number; token: string; key: string }[] = [];
-    let quoted = false;
-    let escaped = false;
-    for (let at = 0; at < body.length; at++) {
-      const char = body[at];
-      if (escaped) {
-        escaped = false;
-        continue;
-      }
-      if (char === "\\" && quoted) {
-        escaped = true;
-        continue;
-      }
-      if (char === '"') {
-        quoted = !quoted;
-        continue;
-      }
-      if (quoted || (at !== 0 && char !== ",")) {
-        continue;
-      }
-      const key = /^(?:,)?\s*([A-Za-z][\w-]*)\s*:/.exec(body.slice(at));
-      if (key) {
-        keys.push({ index: at, token: key[0], key: key[1] });
-        at += key[0].length - 1;
-      }
-    }
-    if (keys.length && keys[0].index > 0) {
-      const value = body.slice(0, keys[0].index);
-      result.push({ key: "", value, raw: `%%${value}%%` });
-    }
-    if (!keys.length) {
-      result.push({ key: "", value: body, raw: line });
+    if (char === "\\" && quoted) {
+      escaped = true;
       continue;
     }
-    for (let i = 0; i < keys.length; i++) {
-      const key = keys[i];
-      const end = keys[i + 1]?.index ?? body.length;
-      const value = body.slice(key.index + key.token.length, end).trim();
-      const start = key.index + (body[key.index] === "," ? 1 : 0);
-      result.push({
-        key: key.key,
-        value,
-        raw: keys.length === 1 ? line : `%%${body.slice(start, end)}%%`,
-      });
+    if (char === '"') {
+      quoted = !quoted;
+      continue;
     }
+    if (quoted || (at !== 0 && char !== ";")) {
+      continue;
+    }
+    const key = /^(?:;)?\s*([A-Za-z][\w-]*)\s*:/.exec(body.slice(at));
+    if (key) {
+      keys.push({ index: at, token: key[0], key: key[1] });
+      at += key[0].length - 1;
+    }
+  }
+  if (!keys.length) {
+    return [{ key: "", value: body, raw }];
+  }
+  if (keys[0].index > 0) {
+    const value = body.slice(0, keys[0].index);
+    result.push({ key: "", value, raw: `%%${value}%%` });
+  }
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const end = keys[i + 1]?.index ?? body.length;
+    const value = body.slice(key.index + key.token.length, end).trim();
+    const start = key.index + (body[key.index] === ";" ? 1 : 0);
+    result.push({
+      key: key.key,
+      value,
+      raw: keys.length === 1 ? raw : `%%${body.slice(start, end)}%%`,
+    });
   }
   return result;
 }

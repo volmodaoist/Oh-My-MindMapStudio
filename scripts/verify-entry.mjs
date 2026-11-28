@@ -9,7 +9,7 @@ await copyFile(join(root, "dist/main.js"), join(artifact, "main.js"));
 for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, name), join(artifact, name));
 }
-const host = await launchObsidianHost("# A\n%%fold:1%%\n\n## A1\n\n# B\n\n## B1\n", [
+const host = await launchObsidianHost("# A %%fold:1%%\n\n## A1\n\n# B\n\n## B1\n", [
   { id: "mindmap-studio", path: artifact },
 ]);
 const errors = [];

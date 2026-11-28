@@ -145,20 +145,12 @@ export function splitMarker(raw: string): { text: string; marker: Marker } {
 export function mergeMarker(a: Marker, b: Marker): Marker {
   return { ...a, ...b };
 }
-/** Clipboard still embeds one comment; document serialization emits independent directive lines. */
+/** 文档和剪贴板共用行尾分号指令。 */
 export function formatMarker(node: Partial<MindNode>, noTopic = false): string {
   const attrs = attributesFromCanvas({ ...createNode({ parent: null }), ...node });
   if (noTopic) {
     delete attrs.summaryTopic;
   }
   const tail = writeNodeAttributes(attrs);
-  return tail
-    ? " " +
-        tail
-          .split("\n")
-          .map((line) => line.slice(2, -2))
-          .join(",")
-          .replace(/^/, "%%") +
-        "%%"
-    : "";
+  return tail ? ` ${tail}` : "";
 }

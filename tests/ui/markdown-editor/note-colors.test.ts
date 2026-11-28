@@ -5,24 +5,24 @@ import { colorRanges, lineColors, sectionColors } from "@/src/ui/markdown-editor
 
 const doc = (s: string) => Text.of(s.split("\n"));
 
-test("哪几行带节点颜色：行尾标记、标题下面的标记行、自定义色；普通注释和代码块里的不算", () => {
+test("哪几行带节点颜色：行尾指令、自定义色；普通注释和代码块里的不算", () => {
   const d = doc(
-    "# 中心\n\n## 章节\n%%fold:1,color:#f9a3a3%%\n\n- 甲 %%color:#8edbf7%%\n- 乙 %%color:#ff8800%%\n- 丙 %%这是注释%%\n- 丁\n\n```\n- 戊 %%color:#f9a3a3%%\n```",
+    "# 中心\n\n## 章节 %%fold:1;color:#f9a3a3%%\n\n- 甲 %%color:#8edbf7%%\n- 乙 %%color:#ff8800%%\n- 丙 %%这是注释%%\n- 丁\n\n```\n- 戊 %%color:#f9a3a3%%\n```",
   );
   const m = lineColors(d);
   assert.deepEqual(
     [...m.entries()].map(([n, c]) => [n, c.color, c.named]),
     [
       [3, "#f9a3a3", false],
-      [6, "#8edbf7", false],
-      [7, "#ff8800", false],
+      [5, "#8edbf7", false],
+      [6, "#ff8800", false],
     ],
   );
 });
 
 test("实时预览里铺色的范围：不含列表符号、#、任务框、行尾标记", () => {
   const src =
-    "## 章节\n%%color:#f9a3a3%%\n- [ ] 任务 %%color:#a3e5a2%%\n\t1. 编号项 %%color:#f7e48e%% ^abc";
+    "## 章节 %%color:#f9a3a3%%\n- [ ] 任务 %%color:#a3e5a2%%\n\t1. 编号项 %%color:#f7e48e%% ^abc";
   const d = doc(src);
   assert.deepEqual(
     colorRanges(d).map((r) => src.slice(r.from, r.to)),
@@ -32,7 +32,7 @@ test("实时预览里铺色的范围：不含列表符号、#、任务框、行�
 
 test("阅读视图：一段里第几个标题、第几个列表项带颜色", () => {
   const src =
-    "# T\n\n- 甲 %%color:#f9a3a3%%\n\t- 乙\n\t- 丙 %%color:#8edbf7%%\n- 丁\n\n## 章节\n%%color:#a3e5a2%%\n";
+    "# T\n\n- 甲 %%color:#f9a3a3%%\n\t- 乙\n\t- 丙 %%color:#8edbf7%%\n- 丁\n\n## 章节 %%color:#a3e5a2%%\n";
   const list = sectionColors(src, 2, 5);
   assert.deepEqual(
     [...list.items.entries()].map(([i, c]) => [i, c.color]),

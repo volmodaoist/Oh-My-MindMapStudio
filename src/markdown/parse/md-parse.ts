@@ -1,5 +1,5 @@
 import { splitTrailingFootnotes, parseNodeSource } from "@/src/markdown/syntax";
-import { readSource, splitDocumentSource } from "./source-record";
+import { splitDocumentSource } from "./source-record";
 import {
   attachSummaryTopics,
   orderedBullet,
@@ -107,11 +107,10 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
           headingTight++;
         }
       }
-      const record = readSource(tok.text, ti, tokens);
-      ti = record.end;
+      const { text: headingText, blockId } = splitBlockId(tok.text);
       const parsed = nodeToCanvas({
         data: parseNodeSource(
-          record.raw,
+          headingText,
           { kind: "heading", level: tok.level, bullet: "" },
           root.id,
         ),
@@ -119,7 +118,6 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       });
       const { text } = parsed;
       const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
-      const markerGap = record.gap;
       if (!seenRoot && rootFromHeading) {
         seenRoot = true;
         root.documentData = parsed.documentData;
@@ -130,6 +128,10 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         root.box = marker.box;
         root.summary = marker.summary;
         root.width = marker.width;
+        root.side = marker.side;
+        root.layout = marker.layout;
+        root.review = marker.review;
+        root.reviewId = marker.reviewId;
         // 中心主题上的 float、hide 没有意义，但原样保留，写回不改用户的文本
         root.float = marker.float;
         root.hidden = marker.hidden;
@@ -139,7 +141,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         root.calloutColor = marker.calloutColor;
         root.anchor = marker.anchor;
         root.rels = marker.rels;
-        root.markerGap = markerGap || undefined;
+        root.blockId = blockId;
         root.level = 1;
         root.kind = "heading";
         opts.lines?.set(root, lineNo);
@@ -159,6 +161,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         const parent = headingStack[headingStack.length - 1];
         const node = createNode({
           parent,
+          blockId,
           documentData: parsed.documentData,
           kind: "heading",
           level: tok.level,
@@ -184,9 +187,6 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
           topicSpan: marker.summaryTopic,
         });
         node.documentData = { ...parsed.documentData!, uid: node.id };
-        if (markerGap) {
-          node.markerGap = markerGap;
-        }
         parent.children.push(node);
         headingStack.push(node);
         opts.lines?.set(node, lineNo);
@@ -211,14 +211,8 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         ? listStack[listStack.length - 1].node
         : headingStack[headingStack.length - 1];
       const { text: withoutId, blockId } = splitBlockId(tok.text);
-      const record = readSource(withoutId, ti, tokens);
-      ti = record.end;
       const parsed = nodeToCanvas({
-        data: parseNodeSource(
-          record.raw,
-          { kind: "list", level: 0, bullet: tok.bullet },
-          "pending",
-        ),
+        data: parseNodeSource(withoutId, { kind: "list", level: 0, bullet: tok.bullet }, "pending"),
         children: [],
       });
       const { text } = parsed;

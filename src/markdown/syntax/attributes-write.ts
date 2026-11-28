@@ -84,5 +84,5 @@ export function writeNodeAttributes(attrs: NodeAttributes, previousTail = ""): s
   for (const key of changed) {
     kept.push(...field(attrs, key));
   }
-  return kept.join("\n");
+  return kept.length ? `%%${kept.map((segment) => segment.trim().slice(2, -2)).join(";")}%%` : "";
 }

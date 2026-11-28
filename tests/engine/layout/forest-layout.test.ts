@@ -38,7 +38,7 @@ test("H1 森林布局没有可见容器，所有主题各自是中心", () => {
 });
 
 test("固定 pos 跨重新解析保持位置，auto 树按原文顺序确定性布局", () => {
-  const src = "# A\n\n## A1\n\n# B\n%%pos:-700,200%%\n\n## B1\n";
+  const src = "# A\n\n## A1\n\n# B %%pos:-700,200%%\n\n## B1\n";
   const first = layout(src);
   const second = layout(serializeDocument(documentFromCanvas(first.doc)));
   const positions = (value: ReturnType<typeof layout>) =>
@@ -54,7 +54,7 @@ test("固定 pos 跨重新解析保持位置，auto 树按原文顺序确定性�
 });
 
 test("折叠 H1 仅隐藏自己的子树，展开后恢复所有节点", () => {
-  const src = "# A\n%%fold:1%%\n\n## A1\n\n# B\n\n## B1\n";
+  const src = "# A %%fold:1%%\n\n## A1\n\n# B\n\n## B1\n";
   const { doc, result } = layout(src);
   assert.equal(result.placed.size, 3);
   sceneRoots(doc)[0].folded = false;
@@ -92,7 +92,7 @@ test("删除唯一 H1 前的运行时容器转换不改变正文", () => {
 });
 
 test("只有一棵树时也应用持久 pos", () => {
-  const { doc, result } = layout("# A\n%%pos:300,-200%%\n");
+  const { doc, result } = layout("# A %%pos:300,-200%%\n");
   const p = result.placed.get(sceneRoots(doc)[0].id)!;
   assert.deepEqual([p.x + p.w / 2, p.y + p.h / 2], [300, -200]);
 });

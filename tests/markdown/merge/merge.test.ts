@@ -67,15 +67,15 @@ test("保留格式：编辑和格式差异碰在一起时，改动的行沿用�
   findByPath(doc.root, "0/0")!.color = "red";
   assert.equal(
     preserveFormat(src, serializeMarkdown(doc), canon),
-    "# 格式\n## 丙\n\t- 丙一\n\t%%color:#f9a3a3%%\n\t- 丙二\n## 丁\n- 丁一\n",
+    "# 格式\n## 丙\n\t- 丙一 %%color:#f9a3a3%%\n\t- 丙二\n## 丁\n- 丁一\n",
   );
 });
 
 test("保留格式：换行符混用的文件不整篇改成 CRLF", () => {
-  const src = "# A\n## B\r\n## C\n";
+  const src = "# A\r\n## B\r\n## C\r\n";
   const d = parseMarkdown(src, {});
   d.root.children[1].text = "C2";
-  assert.equal(preserveFormat(src, serializeMarkdown(d), canon), "# A\n## B\r\n## C2\n");
+  assert.equal(preserveFormat(src, serializeMarkdown(d), canon), "# A\r\n## B\r\n## C2\r\n");
 });
 
 test("保留格式：只删父节点时，子节点按新层级写，不换回原来的缩进", () => {

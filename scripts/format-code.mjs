@@ -4,6 +4,7 @@ import tseslint from "typescript-eslint";
 import * as prettier from "prettier";
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -71,7 +72,9 @@ async function main() {
     "git",
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: root, encoding: "utf8" },
-  ).split("\0");
+  )
+    .split("\0")
+    .filter((file) => existsSync(resolve(root, file)));
   const files = [...new Set(requested.length ? requested : inventory)].filter(
     (file) =>
       /\.(?:[cm]?[jt]sx?|json|css)$/.test(file) && !/^(?:vendor|assets|src\/table)\//.test(file),
