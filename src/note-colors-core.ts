@@ -6,7 +6,7 @@
 
 import { Text } from "@codemirror/state";
 import { fencedLines } from "./fence";
-import { COLOR_NAMES, splitMarker } from "./markdown";
+import { COLOR_NAMES, splitMarker } from "@/src/markdown";
 import { lineContentRange } from "./note-format-core";
 
 export interface NodeColor {

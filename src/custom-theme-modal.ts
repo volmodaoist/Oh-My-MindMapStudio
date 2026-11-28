@@ -2,7 +2,7 @@ import { App, Modal, Setting } from "obsidian";
 import { MindMapCanvas } from "./canvas";
 import { CustomTheme, PREVIEW_ID, setPreviewTheme, Spacing, TierStyle, toHex } from "./custom-theme";
 import { t } from "./i18n";
-import { parseMarkdown } from "./markdown";
+import { parseMarkdown } from "@/src/markdown";
 import { EdgeStyle, isUnderlineAt, THEME_LIST, themeShortLabel, ThemeName, THEMES } from "./theme";
 import type MindMapPlugin from "./main";
 

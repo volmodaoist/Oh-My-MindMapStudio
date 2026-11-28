@@ -14,7 +14,7 @@ import { t } from "./i18n";
 import { OutlinePanel } from "./outline";
 import { History } from "./history";
 import { isStructure, Structure } from "./layout";
-import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, parseNodeColors, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "./markdown";
+import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, parseNodeColors, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "@/src/markdown";
 import { pathOf, walk, type MindDoc, adoptIds } from "@/src/engine/nodes";
 import type { EdgeOptions, ThemeId } from "./theme";
 import { edgeFromFrontmatter, isThemeId } from "./theme";

@@ -1,0 +1,253 @@
+import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, type MindNode } from "@/src/engine/nodes";
+import type { ParseOptions } from "./options";
+import { DEFAULT_STYLE, splitMarker, splitBlockId, mergeMarker } from "@/src/markdown/syntax/markers";
+import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax/tokens";
+import { unquoteListNote } from "@/src/markdown/syntax/notes";
+import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax/whitespace";
+export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
+  const lines = src.replace(/\r\n?/g, "\n").split("\n");
+  if (lines.length && lines[lines.length - 1] === "") lines.pop();
+
+  let frontmatter = "";
+  let start = 0;
+  if (lines[0] === "---") {
+    const end = lines.findIndex((l, i) => i > 0 && /^---[ \t]*$/.test(l));
+    if (end > 0) {
+      frontmatter = lines.slice(0, end + 1).join("\n");
+      start = end + 1;
+    }
+  }
+
+  const tokens = tokenize(lines.slice(start));
+
+  // 根节点先按合成处理，若第一个标题是唯一的 H1 就升格为根
+  const root = createNode({ parent: null, kind: "heading", level: 0, text: opts.fallbackTitle ?? "" });
+  const h1Count = tokens.filter((t) => t.t === "heading" && t.level === 1).length;
+  const firstHeading = tokens.find((t) => t.t === "heading");
+  const rootFromHeading = (opts.rootFromH1 ?? true) && h1Count === 1 && firstHeading?.t === "heading" && firstHeading.level === 1;
+
+  const preamble: string[] = [];
+  const headingStack: MindNode[] = [root];
+  let listStack: { indent: number; node: MindNode }[] = [];
+  const noteBuf = new Map<MindNode, string[]>();
+  const tailBuf = new Map<MindNode, string[]>();
+  const leadBuf = new Map<MindNode, string[]>();
+  let target: { node: MindNode; buf: Map<MindNode, string[]> } = { node: root, buf: noteBuf };
+  let seenRoot = false;
+  let prevWasBlank = true;
+  let lastListItem: MindNode | null = null;
+
+  const push = (t: { node: MindNode; buf: Map<MindNode, string[]> }, line: string) => {
+    const arr = t.buf.get(t.node) ?? [];
+    arr.push(line);
+    t.buf.set(t.node, arr);
+  };
+
+  const indents: string[] = [];
+  const bullets: string[] = [];
+  let blankBeforeList: boolean | null = null;
+  let prevTokenWasHeading = false;
+  let blankSinceHeading = false;
+  // 标题紧跟在上一个节点行（标题、它的标记行、列表项）后面时，原文中间空没空行，数一数按多的来。
+  // 中心主题后面、备注和段落后面的不算：那里空一行是另一回事
+  let afterNode = false;
+  let blankSinceNode = false;
+  let headingGaps = 0;
+  let headingTight = 0;
+
+  for (let ti = 0; ti < tokens.length; ti++) {
+    let tok = tokens[ti];
+    // CommonMark：不从 1 开始的有序列表、空的列表项不能打断段落，新开列表时紧跟在一行文字后面就只是那段文字的续行。
+    // 不照这条认，删掉「1.」之后剩下的「2. 3.」挨着上面的文字写回，渲染出来列表就没了，我们却以为还是列表。
+    // 已经在列表里（同一个列表的下一项、备注后面的下一项）不受这条限制
+    if (tok.t === "list" && !listStack.length && cannotInterrupt(tok, tokens[ti - 1])) {
+      // 改写回 tokens：下一行的「3.」看到的前一行就是文字，同样算续行
+      tok = tokens[ti] = { t: "line", raw: tok.raw };
+    }
+    // 只把标题当节点：列表项就是普通的一行，跟着段落进标题的备注
+    if (tok.t === "list" && opts.headingsOnly) tok = tokens[ti] = { t: "line", raw: tok.raw };
+    // tokenize 一行出一个 token，所以 token 序号加上 frontmatter 的行数就是源文本行号
+    const lineNo = start + ti;
+    if (tok.t === "heading") {
+      if (afterNode) {
+        if (blankSinceNode) headingGaps++;
+        else headingTight++;
+      }
+      const split = splitMarker(tok.text);
+      const { text } = split;
+      let { marker } = split;
+      // 标题的标记写在下一行（只有 %%…%% 的一行）：标题行保持干净，[[笔记#标题]] 的链接才对得上。
+      // 老写法（标记在标题行末尾）照样认；两处都有时以下一行为准
+      // 标题和标记行之间空了行也认（Linter 这类插件会在标题后面自动加空行，以前标记就被当成备注，关联线、颜色都丢了）；
+      // 空了几行记下来，写回时照样空，不改用户的排版
+      let k = ti + 1;
+      while (tokens[k]?.t === "line" && (tokens[k] as { raw: string }).raw.trim() === "") k++;
+      const next = tokens[k];
+      let markerGap = 0;
+      if (next?.t === "line" && next.raw.trim() !== "") {
+        const own = splitMarker(next.raw.trim());
+        if (own.text === "" && (k === ti + 1 || Object.keys(own.marker).length)) {
+          marker = mergeMarker(marker, own.marker);
+          markerGap = k - ti - 1;
+          ti = k;
+        }
+      }
+      if (!seenRoot && rootFromHeading) {
+        seenRoot = true;
+        root.text = text;
+        root.color = marker.color;
+        root.folded = marker.folded;
+        root.box = marker.box;
+        root.summary = marker.summary;
+        root.width = marker.width;
+        // 中心主题上的 float、hide 没有意义，但原样保留，写回不改用户的文本
+        root.float = marker.float;
+        root.hidden = marker.hidden;
+        root.table = marker.table;
+        root.numbered = marker.num;
+        root.callout = marker.callout;
+        root.calloutColor = marker.calloutColor;
+        root.anchor = marker.anchor;
+        root.rels = marker.rels;
+        root.markerGap = markerGap || undefined;
+        root.level = 1;
+        root.kind = "heading";
+        opts.lines?.set(root, lineNo);
+        // 根之前的文本是 preamble
+        const pre = noteBuf.get(root) ?? [];
+        preamble.push(...pre);
+        noteBuf.delete(root);
+        target = { node: root, buf: noteBuf };
+        afterNode = false;
+      } else {
+        while (headingStack.length > 1 && headingStack[headingStack.length - 1].level >= tok.level) headingStack.pop();
+        const parent = headingStack[headingStack.length - 1];
+        const node = createNode({ parent, kind: "heading", level: tok.level, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
+        if (markerGap) node.markerGap = markerGap;
+        parent.children.push(node);
+        headingStack.push(node);
+        opts.lines?.set(node, lineNo);
+        target = { node, buf: noteBuf };
+        afterNode = true;
+      }
+      listStack = [];
+      lastListItem = null;
+      prevWasBlank = false;
+      prevTokenWasHeading = true;
+      blankSinceHeading = false;
+      blankSinceNode = false;
+      continue;
+    }
+
+    if (tok.t === "list") {
+      const indent = indentWidth(tok.ws);
+      while (listStack.length && listStack[listStack.length - 1].indent >= indent) listStack.pop();
+      const parent = listStack.length ? listStack[listStack.length - 1].node : headingStack[headingStack.length - 1];
+      const { text: withoutId, blockId } = splitBlockId(tok.text);
+      const { text, marker } = splitMarker(withoutId);
+      const node = createNode({ parent, kind: "list", level: 0, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic, bullet: tok.bullet, blockId });
+      if (/\S {2,}$/.test(tok.text)) node.hardBreak = true;
+      // 父节点的子节点后面先来了一段文字、接着又来列表项：那段文字夹在两个列表项之间，是这一项的前置段落
+      const pending = tailBuf.get(parent);
+      if (pending?.some((l) => l.trim() !== "")) {
+        leadBuf.set(node, pending);
+        tailBuf.delete(parent);
+      }
+      parent.children.push(node);
+      listStack.push({ indent, node });
+      opts.lines?.set(node, lineNo);
+      target = { node, buf: noteBuf };
+      lastListItem = node;
+      if (tok.ws) indents.push(tok.ws);
+      bullets.push(tok.bullet);
+      if (prevTokenWasHeading && blankBeforeList === null) blankBeforeList = blankSinceHeading;
+      prevWasBlank = false;
+      prevTokenWasHeading = false;
+      afterNode = true;
+      blankSinceNode = false;
+      continue;
+    }
+
+    const raw = tok.raw;
+    const blank = raw.trim() === "";
+    if (blank) {
+      push(target, "");
+      prevWasBlank = true;
+      if (prevTokenWasHeading) blankSinceHeading = true;
+      if (afterNode) blankSinceNode = true;
+      continue;
+    }
+    prevTokenWasHeading = false;
+    afterNode = false;
+    if (listStack.length) {
+      const indent = indentWidth(leadingWs(raw));
+      if (!prevWasBlank && lastListItem && !interruptsParagraph(raw)) {
+        // 紧跟在列表项后面的非空行：懒延续，归该项（能打断段落的块不算，见 interruptsParagraph）
+        push({ node: lastListItem, buf: noteBuf }, raw);
+      } else {
+        while (listStack.length && listStack[listStack.length - 1].indent >= indent) listStack.pop();
+        if (listStack.length) {
+          const item = listStack[listStack.length - 1].node;
+          lastListItem = item;
+          // 已经有子列表了：这段在子列表后面，不是备注（备注写在子列表前面，归过去顺序就反了）
+          target = { node: item, buf: item.children.length ? tailBuf : noteBuf };
+          push(target, raw);
+        } else {
+          lastListItem = null;
+          target = { node: headingStack[headingStack.length - 1], buf: tailBuf };
+          push(target, raw);
+        }
+      }
+    } else {
+      push(target, raw);
+    }
+    prevWasBlank = false;
+  }
+
+  // 把缓冲区落到节点上
+  const finalize = (node: MindNode) => {
+    const n = noteBuf.get(node);
+    if (n) node.note = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
+    if (node.note && node.kind === "list" && opts.quoteListNotes) node.note = unquoteListNote(node.note);
+    // 列表项的 tail / lead 带着所在层的缩进，去掉；标题下的不缩进
+    const plain = (lines: string[], inList: boolean) => joinNote(inList ? dedent(trimBlankLines(lines)) : lines);
+    const t = tailBuf.get(node);
+    if (t) node.tail = plain(t, node.kind === "list");
+    const l = leadBuf.get(node);
+    if (l) node.lead = plain(l, node.parent?.kind === "list");
+    for (const c of node.children) finalize(c);
+  };
+  finalize(root);
+
+  if (!rootFromHeading) {
+    const minLevel = root.children.reduce((m, c) => (c.kind === "heading" ? Math.min(m, c.level) : m), 7);
+    root.level = minLevel === 7 ? 1 : minLevel - 1;
+  }
+  // 隐藏的节点摘出去（中心主题不算）；它们的行号也去掉，那几行算前面的节点。
+  // 放在算根节点级别之后：最高一级的标题全隐藏了，写回的级别也不能变
+  // 带 %%summary-topic%% 的节点挂成概要主题；要在摘隐藏节点之前，跨度按文件里的兄弟算
+  attachSummaryTopics(root);
+  fixTopics(root);
+  // 列表子节点全是有序列表（1. 2. 3.）的一组：这组带编号
+  walkAll(root, (n) => {
+    if (n.numbered) return;
+    const lists = n.children.filter((c) => c.kind === "list");
+    if (lists.length && lists.every((c) => orderedBullet(c.bullet))) n.numbered = true;
+  });
+  if (!opts.showHidden) stripHidden(root, (n) => opts.lines?.delete(n));
+
+  const style: DocStyle = {
+    ...DEFAULT_STYLE,
+    ...opts.style,
+    indent: detectIndent(indents) ?? opts.style?.indent ?? DEFAULT_STYLE.indent,
+    bullet: mostCommon(bullets.filter((b) => /^[-*+]$/.test(b))) ?? opts.style?.bullet ?? DEFAULT_STYLE.bullet,
+    blankBeforeList: blankBeforeList ?? opts.style?.blankBeforeList ?? DEFAULT_STYLE.blankBeforeList,
+    // 一样多（或没有可比的）时保持插件原来的写法：空一行
+    blankBeforeHeading: headingGaps + headingTight ? headingGaps >= headingTight : (opts.style?.blankBeforeHeading ?? DEFAULT_STYLE.blankBeforeHeading),
+    headingsOnly: opts.headingsOnly || undefined,
+    quoteListNotes: opts.quoteListNotes || undefined,
+  };
+
+  return { root, frontmatter, preamble: joinNote(preamble), rootFromHeading, style };
+}
+

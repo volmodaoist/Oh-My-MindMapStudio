@@ -13,7 +13,7 @@ import { mergeLayout, nodebarDefault } from "./bar-layout";
 import { App, Component, Platform, TFile } from "obsidian";
 import type MindMapPlugin from "./main";
 import { findSubpathNode, MindMapCanvas } from "./canvas";
-import { frontmatterValue, parseMarkdown, parseNodeColors } from "./markdown";
+import { frontmatterValue, parseMarkdown, parseNodeColors } from "@/src/markdown";
 import type { MindDoc } from "@/src/engine/nodes";
 import { embedToolbarLayout, indentString } from "./settings";
 import { edgeFromFrontmatter, isThemeId } from "./theme";

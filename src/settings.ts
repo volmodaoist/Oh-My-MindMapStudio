@@ -2,7 +2,7 @@ import { AbstractInputSuggest, App, Platform, PluginSettingTab, Setting, setIcon
 import type { TaskProgressMode } from "./task-progress";
 import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "./review/core/schedule";
 import { STRUCTURES, Structure } from "./layout";
-import { COLOR_NAMES, parseNodeColors } from "./markdown";
+import { COLOR_NAMES, parseNodeColors } from "@/src/markdown";
 import { MINDMAP_LIST_ICON } from "./icon";
 import { IconPickerModal, storedValue } from "./icon-picker";
 import { displayEmoji, iconIdOf, isEmojiValue } from "./icon-value";
