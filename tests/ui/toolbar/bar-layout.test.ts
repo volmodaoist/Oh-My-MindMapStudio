@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeLayout, moveItem, moveTo, NODEBAR_DEFAULT, nodebarDefault, sameAsDefault, visibleSeps } from "@/src/ui/toolbar";
+import { mergeLayout, moveItem, moveTo, NODEBAR_DEFAULT, nodebarDefault, sameAsDefault, visibleSeps, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
 
 test("没存过：就是默认清单，可选按钮默认不显示", () => {
   const l = mergeLayout(undefined, NODEBAR_DEFAULT);
@@ -42,4 +42,11 @@ test("分隔线：头尾、连着两条、两边没有看得见的按钮时不�
   assert.deepEqual(visibleSeps(["sep", "tool", "sep", "tool", "sep"]), [false, false, true, false, false]);
   assert.deepEqual(visibleSeps(["tool", "sep", "sep", "tool"]), [false, false, true, false]);
   assert.deepEqual(visibleSeps(["tool", "sep", "gone", "sep", "tool"]), [false, false, false, true, false]);
+});
+
+
+test("旧工具栏配置中的大纲按钮自动移除，保留缩略图", () => {
+  const layout = mergeLayout(["outline", "edge", "minimap"], TOOLBAR_DEFAULT);
+  assert.equal(layout.some(item => item.id === "outline"), false);
+  assert.equal(layout.some(item => item.id === "minimap" && item.on), true);
 });

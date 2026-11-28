@@ -120,17 +120,15 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   async toggleOutline(): Promise<void> {
-    if (this.app.workspace.rightSplit.collapsed) {
-      this.plugin.settings.outlineOpen = true;
-      this.app.workspace.rightSplit.expand();
-    } else this.plugin.settings.outlineOpen = !this.plugin.settings.outlineOpen;
+    const sidebar = this.app.workspace.rightSplit;
+    if (sidebar.collapsed) sidebar.expand();
+    else sidebar.collapse();
     this.plugin.outlineSidebar?.refresh();
-    await this.plugin.saveSettings();
   }
 
   outlineSource(): SidebarOutlineSource | null {
     const canvas = this.canvas;
-    if (!canvas || !this.plugin.settings.outlineOpen) return null;
+    if (!canvas) return null;
     return {
       key: canvas,
       mount: container => {
@@ -407,7 +405,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         unsuspend: (rv) => {
           if (this.file) void this.plugin.reviewUnsuspend(this.file, rv);
         },
-      }, onToggleOutline: () => void this.toggleOutline(), onToggleMiniMap: () => this.toggleMiniMap(), miniMapOpen: () => this.minimapOpen, onZen: (on) => this.zenChrome(on), onSideBySide: () => {
+      }, onToggleMiniMap: () => this.toggleMiniMap(), miniMapOpen: () => this.minimapOpen, onZen: (on) => this.zenChrome(on), onSideBySide: () => {
         if (this.file) void this.plugin.openSideBySide(this.file, this.leaf);
       }, showHidden: () => this.plugin.showHidden, onToggleHidden: () => this.plugin.toggleShowHidden(), onLockChange: (locked) => {
         if (this.file) this.plugin.setLocked(this.file.path, locked);

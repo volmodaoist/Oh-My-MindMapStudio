@@ -292,7 +292,6 @@ export interface CanvasOptions {
   /** 选中变化 */
   onSelectionChange?: (primary: MindNode | null, all: MindNode[]) => void;
   /** 提供则工具栏出现「大纲」按钮 */
-  onToggleOutline?: () => void;
   onToggleMiniMap?: () => void;
   miniMapOpen?: () => boolean;
   /** 提供则空白处右键菜单里有「Markdown 和思维导图分屏对照」（只在脑图视图里，嵌入的没有） */
@@ -4571,9 +4570,6 @@ export class MindMapCanvas {
       pool.set(ID_OF[name] ?? name, b);
       return b;
     };
-    if (this.opts.onToggleOutline) {
-      btn("outline", t("canvas.outline"), () => this.opts.onToggleOutline?.());
-    }
     if (this.opts.onToggleMiniMap) {
       const button = btn("minimap", t("canvas.minimap"), () => { this.opts.onToggleMiniMap?.(); button.classList.toggle("is-active", this.opts.miniMapOpen?.() ?? false); });
       button.classList.toggle("is-active", this.opts.miniMapOpen?.() ?? false);
