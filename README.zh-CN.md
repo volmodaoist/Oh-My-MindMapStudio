@@ -267,7 +267,7 @@ pnpm gen-bench 3000  # 生成压测用的大脑图笔记到 vault 的 inbox
 | 文件 | 职责 |
 |---|---|
 | `src/markdown.ts` | Markdown ⇄ 树，往返无损 |
-| `src/model.ts` | 树模型与增删移操作 |
+| `src/engine/nodes/canvas-model.ts` | 树模型与增删移操作 |
 | `src/layout.ts` | 布局引擎（逻辑图 / 左右分布）与连线几何 |
 | `src/canvas.ts` | 渲染、平移缩放、选择、内联编辑、键盘 |
 | `src/view.ts` | Obsidian 的 TextFileView，负责读写文件与撤销栈 |

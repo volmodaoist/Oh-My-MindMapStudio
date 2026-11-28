@@ -14,12 +14,12 @@ import { App, Component, Platform, TFile } from "obsidian";
 import type MindMapPlugin from "./main";
 import { findSubpathNode, MindMapCanvas } from "./canvas";
 import { frontmatterValue, parseMarkdown, parseNodeColors } from "./markdown";
-import type { MindDoc } from "./model";
+import type { MindDoc } from "@/src/engine/nodes";
 import { embedToolbarLayout, indentString } from "./settings";
 import { edgeFromFrontmatter, isThemeId } from "./theme";
 import { isStructure } from "./layout";
 import { describeLost, parseXmind, sheetImageUrls, xmindSheetToDoc } from "./xmind";
-import type { MindNode } from "./model";
+import type { MindNode } from "@/src/engine/nodes";
 import { parseColorList } from "./format";
 import { t } from "./i18n";
 

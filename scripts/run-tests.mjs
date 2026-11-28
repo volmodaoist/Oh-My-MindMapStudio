@@ -6,10 +6,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const dir = mkdtempSync(path.join(tmpdir(), "mindmap-tests-"));
-const tests = readdirSync("scripts/tests").filter((f) => f.endsWith(".test.ts"));
+const filters = process.argv.slice(2);
+const tests = readdirSync("tests", { recursive: true }).filter((f) => f.endsWith(".test.ts") && (!filters.length || filters.some(filter => `tests/${f}`.includes(filter))));
+if (!tests.length) throw new Error("No matching test files");
 
 await esbuild.build({
-  entryPoints: tests.map((f) => path.join("scripts/tests", f)),
+  entryPoints: tests.map((f) => path.join("tests", f)),
   bundle: true,
   platform: "node",
   format: "esm",
@@ -20,5 +22,5 @@ await esbuild.build({
   logLevel: "warning",
 });
 
-const files = readdirSync(dir).filter((f) => f.endsWith(".mjs")).map((f) => path.join(dir, f));
+const files = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".mjs")).map((f) => path.join(dir, f));
 execFileSync(process.execPath, ["--test", ...files], { stdio: "inherit", env: process.env });

@@ -6,7 +6,7 @@ import { type App, normalizePath, TFile } from "obsidian";
 import type { FSRS } from "ts-fsrs";
 import { parseMarkdown, type RootRule, serializeMarkdown, setFrontmatterValue } from "../markdown";
 import { preserveFormat } from "../merge";
-import { type MindDoc, pathOf } from "../model";
+import { type MindDoc, pathOf } from "@/src/engine/nodes";
 import { blankBeforeNodeTables } from "../node-table";
 import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "./core/schedule";
 import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "./core/session";

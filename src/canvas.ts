@@ -48,7 +48,7 @@ import {
   allChildren,
   type RelShape,
   REL_SHAPES,
-} from "./model";
+} from "@/src/engine/nodes";
 import {
   allSpines,
   BOX_PAD,

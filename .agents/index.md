@@ -1,11 +1,12 @@
-# 导入基线索引
+# 开发索引
 
-- 状态与后续批次：[gogoga 替换方案](../docs/plans/gogoga-foundation.md)。
-- 当前实现沿用 gogoga 0.94.0；本项目目标数据契约尚未接入。
+- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。
+- `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。
+- 运行时画布投影归 engine；持久文档归 domain/document。
 
-## 源码与测试
+## 代码结构索引
 
-- `src/`：上游导入源码。
+- `src/`
   - [attachment-cleanup.ts](../src/attachment-cleanup.ts)
   - [bar-layout.ts](../src/bar-layout.ts)
   - [block-editor.ts](../src/block-editor.ts)
@@ -18,6 +19,10 @@
   - [custom-theme.ts](../src/custom-theme.ts)
   - [daily-note.ts](../src/daily-note.ts)
   - [embed.ts](../src/embed.ts)
+  - `engine/`
+    - `nodes/`
+      - [canvas-model.ts](../src/engine/nodes/canvas-model.ts)
+      - [index.ts](../src/engine/nodes/index.ts)
   - [export.ts](../src/export.ts)
   - [fence.ts](../src/fence.ts)
   - [format-apply.ts](../src/format-apply.ts)
@@ -38,7 +43,6 @@
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
   - [markdown.ts](../src/markdown.ts)
   - [merge.ts](../src/merge.ts)
-  - [model.ts](../src/model.ts)
   - [nn-menus.ts](../src/nn-menus.ts)
   - [node-table.ts](../src/node-table.ts)
   - [note-colors-core.ts](../src/note-colors-core.ts)
@@ -56,110 +60,116 @@
   - [paste-link.ts](../src/paste-link.ts)
   - [pdf-excerpt.ts](../src/pdf-excerpt.ts)
   - [property-icon.ts](../src/property-icon.ts)
+  - `review/`
+    - `core/`
+      - [schedule.ts](../src/review/core/schedule.ts)
+      - [session.ts](../src/review/core/session.ts)
+      - [store.ts](../src/review/core/store.ts)
+    - [mindmap-cards.ts](../src/review/mindmap-cards.ts)
+    - [service.ts](../src/review/service.ts)
+    - [view.ts](../src/review/view.ts)
   - [scroll-inside.ts](../src/scroll-inside.ts)
   - [settings.ts](../src/settings.ts)
   - [split.ts](../src/split.ts)
   - [state.ts](../src/state.ts)
+  - `table/`
+    - `core/`
+      - [clipboard.ts](../src/table/core/clipboard.ts)
+      - [cm-format.ts](../src/table/core/cm-format.ts)
+      - [color-palette.ts](../src/table/core/color-palette.ts)
+      - [coltype.ts](../src/table/core/coltype.ts)
+      - [diff.ts](../src/table/core/diff.ts)
+      - [fill.ts](../src/table/core/fill.ts)
+      - [find.ts](../src/table/core/find.ts)
+      - [format-apply.ts](../src/table/core/format-apply.ts)
+      - [format.ts](../src/table/core/format.ts)
+      - [formula.ts](../src/table/core/formula.ts)
+      - [indent.ts](../src/table/core/indent.ts)
+      - [live-preview.ts](../src/table/core/live-preview.ts)
+      - [ops.ts](../src/table/core/ops.ts)
+      - [secret-box.ts](../src/table/core/secret-box.ts)
+      - [secret.ts](../src/table/core/secret.ts)
+      - [table.ts](../src/table/core/table.ts)
+      - [text-table.ts](../src/table/core/text-table.ts)
+      - [tokens.ts](../src/table/core/tokens.ts)
+    - `editor/`
+      - [cell-input.ts](../src/table/editor/cell-input.ts)
+      - [editor.ts](../src/table/editor/editor.ts)
+      - [i18n.ts](../src/table/editor/i18n.ts)
   - [task-progress.ts](../src/task-progress.ts)
   - [theme.ts](../src/theme.ts)
   - [tokens.ts](../src/tokens.ts)
   - [view.ts](../src/view.ts)
   - [xmind-view.ts](../src/xmind-view.ts)
   - [xmind.ts](../src/xmind.ts)
-  - `review/core/`
-    - [schedule.ts](../src/review/core/schedule.ts)
-    - [session.ts](../src/review/core/session.ts)
-    - [store.ts](../src/review/core/store.ts)
-  - `review/`
-    - [mindmap-cards.ts](../src/review/mindmap-cards.ts)
-    - [service.ts](../src/review/service.ts)
-    - [view.ts](../src/review/view.ts)
-  - `table/core/`
-    - [clipboard.ts](../src/table/core/clipboard.ts)
-    - [cm-format.ts](../src/table/core/cm-format.ts)
-    - [color-palette.ts](../src/table/core/color-palette.ts)
-    - [coltype.ts](../src/table/core/coltype.ts)
-    - [diff.ts](../src/table/core/diff.ts)
-    - [fill.ts](../src/table/core/fill.ts)
-    - [find.ts](../src/table/core/find.ts)
-    - [format-apply.ts](../src/table/core/format-apply.ts)
-    - [format.ts](../src/table/core/format.ts)
-    - [formula.ts](../src/table/core/formula.ts)
-    - [indent.ts](../src/table/core/indent.ts)
-    - [live-preview.ts](../src/table/core/live-preview.ts)
-    - [ops.ts](../src/table/core/ops.ts)
-    - [secret-box.ts](../src/table/core/secret-box.ts)
-    - [secret.ts](../src/table/core/secret.ts)
-    - [table.ts](../src/table/core/table.ts)
-    - [text-table.ts](../src/table/core/text-table.ts)
-    - [tokens.ts](../src/table/core/tokens.ts)
-  - `table/editor/`
-    - [cell-input.ts](../src/table/editor/cell-input.ts)
-    - [editor.ts](../src/table/editor/editor.ts)
-    - [i18n.ts](../src/table/editor/i18n.ts)
 
-- `scripts/tests/`：上游测试，随能力重构迁入 `tests/`。
-  - [adopt.test.ts](../scripts/tests/adopt.test.ts)
-  - [attachment-cleanup.test.ts](../scripts/tests/attachment-cleanup.test.ts)
-  - [bar-layout.test.ts](../scripts/tests/bar-layout.test.ts)
-  - [changelog.test.ts](../scripts/tests/changelog.test.ts)
-  - [clear-format.test.ts](../scripts/tests/clear-format.test.ts)
-  - [codeblock.test.ts](../scripts/tests/codeblock.test.ts)
-  - [copy.test.ts](../scripts/tests/copy.test.ts)
-  - [custom-theme.test.ts](../scripts/tests/custom-theme.test.ts)
-  - [edge-spaces.test.ts](../scripts/tests/edge-spaces.test.ts)
-  - [fence.test.ts](../scripts/tests/fence.test.ts)
-  - [fishbone.test.ts](../scripts/tests/fishbone.test.ts)
-  - [foldplan.test.ts](../scripts/tests/foldplan.test.ts)
-  - [format-breaks.test.ts](../scripts/tests/format-breaks.test.ts)
-  - [format.test.ts](../scripts/tests/format.test.ts)
-  - [heading-move.test.ts](../scripts/tests/heading-move.test.ts)
-  - [hidden.test.ts](../scripts/tests/hidden.test.ts)
-  - [inline.test.ts](../scripts/tests/inline.test.ts)
-  - [layout-golden.json](../scripts/tests/layout-golden.json)
-  - [layout-golden.test.ts](../scripts/tests/layout-golden.test.ts)
-  - [layout.test.ts](../scripts/tests/layout.test.ts)
-  - [live-preview.test.ts](../scripts/tests/live-preview.test.ts)
-  - [markdown.test.ts](../scripts/tests/markdown.test.ts)
-  - [marker-gap.test.ts](../scripts/tests/marker-gap.test.ts)
-  - [merge.test.ts](../scripts/tests/merge.test.ts)
-  - [mixed.test.ts](../scripts/tests/mixed.test.ts)
-  - [move-stress.test.ts](../scripts/tests/move-stress.test.ts)
-  - [node-table.test.ts](../scripts/tests/node-table.test.ts)
-  - [note-blank.test.ts](../scripts/tests/note-blank.test.ts)
-  - [note-colors.test.ts](../scripts/tests/note-colors.test.ts)
-  - [note-filter.test.ts](../scripts/tests/note-filter.test.ts)
-  - [note-format-bar.test.ts](../scripts/tests/note-format-bar.test.ts)
-  - [note-format.test.ts](../scripts/tests/note-format.test.ts)
-  - [note-markers.test.ts](../scripts/tests/note-markers.test.ts)
-  - [note-spot.test.ts](../scripts/tests/note-spot.test.ts)
-  - [notes-layout.test.ts](../scripts/tests/notes-layout.test.ts)
-  - [numbering.test.ts](../scripts/tests/numbering.test.ts)
-  - [outliner-gap.test.ts](../scripts/tests/outliner-gap.test.ts)
-  - [paste-link.test.ts](../scripts/tests/paste-link.test.ts)
-  - [pdf.test.ts](../scripts/tests/pdf.test.ts)
-  - [quote-notes.test.ts](../scripts/tests/quote-notes.test.ts)
-  - [relation.test.ts](../scripts/tests/relation.test.ts)
-  - [review-cards.test.ts](../scripts/tests/review-cards.test.ts)
-  - [review-core.test.ts](../scripts/tests/review-core.test.ts)
-  - [root-sibling.test.ts](../scripts/tests/root-sibling.test.ts)
-  - [search-match.test.ts](../scripts/tests/search-match.test.ts)
-  - [semantic.test.ts](../scripts/tests/semantic.test.ts)
-  - [skill.test.ts](../scripts/tests/skill.test.ts)
-  - [spacing.test.ts](../scripts/tests/spacing.test.ts)
-  - [split.test.ts](../scripts/tests/split.test.ts)
-  - [state.test.ts](../scripts/tests/state.test.ts)
-  - [summary-topic-layout.test.ts](../scripts/tests/summary-topic-layout.test.ts)
-  - [summary-topic.test.ts](../scripts/tests/summary-topic.test.ts)
-  - [table-sync.test.ts](../scripts/tests/table-sync.test.ts)
-  - [task-progress.test.ts](../scripts/tests/task-progress.test.ts)
-  - [timeline.test.ts](../scripts/tests/timeline.test.ts)
-  - [xmind.test.ts](../scripts/tests/xmind.test.ts)
+- `tests/`
+  - [attachment-cleanup.test.ts](../tests/attachment-cleanup.test.ts)
+  - [bar-layout.test.ts](../tests/bar-layout.test.ts)
+  - [changelog.test.ts](../tests/changelog.test.ts)
+  - [clear-format.test.ts](../tests/clear-format.test.ts)
+  - [codeblock.test.ts](../tests/codeblock.test.ts)
+  - `contracts/`
+    - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
+  - [custom-theme.test.ts](../tests/custom-theme.test.ts)
+  - [edge-spaces.test.ts](../tests/edge-spaces.test.ts)
+  - `engine/`
+    - `nodes/`
+      - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
+      - [copy.test.ts](../tests/engine/nodes/copy.test.ts)
+      - [heading-move.test.ts](../tests/engine/nodes/heading-move.test.ts)
+      - [hidden.test.ts](../tests/engine/nodes/hidden.test.ts)
+      - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
+      - [numbering.test.ts](../tests/engine/nodes/numbering.test.ts)
+      - [root-sibling.test.ts](../tests/engine/nodes/root-sibling.test.ts)
+      - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
+  - [fence.test.ts](../tests/fence.test.ts)
+  - [fishbone.test.ts](../tests/fishbone.test.ts)
+  - `fixtures/`
+    - [layout-golden.json](../tests/fixtures/layout-golden.json)
+  - [foldplan.test.ts](../tests/foldplan.test.ts)
+  - [format-breaks.test.ts](../tests/format-breaks.test.ts)
+  - [format.test.ts](../tests/format.test.ts)
+  - [inline.test.ts](../tests/inline.test.ts)
+  - [layout-golden.test.ts](../tests/layout-golden.test.ts)
+  - [layout.test.ts](../tests/layout.test.ts)
+  - [live-preview.test.ts](../tests/live-preview.test.ts)
+  - [markdown.test.ts](../tests/markdown.test.ts)
+  - [marker-gap.test.ts](../tests/marker-gap.test.ts)
+  - [merge.test.ts](../tests/merge.test.ts)
+  - [mixed.test.ts](../tests/mixed.test.ts)
+  - [node-table.test.ts](../tests/node-table.test.ts)
+  - [note-blank.test.ts](../tests/note-blank.test.ts)
+  - [note-colors.test.ts](../tests/note-colors.test.ts)
+  - [note-filter.test.ts](../tests/note-filter.test.ts)
+  - [note-format-bar.test.ts](../tests/note-format-bar.test.ts)
+  - [note-format.test.ts](../tests/note-format.test.ts)
+  - [note-markers.test.ts](../tests/note-markers.test.ts)
+  - [note-spot.test.ts](../tests/note-spot.test.ts)
+  - [notes-layout.test.ts](../tests/notes-layout.test.ts)
+  - [outliner-gap.test.ts](../tests/outliner-gap.test.ts)
+  - [paste-link.test.ts](../tests/paste-link.test.ts)
+  - [pdf.test.ts](../tests/pdf.test.ts)
+  - [quote-notes.test.ts](../tests/quote-notes.test.ts)
+  - [relation.test.ts](../tests/relation.test.ts)
+  - [review-cards.test.ts](../tests/review-cards.test.ts)
+  - [review-core.test.ts](../tests/review-core.test.ts)
+  - [search-match.test.ts](../tests/search-match.test.ts)
+  - [semantic.test.ts](../tests/semantic.test.ts)
+  - [skill.test.ts](../tests/skill.test.ts)
+  - [spacing.test.ts](../tests/spacing.test.ts)
+  - [split.test.ts](../tests/split.test.ts)
+  - [state.test.ts](../tests/state.test.ts)
+  - [summary-topic-layout.test.ts](../tests/summary-topic-layout.test.ts)
+  - [table-sync.test.ts](../tests/table-sync.test.ts)
+  - [task-progress.test.ts](../tests/task-progress.test.ts)
+  - [timeline.test.ts](../tests/timeline.test.ts)
+  - [xmind.test.ts](../tests/xmind.test.ts)
 
 ## 文件规模与导入豁免
 
-- 下表是原样导入的存量，不是新架构的目标；后续按职责收敛。
-- 仅列超过 300 行的 TypeScript 源文件，新增文件遵守 300 行规则。
+- 超限项为上游导入存量，按职责分期收敛；新增源文件不超过 300 行。
+- 索引由 `node scripts/reindex.mjs` 更新，`--check` 核对实际清单和行数。
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
@@ -167,6 +177,7 @@
 | `src/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/custom-theme-modal.ts` | 407 | 上游导入存量；分期收敛 |
 | `src/embed.ts` | 307 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
 | `src/export.ts` | 301 | 上游导入存量；分期收敛 |
 | `src/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/i18n.ts` | 1914 | 上游导入存量；分期收敛 |
@@ -175,7 +186,6 @@
 | `src/main.ts` | 3173 | 上游导入存量；分期收敛 |
 | `src/markdown.ts` | 1199 | 上游导入存量；分期收敛 |
 | `src/merge.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/model.ts` | 1015 | 上游导入存量；分期收敛 |
 | `src/outline.ts` | 338 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/settings.ts` | 1354 | 上游导入存量；分期收敛 |
