@@ -128,6 +128,7 @@ function inlineStyles(orig: Element, clone: Element): void {
 }
 
 export async function buildSvg(canvas: MindMapCanvas, opts: ExportOptions = {}): Promise<SvgExport> {
+  await canvas.prepareContent();
   const bounds = canvas.getBounds();
   if (!bounds) throw new Error(t("export.nothing"));
   const pad = opts.padding ?? 32;

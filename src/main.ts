@@ -1,3 +1,4 @@
+import { ContentRenderer } from "@/src/platform/rendering";
 import { OutlineSidebar } from "@/src/platform/workspace";
 import { DocumentRegistry } from "@/src/services/document";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
@@ -2738,7 +2739,9 @@ export default class MindMapPlugin extends Plugin {
   }
 
   canvasHost(sourcePath: () => string, component: Component, hoverParent?: HoverParent, opts: { mapPreview?: boolean } = {}): CanvasHost {
+    const content = new ContentRenderer(this.app, component, sourcePath);
     return {
+      prepareContent: () => content.prepare(),
       // 节点里的 ![[另一张脑图]]：显示成只读预览（预览里的节点再嵌脑图就不展开了，只嵌一层；嵌自己也不展开）
       mapPreview:
         opts.mapPreview === false
@@ -2812,13 +2815,7 @@ export default class MindMapPlugin extends Plugin {
           dispose: () => scope.unload(),
         };
       },
-      renderNote: (el, markdown) => {
-        void MarkdownRenderer.render(this.app, markdown, el, sourcePath(), component).then(() => {
-          // 备注里的代码块：MarkdownRenderer 不一定跑高亮，补一次
-          const prism = (window as unknown as { Prism?: { highlightAllUnder?: (el: Element) => void } }).Prism;
-          if (el.querySelector("pre code[class*=language-]")) prism?.highlightAllUnder?.(el);
-        });
-      },
+      renderNote: (el, markdown, target) => content.render(el, markdown, target),
       renderMath: (tex) => {
         if (!this.mathReady) return null;
         try {

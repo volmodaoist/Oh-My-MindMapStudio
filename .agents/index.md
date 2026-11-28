@@ -88,6 +88,7 @@
   - `markdown/`
     - `blocks/`
       - [codeblock.ts](../src/markdown/blocks/codeblock.ts)
+      - [fenced-blocks.ts](../src/markdown/blocks/fenced-blocks.ts)
       - [index.ts](../src/markdown/blocks/index.ts)
     - `clipboard/`
       - [clipboard.ts](../src/markdown/clipboard/clipboard.ts)
@@ -125,6 +126,14 @@
       - [attachment-cleanup.ts](../src/platform/files/attachment-cleanup.ts)
       - [daily-note.ts](../src/platform/files/daily-note.ts)
       - [index.ts](../src/platform/files/index.ts)
+    - `rendering/`
+      - [content-renderer.ts](../src/platform/rendering/content-renderer.ts)
+      - [index.ts](../src/platform/rendering/index.ts)
+      - [model.ts](../src/platform/rendering/model.ts)
+      - `plugins/`
+        - [code-tab-api.d.ts](../src/platform/rendering/plugins/code-tab-api.d.ts)
+        - [code-tab.ts](../src/platform/rendering/plugins/code-tab.ts)
+        - [index.ts](../src/platform/rendering/plugins/index.ts)
     - `state/`
       - [index.ts](../src/platform/state/index.ts)
       - [state.ts](../src/platform/state/state.ts)
@@ -276,6 +285,7 @@
   - `markdown/`
     - `blocks/`
       - [codeblock.test.ts](../tests/markdown/blocks/codeblock.test.ts)
+      - [fenced-blocks.test.ts](../tests/markdown/blocks/fenced-blocks.test.ts)
     - `mapping/`
       - [foldplan.test.ts](../tests/markdown/mapping/foldplan.test.ts)
     - `merge/`
@@ -295,6 +305,9 @@
   - `platform/`
     - `files/`
       - [attachment-cleanup.test.ts](../tests/platform/files/attachment-cleanup.test.ts)
+    - `rendering/`
+      - `plugins/`
+        - [code-tab.test.ts](../tests/platform/rendering/plugins/code-tab.test.ts)
     - `state/`
       - [state.test.ts](../tests/platform/state/state.test.ts)
   - `review/`
@@ -336,13 +349,13 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11080 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11105 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
-| `src/features/export/export.ts` | 301 | 上游导入存量；分期收敛 |
+| `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 939 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3171 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3168 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
