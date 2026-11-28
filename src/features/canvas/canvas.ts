@@ -1,3 +1,4 @@
+import { StrokeHits, StrokeTrail, strokeAction, type StrokeAction, type StrokePoint } from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
 import { selectionDrag } from "./drag-mode";
 import { findById } from "@/src/engine/nodes";
@@ -839,12 +840,13 @@ export class MindMapCanvas {
   private editingIsNew = false;
 
   private pointers = new Map<number, { x: number; y: number }>();
-  /** menuNode：右键按在这个节点上（拖动平移时鼠标已被画布接管，contextmenu 的 target 不再是节点，按下时先记住） */
+  /** menuNode：右键按下时记住节点；指针捕获后 contextmenu 的 target 可能变为画布 */
   private pan: { x: number; y: number; tx: number; ty: number; moved: boolean; onNode?: boolean; button?: number; menuNode?: MindNode } | null = null;
+  private stroke: { hits: StrokeHits; trail: StrokeTrail; action: StrokeAction; last: StrokePoint } | null = null;
   private pendingMenuNode: MindNode | null = null;
-  /** 框选模式下右键按住拖动平移：macOS 按下就发 contextmenu，先存着，松开没拖动才弹菜单 */
+  /** macOS 右键按下就发 contextmenu，先存着，松开没划动才弹菜单 */
   private pendingMenu: MouseEvent | null = null;
-  /** Windows 上 contextmenu 在松开之后才来；刚拖完平移的那一下不弹菜单 */
+  /** Windows 上 contextmenu 在松开之后才来；刚完成划动的那一下不弹菜单 */
   private suppressMenuUntil = 0;
   private pinch: { dist: number; k: number } | null = null;
   private pendingDrag: { node: MindNode; x: number; y: number } | null = null;
@@ -1539,7 +1541,7 @@ export class MindMapCanvas {
 
   setEditable(editable: boolean): void {
     if (this.opts.editable === editable) return;
-    if (!editable) this.flush();
+    if (!editable) { this.endStroke(false); this.flush(); }
     this.opts.editable = editable;
     this.el.classList.toggle("is-editable", editable);
     this.structureButton?.classList.toggle("is-hidden", !editable);
@@ -1609,6 +1611,7 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.endStroke(false);
     this.footnotePreview.dispose();
     this.annotationEditor.close();
     for (const editor of this.auxiliaryEdits.keys()) editor.destroy();
@@ -5609,13 +5612,14 @@ export class MindMapCanvas {
         if (!node) return;
         if (this.editing === node) return;
         if (ev.button === 2 && ev.pointerType === "mouse") {
-          // 右键按住拖动平移画布，按在节点上也行（节点密的图里不用找空白）；没拖动就松开，照常弹节点菜单
+          // 右键拖动划过节点；单击仍弹节点菜单。
           if (this.editing) this.commitEdit();
           this.closePopover();
           this.el.focus({ preventScroll: true });
           this.capture(ev);
           this.pendingMenu = null;
           this.pan = { x: ev.clientX, y: ev.clientY, tx: this.tx, ty: this.ty, moved: false, onNode: true, button: 2, menuNode: node };
+          this.startStroke(ev);
           return;
         }
         if (this.editing) this.commitEdit();
@@ -5656,9 +5660,9 @@ export class MindMapCanvas {
         }
         return;
       }
-      // 框选模式（XMind 的习惯）：鼠标左键拖空白处框选，右键 / 中键拖动平移；触屏、触控笔照旧拖动平移
+      // 框选模式（XMind 的习惯）：鼠标左键拖空白处框选，中键拖动平移；右键划过折叠，Cmd/Ctrl 右键删除；触屏、触控笔照旧拖动平移
       const marqueeMode = ev.pointerType === "mouse" && !!this.opts.marqueeDrag?.();
-      // 右键拖空白处平移：框选模式下一直有；平移模式下鼠标右键也能拖（和按在节点上一样）
+      // 右键拖空白处划过节点：和平移或框选配置无关
       if (ev.button !== 0 && ev.button !== 1 && !(ev.button === 2 && (marqueeMode || ev.pointerType === "mouse"))) return;
       if (this.editing) this.commitEdit();
       this.closePopover();
@@ -5671,6 +5675,7 @@ export class MindMapCanvas {
         return;
       }
       this.pan = { x: ev.clientX, y: ev.clientY, tx: this.tx, ty: this.ty, moved: false, button: ev.button };
+      if (ev.button === 2) this.startStroke(ev);
     });
 
     this.on(el, "pointermove", (ev) => {
@@ -5719,10 +5724,16 @@ export class MindMapCanvas {
       const dy = ev.clientY - this.pan.y;
       if (!this.pan.moved && Math.hypot(dx, dy) < 3) return;
       this.pan.moved = true;
+      if (this.pan.button === 2) {
+        this.updateStroke(ev);
+        return;
+      }
       this.panTo(this.pan.tx + dx, this.pan.ty + dy);
     });
 
     const endPointer = (ev: PointerEvent) => {
+      if (ev.type === "pointerup" && this.pan?.moved) this.updateStroke(ev);
+      this.endStroke(ev.type === "pointerup" && !!this.pan?.moved);
       this.pointers.delete(ev.pointerId);
       if (this.pointers.size < 2) this.pinch = null;
       if (this.marquee) {
@@ -5924,6 +5935,11 @@ export class MindMapCanvas {
     });
 
     this.on(el, "keydown", (ev) => this.onKeyDown(ev));
+    const cancelStroke = () => this.dropTouch();
+    const onVisibility = () => { if (el.ownerDocument.hidden) cancelStroke(); };
+    el.win.addEventListener("blur", cancelStroke);
+    el.ownerDocument.addEventListener("visibilitychange", onVisibility);
+    this.disposers.push(() => { el.win.removeEventListener("blur", cancelStroke); el.ownerDocument.removeEventListener("visibilitychange", onVisibility); });
 
     // 背诵模式：单击揭开遮住的高亮或题目答案；拖动过的不算
     this.on(el, "pointerdown", (ev) => (this.reciteDown = { x: ev.clientX, y: ev.clientY }), { capture: true });
@@ -5934,12 +5950,12 @@ export class MindMapCanvas {
       if (target.closest(".mm-toolbar, .mm-popover, .mm-nodebar, .gg-mm-search, .mm-menu, .mm-crumbs")) return;
       ev.preventDefault();
       if (this.opts.embedded) ev.stopPropagation();
-      // 右键正按着、可能要拖动平移（macOS 按下就发 contextmenu）：等松开再决定弹不弹
+      // 右键正按着、可能要划动（macOS 按下就发 contextmenu）：等松开再决定弹不弹
       if (this.pan?.button === 2) {
         this.pendingMenu = ev;
         return;
       }
-      // Windows 松开后才发：刚拖完平移的那一下不弹
+      // Windows 松开后才发：刚完成划动的那一下不弹
       if (performance.now() < this.suppressMenuUntil) return;
       // 触屏长按弹菜单：这一按变成了菜单，不再拖节点、平移
       if (this.touchPress || (this.drag && !ev.button && this.pointers.size)) this.dropTouch();
@@ -6007,6 +6023,7 @@ export class MindMapCanvas {
   }
 
   private onKeyDown(ev: KeyboardEvent): void {
+    if (ev.key === "Escape" && this.stroke) { ev.preventDefault(); this.dropTouch(); return; }
     // 被 claimKeys 截下来处理过的按键，冒泡到画布时不再处理第二遍
     if (this.keysHandled.has(ev)) return;
     this.keysHandled.add(ev);
@@ -8698,12 +8715,59 @@ export class MindMapCanvas {
 
   /** 收掉这一次触摸留下的状态：按住计时、拖动中的节点（不落下）、平移、缩放、记着的按点和指针捕获 */
   private dropTouch(): void {
+    this.endStroke(false);
     this.cancelTouchPress();
     if (this.drag) this.endDrag(false);
     this.pan = null;
     this.pinch = null;
     for (const id of this.pointers.keys()) if (this.el.hasPointerCapture(id)) this.el.releasePointerCapture(id);
     this.pointers.clear();
+  }
+
+  private startStroke(ev: PointerEvent): void {
+    this.endStroke(false);
+    this.suppressMenuUntil = 0;
+    if (!this.doc || !this.layout || !this.opts.editable || this.locked || this.recite) return;
+    const action = strokeAction(ev), host = this.el.getBoundingClientRect();
+    const targets = [...this.layout.placed.values()].filter(p => !p.node.virtual &&
+      (action === "delete" || (p.node.children.length > 0 && !p.node.folded))).map(p => ({
+        id: p.node.id, x: host.left + this.tx + p.x * this.k, y: host.top + this.ty + p.y * this.k,
+        w: p.w * this.k, h: p.h * this.k,
+      })).filter(p => p.x + p.w >= host.left && p.y + p.h >= host.top && p.x <= host.right && p.y <= host.bottom);
+    const last = { x: ev.clientX, y: ev.clientY }, trail = new StrokeTrail(this.el, action);
+    trail.add(last);
+    this.stroke = { action, hits: new StrokeHits(targets), trail, last };
+  }
+
+  private updateStroke(ev: PointerEvent): void {
+    const stroke = this.stroke;
+    if (!stroke) return;
+    const next = { x: ev.clientX, y: ev.clientY };
+    for (const id of stroke.hits.add(stroke.last, next)) this.els.get(id)?.classList.add(`is-stroke-${stroke.action}`);
+    stroke.trail.add(next); stroke.last = next;
+  }
+
+  /** Commit one document transaction on release; cancellation never edits the tree. */
+  private endStroke(apply: boolean): void {
+    const stroke = this.stroke;
+    if (!stroke) return;
+    this.stroke = null; stroke.trail.destroy(apply);
+    if (this.pan?.moved) { this.suppressMenuUntil = performance.now() + 500; this.pendingMenu = null; }
+    for (const id of stroke.hits.ids) this.els.get(id)?.classList.remove(`is-stroke-${stroke.action}`);
+    if (!apply || !this.doc || !this.opts.editable || this.locked || this.recite || !stroke.hits.ids.size) return;
+    const nodes = [...stroke.hits.ids].flatMap(id => { const node = this.nodeById.get(id); return node ? [node] : []; });
+    if (stroke.action === "delete") {
+      this.selected = new Set(nodes); this.primary = nodes[0] ?? null;
+      this.deleteSelected();
+      return;
+    }
+    for (const node of nodes) if (node.children.length) node.folded = true;
+    if (this.primary) {
+      let visible = this.primary;
+      for (let p = visible.parent; p; p = p.parent) if (p.folded) visible = p;
+      if (visible !== this.primary) this.select(visible);
+    }
+    this.render(); this.notify();
   }
 
   private cancelTouchPress(): void {
