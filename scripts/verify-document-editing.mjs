@@ -9,7 +9,7 @@ await mkdir(artifact, { recursive: true });
 await copyFile(join(root, 'dist/main.js'), join(artifact, 'main.js'));
 for (const name of ['manifest.json', 'styles.css']) await copyFile(join(root, name), join(artifact, name));
 const source = '# A\n\n## One\n\n# B\n\n## Two\n';
-const host = await launchObsidianHost(source, [{ id: 'gogoga-mindmap', path: artifact }]);
+const host = await launchObsidianHost(source, [{ id: 'mindmap-studio', path: artifact }]);
 const errors = [];
 host.page.on('pageerror', error => errors.push(String(error)));
 try {
@@ -17,9 +17,9 @@ try {
     const win = require('@electron/remote').getCurrentWindow(); win.show(); win.focus();
     const file = app.vault.getAbstractFileByPath('Test.mindmap.md');
     const map = app.workspace.getLeaf(true);
-    await map.setViewState({ type: 'mindmap', state: { file: file.path }, active: true });
+    await map.setViewState({ type: 'mindmap-view', state: { file: file.path }, active: true });
     const markdown = app.workspace.getLeaf('split', 'vertical');
-    await app.plugins.plugins['gogoga-mindmap'].openAsMarkdown(file, markdown, 'source');
+    await app.plugins.plugins['mindmap-studio'].openAsMarkdown(file, markdown, 'source');
     window.__editing = { map: map.view, markdown: markdown.view };
   });
   await host.page.waitForFunction(() => __editing.map.canvas?.layout && __editing.markdown.editor?.getValue().includes('## Two'));
