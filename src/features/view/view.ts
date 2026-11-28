@@ -1,3 +1,5 @@
+import { MiniMap } from "@/src/ui/minimap";
+import type { SidebarOutlineSource } from "@/src/platform/workspace";
 import { DocumentSession, type DocumentChange } from "@/src/services/document";
 import { HoverPopover, Menu, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
@@ -48,7 +50,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   private outline: OutlinePanel | null = null;
   /** 大纲自己的折叠状态（#49），关掉再开面板还在 */
   private outlineFolded = new Set<string>();
-  private outlineHost: HTMLElement | null = null;
+  private minimap: MiniMap | null = null;
+  private minimapOpen = false;
+  private canvasHostEl: HTMLElement | null = null;
   private session: DocumentSession | null = null;
   private sessionFile: TFile | null = null;
   private unsubscribeSession: (() => void) | null = null;
@@ -116,29 +120,45 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   async toggleOutline(): Promise<void> {
-    if (this.outline) this.closeOutline();
-    else this.openOutline();
-    this.plugin.settings.outlineOpen = !!this.outline;
+    this.plugin.settings.outlineOpen = !this.plugin.settings.outlineOpen;
+    this.plugin.outlineSidebar?.refresh();
     await this.plugin.saveSettings();
   }
 
-  private openOutline(): void {
-    if (this.outline || !this.canvas || !this.outlineHost) return;
-    this.outline = new OutlinePanel(this.outlineHost, this.canvas, () => void this.toggleOutline(), {
-      sync: () => this.plugin.settings.outlineFoldSync,
-      setSync: (on) => {
-        this.plugin.settings.outlineFoldSync = on;
-        void this.plugin.saveSettings();
+  outlineSource(): SidebarOutlineSource | null {
+    const canvas = this.canvas;
+    if (!canvas || !this.plugin.settings.outlineOpen) return null;
+    return {
+      key: canvas,
+      mount: container => {
+        const panel = new OutlinePanel(container, canvas, () => void this.toggleOutline(), {
+          sync: () => this.plugin.settings.outlineFoldSync,
+          setSync: on => { this.plugin.settings.outlineFoldSync = on; void this.plugin.saveSettings(); },
+          folded: this.outlineFolded,
+        });
+        this.outline = panel;
+        return () => { panel.destroy(); if (this.outline === panel) this.outline = null; };
       },
-      folded: this.outlineFolded,
-    });
-    this.contentEl.addClass("has-outline");
+      refresh: () => this.outline?.refresh(),
+    };
   }
 
-  private closeOutline(): void {
-    this.outline?.destroy();
-    this.outline = null;
-    this.contentEl.removeClass("has-outline");
+  private toggleMiniMap(): void {
+    this.minimapOpen = !this.minimapOpen;
+    const canvas = this.canvas;
+    if (this.minimapOpen && canvas && this.canvasHostEl) {
+      this.minimap = new MiniMap(this.canvasHostEl, point => {
+        const view = canvas.getViewState();
+        canvas.setViewState({ ...view, tx: (view.cw ?? 0) / 2 - point.x * view.k, ty: (view.ch ?? 0) / 2 - point.y * view.k });
+      }, t("canvas.minimap"));
+      this.refreshMiniMap();
+    } else { this.minimap?.destroy(); this.minimap = null; }
+  }
+
+  private refreshMiniMap(): void {
+    const scene = this.canvas?.getSceneLayout();
+    if (scene) this.minimap?.updateScene(scene);
+    if (this.canvas) this.minimap?.updateViewport(this.canvas.getViewState());
   }
 
   openSearch(): void {
@@ -360,14 +380,14 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.swapAction = this.addAction("arrow-left-right", t("command.swapSides"), () => void this.plugin.swapSides(this.leaf));
     this.swapAction.addClass("mm-swap-action");
     this.swapAction.hide();
-    this.outlineHost = this.contentEl.createDiv({ cls: "mm-outline-host" });
     const host = this.contentEl.createDiv({ cls: "mm-canvas-host" });
-    this.canvas = new MindMapCanvas(host, { structure: this.plugin.settings.defaultStructure, theme: this.plugin.settings.defaultTheme, editable: true, host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this), onChange: (doc) => this.onDocChange(doc), onUndo: () => this.undo(), onRedo: () => this.redo(), onStructureChange: (s) => this.persistStructure(s), onThemeChange: (t) => this.persistTheme(t), onEdgeChange: (e) => this.persistEdge(e), onRender: () => this.outline?.refresh(), onSelectionChange: (primary) => {
+    this.canvasHostEl = host;
+    this.canvas = new MindMapCanvas(host, { structure: this.plugin.settings.defaultStructure, theme: this.plugin.settings.defaultTheme, editable: true, host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this), onChange: (doc) => this.onDocChange(doc), onUndo: () => this.undo(), onRedo: () => this.redo(), onStructureChange: (s) => this.persistStructure(s), onThemeChange: (t) => this.persistTheme(t), onEdgeChange: (e) => this.persistEdge(e), onRender: () => { this.outline?.refresh(); this.refreshMiniMap(); this.plugin.outlineSidebar?.refresh(); }, onSelectionChange: (primary) => {
         this.outline?.syncSelection(primary);
         this.rememberViewportSoon();
         // 跟着 Markdown 光标选中的，不再推回去
         if (!this.following) this.plugin.syncMarkdownToMap(this);
-      }, initialView: () => this.plugin.settings.openView, onViewChange: () => this.rememberViewportSoon(), onRevealInMarkdown: () => {
+      }, initialView: () => this.plugin.settings.openView, onViewChange: () => { this.rememberViewportSoon(); if (this.canvas) this.minimap?.updateViewport(this.canvas.getViewState()); }, onRevealInMarkdown: () => {
         if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf);
       }, review: {
         due: () => this.reviewDue,
@@ -381,7 +401,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         unsuspend: (rv) => {
           if (this.file) void this.plugin.reviewUnsuspend(this.file, rv);
         },
-      }, onToggleOutline: () => void this.toggleOutline(), onZen: (on) => this.zenChrome(on), onSideBySide: () => {
+      }, onToggleOutline: () => void this.toggleOutline(), onToggleMiniMap: () => this.toggleMiniMap(), miniMapOpen: () => this.minimapOpen, onZen: (on) => this.zenChrome(on), onSideBySide: () => {
         if (this.file) void this.plugin.openSideBySide(this.file, this.leaf);
       }, showHidden: () => this.plugin.showHidden, onToggleHidden: () => this.plugin.toggleShowHidden(), onLockChange: (locked) => {
         if (this.file) this.plugin.setLocked(this.file.path, locked);
@@ -399,7 +419,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         void this.plugin.saveSettings();
         this.plugin.applyToolbarPosition(this);
       } });
-    if (this.plugin.settings.outlineOpen) this.openOutline();
+    this.plugin.outlineSidebar?.refresh();
   }
 
   getSelectedPath(): string | null {
@@ -456,7 +476,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.viewportTimer = null;
     // 还没渲染出来（刚打开、文件为空）时的视口没有意义，别把记住的覆盖掉
     if (!this.canvas || !this.file || !this.doc || this.restoringViewport) return;
-    this.plugin.rememberViewport(this.file.path, { ...this.canvas.getViewState(), sel: this.canvas.getSelectedPath() });
+    this.plugin.rememberViewport(this.file.path, { ...this.canvas.getViewState(), sel: this.canvas.getSelectedPath(), minimap: this.minimapOpen });
   }
   private restoringViewport = false;
 
@@ -588,8 +608,10 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     await super.onClose();
     this.outline?.destroy();
     this.outline = null;
+    this.minimap?.destroy(); this.minimap = null;
     this.canvas?.destroy();
-    this.canvas = null;
+    this.canvas = null; this.canvasHostEl = null;
+    this.plugin.outlineSidebar?.refresh();
   }
 
   onPaneMenu(menu: Menu, source: string): void {
@@ -709,6 +731,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (!file || !this.canvas) return undefined;
     const p = file.path;
     const saved = this.plugin.getViewport(p);
+    if (this.minimapOpen !== (saved?.minimap ?? false)) this.toggleMiniMap();
     this.canvas.setCalloutsHidden(this.plugin.isCalloutsHidden(p));
     this.canvas.setNotesExpanded(this.plugin.isNotesExpanded(p));
     this.canvas.setNoteCards(this.plugin.getNoteCards(p));

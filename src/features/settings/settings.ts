@@ -218,6 +218,8 @@ export interface MindMapSettings {
 
 export type ToolbarPosition = "bottom" | "top" | "left" | "right";
 export interface SavedViewport {
+  /** 本设备、此文件的缩略图显示偏好，不写 Markdown。 */
+  minimap?: boolean;
   tx: number;
   ty: number;
   k: number;
@@ -252,7 +254,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   codeBlockMaxHeight: 600,
   claimMindmapBlock: true,
   rememberViewport: true,
-  outlineOpen: false,
+  outlineOpen: true,
   outlineWrap: false,
   outlineFoldSync: false,
   toolbarPosition: "bottom",

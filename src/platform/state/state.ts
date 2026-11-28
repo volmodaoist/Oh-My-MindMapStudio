@@ -54,6 +54,7 @@ export function cleanViewport(v: unknown): SavedViewport | undefined {
     out.cw = r.cw;
     out.ch = r.ch;
   }
+  if (typeof r.minimap === "boolean") out.minimap = r.minimap;
   return out;
 }
 
