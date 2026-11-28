@@ -3,9 +3,10 @@
 ## 当前项目
 
 - Oh-My-Mindmap-Studio，Obsidian 插件 ID `mindmap-studio`。
-- 以 gogoga-mindmap 0.94.0 为界面与交互基线；保留原作者历史与 MIT 版权。
+- 参考 gogoga-mindmap 0.94.0 界面与交互基线
 - 入口 `src/main.ts`；命令 ID 位于 `src/features/commands/ids.ts`，保留既有发布入口。
-- TypeScript + esbuild，依赖使用 pnpm；构建产物 `dist/main.js`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
+- TypeScript + esbuild，依赖使用 pnpm；
+- 构建产物 `dist/main.js`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
 
 ## 数据与模块
 
@@ -17,9 +18,20 @@
 - 源码与测试按能力对齐。源码/测试清单或超限文件行数变化后运行 `node scripts/reindex.mjs`；新增源文件不超过 300 行。
 - 导航与索引见 [.agents/index.md](.agents/index.md)，数据标准见 [Markdown 契约](docs/markdown-mindmap-standard.md)。
 
+## 代码风格
+
+- 最终代码一行只写一条语句；变量分别声明，不用分号或逗号拼接多条语句或声明。
+- `if` / `else` / `for` / `while` / `try` / `catch` 使用花括号并换行展开；提前返回也不写单行控制流。
+- 接口和枚举成员逐行列出；长条件、回调和对象映射按逻辑层级换行，避免压成宽行。
+- 有限值的操作类型、业务状态使用字符串 `enum`，不因成员数量少而改为字符串联合类型；调用方引用枚举成员，不直接比较散落的字符串常量。
+- 公开类型与函数注释说明职责和输入输出含义；关键算法解释原理、边界条件与坐标单位，不逐句复述代码。
+- 编写过程中可暂时压行；提交前由 `pnpm lint` 自动展开、整理并检查。`pnpm lint:fix` 只整理，`pnpm lint:check` 只检查，供 CI 使用。
+- 自动整理覆盖第一方 TS/JS、CSS 与 JSON；同步的第三方代码保留来源格式，共享副本随本仓源文件更新。注释与枚举设计由编写者负责。
+- 整理后保持交互与数据契约；源文件行数变化后运行 `node scripts/reindex.mjs`。
+
 ## 验证与提交
 
-- 小步提交；每次先运行 `pnpm run check:gates`（build → test → lint，首败即停）。纯逻辑直测，DOM/交互增加真实宿主回归。
+- 小步提交；每次先运行 `pnpm run check:gates`（lint:fix → build → test → lint:check，首败即停）。纯逻辑直测，DOM/交互增加真实宿主回归。
 - 每次提交前必须运行 `python3 .github/check-commit.py <消息文件>`，通过后 `git commit -F <消息文件>`，核对实际说明；不加工具署名，保留原作者元数据。
 - 实机脚本使用独立测试库并串行执行；不要修改用户测试中的笔记或关闭其窗口。
 - 本轮性能验收上限 5000 节点；更大规模仅作复杂度估算，不再运行实机基准，见 [性能说明](docs/plans/performance.md)。
