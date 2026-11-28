@@ -1,4 +1,5 @@
 /** 画布运行时投影和树操作。parent/depth/临时 ID 不属于 Markdown 文档数据。 */
+import type { MarkdownNodeData, MarkdownSource, RelationGeometry } from "@/src/domain/document";
 /**
  * 思维导图的内存模型。Markdown 是唯一数据源，这里只是它的树形视图；
  * 所有编辑操作先改树，再整棵序列化回 Markdown。
@@ -25,6 +26,8 @@ export function isBranchLayout(s: unknown): s is BranchLayout {
 }
 
 export interface MindNode {
+  /** 加载时的只读源码基线，供原文保真；画布修改经文档提交通道接受。 */
+  documentData?: Readonly<MarkdownNodeData>;
   /** 会话内稳定的 id，重新解析后会变；跨解析请用 pathOf() */
   id: string;
   /** 标签的原始行内 Markdown（不含 %% 标记） */
@@ -115,6 +118,8 @@ export const NODE_MAX_WIDTH = 1200;
 
 /** 一条关联线：从所在节点指向 anchor 为 to 的节点 */
 export interface Relation {
+  geo?: RelationGeometry;
+  color?: string;
   to: string;
   /** 线上的文字，行内 Markdown，不能含 " 和 %%；没有就是空串 */
   label: string;
@@ -185,6 +190,8 @@ export interface DocStyle {
 }
 
 export interface MindDoc {
+  /** 原始文件绑定，保存不依赖画布的父指针或 DOM。 */
+  source?: MarkdownSource;
   root: MindNode;
   /** 原始 frontmatter（含两行 ---），不含结尾换行；无则空串 */
   frontmatter: string;
@@ -204,6 +211,7 @@ export function newId(): string {
 export function createNode(init: Partial<MindNode> & { parent: MindNode | null }): MindNode {
   const parent = init.parent;
   const node: MindNode = {
+    documentData: init.documentData,
     id: init.id ?? newId(),
     text: init.text ?? "",
     note: init.note ?? "",
@@ -916,6 +924,7 @@ export function attachSubtree(node: MindNode, parent: MindNode, style: DocStyle,
 /** 深拷贝一棵子树（不含 parent 指针的循环），用于历史或测试 */
 export function cloneTree(node: MindNode, parent: MindNode | null = null): MindNode {
   const copy = createNode({
+    documentData: node.documentData,
     parent,
     text: node.text,
     note: node.note,

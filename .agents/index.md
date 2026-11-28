@@ -18,10 +18,19 @@
   - [custom-theme-modal.ts](../src/custom-theme-modal.ts)
   - [custom-theme.ts](../src/custom-theme.ts)
   - [daily-note.ts](../src/daily-note.ts)
+  - `domain/`
+    - `content/`
+      - [node-colors.ts](../src/domain/content/node-colors.ts)
+      - [plain-text.ts](../src/domain/content/plain-text.ts)
+    - `document/`
+      - [index.ts](../src/domain/document/index.ts)
+      - [model.ts](../src/domain/document/model.ts)
+      - [source.ts](../src/domain/document/source.ts)
   - [embed.ts](../src/embed.ts)
   - `engine/`
     - `nodes/`
       - [canvas-model.ts](../src/engine/nodes/canvas-model.ts)
+      - [document-projection.ts](../src/engine/nodes/document-projection.ts)
       - [index.ts](../src/engine/nodes/index.ts)
   - [export.ts](../src/export.ts)
   - [fence.ts](../src/fence.ts)
@@ -40,6 +49,11 @@
   - [live-note-editor.ts](../src/live-note-editor.ts)
   - [live-preview.ts](../src/live-preview.ts)
   - [main.ts](../src/main.ts)
+  - `markdown/`
+    - `syntax/`
+      - [attributes-write.ts](../src/markdown/syntax/attributes-write.ts)
+      - [node-attributes.ts](../src/markdown/syntax/node-attributes.ts)
+      - [node-source.ts](../src/markdown/syntax/node-source.ts)
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
   - [markdown.ts](../src/markdown.ts)
   - [merge.ts](../src/merge.ts)
@@ -112,11 +126,15 @@
   - `contracts/`
     - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
   - [custom-theme.test.ts](../tests/custom-theme.test.ts)
+  - `domain/`
+    - `document/`
+      - [source.test.ts](../tests/domain/document/source.test.ts)
   - [edge-spaces.test.ts](../tests/edge-spaces.test.ts)
   - `engine/`
     - `nodes/`
       - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
       - [copy.test.ts](../tests/engine/nodes/copy.test.ts)
+      - [document-projection.test.ts](../tests/engine/nodes/document-projection.test.ts)
       - [heading-move.test.ts](../tests/engine/nodes/heading-move.test.ts)
       - [hidden.test.ts](../tests/engine/nodes/hidden.test.ts)
       - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
@@ -134,6 +152,9 @@
   - [layout-golden.test.ts](../tests/layout-golden.test.ts)
   - [layout.test.ts](../tests/layout.test.ts)
   - [live-preview.test.ts](../tests/live-preview.test.ts)
+  - `markdown/`
+    - `syntax/`
+      - [node-attributes.test.ts](../tests/markdown/syntax/node-attributes.test.ts)
   - [markdown.test.ts](../tests/markdown.test.ts)
   - [marker-gap.test.ts](../tests/marker-gap.test.ts)
   - [merge.test.ts](../tests/merge.test.ts)
@@ -177,11 +198,11 @@
 | `src/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/custom-theme-modal.ts` | 407 | 上游导入存量；分期收敛 |
 | `src/embed.ts` | 307 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1016 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1025 | 上游导入存量；分期收敛 |
 | `src/export.ts` | 301 | 上游导入存量；分期收敛 |
 | `src/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/i18n.ts` | 1914 | 上游导入存量；分期收敛 |
-| `src/inline.ts` | 859 | 上游导入存量；分期收敛 |
+| `src/inline.ts` | 845 | 上游导入存量；分期收敛 |
 | `src/layout.ts` | 1571 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 3173 | 上游导入存量；分期收敛 |
 | `src/markdown.ts` | 1199 | 上游导入存量；分期收敛 |
