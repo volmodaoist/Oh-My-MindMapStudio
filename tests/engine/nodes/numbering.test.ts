@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { createNode, moveNode, numberLabel } from "@/src/engine/nodes";
 
-const parse = (t: string) => parseMarkdown(t, { fallbackTitle: "" });
+const parse = (t: string) => parseMarkdown(t, {  });
 const round = (t: string) => serializeMarkdown(parse(t));
 
 test("有序列表读进来就是编号组，写回一字不差（按顺序、全是 1.、补零、1) 都保留）", () => {
@@ -38,11 +38,11 @@ test("编号组里插入、挪动：写回时重新按顺序编号；拖到没�
   assert.equal(serializeMarkdown(doc), "# T\n\n- 步骤\n\t1. 插在最前\n\t2. 一\n\t3. 二\n- 别的\n\t- 甲\n\t- 三\n");
 });
 
-test("标题子节点编号记在父节点的 %%num%%；列表子节点不用记", () => {
+test("标题子节点编号记在父节点的 %%numbered:1%%；列表子节点不用记", () => {
   const doc = parse("# T\n\n## 第一章\n\n## 第二章\n");
   doc.root.numbered = true;
   const md = serializeMarkdown(doc);
-  assert.equal(md, "# T\n%%num%%\n\n## 第一章\n\n## 第二章\n");
+  assert.equal(md, "# T\n%%numbered:1%%\n\n## 第一章\n\n## 第二章\n");
   const back = parse(md);
   assert.equal(back.root.numbered, true);
   assert.deepEqual(back.root.children.map(numberLabel), ["1.", "2."]);

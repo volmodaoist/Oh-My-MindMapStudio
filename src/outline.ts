@@ -1,3 +1,4 @@
+import { isTreeRoot } from "@/src/engine/nodes";
 /**
  * 大纲面板：树的列表视图，和画布双向联动。
  * 点行选中并居中；双击改名；键盘 ↑↓ 移动、Tab/Shift+Tab 升降级、Alt+↑↓ 排序、Enter 加兄弟、Delete 删除、Space 折叠。
@@ -88,7 +89,7 @@ export class OutlinePanel {
       const row = createDiv();
       row.className = "mm-outline-row";
       row.dataset.id = node.id;
-      row.style.setProperty("--depth", String(node.depth));
+      row.style.setProperty("--depth", String(node.depth - (doc.root.virtual ? 1 : 0)));
       if (node === primary) row.classList.add("is-selected");
       // 概要主题按 Markdown 里的位置列在它括住的兄弟后面，标一下是概要
       if (isSummaryTopic(node)) row.classList.add("is-summary-topic");
@@ -113,7 +114,7 @@ export class OutlinePanel {
       const text = createSpan();
       text.className = "mm-outline-text";
       if (plainText(node.text)) this.canvas.renderOutlineText(text, node.text);
-      else text.textContent = node.depth === 0 ? t("canvas.centralTopic") : "";
+      else text.textContent = isTreeRoot(node) ? t("canvas.centralTopic") : "";
       // 同级编号：和脑图里一样显示在前面
       const num = numberLabel(node);
       if (num) text.prepend(createSpan({ cls: "mm-num", text: `${num} ` }));
@@ -141,7 +142,8 @@ export class OutlinePanel {
       this.rows.set(node.id, row);
       for (const c of withTopics(this.shownChildren(node))) visit(c);
     };
-    visit(doc.root);
+    if (doc.root.virtual) for (const root of doc.root.children) visit(root);
+    else visit(doc.root);
     this.list.scrollTop = scroll;
   }
 
@@ -217,7 +219,8 @@ export class OutlinePanel {
       out.push(n);
       for (const c of withTopics(this.shownChildren(n))) visit(c);
     };
-    visit(doc.root);
+    if (doc.root.virtual) for (const root of doc.root.children) visit(root);
+    else visit(doc.root);
     return out;
   }
 

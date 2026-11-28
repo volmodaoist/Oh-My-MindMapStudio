@@ -1,10 +1,12 @@
-import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, type MindNode } from "@/src/engine/nodes";
+import { parseNodeSource } from "@/src/markdown/syntax/node-source";
+import { readSource, splitDocumentSource } from "./source-record";
+import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, nodeToCanvas, nodeFromCanvas, type MindNode } from "@/src/engine/nodes";
 import type { ParseOptions } from "./options";
-import { DEFAULT_STYLE, splitMarker, splitBlockId, mergeMarker } from "@/src/markdown/syntax/markers";
+import { DEFAULT_STYLE, splitBlockId } from "@/src/markdown/syntax/markers";
 import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax/tokens";
 import { unquoteListNote } from "@/src/markdown/syntax/notes";
 import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax/whitespace";
-export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
+export function parseOutline(src: string, opts: ParseOptions = {}, fragment = false): MindDoc {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();
 
@@ -20,11 +22,11 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
 
   const tokens = tokenize(lines.slice(start));
 
-  // 根节点先按合成处理，若第一个标题是唯一的 H1 就升格为根
-  const root = createNode({ parent: null, kind: "heading", level: 0, text: opts.fallbackTitle ?? "" });
+  // 单树直接投影中心；多树以不可见容器提供统一遍历入口。
+  const root = createNode({ parent: null, kind: "heading", level: 0 });
   const h1Count = tokens.filter((t) => t.t === "heading" && t.level === 1).length;
-  const firstHeading = tokens.find((t) => t.t === "heading");
-  const rootFromHeading = (opts.rootFromH1 ?? true) && h1Count === 1 && firstHeading?.t === "heading" && firstHeading.level === 1;
+  const rootFromHeading = h1Count === 1;
+  const firstRoot = tokens.findIndex(t => t.t === "heading" && t.level === 1);
 
   const preamble: string[] = [];
   const headingStack: MindNode[] = [root];
@@ -56,6 +58,7 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
   let headingTight = 0;
 
   for (let ti = 0; ti < tokens.length; ti++) {
+    if (!fragment && (firstRoot < 0 || ti < firstRoot)) { preamble.push(lines[start + ti]); continue; }
     let tok = tokens[ti];
     // CommonMark：不从 1 开始的有序列表、空的列表项不能打断段落，新开列表时紧跟在一行文字后面就只是那段文字的续行。
     // 不照这条认，删掉「1.」之后剩下的「2. 3.」挨着上面的文字写回，渲染出来列表就没了，我们却以为还是列表。
@@ -73,27 +76,15 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
         if (blankSinceNode) headingGaps++;
         else headingTight++;
       }
-      const split = splitMarker(tok.text);
-      const { text } = split;
-      let { marker } = split;
-      // 标题的标记写在下一行（只有 %%…%% 的一行）：标题行保持干净，[[笔记#标题]] 的链接才对得上。
-      // 老写法（标记在标题行末尾）照样认；两处都有时以下一行为准
-      // 标题和标记行之间空了行也认（Linter 这类插件会在标题后面自动加空行，以前标记就被当成备注，关联线、颜色都丢了）；
-      // 空了几行记下来，写回时照样空，不改用户的排版
-      let k = ti + 1;
-      while (tokens[k]?.t === "line" && (tokens[k] as { raw: string }).raw.trim() === "") k++;
-      const next = tokens[k];
-      let markerGap = 0;
-      if (next?.t === "line" && next.raw.trim() !== "") {
-        const own = splitMarker(next.raw.trim());
-        if (own.text === "" && (k === ti + 1 || Object.keys(own.marker).length)) {
-          marker = mergeMarker(marker, own.marker);
-          markerGap = k - ti - 1;
-          ti = k;
-        }
-      }
+      const record = readSource(tok.text, ti, tokens);
+      ti = record.end;
+      const parsed = nodeToCanvas({ data: parseNodeSource(record.raw, { kind: "heading", level: tok.level, bullet: "" }, root.id), children: [] });
+      const { text } = parsed;
+      const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
+      const markerGap = record.gap;
       if (!seenRoot && rootFromHeading) {
         seenRoot = true;
+        root.documentData = parsed.documentData;
         root.text = text;
         root.color = marker.color;
         root.folded = marker.folded;
@@ -122,7 +113,8 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
       } else {
         while (headingStack.length > 1 && headingStack[headingStack.length - 1].level >= tok.level) headingStack.pop();
         const parent = headingStack[headingStack.length - 1];
-        const node = createNode({ parent, kind: "heading", level: tok.level, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
+        const node = createNode({ parent, documentData: parsed.documentData, kind: "heading", level: tok.level, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
+        node.documentData = { ...parsed.documentData!, uid: node.id };
         if (markerGap) node.markerGap = markerGap;
         parent.children.push(node);
         headingStack.push(node);
@@ -144,8 +136,13 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
       while (listStack.length && listStack[listStack.length - 1].indent >= indent) listStack.pop();
       const parent = listStack.length ? listStack[listStack.length - 1].node : headingStack[headingStack.length - 1];
       const { text: withoutId, blockId } = splitBlockId(tok.text);
-      const { text, marker } = splitMarker(withoutId);
+      const record = readSource(withoutId, ti, tokens);
+      ti = record.end;
+      const parsed = nodeToCanvas({ data: parseNodeSource(record.raw, { kind: "list", level: 0, bullet: tok.bullet }, "pending"), children: [] });
+      const { text } = parsed;
+      const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
       const node = createNode({ parent, kind: "list", level: 0, text, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic, bullet: tok.bullet, blockId });
+      node.documentData = { ...parsed.documentData!, uid: node.id };
       if (/\S {2,}$/.test(tok.text)) node.hardBreak = true;
       // 父节点的子节点后面先来了一段文字、接着又来列表项：那段文字夹在两个列表项之间，是这一项的前置段落
       const pending = tailBuf.get(parent);
@@ -216,6 +213,7 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
     const l = leadBuf.get(node);
     if (l) node.lead = plain(l, node.parent?.kind === "list");
     for (const c of node.children) finalize(c);
+    if (node.documentData) node.documentData = nodeFromCanvas(node).data;
   };
   finalize(root);
 
@@ -248,6 +246,12 @@ export function parseMarkdown(src: string, opts: ParseOptions = {}): MindDoc {
     quoteListNotes: opts.quoteListNotes || undefined,
   };
 
-  return { root, frontmatter, preamble: joinNote(preamble), rootFromHeading, style };
+  const source = splitDocumentSource(src);
+  root.virtual = !rootFromHeading && !fragment;
+  const originalLines = src.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g) ?? [];
+  const rootOffset = originalLines.slice(0, start + firstRoot).join("").length;
+  const bodyOffset = src.length - source.body.length;
+  const rawPreamble = firstRoot > 0 ? src.slice(bodyOffset, rootOffset) : "";
+  return { root, source, frontmatter, preamble: !fragment && firstRoot < 0 ? source.body : !fragment ? rawPreamble : joinNote(preamble), rootFromHeading, style };
 }
 

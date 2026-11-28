@@ -11,17 +11,17 @@ const blocks = [...skill.matchAll(/^(`{3,4})markdown\n([\s\S]*?)^\1$/gm)].map((m
 test("SKILL.md 的脑图笔记示例：节点、备注、标记都按说明读出来，写回一字不差", () => {
   const src = blocks.find((b) => b.includes("# Product launch"));
   assert.ok(src);
-  const doc = parseMarkdown(src, { fallbackTitle: "" });
+  const doc = parseMarkdown(src, {  });
   assert.equal(doc.root.text, "Product launch");
   assert.equal(doc.root.note, "The launch plan for Q3.");
   const [goals, timeline, risks, owners, next] = doc.root.children;
   assert.deepEqual(doc.root.children.map((n) => n.text), ["Goals", "Timeline", "Risks", "Owners", "Next steps"]);
-  assert.equal(goals.color, "blue");
-  assert.equal(timeline.color, "green");
+  assert.equal(goals.color, "#8edbf7");
+  assert.equal(timeline.color, "#a3e5a2");
   assert.equal(timeline.callout, "Dates are tentative");
   assert.equal(timeline.children[0].box?.title, "Phase 1");
   assert.deepEqual(timeline.children[1].children.map((n) => n.text), ["Blog post", "Newsletter"]);
-  assert.equal(risks.color, "red");
+  assert.equal(risks.color, "#f9a3a3");
   assert.equal(risks.folded, true);
   assert.equal(risks.children[0].note, "Approval can take up to three weeks.");
   assert.equal(risks.children[1].children.length, 0);
@@ -36,7 +36,7 @@ test("SKILL.md 的代码块示例：块里的 frontmatter 和节点", () => {
   const src = blocks.find((b) => b.startsWith("```mindmap"));
   assert.ok(src);
   const body = src.replace(/^```mindmap\n/, "").replace(/```\n$/, "");
-  const doc = parseMarkdown(body, { fallbackTitle: "" });
+  const doc = parseMarkdown(body, {  });
   assert.match(doc.frontmatter, /mindmap-structure: org-down/);
   assert.equal(doc.root.text, "Team");
   assert.deepEqual(doc.root.children.map((n) => n.children.map((c) => c.text)), [["Research", "UI"], ["Frontend", "Backend"]]);

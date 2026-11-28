@@ -1,5 +1,5 @@
 /**
- * 节点里的表格（%%table%%）：表格就存在节点的备注里，是一张标准 Markdown 表格加表格下面一行
+ * 节点里的表格（%%table:1%%）：表格就存在节点的备注里，是一张标准 Markdown 表格加表格下面一行
  * `<!-- gogoga-table: … -->` 注释（和 gogoga-table 插件同一种格式），离开脑图照样是表格。
  * 这里只管在备注文字里找到、换掉、删掉、新加这张表；画和编辑用 src/table 里同步过来的表格编辑器。
  * 一个备注里有好几张表时只管第一张，其余的留在备注里。
@@ -7,7 +7,7 @@
 
 import { blockTable, findTables, writeBlock } from "./table/core/find";
 import { emptyTable, serializeBlock, type Table } from "./table/core/table";
-import { MARKER_RE, normalizeNote, parseMarkdown, pathAtLine, unescapeNote, type RootRule } from "@/src/markdown";
+import { MARKER_RE, formatMarker, normalizeNote, parseMarkdown, pathAtLine, unescapeNote, type RootRule } from "@/src/markdown";
 import { findByPath, type MindNode } from "@/src/engine/nodes";
 
 export interface NoteTable {
@@ -125,7 +125,7 @@ const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
 const TABLE_ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s.*%%(?:[^%]|%(?!%))*\btable\b(?:[^%]|%(?!%))*%%/;
 
 /**
- * 带 %%table%% 的列表项后面紧跟着表格时，中间补一个空行：没装表格插件的 Obsidian 阅读视图要有空行才认得出表格。
+ * 带 %%table:1%% 的列表项后面紧跟着表格时，中间补一个空行：没装表格插件的 Obsidian 阅读视图要有空行才认得出表格。
  * 写回时「保留原格式」会把原文缺的空行当格式留着（0.46.0 写的就没有），所以保存时统一补上；别的行一概不动
  */
 export function blankBeforeNodeTables(text: string): string {
@@ -145,10 +145,10 @@ export function blankBeforeNodeTables(text: string): string {
 }
 
 /**
- * 在 Markdown 里把光标所在的表格设为（或取消）节点表格：给这张表所属的节点那一行加上 / 去掉 %%table%%
- * （群友反馈：在 Markdown 里写的表格没法变成脑图里的节点表格，只能手写 %%table%%）。
+ * 在 Markdown 里把光标所在的表格设为（或取消）节点表格：给这张表所属的节点那一行加上 / 去掉 %%table:1%%
+ * （群友反馈：在 Markdown 里写的表格没法变成脑图里的节点表格，只能手写 %%table:1%%）。
  * line 是光标所在行（0 起）；这一行不在某个节点（列表项、标题）备注里的表格上，或那是中心主题，返回 null。
- * 只改节点那一行：已有标记就在里面加减 table，没有就在行尾（块标识 ^id 前面）加 %%table%%
+ * 只改节点那一行：已有标记就在里面加减 table，没有就在行尾（块标识 ^id 前面）加 %%table:1%%
  */
 export function toggleTableMarkerAt(src: string, line: number, rule: RootRule = {}): { line: number; text: string; on: boolean } | null {
   const srcLines = src.replace(/\r\n?/g, "\n").split("\n");
@@ -169,10 +169,8 @@ export function toggleTableMarkerAt(src: string, line: number, rule: RootRule = 
   if (id) body = body.slice(0, id.index);
   const m = MARKER_RE.exec(body);
   if (m) {
-    const tokens = m[1].split(/\s+/).filter((x) => x && x.toLowerCase() !== "table");
-    if (on) tokens.push("table");
     const head = body.slice(0, m.index);
-    body = tokens.length ? `${head} %%${tokens.join(" ")}%%` : head.trimEnd();
-  } else if (on) body = `${body.trimEnd()} %%table%%`;
+    body = head.trimEnd() + formatMarker({ ...node, table: on || undefined });
+  } else if (on) body = `${body.trimEnd()} %%table:1%%`;
   return { line: at, text: body + idPart + hard, on };
 }

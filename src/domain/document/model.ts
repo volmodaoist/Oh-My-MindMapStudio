@@ -108,6 +108,8 @@ export interface MarkdownStyle {
 export type DocumentBlock = { kind: "raw"; raw: string } | { kind: "tree"; root: MarkdownNode };
 export interface MarkdownDocument {
   source: MarkdownSource;
+  /** Current header; source.frontmatter remains the original formatting baseline. */
+  frontmatter?: string | null;
   blocks: DocumentBlock[];
   style: MarkdownStyle;
 }

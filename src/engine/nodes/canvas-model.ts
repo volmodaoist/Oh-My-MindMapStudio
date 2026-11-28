@@ -26,6 +26,8 @@ export function isBranchLayout(s: unknown): s is BranchLayout {
 }
 
 export interface MindNode {
+  /** Invisible scene container used only for H1 forests. */
+  virtual?: boolean;
   /** 加载时的只读源码基线，供原文保真；画布修改经文档提交通道接受。 */
   documentData?: Readonly<MarkdownNodeData>;
   /** 会话内稳定的 id，重新解析后会变；跨解析请用 pathOf() */
@@ -211,6 +213,7 @@ export function newId(): string {
 export function createNode(init: Partial<MindNode> & { parent: MindNode | null }): MindNode {
   const parent = init.parent;
   const node: MindNode = {
+    virtual: init.virtual,
     documentData: init.documentData,
     id: init.id ?? newId(),
     text: init.text ?? "",
@@ -233,6 +236,7 @@ export function createNode(init: Partial<MindNode> & { parent: MindNode | null }
     kind: init.kind ?? "list",
     level: init.level ?? 0,
     bullet: init.bullet ?? "",
+    markerGap: init.markerGap,
     blockId: init.blockId,
     hidden: init.hidden,
     table: init.table,
@@ -617,26 +621,6 @@ export function addChild(parent: MindNode, style: DocStyle, text = "", index?: n
   return node;
 }
 
-/**
- * 中心主题是笔记里唯一的一级标题时，给它加一个同级（#27）：它降成第一级分支，中心主题换成 title（文件名），
- * 新的一级标题排在它前面或后面。有自由主题（只能挂在中心主题下）时做不了，返回 null
- */
-export function addRootSibling(doc: MindDoc, title: string, after = true): MindNode | null {
-  const old = doc.root;
-  if (!doc.rootFromHeading || old.children.some((c) => c.float)) return null;
-  const root = createNode({ parent: null, kind: "heading", level: 0, text: title });
-  old.parent = root;
-  old.level = 1;
-  const sibling = createNode({ parent: root, kind: "heading", level: 1 });
-  root.children = after ? [old, sibling] : [sibling, old];
-  walkMap(old, (d) => {
-    d.depth = d.parent ? d.parent.depth + 1 : 0;
-  });
-  doc.root = root;
-  doc.rootFromHeading = false;
-  return sibling;
-}
-
 export function addSibling(node: MindNode, text = "", after = true): MindNode | null {
   const parent = node.parent;
   // 概要主题不在兄弟里，没有「前后」
@@ -854,6 +838,7 @@ export function moveNode(node: MindNode, newParent: MindNode, index: number, sty
  */
 function settleKind(node: MindNode, style: DocStyle, promoted?: MindNode[]): void {
   const parent = node.parent!;
+  if (parent.virtual) { toHeading(node, 1); return; }
   const sibs = parent.children;
   const at = sibs.indexOf(node);
   const otherHeading = sibs.find((c) => c !== node && c.kind === "heading");

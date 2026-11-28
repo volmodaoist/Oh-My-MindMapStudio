@@ -27,7 +27,7 @@ const LIST = `# 根
 - 防潮垫
 	- 垫1
 	- 垫2
-	- 注意事项 %%summary-topic=2%%
+	- 注意事项 %%summaryTopic:2%%
 		- 钱注意安全
 		- 人注意安全
 - 头灯
@@ -58,7 +58,7 @@ test("标题里的概要主题：原样往返", () => {
 ## 乙
 
 ## 小结
-%%summary-topic=2%%
+%%summaryTopic:2%%
 - 一
 - 二
 
@@ -78,7 +78,7 @@ test("路径、行号：概要主题用 s 开头的路径，和行号互查", ()
   assert.equal(findByPath(doc.root, "0/0/s0/1"), t.children[1]);
   assert.equal(findByPath(doc.root, "0/0/s1"), null);
   const lines = LIST.split("\n");
-  assert.equal(lineOfPath(LIST, "0/0/s0"), lines.indexOf("\t- 注意事项 %%summary-topic=2%%"));
+  assert.equal(lineOfPath(LIST, "0/0/s0"), lines.indexOf("\t- 注意事项 %%summaryTopic:2%%"));
   assert.equal(pathAtLine(LIST, lines.indexOf("\t\t- 人注意安全")), "0/0/s0/1");
   // 普通节点的路径不变
   assert.equal(pathAtLine(LIST, lines.indexOf("- 头灯")), "0/1");
@@ -87,17 +87,44 @@ test("路径、行号：概要主题用 s 开头的路径，和行号互查", ()
 test("挂不上的当普通节点，标记原样写回", () => {
   const cases = [
     // 前面没有兄弟
-    `# 根\n\n- 孤单 %%summary-topic=2%%\n- 后面\n`,
+    `# 根
+
+- 孤单 %%summaryTopic:2%%
+- 后面
+`,
     // 起始节点已经有概要
-    `# 根\n\n- a %%summary "已有"%%\n- 主题 %%summary-topic=1%%\n`,
+    `# 根
+
+- a %%sum:1 | 已有%%
+- 主题 %%summaryTopic:1%%
+`,
     // 起始节点落在前面的概要里
-    `# 根\n\n- a %%summary=3 "大"%%\n- b\n- c\n- 主题 %%summary-topic=1%%\n`,
+    `# 根
+
+- a %%sum:3 | 大%%
+- b
+- c
+- 主题 %%summaryTopic:1%%
+`,
     // 自己是隐藏的
-    `# 根\n\n- a\n- 主题 %%hide summary-topic=1%%\n`,
+    `# 根
+
+- a
+- 主题 %%hidden:1,summaryTopic:1%%
+`,
     // 起始节点是隐藏的
-    `# 根\n\n- a %%hide%%\n- 主题 %%summary-topic=1%%\n`,
+    `# 根
+
+- a %%hidden:1%%
+- 主题 %%summaryTopic:1%%
+`,
     // 连着两个概要主题：第二个的范围碰到前一个概要主题
-    `# 根\n\n- a\n- t1 %%summary-topic=1%%\n- t2 %%summary-topic=2%%\n`,
+    `# 根
+
+- a
+- t1 %%summaryTopic:1%%
+- t2 %%summaryTopic:2%%
+`,
   ];
   for (const src of cases) {
     assert.equal(roundTrip(src), src, src);
@@ -108,13 +135,26 @@ test("挂不上的当普通节点，标记原样写回", () => {
 });
 
 test("跨度写大了按前面实际的兄弟数算", () => {
-  const doc = parseMarkdown(`# 根\n\n- a\n- b\n- 主题 %%summary-topic=5%%\n`);
+  const doc = parseMarkdown(`# 根
+
+- a
+- b
+- 主题 %%summaryTopic:5%%
+`);
   assert.equal(doc.root.children[0].summary?.span, 2);
-  assert.equal(serializeMarkdown(doc), `# 根\n\n- a\n- b\n- 主题 %%summary-topic=2%%\n`);
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- 主题\n\t%%summaryTopic:2%%\n");
 });
 
 test("范围里夹着隐藏的兄弟：原样往返", () => {
-  const src = `# 根\n\n- a\n- 藏 %%hide%%\n- b\n- 主题 %%summary-topic=3%%\n\t- 子\n- c\n`;
+  const src = `# 根
+
+- a
+- 藏 %%hidden:1%%
+- b
+- 主题 %%summaryTopic:3%%
+	- 子
+- c
+`;
   assert.equal(roundTrip(src), src);
   const doc = parseMarkdown(src);
   assert.deepEqual(kids(doc.root), ["a", "b", "c"]);
@@ -122,7 +162,13 @@ test("范围里夹着隐藏的兄弟：原样往返", () => {
 });
 
 test("概要主题子树里的隐藏节点照样摘出去、原位写回", () => {
-  const src = `# 根\n\n- a\n- 主题 %%summary-topic=1%%\n\t- 显\n\t- 藏 %%hide%%\n`;
+  const src = `# 根
+
+- a
+- 主题 %%summaryTopic:1%%
+	- 显
+	- 藏 %%hidden:1%%
+`;
   assert.equal(roundTrip(src), src);
   const t = parseMarkdown(src).root.children[0].summary!.topic!;
   assert.deepEqual(kids(t), ["显"]);
@@ -149,20 +195,33 @@ test("删起始节点：概要交给下一个兄弟；括住的全删了，概�
   removeNode(pad.children[0]);
   assert.deepEqual(kids(pad), ["注意事项"]);
   assert.ok(!isSummaryTopic(pad.children[0]));
-  assert.equal(serializeMarkdown(doc), LIST.replace("\t- 垫1\n\t- 垫2\n", "").replace(" %%summary-topic=2%%", ""));
+  assert.equal(serializeMarkdown(doc), LIST.replace("\t- 垫1\n\t- 垫2\n", "").replace(" %%summaryTopic:2%%", ""));
 });
 
 test("只删起始节点本身：概要交给接上来的第一个子节点，范围跟着变大", () => {
-  const src = `# 根\n\n- a\n\t- a1\n\t- a2\n- b\n- 主题 %%summary-topic=2%%\n`;
+  const src = `# 根
+
+- a
+	- a1
+	- a2
+- b
+- 主题 %%summaryTopic:2%%
+`;
   const doc = parseMarkdown(src);
   removeNodeKeepChildren(doc.root.children[0], doc.style);
-  assert.equal(serializeMarkdown(doc), `# 根\n\n- a1\n- a2\n- b\n- 主题 %%summary-topic=3%%\n`);
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a1\n- a2\n- b\n- 主题\n\t%%summaryTopic:3%%\n");
 });
 
 test("隐藏起始节点：概要交给下一个兄弟，概要主题不丢", () => {
-  const doc = parseMarkdown(`# 根\n\n- a\n- b\n- 主题 %%summary-topic=2%%\n\t- 子\n`);
+  const doc = parseMarkdown(`# 根
+
+- a
+- b
+- 主题 %%summaryTopic:2%%
+	- 子
+`);
   hideNode(doc.root.children[0]);
-  assert.equal(serializeMarkdown(doc), `# 根\n\n- a %%hide%%\n- b\n- 主题 %%summary-topic=1%%\n\t- 子\n`);
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n\t%%hidden:1%%\n- b\n- 主题\n\t%%summaryTopic:1%%\n\t- 子\n");
 });
 
 test("概要主题不能当兄弟用：不能挪、不能加兄弟", () => {
@@ -182,24 +241,36 @@ test("往概要主题下面挪节点、在下面加子节点都照常", () => {
 });
 
 test("改概要范围：概要主题跟着挪到新范围后面", () => {
-  const doc = parseMarkdown(`# 根\n\n- a\n- b\n- 主题 %%summary-topic=1%%\n- c\n`);
+  const doc = parseMarkdown(`# 根
+
+- a
+- b
+- 主题 %%summaryTopic:1%%
+- c
+`);
   const next = setGroupRange(doc.root.children[1], "summary", 0, 2);
   assert.equal(next.summary?.topic?.text, "主题");
-  assert.equal(serializeMarkdown(doc), `# 根\n\n- a\n- b\n- c\n- 主题 %%summary-topic=3%%\n`);
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- c\n- 主题\n\t%%summaryTopic:3%%\n");
 });
 
 test("插入父节点：括住的被收进去，概要主题跟着范围走", () => {
-  const doc = parseMarkdown(`# 根\n\n- a\n- b\n- 主题 %%summary-topic=2%%\n- c\n`);
+  const doc = parseMarkdown(`# 根
+
+- a
+- b
+- 主题 %%summaryTopic:2%%
+- c
+`);
   insertParents([doc.root.children[0], doc.root.children[1]], doc.style);
   doc.root.children[0].text = "新";
-  assert.equal(serializeMarkdown(doc), `# 根\n\n- 新\n\t- a\n\t- b\n- 主题 %%summary-topic=1%%\n- c\n`);
+  assert.equal(serializeMarkdown(doc), "# 根\n\n- 新\n\t- a\n\t- b\n- 主题\n\t%%summaryTopic:1%%\n- c\n");
 });
 
 test("复制：父节点带着概要主题；单独复制概要主题是普通节点", () => {
   const doc = parseMarkdown(LIST);
   const pad = doc.root.children[0].children[0];
   const copied = subtreeToList(pad);
-  assert.equal(copied, "- 防潮垫\n\t- 垫1\n\t- 垫2\n\t- 注意事项 %%summary-topic=2%%\n\t\t- 钱注意安全\n\t\t- 人注意安全\n");
+  assert.equal(copied, "- 防潮垫\n\t- 垫1\n\t- 垫2\n\t- 注意事项 %%summaryTopic:2%%\n\t\t- 钱注意安全\n\t\t- 人注意安全\n");
   const pasted = parseClipboard(copied);
   assert.equal(pasted[0].children[0].summary?.topic?.text, "注意事项");
   assert.equal(subtreeToList(pasted[0]), copied);
@@ -221,6 +292,18 @@ test("克隆是深拷贝：改副本不动原来的概要主题", () => {
 });
 
 test("没有 summary-topic 的笔记：解析写回和以前一样（普通概要、外框、隐藏、自由主题）", () => {
-  const src = `# 根\n\n## A\n%%summary=2 "两条"%%\n- a1 %%box=2%%\n- a2\n\n## B\n- b %%hide%%\n\n## F\n%%float x=300 y=-80%%\n`;
+  const src = `# 根
+
+## A
+%%sum:2 | 两条%%
+- a1 %%box:2%%
+- a2
+
+## B
+- b %%hidden:1%%
+
+## F
+%%pos:300,-80%%
+`;
   assert.equal(roundTrip(src), src);
 });

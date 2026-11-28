@@ -1,6 +1,7 @@
 # 开发索引
 
 - [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。
+- [Markdown 契约](../docs/markdown-mindmap-standard.md)：H1、原文来源与指令字段。
 - `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。
 - 运行时画布投影归 engine；持久文档归 domain/document。
 
@@ -28,9 +29,13 @@
       - [source.ts](../src/domain/document/source.ts)
   - [embed.ts](../src/embed.ts)
   - `engine/`
+    - `layout/`
+      - [forest-layout.ts](../src/engine/layout/forest-layout.ts)
+      - [index.ts](../src/engine/layout/index.ts)
     - `nodes/`
       - [canvas-model.ts](../src/engine/nodes/canvas-model.ts)
       - [document-projection.ts](../src/engine/nodes/document-projection.ts)
+      - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
   - [export.ts](../src/export.ts)
   - [fence.ts](../src/fence.ts)
@@ -56,9 +61,12 @@
     - `mapping/`
       - [lines.ts](../src/markdown/mapping/lines.ts)
     - `parse/`
+      - [document-parse.ts](../src/markdown/parse/document-parse.ts)
       - [md-parse.ts](../src/markdown/parse/md-parse.ts)
       - [options.ts](../src/markdown/parse/options.ts)
+      - [source-record.ts](../src/markdown/parse/source-record.ts)
     - `serialize/`
+      - [document-serialize.ts](../src/markdown/serialize/document-serialize.ts)
       - [md-serialize.ts](../src/markdown/serialize/md-serialize.ts)
     - `structure/`
       - [structure.ts](../src/markdown/structure/structure.ts)
@@ -69,6 +77,7 @@
       - [node-attributes.ts](../src/markdown/syntax/node-attributes.ts)
       - [node-source.ts](../src/markdown/syntax/node-source.ts)
       - [notes.ts](../src/markdown/syntax/notes.ts)
+      - [scalars.ts](../src/markdown/syntax/scalars.ts)
       - [tokens.ts](../src/markdown/syntax/tokens.ts)
       - [whitespace.ts](../src/markdown/syntax/whitespace.ts)
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
@@ -146,6 +155,8 @@
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
   - `engine/`
+    - `layout/`
+      - [forest-layout.test.ts](../tests/engine/layout/forest-layout.test.ts)
     - `nodes/`
       - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
       - [copy.test.ts](../tests/engine/nodes/copy.test.ts)
@@ -171,6 +182,7 @@
       - [foldplan.test.ts](../tests/markdown/mapping/foldplan.test.ts)
     - `parse/`
       - [edge-spaces.test.ts](../tests/markdown/parse/edge-spaces.test.ts)
+      - [h1-forest.test.ts](../tests/markdown/parse/h1-forest.test.ts)
       - [markdown.test.ts](../tests/markdown/parse/markdown.test.ts)
       - [marker-gap.test.ts](../tests/markdown/parse/marker-gap.test.ts)
       - [mixed.test.ts](../tests/markdown/parse/mixed.test.ts)
@@ -212,21 +224,21 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/canvas.ts` | 11097 | 上游导入存量；分期收敛 |
+| `src/canvas.ts` | 11102 | 上游导入存量；分期收敛 |
 | `src/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/custom-theme-modal.ts` | 407 | 上游导入存量；分期收敛 |
 | `src/embed.ts` | 307 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1025 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
 | `src/export.ts` | 301 | 上游导入存量；分期收敛 |
 | `src/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/i18n.ts` | 1914 | 上游导入存量；分期收敛 |
 | `src/inline.ts` | 845 | 上游导入存量；分期收敛 |
-| `src/layout.ts` | 1571 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 3173 | 上游导入存量；分期收敛 |
+| `src/layout.ts` | 1585 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 3161 | 上游导入存量；分期收敛 |
 | `src/merge.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/outline.ts` | 338 | 上游导入存量；分期收敛 |
+| `src/outline.ts` | 341 | 上游导入存量；分期收敛 |
 | `src/review/view.ts` | 609 | 上游导入存量；分期收敛 |
-| `src/settings.ts` | 1354 | 上游导入存量；分期收敛 |
+| `src/settings.ts` | 1347 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/table/core/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/table/core/ops.ts` | 1304 | 上游导入存量；分期收敛 |
@@ -234,5 +246,5 @@
 | `src/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
 | `src/table/editor/editor.ts` | 4900 | 上游导入存量；分期收敛 |
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
-| `src/view.ts` | 1075 | 上游导入存量；分期收敛 |
+| `src/view.ts` | 952 | 上游导入存量；分期收敛 |
 | `src/xmind.ts` | 611 | 上游导入存量；分期收敛 |

@@ -1,0 +1,116 @@
+# Markdown 与节点数据契约
+
+- Markdown 是唯一持久格式，打开文件不会补属性、迁移指令或写盘。
+- 每个有效 `#` 是一棵树的中心。同文件允许多个 H1，文件名只负责文件管理。
+- 无 H1 时保留原文，导图没有中心；通过明确的新增主题操作添加 H1。
+- H2–H6、列表和备注延续 Markdown 的层级语义。代码、公式和注释内的伪标题不建树。
+
+## 一个文件可以包含多棵树
+
+```markdown
+# React 技术体系
+%%id:react,pos:0,0%%
+
+## 基础
+%%side:left,fold:1%%
+
+- JSX
+- Hooks
+
+# Vue 技术体系
+%%id:vue,pos:700,100%%
+
+## 组件
+```
+
+- H1 是真实中心，不为多个 H1 添加可见的文件名根。
+- `pos` 是主题中心的画布坐标；未指定位置的树按原文顺序排布。
+- `side:auto` 表示当前布局算法分配方向；同样的布局、结构和顺序得到同样的结果。
+- 明确拖动到左侧或右侧后保存 `side:left` / `side:right`。
+- `fold:1` 折叠子树，`fold:0` 展开。折叠不删除子节点，状态随 Markdown 同步。
+
+## 文档模型只保存数据
+
+- `MarkdownDocument.blocks` 是唯一有序结构：原文块与树块，不再维护第二份可写 roots。
+- `documentRoots()` 返回树块中的中心。
+- `source` 保存加载时的 frontmatter、间隔和正文，供保存时保留排版。
+- `frontmatter` 表示当前属性头；修改它不会覆盖原文基线。
+- 父指针、DOM、测量尺寸和虚拟画布容器属于运行时投影，不写入 Markdown。
+
+```ts
+{
+  data: {
+    uid: "n1",
+    text: "学习 React",
+    source: {
+      raw: "学习 [[React笔记|React]]\n%%side:left,fold:1%%",
+      derivedText: "学习 React",
+      directiveTail: "%%side:left,fold:1%%",
+      kind: "heading",
+      level: 1,
+      bullet: ""
+    },
+    attrs: { side: "left", fold: true }
+  },
+  children: []
+}
+```
+
+- `text` 是显示文本。编辑器和渲染器通过 `source` 读取 Markdown，保留双链、公式和格式。
+- `source.raw` 不含标题/列表前缀，包含节点行的原文与隐藏指令；备注归 `attrs.note`。
+- `derivedText` 是同次解析的显示基线。直接修改 `text` 会令基线过期，保存时接受新的纯文本。
+- `directiveTail` 保留独立指令；`inlineDirective` 绑定原文件已有的行内注释。
+- `uid` 是本机对象标识，不写进文件；`attrs.id` 是持久关系锚点。
+- 标题级别、列表符号、块 ID 和指令间空行归 `source`，不混入导图属性。
+
+## 指令字段与 attrs 同名
+
+- 指令使用 Obsidian 注释：`%%key:value%%`，可合并标量字段，如 `%%side:left,fold:1%%`。
+- 可以读取行内指令；实际变化的字段以独立指令行写回。
+- 未改字段、未知字段与非法原始段继续保留。不存在裸 `%%red fold%%` 或 `key=value` 的兼容解码。
+- 默认值不用额外写入；原文已有的 `auto` / `0` 不因加载而删除。
+
+| 字段 | attrs 类型与含义 | 示例 |
+|---|---|---|
+| `id` | 1–64 位字母、数字、下划线、连字符 | `%%id:react%%` |
+| `side` | `left` / `right` / `auto` | `%%side:left%%` |
+| `fold` | boolean，文件中为 `0` / `1` | `%%fold:1%%` |
+| `color` | 六位 hex 或 `none` | `%%color:#aabbcc%%` |
+| `pos` | `{x, y}` | `%%pos:320,-80%%` |
+| `layout` | 分支布局名称；未知值保留，画布使用默认布局 | `%%layout:org-down%%` |
+| `width` | 节点宽度 | `%%width:240%%` |
+| `box` | `{count, title}` 外框 | `%%box:2 | "阶段一"%%` |
+| `callout` | JSON 字符串，支持多行 Markdown | `%%callout:"说明\n第二行"%%` |
+| `calloutColor` | 六位 hex | `%%calloutColor:#aabbcc%%` |
+| `hidden` / `numbered` / `table` / `review` | boolean | `%%table:1%%` |
+| `reviewId` | 复习卡片的持久标识 | `%%reviewId:abcdef%%` |
+| `summaryTopic` | 概要主题涵盖的前置兄弟数 | `%%summaryTopic:2%%` |
+
+- `note` 保存节点下的 Markdown 正文，不使用隐藏指令编码。列表项的备注按其所在层缩进。
+- 有序列表可以推导运行时编号，无需为每组列表再添加 `numbered` 指令。
+- 非默认布局、表格、概要、外框和复习仍由各自能力解释；指令扫描不依赖 UI。
+
+## rel 和 sum 使用数组
+
+- 每条 `rel` / `sum` 独立声明，同名字段按原文顺序进入数组。
+- 标签与概要文字建议使用 JSON 字符串，保护管道符、逗号、引号和百分号。
+- 编码器把 `%` 写为 JSON 的 `\u0025`，避免文本中的 `%%` 提前结束注释。
+
+```markdown
+%%rel:react | "前置知识" | color=#4a90d9 | line=curve%%
+%%rel:vue | "比较" | geo=right,0,left,8,12,0,-30,-12%%
+%%sum:2 | "核心结论" | width=240%%
+```
+
+- `rel`：`{target, label, geo?, bend?, color?, line?}`。
+  - `line`：`curve` / `straight` / `elbow`。
+  - `geo`：起点方向、范围偏移、终点方向、范围偏移、两个控制量的 x/y；方向可为 `auto`。
+  - `bend`：尚未指定双控制量时的弧顶偏移，如 `bend=10,-20`。
+- `sum`：`{count, text, width?, topic?}`；`topic` 是投影后的概要主题树，在 Markdown 中由 `summaryTopic` 关联。
+
+## 保存与验证入口
+
+- 解析：`markdown/parse`；序列化：`markdown/serialize`；新指令：`markdown/syntax`。
+- 未编辑行通过来源基线保留空白、缩进、换行符与结尾形式。
+- 数据测试覆盖无/单/多 H1、来源基线、未知字段、格式编辑、折叠与位置。
+- 布局和界面另做回归；布局通过不替代文件会话、自动保存或真实宿主验证。

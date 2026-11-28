@@ -127,8 +127,8 @@ export class ReviewService {
     return v !== undefined && v !== null && v !== false && v !== "false" && v !== "";
   }
 
-  private parse(text: string, file: TFile): MindDoc {
-    return parseMarkdown(text, { fallbackTitle: file.basename, ...this.host.rootRule(), showHidden: false, style: this.host.style() });
+  private parse(text: string, _file: TFile): MindDoc {
+    return parseMarkdown(text, { ...this.host.rootRule(), showHidden: false, style: this.host.style() });
   }
 
   /** 读一张图的卡片（按修改时间缓存） */

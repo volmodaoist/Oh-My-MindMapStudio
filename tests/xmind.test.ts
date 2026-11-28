@@ -78,24 +78,7 @@ test("content.json → Markdown", async () => {
   assert.equal(sheets[0].root.title, "中心 主题");
   assert.equal(
     xmindSheetToMarkdown(sheets[0], { maxHeadingLevel: 2, indent: "\t" }),
-    `---
-mindmap: true
----
-
-# 中心 主题
-
-根备注
-
-## A
-%%f9a3a3%%
-- A1
-- A2 %%fold%%
-\t- A21
-
-## B
-
-#重要
-`,
+    "---\nmindmap: true\n---\n\n# 中心 主题\n\n根备注\n\n## A\n%%color:#f9a3a3%%\n- A1\n- A2\n\t%%fold:1%%\n\t- A21\n\n## B\n\n#重要\n",
   );
 });
 
@@ -124,7 +107,7 @@ mindmap: true
 # 根
 
 ## 甲
-%%fold%%
+%%fold:1%%
 
 甲的备注
 
@@ -135,7 +118,7 @@ mindmap: true
   );
 });
 
-test("外框转成 %%box%%、概要转成 %%summary%%，不支持的内容计数提示", async () => {
+test("外框转成 %%box:1%%、概要转成 %%sum:1%%，不支持的内容计数提示", async () => {
   const json = JSON.stringify([
     {
       title: "S",
@@ -172,19 +155,20 @@ mindmap: true
 # 根
 
 ## A
-%%box summary=2 "前两个"%%
+%%sum:2 | "前两个"%%
+%%box:1%%
 
 ## B
-%%box=2 "后两个"%%
+%%box:2 | "后两个"%%
 
 ## C
 
 ## 最后
-%%summary-topic=1%%
+%%summaryTopic:1%%
 - x
 
 ## 自由
-%%float x=320 y=-150%%
+%%pos:320,-150%%
 `,
   );
   assert.ok(describeLost(sheet.lost).length > 0);
@@ -205,8 +189,8 @@ mindmap: true
   // 中心主题下的自由主题转过来；挂在别的主题下的自由主题还不支持，仍算丢掉
   // 两端都是主题的关联线转过来了，不算丢
   assert.deepEqual(x.lost, { detached: 1, relationships: 0, summaries: 0, comments: 1, images: 0 });
-  assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 浮\n%%float x=-240 y=90%%/);
-  assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 甲\n%%box=2 "两个" summary=2 "概括" rel=r1%%\n\n## 乙\n%%id=r1%%/);
+  assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 浮\n%%pos:-240,90%%/);
+  assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 甲\n%%rel:r1%%\n%%sum:2 \| "概括"%%\n%%box:2 \| "两个"%%\n\n## 乙\n%%id:r1%%/);
 });
 
 test("标注：content.json 的 children.callout、content.xml 的 topics type=callout 导入成 %%callout%%，多条按行合并", async () => {
@@ -233,10 +217,10 @@ mindmap: true
 ---
 
 # 根
-%%callout "根的标注"%%
+%%callout:"根的标注"%%
 
 ## A
-%%callout "第一条<br>换行<br>第二条"%%
+%%callout:"第一条\\n换行\\n第二条"%%
 - A1
 
 ## B
@@ -255,7 +239,7 @@ mindmap: true
   </sheet>
 </xmap-content>`;
   const [s2] = await parseXmind(makeZip({ "content.xml": xml }));
-  assert.match(xmindSheetToMarkdown(s2, { maxHeadingLevel: 3 }), /## 甲\n%%callout "甲的标注"%%/);
+  assert.match(xmindSheetToMarkdown(s2, { maxHeadingLevel: 3 }), /## 甲\n%%callout:"甲的标注"%%/);
   assert.equal(s2.root.children.length, 1, "标注不会变成子主题");
 });
 
@@ -279,7 +263,7 @@ test("关联线：两端都是主题的转成 %%rel%% / %%id%%，连到找不到
   assert.equal(sheet.lost.relationships, 1);
   assert.equal(
     xmindSheetToMarkdown(sheet, { maxHeadingLevel: 2 }),
-    '---\nmindmap: true\n---\n\n# 根\n\n## 甲\n%%rel=r1 "依赖"%%\n\n## 乙\n%%rel=r1%%\n\n## 丙\n%%id=r1%%\n',
+    "---\nmindmap: true\n---\n\n# 根\n\n## 甲\n%%rel:r1 | \"依赖\"%%\n\n## 乙\n%%rel:r1%%\n\n## 丙\n%%id:r1%%\n",
   );
 });
 
@@ -363,13 +347,13 @@ test("结构：整张图的 structureClass 记进 frontmatter，分支的转成 
   const [sheet] = await parseXmind(makeZip({ "content.json": JSON.stringify(content) }));
   const md = xmindSheetToMarkdown(sheet);
   assert.match(md, /^---\nmindmap: true\nmindmap-structure: logic-right\n---/);
-  assert.match(md, /## 进度\n%%layout=timeline-h-alt%%/, "横向时间轴（不带 up / down）= 上下交错");
-  assert.match(md, /## 原因\n%%layout=fishbone%%/, "鱼骨图在分支上不分鱼头朝向");
+  assert.match(md, /## 进度\n%%layout:timeline-h-alt%%/, "横向时间轴（不带 up / down）= 上下交错");
+  assert.match(md, /## 原因\n%%layout:fishbone%%/, "鱼骨图在分支上不分鱼头朝向");
   assert.doesNotMatch(md, /一月[^\n]*\n%%layout/, "时间轴的主主题不单独设（XMind 自动加的鱼骨细分结构也不认）");
   assert.doesNotMatch(md, /## 同上级\n%%layout/, "和上级一样的不写");
-  assert.match(md, /### 子\n%%layout=org-down%%/);
+  assert.match(md, /### 子\n%%layout:org-down%%/);
   assert.doesNotMatch(md, /## 表格\n%%layout/, "插件没有的结构跟随上级");
-  assert.match(md, /## 自由\n%%float[^%]*layout=tree-right|## 自由\n%%[^%]*layout=tree-right/, "自由主题也能带自己的结构");
+  assert.match(md, /## 自由\n(?:%%pos:[^\n]+%%\n)?%%layout:tree-right%%/, "自由主题也能带自己的结构");
 });
 
 test("结构：content.xml（XMind 8）的 structure-class；没有结构的文件照旧", async () => {
@@ -388,7 +372,7 @@ test("结构：content.xml（XMind 8）的 structure-class；没有结构的文�
   const [sheet] = await parseXmind(makeZip({ "content.xml": xml }));
   const md = xmindSheetToMarkdown(sheet);
   assert.match(md, /mindmap-structure: mindmap/);
-  assert.match(md, /## 甲\n%%layout=org-down%%/);
+  assert.match(md, /## 甲\n%%layout:org-down%%/);
   const plain = await parseXmind(makeZip({ "content.json": JSON.stringify([{ title: "t", rootTopic: { id: "r", title: "根", children: { attached: [{ id: "a", title: "甲" }] } } }]) }));
   const pm = xmindSheetToMarkdown(plain[0]);
   assert.match(pm, /^---\nmindmap: true\n---/);

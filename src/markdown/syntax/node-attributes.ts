@@ -1,3 +1,4 @@
+import { decodeText, pipeParts } from "./scalars";
 /** 独立 %%key:value%% 指令；这里只解释新协议，不读取上游裸颜色/fold 等旧标记。 */
 import type { AnchorSide, NodeAttributes, Position, RelationGeometry, RelationRef, SummaryEntry } from "@/src/domain/document";
 
@@ -22,6 +23,7 @@ export function directiveSegments(raw: string): DirectiveSegment[] {
       const key = /^(?:,)?\s*([A-Za-z][\w-]*)\s*:/.exec(body.slice(at));
       if (key) { keys.push({ index: at, token: key[0], key: key[1] }); at += key[0].length - 1; }
     }
+    if (keys.length && keys[0].index > 0) { const value = body.slice(0, keys[0].index); result.push({ key: "", value, raw: `%%${value}%%` }); }
     if (!keys.length) { result.push({ key: "", value: body, raw: line }); continue; }
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
@@ -55,7 +57,7 @@ export function parseGeometry(value: string): RelationGeometry | undefined {
     toRange: values[1]!, ctl1: { x: values[2]!, y: values[3]! }, ctl2: { x: values[4]!, y: values[5]! } };
 }
 function relation(value: string): RelationRef | undefined {
-  const parts = value.split(/\s*\|\s*/);
+  const parts = pipeParts(value);
   const target = identifier(parts.shift() ?? "");
   if (!target) return undefined;
   const ref: RelationRef = { target, label: "" };
@@ -65,22 +67,18 @@ function relation(value: string): RelationRef | undefined {
     else if (part.startsWith("bend=")) ref.bend = parsePosition(part.slice(5));
     else if (part.startsWith("color=")) { const color = normalizeColor(part.slice(6)); if (color !== "none") ref.color = color; }
     else if (/^line=(curve|straight|elbow)$/.test(part)) ref.line = part.slice(5) as RelationRef["line"];
-    else labels.push(part);
+    else { const text = decodeText(part); if (text === undefined) return undefined; labels.push(text); }
   }
   ref.label = labels.join(" | ");
   return ref;
 }
 function summary(value: string): SummaryEntry | undefined {
-  const parts = value.split(/\s*\|\s*/);
+  const parts = pipeParts(value);
   const count = number(parts.shift() ?? "");
   if (count === undefined || count < 1 || !Number.isInteger(count) || count > 999) return undefined;
   const widthPart = parts.find(p => /^width=/.test(p));
   const width = widthPart ? number(widthPart.slice(6)) : undefined;
-  return { count, text: parts.filter(p => p !== widthPart).join(" | "), ...(width && width > 0 ? { width } : {}) };
-}
-function stringValue(value: string): string | undefined {
-  if (!value.startsWith('"')) return value;
-  try { const parsed: unknown = JSON.parse(value); return typeof parsed === "string" ? parsed : undefined; } catch { return undefined; }
+  return { count, text: parts.filter(p => p !== widthPart).map(p => decodeText(p) ?? p).join(" | "), ...(width && width > 0 ? { width } : {}) };
 }
 export function parseNodeAttributes(raw: string): NodeAttributes {
   const attrs: NodeAttributes = {};
@@ -96,7 +94,7 @@ export function parseNodeAttributes(raw: string): NodeAttributes {
       case "layout": if (value) attrs.layout = value; break;
       case "width": case "summaryTopic": { const v = number(value); if (v && v > 0) attrs[key] = v; break; }
       case "box": { const v = summary(value); if (v) attrs.box = { count: v.count, title: v.text }; break; }
-      case "callout": { const v = stringValue(value); if (v !== undefined) attrs.callout = v; break; }
+      case "callout": { const v = decodeText(value); if (v !== undefined) attrs.callout = v; break; }
       case "calloutColor": { const v = normalizeColor(value); if (v) attrs.calloutColor = v; break; }
       case "reviewId": { const v = identifier(value); if (v) attrs.reviewId = v; break; }
       case "hidden": case "numbered": case "table": case "review": { const v = bool(value); if (v !== undefined) attrs[key] = v; break; }

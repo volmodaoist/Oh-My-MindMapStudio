@@ -16,7 +16,7 @@ const TALL = `# 根
 - 防潮垫
 	- 垫1
 	- 垫2
-	- 注意事项 %%summary-topic=2%%
+	- 注意事项 %%summaryTopic:2%%
 		- 钱注意安全
 		- 人注意安全
 		- 东西注意安全
@@ -30,7 +30,7 @@ const TALL = `# 根
 ## 行程
 - 第一天
 - 第二天
-- 小结 %%summary-topic=2%%
+- 小结 %%summaryTopic:2%%
 	- 早点出发
 	- 带够水
 - 第三天
@@ -87,7 +87,20 @@ test("概要主题比括住的一段高：后面的兄弟被推开，不和小�
 });
 
 test("思维导图左边的概要主题镜像排：在括号左边，子节点往左", () => {
-  const src = `# 根\n\n## R1\n\n## R2\n\n## L\n%%left%%\n- a\n- b\n- 小结 %%summary-topic=2%%\n\t- 子1\n\t- 子2\n`;
+  const src = `# 根
+
+## R1
+
+## R2
+
+## L
+%%side:left%%
+- a
+- b
+- 小结 %%summaryTopic:2%%
+	- 子1
+	- 子2
+`;
   const { doc, res } = check(src, "mindmap");
   const topic = doc.root.children[2].children[0].summary!.topic!;
   const sm = res.summaries.find((s) => s.topic === topic)!;
@@ -98,7 +111,7 @@ test("思维导图左边的概要主题镜像排：在括号左边，子节点�
 });
 
 test("概要主题折叠时只排它自己", () => {
-  const src = TALL.replace("注意事项 %%summary-topic=2%%", "注意事项 %%fold summary-topic=2%%");
+  const src = TALL.replace("注意事项 %%summaryTopic:2%%", "注意事项 %%fold:1,summaryTopic:2%%");
   const { doc, res } = check(src, "logic-right");
   const topic = doc.root.children[0].children[1].children[0].summary!.topic!;
   assert.ok(topic.folded);
@@ -107,6 +120,16 @@ test("概要主题折叠时只排它自己", () => {
 });
 
 test("自由主题里的概要主题也排上", () => {
-  const src = `# 根\n\n## 主\n\n## 自由\n%%float x=400 y=200%%\n- a\n- b\n- 小结 %%summary-topic=2%%\n\t- 子\n`;
+  const src = `# 根
+
+## 主
+
+## 自由
+%%pos:400,200%%
+- a
+- b
+- 小结 %%summaryTopic:2%%
+	- 子
+`;
   for (const s of structures) check(src, s);
 });

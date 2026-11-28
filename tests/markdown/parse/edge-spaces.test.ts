@@ -35,7 +35,7 @@ test("搜索、测量用的纯文本里 &nbsp; 是空格", () => {
 });
 
 test("带 &nbsp; 的脑图读进来再写回，一字不差；节点文字里留着 &nbsp;", () => {
-  const src = "# 中心\n\n## &nbsp;&nbsp;标题&nbsp;\n- &nbsp;列表项&nbsp;&nbsp;\n\t- 子&nbsp;节点 %%fold%%\n";
+  const src = "# 中心\n\n## &nbsp;&nbsp;标题&nbsp;\n- &nbsp;列表项&nbsp;&nbsp;\n\t- 子&nbsp;节点 %%fold:1%%\n";
   const doc = parseMarkdown(src);
   assert.equal(serializeMarkdown(doc), src);
   const h = doc.root.children[0];

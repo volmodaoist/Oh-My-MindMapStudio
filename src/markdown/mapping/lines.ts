@@ -1,5 +1,5 @@
 import { findByPath, isAncestor, pathOf, type MindNode } from "@/src/engine/nodes";
-import { parseMarkdown } from "@/src/markdown/parse/md-parse";
+import { parseMarkdown } from "@/src/markdown/parse/document-parse";
 import type { RootRule } from "@/src/markdown/parse/options";
 import { tokenize } from "@/src/markdown/syntax/tokens";
 /** 文本里的标题文字（Obsidian 链接 [[笔记#标题]] 用的那个），代码围栏里的不算 */
@@ -34,7 +34,7 @@ export function lineOfPath(src: string, path: string, rule: RootRule = {}): numb
   const lines = new Map<MindNode, number>();
   const doc = parseMarkdown(src, { lines, ...rule });
   const node = findByPath(doc.root, path);
-  if (!node) return null;
+  if (!node || node.virtual) return null;
   const line = lines.get(node);
   if (line !== undefined) return line;
   if (node === doc.root) return doc.frontmatter ? doc.frontmatter.split("\n").length : 0;

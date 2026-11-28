@@ -3,8 +3,8 @@ import test from "node:test";
 import { parseMarkdown, quoteListNote, serializeMarkdown, unquoteListNote } from "@/src/markdown";
 
 // 设置「列表项下的备注写成引用块」：列表项的备注每行前加 > 写回，读的时候去掉一层
-const on = { fallbackTitle: "", quoteListNotes: true };
-const off = { fallbackTitle: "" };
+const on = { quoteListNotes: true };
+const off = {  };
 
 test("设置关着：读写和以前一样，> 原样算进备注", () => {
   const src = "# T\n\n- 甲\n\t> 引用一\n\t> 引用二\n- 乙\n\t普通备注\n";

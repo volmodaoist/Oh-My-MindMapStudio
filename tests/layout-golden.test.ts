@@ -18,11 +18,68 @@ const measureSummary = (s: { summary?: { text: string } }) => ({ w: 16 + (s.summ
 
 const fixtures: Record<string, string> = {
   plain: `# 根\n\n## A\n- a1\n- a2\n\t- a21\n\t- a22\n- a3\n\n## B\n\n## C\n- c1\n\t- c11\n\t\t- c111\n\n## D\n- d1\n`,
-  boxes: `# 根\n\n## A %%box=2 "框"%%\n- a1\n\n## B\n- b1 %%box%%\n- b2\n\n## C\n- c1 %%box=2%%\n- c2\n- c3\n`,
-  summaries: `# 根\n\n## A %%summary=2 "两条"%%\n- a1\n- a2 %%summary=2 "后两个" sw=120%%\n- a3\n\n## B\n\n## C %%box summary "框加概要"%%\n- c1\n`,
-  sides: `# 根\n\n## R1 %%right%%\n- r\n\n## L1 %%left%%\n- l1\n- l2\n\n## R2\n\n## L2 %%left%%\n\n## X\n- x1\n`,
-  folded: `# 根\n\n## A %%fold%%\n- a1\n- a2\n\n## B\n- b1 %%fold%%\n\t- b11\n- b2\n`,
-  wide: `# 根\n\n## 很长很长很长很长很长很长的主题 %%w=200%%\n- 子\n\n## 短\n- 一个特别长的子节点文字用来撑宽\n- 二\n`,
+  boxes: `# 根
+
+## A %%box:2 | 框%%
+- a1
+
+## B
+- b1 %%box:1%%
+- b2
+
+## C
+- c1 %%box:2%%
+- c2
+- c3
+`,
+  summaries: `# 根
+
+## A %%sum:2 | 两条%%
+- a1
+- a2 %%sum:2 | 后两个 | width=120%%
+- a3
+
+## B
+
+## C %%box:1,sum:1 | 框加概要%%
+- c1
+`,
+  sides: `# 根
+
+## R1 %%side:right%%
+- r
+
+## L1 %%side:left%%
+- l1
+- l2
+
+## R2
+
+## L2 %%side:left%%
+
+## X
+- x1
+`,
+  folded: `# 根
+
+## A %%fold:1%%
+- a1
+- a2
+
+## B
+- b1 %%fold:1%%
+	- b11
+- b2
+`,
+  wide: `# 根
+
+## 很长很长很长很长很长很长的主题 %%width:200%%
+- 子
+
+## 短
+- 一个特别长的子节点文字用来撑宽
+- 二
+`,
   single: `# 只有一个分支\n\n## A\n- a1\n`,
 };
 const structures: Structure[] = ["logic-right", "mindmap", "org-down", "tree-right"];

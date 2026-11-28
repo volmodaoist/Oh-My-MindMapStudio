@@ -1,5 +1,5 @@
+import { parseOutline } from "@/src/markdown/parse/md-parse";
 import { isSummaryTopic, withTopics, createNode, type MindNode } from "@/src/engine/nodes";
-import { parseMarkdown } from "@/src/markdown/parse/md-parse";
 import { formatMarker } from "@/src/markdown/syntax/markers";
 import { normalizeNote, isEscapedNote } from "@/src/markdown/syntax/notes";
 /** 把子树写成缩进列表：复制节点时放进剪贴板，任何地方都能粘贴成 Markdown */
@@ -26,7 +26,7 @@ export function parseClipboard(text: string): MindNode[] {
   if (!trimmed) return [];
   const quoted = parseQuoteBlocks(trimmed);
   if (quoted) return quoted;
-  const doc = parseMarkdown(trimmed, { fallbackTitle: "" });
+  const doc = parseOutline(trimmed, {}, !/^#(?:[ \t]|$)/m.test(trimmed));
   if (doc.rootFromHeading) {
     doc.root.parent = null;
     return [doc.root];
@@ -118,3 +118,8 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
 }
 
 /** CommonMark 里能打断段落的 HTML 块（第 1–6 类）开头的标签名 */
+
+/** Parse a clipboard outline fragment; unlike a file document it may begin with a list or H2. */
+export function parseFragment(source: string, options: import("@/src/markdown/parse/options").ParseOptions = {}): import("@/src/engine/nodes").MindDoc {
+  return parseOutline(source, options, true);
+}

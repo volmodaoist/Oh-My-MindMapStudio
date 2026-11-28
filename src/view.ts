@@ -1,4 +1,4 @@
-import { HoverPopover, Menu, normalizePath, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
+import { HoverPopover, Menu, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "./bar-layout";
 import { buildSvg, svgToPdf, svgToPng } from "./export";
 import { mergeExternal, preserveFormat } from "./merge";
@@ -359,31 +359,14 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.swapAction.hide();
     this.outlineHost = this.contentEl.createDiv({ cls: "mm-outline-host" });
     const host = this.contentEl.createDiv({ cls: "mm-canvas-host" });
-    this.canvas = new MindMapCanvas(host, {
-      structure: this.plugin.settings.defaultStructure,
-      theme: this.plugin.settings.defaultTheme,
-      editable: true,
-      host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this),
-      onChange: (doc) => this.onDocChange(doc),
-      fallbackTitle: () => this.file?.basename ?? "",
-      onUndo: () => this.undo(),
-      onRedo: () => this.redo(),
-      onStructureChange: (s) => this.persistStructure(s),
-      onThemeChange: (t) => this.persistTheme(t),
-      onEdgeChange: (e) => this.persistEdge(e),
-      onRender: () => this.outline?.refresh(),
-      onSelectionChange: (primary) => {
+    this.canvas = new MindMapCanvas(host, { structure: this.plugin.settings.defaultStructure, theme: this.plugin.settings.defaultTheme, editable: true, host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this), onChange: (doc) => this.onDocChange(doc), onUndo: () => this.undo(), onRedo: () => this.redo(), onStructureChange: (s) => this.persistStructure(s), onThemeChange: (t) => this.persistTheme(t), onEdgeChange: (e) => this.persistEdge(e), onRender: () => this.outline?.refresh(), onSelectionChange: (primary) => {
         this.outline?.syncSelection(primary);
         this.rememberViewportSoon();
         // 跟着 Markdown 光标选中的，不再推回去
         if (!this.following) this.plugin.syncMarkdownToMap(this);
-      },
-      initialView: () => this.plugin.settings.openView,
-      onViewChange: () => this.rememberViewportSoon(),
-      onRevealInMarkdown: () => {
+      }, initialView: () => this.plugin.settings.openView, onViewChange: () => this.rememberViewportSoon(), onRevealInMarkdown: () => {
         if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf);
-      },
-      review: {
+      }, review: {
         due: () => this.reviewDue,
         dueIn: (path) => (this.reviewDue?.paths ?? []).filter((p) => under(p, path)).length,
         // 工具栏「复习 N」、右键「复习这个分支」：在脑图里原地复习
@@ -395,69 +378,24 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         unsuspend: (rv) => {
           if (this.file) void this.plugin.reviewUnsuspend(this.file, rv);
         },
-      },
-      onToggleOutline: () => void this.toggleOutline(),
-      onZen: (on) => this.zenChrome(on),
-      onSideBySide: () => {
+      }, onToggleOutline: () => void this.toggleOutline(), onZen: (on) => this.zenChrome(on), onSideBySide: () => {
         if (this.file) void this.plugin.openSideBySide(this.file, this.leaf);
-      },
-      showHidden: () => this.plugin.showHidden,
-      onToggleHidden: () => this.plugin.toggleShowHidden(),
-      onLockChange: (locked) => {
+      }, showHidden: () => this.plugin.showHidden, onToggleHidden: () => this.plugin.toggleShowHidden(), onLockChange: (locked) => {
         if (this.file) this.plugin.setLocked(this.file.path, locked);
-      },
-      splitSync: {
+      }, splitSync: {
         on: () => this.plugin.settings.syncSplit,
         toggle: () => void this.plugin.setSyncSplit(!this.plugin.settings.syncSplit),
-      },
-      toolbarPosition: this.plugin.settings.toolbarPosition,
-      wheelZoom: () => this.plugin.settings.wheelAction === "zoom",
-      notePreview: () => this.plugin.settings.notePreview,
-      noteLiveEdit: () => this.plugin.settings.noteLiveEdit,
-      formatBar: () => this.plugin.settings.formatBar,
-      split: () => this.plugin.splitPrefs(),
-      keepBlankLines: () => this.plugin.settings.keepBlankLines,
-      keepEdgeSpaces: () => this.plugin.settings.keepEdgeSpaces,
-      quickSettings: () => this.plugin.quickSettings(),
-      centerOnSelect: () => this.plugin.settings.centerOnSelect,
-      hideSyntax: () => this.plugin.settings.hideSyntax,
-      widthHandleOnHover: () => this.plugin.settings.widthHandleOnHover,
-      newNodeName: () => this.plugin.settings.newNodeName,
-      autoNumber: () => this.plugin.settings.numberByTyping,
-      copyPlain: () => this.plugin.settings.copyPlain,
-      showNodebar: () => this.plugin.settings.showNodebar,
-      nodebarLayout: () => mergeLayout(this.plugin.settings.nodebarLayout, nodebarDefault(Platform.isMobile)),
-      toolbarLayout: () => mergeLayout(this.plugin.settings.toolbarLayout, TOOLBAR_DEFAULT),
-      nodeColors: () => parseNodeColors(this.plugin.settings.nodeColors),
-      textColors: () => parseColorList(this.plugin.settings.textColors),
-      highlightColors: () => parseColorList(this.plugin.settings.highlightColors, true),
-      colorMemory: this.plugin.colorMemory,
-      marqueeDrag: () => this.plugin.settings.leftDrag === "select",
-      caretAtEnd: () => this.plugin.settings.editCaret === "end",
-      dragToFloat: () => this.plugin.settings.dragToFloat,
-      calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""),
-      onCalloutsHiddenChange: (hidden) => {
+      }, toolbarPosition: this.plugin.settings.toolbarPosition, wheelZoom: () => this.plugin.settings.wheelAction === "zoom", notePreview: () => this.plugin.settings.notePreview, noteLiveEdit: () => this.plugin.settings.noteLiveEdit, formatBar: () => this.plugin.settings.formatBar, split: () => this.plugin.splitPrefs(), keepBlankLines: () => this.plugin.settings.keepBlankLines, keepEdgeSpaces: () => this.plugin.settings.keepEdgeSpaces, quickSettings: () => this.plugin.quickSettings(), centerOnSelect: () => this.plugin.settings.centerOnSelect, hideSyntax: () => this.plugin.settings.hideSyntax, widthHandleOnHover: () => this.plugin.settings.widthHandleOnHover, newNodeName: () => this.plugin.settings.newNodeName, autoNumber: () => this.plugin.settings.numberByTyping, copyPlain: () => this.plugin.settings.copyPlain, showNodebar: () => this.plugin.settings.showNodebar, nodebarLayout: () => mergeLayout(this.plugin.settings.nodebarLayout, nodebarDefault(Platform.isMobile)), toolbarLayout: () => mergeLayout(this.plugin.settings.toolbarLayout, TOOLBAR_DEFAULT), nodeColors: () => parseNodeColors(this.plugin.settings.nodeColors), textColors: () => parseColorList(this.plugin.settings.textColors), highlightColors: () => parseColorList(this.plugin.settings.highlightColors, true), colorMemory: this.plugin.colorMemory, marqueeDrag: () => this.plugin.settings.leftDrag === "select", caretAtEnd: () => this.plugin.settings.editCaret === "end", dragToFloat: () => this.plugin.settings.dragToFloat, calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""), onCalloutsHiddenChange: (hidden) => {
         if (this.file) this.plugin.setCalloutsHidden(this.file.path, hidden);
-      },
-      notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""),
-      noteCardFilter: () => this.plugin.settings.noteCardShow,
-      taskProgress: () => this.plugin.settings.taskProgress,
-      taskProgressPos: () => this.plugin.settings.taskProgressPos,
-      relShape: () => this.plugin.settings.relShape,
-      onNotesExpandedChange: (expanded) => {
+      }, notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""), noteCardFilter: () => this.plugin.settings.noteCardShow, taskProgress: () => this.plugin.settings.taskProgress, taskProgressPos: () => this.plugin.settings.taskProgressPos, relShape: () => this.plugin.settings.relShape, onNotesExpandedChange: (expanded) => {
         if (this.file) this.plugin.setNotesExpanded(this.file.path, expanded);
-      },
-      onNoteCardsChange: (cards) => {
+      }, onNoteCardsChange: (cards) => {
         if (this.file) this.plugin.setNoteCards(this.file.path, cards);
-      },
-      notePopoverSize: this.plugin.notePopoverSize,
-      ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev),
-      onToolbarPositionChange: (pos) => {
+      }, notePopoverSize: this.plugin.notePopoverSize, ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev), onToolbarPositionChange: (pos) => {
         this.plugin.settings.toolbarPosition = pos;
         void this.plugin.saveSettings();
         this.plugin.applyToolbarPosition(this);
-      },
-    });
+      } });
     if (this.plugin.settings.outlineOpen) this.openOutline();
   }
 
@@ -797,7 +735,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         if (merged !== this.data) {
           this.data = this.local = merged;
           this.reparse();
-          this.rootSeen = this.doc?.root.text ?? null;
         }
         this.requestSave();
         return;
@@ -807,7 +744,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.data = this.local = data;
     const prev = this.doc;
     this.doc = this.parseText(data);
-    this.rootSeen = this.doc.root.text;
     // 内容变了（不是打开文件）：没变的节点沿用编号，画布只重建改了的
     if (!clear && prev) adoptIds(prev.root, this.doc.root);
     this.lastFolds = foldedSignature(this.doc);
@@ -921,37 +857,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   /** 上次保存时折叠着的节点（路径），判断这次改动有没有改折叠 */
   private lastFolds: string | null = null;
 
-  /** 上次看到的中心主题文字：改中心主题时笔记跟着改名，要知道改之前是不是和文件名一样 */
-  private rootSeen: string | null = null;
-
-  /**
-   * 中心主题是一级标题、改之前和文件名一样（新建的图就是这样）：笔记跟着改名（设置「改中心主题时，和它同名的笔记一起改名」）。
-   * 撤销也走这里，改回去时文件名也改回去。新名字不能当文件名、或者重名时，标题照改，只是笔记不改名，提示一下
-   */
-  private followRootRename(): void {
-    const before = this.rootSeen;
-    const doc = this.doc;
-    this.rootSeen = doc ? doc.root.text : null;
-    const file = this.file;
-    if (!file || !doc || !doc.rootFromHeading || !this.plugin.settings.renameWithRoot) return;
-    if (before === null || before.trim() !== file.basename) return;
-    const name = doc.root.text.trim();
-    if (!name || name === file.basename) return;
-    const skip = (why: string): void => {
-      new Notice(t("notice.renameWithRootSkipped", { name, why }));
-    };
-    if (/[\\/:*?"<>|#^[\]]/.test(name)) return skip(t("notice.rootBadChars"));
-    const dir = file.parent && file.parent.path !== "/" ? `${file.parent.path}/` : "";
-    const path = normalizePath(`${dir}${name}.${file.extension}`);
-    const taken = this.app.vault.getAbstractFileByPath(path);
-    if (taken && taken !== file) return skip(t("notice.nameTaken"));
-    this.app.fileManager.renameFile(file, path).catch((e: unknown) => skip(String(e)));
-  }
-
   private onDocChange(doc: MindDoc): void {
-    // 中心主题是文件名（不是一级标题）时，改它就是给笔记改名（#27）；它本身不写进文件
-    if (this.file && !doc.rootFromHeading && doc.root.text !== this.file.basename) this.renameFromRoot(doc, this.file);
-    if (doc === this.doc) this.followRootRename();
     // 原文里这次没碰到的行保持原样（空行、缩进、行尾空格……），只有改动的地方按插件的格式写
     let next = blankBeforeNodeTables(preserveFormat(this.data, serializeMarkdown(doc), (text) => serializeMarkdown(this.parseText(text))));
     // 设置「列表项下的备注写成引用块」：这次改过的引用块备注后面补空行（合并时会被当成格式差异去掉）
@@ -970,32 +876,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       return;
     }
     this.requestSave();
-  }
-
-  private renameFromRoot(doc: MindDoc, file: TFile): void {
-    const name = doc.root.text.trim();
-    const revert = (msg?: string) => {
-      if (msg) new Notice(msg);
-      doc.root.text = file.basename;
-      this.contentEl.win.setTimeout(() => this.canvas?.render(), 0);
-    };
-    if (!name || name === file.basename) return revert();
-    if (/[\\/:*?"<>|#^[\]]/.test(name)) return revert(t("notice.rootBadName"));
-    const dir = file.parent && file.parent.path !== "/" ? `${file.parent.path}/` : "";
-    const path = normalizePath(`${dir}${name}.${file.extension}`);
-    const taken = this.app.vault.getAbstractFileByPath(path);
-    if (taken && taken !== file) return revert(t("notice.rootNameTaken", { name }));
-    doc.root.text = name;
-    this.app.fileManager.renameFile(file, path).catch((e: unknown) => revert(String(e)));
-  }
-
-  /** 笔记改名了（在哪改的都算）：中心主题是文件名时跟着变 */
-  async onRename(file: TFile): Promise<void> {
-    await super.onRename(file);
-    if (this.doc && !this.doc.rootFromHeading && this.doc.root.text !== file.basename) {
-      this.doc.root.text = file.basename;
-      this.canvas?.render();
-    }
   }
 
   private persistTheme(theme: ThemeId): void {
@@ -1030,7 +910,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (prev === null) return;
     this.data = this.local = prev;
     this.reparse();
-    this.followRootRename();
     this.imagesChanged();
     this.requestSave();
   }
@@ -1041,7 +920,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (next === null) return;
     this.data = this.local = next;
     this.reparse();
-    this.followRootRename();
     this.imagesChanged();
     this.requestSave();
   }
@@ -1057,7 +935,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   /** 按这个视图的规则解析一段文本（文件名作兜底标题、中心主题规则、新节点的写法） */
   private parseText(text: string): MindDoc {
     return parseMarkdown(text, {
-      fallbackTitle: this.file?.basename ?? "",
       ...this.plugin.rootRule(),
       // 只把标题当节点时新节点一律写成标题，能写到六级
       style: { maxHeadingLevel: this.plugin.settings.headingsOnly ? 6 : this.plugin.settings.maxHeadingLevel, indent: indentString(this.plugin.settings.indent) },

@@ -4,12 +4,12 @@ import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { preserveFormat } from "@/src/merge";
 import { addChild, addSibling, MindDoc, MindNode } from "@/src/engine/nodes";
 
-const canon = (s: string) => serializeMarkdown(parseMarkdown(s, { fallbackTitle: "t" }));
+const canon = (s: string) => serializeMarkdown(parseMarkdown(s, {  }));
 const last = (doc: MindDoc): MindNode => doc.root.children[doc.root.children.length - 1];
 
 /** 在脑图里做一步编辑再按保留格式写回，和插件里一样 */
 function edit(src: string, change: (doc: MindDoc) => void): string {
-  const doc = parseMarkdown(src, { fallbackTitle: "t" });
+  const doc = parseMarkdown(src, {  });
   change(doc);
   return preserveFormat(src, serializeMarkdown(doc), canon);
 }
