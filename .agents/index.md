@@ -55,6 +55,7 @@
       - [document-projection.ts](../src/engine/nodes/document-projection.ts)
       - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
+      - [selection.ts](../src/engine/nodes/selection.ts)
   - `features/`
     - `canvas/`
       - [canvas.ts](../src/features/canvas/canvas.ts)
@@ -268,6 +269,7 @@
       - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
       - [numbering.test.ts](../tests/engine/nodes/numbering.test.ts)
       - [root-sibling.test.ts](../tests/engine/nodes/root-sibling.test.ts)
+      - [selection.test.ts](../tests/engine/nodes/selection.test.ts)
       - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
   - `features/`
     - `canvas/`
@@ -349,7 +351,7 @@
 | `src/domain/content/format.ts` | 395 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 1585 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1010 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 11105 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 11102 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |

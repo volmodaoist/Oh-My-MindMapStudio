@@ -1,3 +1,4 @@
+import { reconcileSelection } from "@/src/engine/nodes";
 import type { ContentTarget } from "@/src/platform/rendering";
 import { paintSelection } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
@@ -1009,17 +1010,13 @@ export class MindMapCanvas {
 
   setDoc(doc: MindDoc, flushPending = true): void {
     if (flushPending) this.flush();
-    const paths = [...this.selected].map(pathOf);
-    const primaryPath = this.primary ? pathOf(this.primary) : null;
-    const focusPath = this.focusRoot ? pathOf(this.focusRoot) : null;
+    const state = reconcileSelection(doc.root, [...this.selected].map(node => node.id), this.primary?.id, this.focusRoot?.id);
     this.doc = doc;
     this.resolveNoteCards();
-    this.focusRoot = focusPath !== null ? findByPath(doc.root, focusPath) : null;
-    if (this.focusRoot === doc.root) this.focusRoot = null;
+    this.focusRoot = state.focus;
     this.editing = null;
-    this.selected = new Set(paths.map((p) => findByPath(doc.root, p)).filter((n): n is MindNode => !!n));
-    this.primary = primaryPath !== null ? findByPath(doc.root, primaryPath) : null;
-    if (this.primary && !this.selected.has(this.primary)) this.primary = null;
+    this.selected = state.selected;
+    this.primary = state.primary;
     this.render();
     if (this.search) this.runSearch(this.search.input.value, false);
     // 第一次打开：重启时可能在样式、字体还没就绪时就排了版，过一会儿核对一下尺寸

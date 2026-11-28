@@ -66,3 +66,4 @@ export type {
   GroupKind
 } from "./canvas-model";
 export { isTreeRoot, sceneRoots, sceneDepth, ensureForest, addTree } from "./forest";
+export { reconcileSelection } from "./selection";
