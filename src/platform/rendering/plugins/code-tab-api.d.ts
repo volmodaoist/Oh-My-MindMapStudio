@@ -69,7 +69,6 @@ export interface CodeTabApiRequest {
   api?: CodeTabApi;
 }
 
-
 export interface CompletionWordEntry {
   readonly label: string;
   readonly insertText?: string;
@@ -174,7 +173,6 @@ export enum CodeTabErrorCode {
   RenderFailed = "RENDER_FAILED",
 }
 
-
 /** 对外错误码使用独立枚举，序列化值保持稳定。 */
 export enum CompletionErrorCode {
   InvalidContext = "INVALID_CONTEXT",
@@ -185,4 +183,3 @@ export enum CompletionErrorCode {
   Stale = "STALE",
   Disposed = "DISPOSED",
 }
-

@@ -1,8 +1,19 @@
 export { documentRoots } from "./model";
 export type {
-  AnchorSide, BranchSide, DocumentBlock, MarkdownDocument, MarkdownNode, MarkdownNodeData,
-  MarkdownSource, MarkdownStyle, NodeAttributes, NodeSource, Position, RelationGeometry,
-  RelationRef, SummaryEntry,
+  AnchorSide,
+  BranchSide,
+  DocumentBlock,
+  MarkdownDocument,
+  MarkdownNode,
+  MarkdownNodeData,
+  MarkdownSource,
+  MarkdownStyle,
+  NodeAttributes,
+  NodeSource,
+  Position,
+  RelationGeometry,
+  RelationRef,
+  SummaryEntry,
 } from "./model";
 export { isNodeTextEdited, nodeMarkdown } from "./source";
 export { adoptDocumentIds } from "./identity";

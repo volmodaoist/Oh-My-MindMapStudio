@@ -8,13 +8,21 @@ export function subtreeToList(node: MindNode, indent = "\t", plain = false): str
   const lines: string[] = [];
   const walk = (n: MindNode, depth: number) => {
     // 单独复制概要主题：粘到别处就是普通节点，不带 summary-topic
-    lines.push(`${indent.repeat(depth)}- ${n.text}${plain ? "" : formatMarker(n, depth === 0 && isSummaryTopic(n))}`.trimEnd());
+    lines.push(
+      `${indent.repeat(depth)}- ${n.text}${plain ? "" : formatMarker(n, depth === 0 && isSummaryTopic(n))}`.trimEnd(),
+    );
     if (n.body) {
       const note = normalizeNote(n.body);
-      for (const l of note.split("\n")) lines.push(l === "" ? "" : `${indent.repeat(depth + 1)}${l}`);
-      if (isEscapedNote(note)) lines.push(indent.repeat(depth + 1));
+      for (const l of note.split("\n")) {
+        lines.push(l === "" ? "" : `${indent.repeat(depth + 1)}${l}`);
+      }
+      if (isEscapedNote(note)) {
+        lines.push(indent.repeat(depth + 1));
+      }
     }
-    for (const c of withTopics(n.children)) walk(c, depth + 1);
+    for (const c of withTopics(n.children)) {
+      walk(c, depth + 1);
+    }
   };
   walk(node, 0);
   return lines.join("\n") + "\n";
@@ -23,9 +31,13 @@ export function subtreeToList(node: MindNode, indent = "\t", plain = false): str
 /** 剪贴板文本 → 游离的节点列表：有标题/列表结构就按结构来，纯文本则每行一个节点 */
 export function parseClipboard(text: string): MindNode[] {
   const trimmed = text.replace(/\r/g, "").trim();
-  if (!trimmed) return [];
+  if (!trimmed) {
+    return [];
+  }
   const quoted = parseQuoteBlocks(trimmed);
-  if (quoted) return quoted;
+  if (quoted) {
+    return quoted;
+  }
   const doc = parseOutline(trimmed, {}, !/^#(?:[ \t]|$)/m.test(trimmed));
   if (doc.rootFromHeading) {
     doc.root.parent = null;
@@ -35,7 +47,9 @@ export function parseClipboard(text: string): MindNode[] {
   if (doc.root.body) {
     for (const line of doc.root.body.split("\n")) {
       const t = line.trim();
-      if (t) nodes.push(createNode({ parent: null, text: t, kind: "list" }));
+      if (t) {
+        nodes.push(createNode({ parent: null, text: t, kind: "list" }));
+      }
     }
   }
   for (const c of doc.root.children) {
@@ -61,7 +75,9 @@ const PDF_CROP_RE = /!\[\[[^\]|]+\.pdf#[^\]|]*rect=[^\]]*\]\]/i;
  */
 function parseQuoteBlocks(text: string): MindNode[] | null {
   const lines = text.split("\n");
-  if (!lines.every((l) => !l.trim() || /^ {0,3}>/.test(l))) return null;
+  if (!lines.every((l) => !l.trim() || /^ {0,3}>/.test(l))) {
+    return null;
+  }
   const blocks: string[][] = [];
   let cur: string[] | null = null;
   for (const l of lines) {
@@ -69,7 +85,9 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
       cur = null;
       continue;
     }
-    if (!cur) blocks.push((cur = []));
+    if (!cur) {
+      blocks.push((cur = []));
+    }
     cur.push(l.replace(/^ {0,3}> ?/, ""));
   }
   const nodes: MindNode[] = [];
@@ -93,7 +111,10 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
         .replace(/\s+/g, " ")
         .trim();
       // 显示文字里不能有 ] 和 |，否则链接就断了
-      const label = (rest || sel[2] || sel[1]).replace(/\|/g, "/").replace(/\]/g, ")").replace(/\[/g, "(");
+      const label = (rest || sel[2] || sel[1])
+        .replace(/\|/g, "/")
+        .replace(/\]/g, ")")
+        .replace(/\[/g, "(");
       nodes.push(createNode({ parent: null, text: `[[${sel[1]}|${label}]]`, kind: "list" }));
       continue;
     }
@@ -106,13 +127,24 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
       rest = inner.slice(1);
     } else {
       const first = inner.findIndex((l) => l.trim());
-      if (first < 0) continue;
+      if (first < 0) {
+        continue;
+      }
       title = inner[first].trim();
       rest = inner.slice(first + 1);
     }
     const note = rest.join("\n").trim();
-    if (!title && !note) continue;
-    nodes.push(createNode({ parent: null, text: title || note.split("\n")[0], kind: "list", body: note && title ? normalizeNote(note) : "" }));
+    if (!title && !note) {
+      continue;
+    }
+    nodes.push(
+      createNode({
+        parent: null,
+        text: title || note.split("\n")[0],
+        kind: "list",
+        body: note && title ? normalizeNote(note) : "",
+      }),
+    );
   }
   return nodes.length ? nodes : null;
 }
@@ -120,6 +152,9 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
 /** CommonMark 里能打断段落的 HTML 块（第 1–6 类）开头的标签名 */
 
 /** Parse a clipboard outline fragment; unlike a file document it may begin with a list or H2. */
-export function parseFragment(source: string, options: import("@/src/markdown/parse/options").ParseOptions = {}): import("@/src/engine/nodes").MindDoc {
+export function parseFragment(
+  source: string,
+  options: import("@/src/markdown/parse/options").ParseOptions = {},
+): import("@/src/engine/nodes").MindDoc {
   return parseOutline(source, options, true);
 }

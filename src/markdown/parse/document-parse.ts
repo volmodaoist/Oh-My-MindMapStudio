@@ -7,6 +7,8 @@ export function parseDocument(source: string, options: ParseOptions = {}): Markd
 }
 export function parseMarkdown(source: string, options: ParseOptions = {}): MindDoc {
   // Line mapping retains object identities from parsing; other callers project the same canonical document.
-  if (options.lines) return parseOutline(source, options);
+  if (options.lines) {
+    return parseOutline(source, options);
+  }
   return documentToCanvas(parseDocument(source, options), !!options.showHidden);
 }

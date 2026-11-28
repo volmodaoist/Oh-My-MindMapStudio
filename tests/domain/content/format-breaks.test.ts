@@ -7,11 +7,17 @@ import { balancedSlice, breakInsideFormats } from "@/src/domain/content";
 const RED = '<span style="color: #e03e3e">';
 
 test("跨 <br> 的颜色：每一行自己收尾、接上", () => {
-  assert.deepEqual(carryAcrossBreaks([`${RED}第一行`, "第二行</span>后面"]), [`${RED}第一行</span>`, `${RED}第二行</span>后面`]);
+  assert.deepEqual(carryAcrossBreaks([`${RED}第一行`, "第二行</span>后面"]), [
+    `${RED}第一行</span>`,
+    `${RED}第二行</span>后面`,
+  ]);
   assert.deepEqual(carryAcrossBreaks(["**粗", "体**"]), ["**粗**", "**体**"]);
   assert.deepEqual(carryAcrossBreaks(["a", "b"]), ["a", "b"]);
   // 嵌套：外层先开、内层先收
-  assert.deepEqual(carryAcrossBreaks([`${RED}<u>甲`, "乙</u></span>"]), [`${RED}<u>甲</u></span>`, `${RED}<u>乙</u></span>`]);
+  assert.deepEqual(carryAcrossBreaks([`${RED}<u>甲`, "乙</u></span>"]), [
+    `${RED}<u>甲</u></span>`,
+    `${RED}<u>乙</u></span>`,
+  ]);
 });
 
 test("编辑框里：<br> 变成换行，跨行的格式拆好", () => {

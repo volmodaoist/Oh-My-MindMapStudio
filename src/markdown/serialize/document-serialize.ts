@@ -10,5 +10,13 @@ export function normalizeDocument(document: MarkdownDocument): string {
 export function serializeDocument(document: MarkdownDocument): string {
   const { source } = document;
   const original = (source.frontmatter ?? "") + source.gap + source.body;
-  return preserveFormat(original, normalizeDocument(document), text => normalizeDocument(parseDocument(text, { style: document.style, headingsOnly: document.style.headingsOnly, quoteListNotes: document.style.quoteListNotes })));
+  return preserveFormat(original, normalizeDocument(document), (text) =>
+    normalizeDocument(
+      parseDocument(text, {
+        style: document.style,
+        headingsOnly: document.style.headingsOnly,
+        quoteListNotes: document.style.quoteListNotes,
+      }),
+    ),
+  );
 }

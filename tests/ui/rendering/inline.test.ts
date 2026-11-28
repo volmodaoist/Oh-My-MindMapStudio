@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ANSWER_MARKER, isAnswer, taskState, toggleMarker } from "@/src/core/content";
-import { mapSize, mayBeMap, setMapSize, mediaKind, noAutoplay, setFrameSize, TOKEN_RE } from "@/src/ui/rendering";
+import {
+  mapSize,
+  mayBeMap,
+  setMapSize,
+  mediaKind,
+  noAutoplay,
+  setFrameSize,
+  TOKEN_RE,
+} from "@/src/ui/rendering";
 
 /** 把一段文字里所有 token 抓出来：[命中的分组号, 匹配到的文本] */
 function tokens(text: string): [number, string][] {
@@ -55,8 +63,12 @@ test("结尾的斜杠和 # 锚点保留", () => {
 });
 
 test("[文字](url) 仍然整体匹配，URL 不再被单独抓一次", () => {
-  assert.deepEqual(tokens("[官网](https://obsidian.md)"), [[MD_LINK_GROUP, "[官网](https://obsidian.md)"]]);
-  assert.deepEqual(tokens("![图](https://a.cn/x.png)"), [[MD_IMAGE_GROUP, "![图](https://a.cn/x.png)"]]);
+  assert.deepEqual(tokens("[官网](https://obsidian.md)"), [
+    [MD_LINK_GROUP, "[官网](https://obsidian.md)"],
+  ]);
+  assert.deepEqual(tokens("![图](https://a.cn/x.png)"), [
+    [MD_IMAGE_GROUP, "![图](https://a.cn/x.png)"],
+  ]);
 });
 
 test("wiki 链接里的地址不受影响", () => {
@@ -107,7 +119,9 @@ test("iframe 前后的文字照常解析", () => {
 test("只认 iframe，别的标签当普通文字", () => {
   // <script> 不会变成 token，标签本身原样显示（renderInline 从不写 innerHTML，不存在执行风险）；
   // 里面的地址跟正文里的裸链一样会成链，仅此而已
-  assert.deepEqual(tokens('<script src="https://a.cn/x.js"></script>'), [[URL_GROUP, "https://a.cn/x.js"]]);
+  assert.deepEqual(tokens('<script src="https://a.cn/x.js"></script>'), [
+    [URL_GROUP, "https://a.cn/x.js"],
+  ]);
   assert.deepEqual(tokens("<b>粗</b>"), []);
   assert.deepEqual(tokens("<iframe>没有属性</iframe>"), []);
 });
@@ -135,7 +149,10 @@ test("setFrameSize 钳住上下限", () => {
 
 test("setFrameSize 给没写宽高的 iframe 补上", () => {
   const bare = '<iframe src="https://a.cn/x"></iframe>';
-  assert.equal(setFrameSize(bare, { w: 320, h: 180 }), '<iframe width="320" height="180" src="https://a.cn/x"></iframe>');
+  assert.equal(
+    setFrameSize(bare, { w: 320, h: 180 }),
+    '<iframe width="320" height="180" src="https://a.cn/x"></iframe>',
+  );
 });
 
 test("setFrameSize 只动 iframe，句子里的其他文字不变", () => {
@@ -152,7 +169,10 @@ test("默认补上 autoplay=0", () => {
 
 test("用户写了 autoplay 就不动它", () => {
   assert.equal(noAutoplay("https://a.cn/p?autoplay=1"), "https://a.cn/p?autoplay=1");
-  assert.equal(noAutoplay("https://a.cn/p?x=1&autoplay=1&y=2"), "https://a.cn/p?x=1&autoplay=1&y=2");
+  assert.equal(
+    noAutoplay("https://a.cn/p?x=1&autoplay=1&y=2"),
+    "https://a.cn/p?x=1&autoplay=1&y=2",
+  );
   // 只认真正的参数，路径里带 autoplay 字样的不算
   assert.equal(noAutoplay("https://a.cn/autoplay/x"), "https://a.cn/autoplay/x?autoplay=0");
 });
@@ -166,10 +186,16 @@ test("公式：$…$ 与 $$…$$ 都识别成一个公式，金额里的 $ 不�
 
 test("反斜杠转义：只留后面的标点，并且先于以那个标点开头的标记", () => {
   const ESC = 20;
-  assert.deepEqual(tokens(String.raw`行内块元素：\<td\>表格中的特例`), [[ESC, "\\<"], [ESC, "\\>"]]);
+  assert.deepEqual(tokens(String.raw`行内块元素：\<td\>表格中的特例`), [
+    [ESC, "\\<"],
+    [ESC, "\\>"],
+  ]);
   // \* 不会开启斜体，\[\[ 不会变成双链
   assert.deepEqual(tokens(String.raw`\*不是斜体*`), [[ESC, "\\*"]]);
-  assert.deepEqual(tokens(String.raw`\[\[不是链接]]`), [[ESC, "\\["], [ESC, "\\["]]);
+  assert.deepEqual(tokens(String.raw`\[\[不是链接]]`), [
+    [ESC, "\\["],
+    [ESC, "\\["],
+  ]);
   // 反斜杠后面不是标点就原样留着；行内代码和公式里的反斜杠不动
   assert.deepEqual(tokens(String.raw`C:\Users`), []);
   assert.deepEqual(tokens("`a\\*b`"), [[12, "`a\\*b`"]]);
@@ -187,8 +213,16 @@ test("选择题选项：[x] 正确、[ ] 错误，前面可以有标记 emoji，
 });
 
 test("自定义标记：只认 emoji 和非 ASCII 符号，和内置重复的跳过；加进来后能识别、切换，同组互斥可选", async () => {
-  const { parseCustomMarkers, setCustomMarkers, splitMarkers, toggleMarker, MARKER_GROUPS } = await import("@/src/core/content");
-  assert.deepEqual(parseCustomMarkers("🎯 📎, ★◆ A 1 # - 中 👨‍👩‍👧 ⭐ 🎯"), ["🎯", "📎", "★", "◆", "👨‍👩‍👧", "⭐"]);
+  const { parseCustomMarkers, setCustomMarkers, splitMarkers, toggleMarker, MARKER_GROUPS } =
+    await import("@/src/core/content");
+  assert.deepEqual(parseCustomMarkers("🎯 📎, ★◆ A 1 # - 中 👨‍👩‍👧 ⭐ 🎯"), [
+    "🎯",
+    "📎",
+    "★",
+    "◆",
+    "👨‍👩‍👧",
+    "⭐",
+  ]);
   const before = MARKER_GROUPS.length;
   setCustomMarkers(["🎯", "📎", "⭐"], false);
   assert.equal(MARKER_GROUPS.length, before + 1);
@@ -228,8 +262,30 @@ test("mediaKind：Obsidian 能播的视频、音频（#40），带 #片段、大
 });
 
 test("节点里的 ![[…]] 哪些要问宿主是不是脑图：笔记、.md、.xmind；图片、音视频、PDF、网址、别的扩展名不问", () => {
-  for (const l of ["子图", "子图#分支", "子图#^abc", "文件夹/子图.md", "竞品分析.xmind", "子图|400"]) assert.equal(mayBeMap(l), true, l);
-  for (const l of ["图.png", "图.JPG", "片段.mp4", "声音.mp3", "论文.pdf", "论文.pdf#page=2", "https://a.cn/x", "表格.csv", "白板.canvas", ""]) assert.equal(mayBeMap(l), false, l);
+  for (const l of [
+    "子图",
+    "子图#分支",
+    "子图#^abc",
+    "文件夹/子图.md",
+    "竞品分析.xmind",
+    "子图|400",
+  ]) {
+    assert.equal(mayBeMap(l), true, l);
+  }
+  for (const l of [
+    "图.png",
+    "图.JPG",
+    "片段.mp4",
+    "声音.mp3",
+    "论文.pdf",
+    "论文.pdf#page=2",
+    "https://a.cn/x",
+    "表格.csv",
+    "白板.canvas",
+    "",
+  ]) {
+    assert.equal(mayBeMap(l), false, l);
+  }
 });
 
 test("嵌入脑图预览的大小：没写 320×200，|400 高按 5:8，|480x300 都定，超出范围夹住", () => {
@@ -242,9 +298,18 @@ test("嵌入脑图预览的大小：没写 320×200，|400 高按 5:8，|480x300
 });
 
 test("拖完写回链接：只改指向这张图的那个嵌入，去掉大小就是恢复默认", () => {
-  assert.equal(setMapSize("看 ![[子图]] 和 ![[图.png|200]]", "子图", { w: 480, h: 300 }), "看 ![[子图|480x300]] 和 ![[图.png|200]]");
-  assert.equal(setMapSize("![[别的]] ![[子图|400]]", "子图", { w: 500.4, h: 260.6 }), "![[别的]] ![[子图|500x261]]");
+  assert.equal(
+    setMapSize("看 ![[子图]] 和 ![[图.png|200]]", "子图", { w: 480, h: 300 }),
+    "看 ![[子图|480x300]] 和 ![[图.png|200]]",
+  );
+  assert.equal(
+    setMapSize("![[别的]] ![[子图|400]]", "子图", { w: 500.4, h: 260.6 }),
+    "![[别的]] ![[子图|500x261]]",
+  );
   assert.equal(setMapSize("![[子图|480x300]]", "子图", null), "![[子图]]");
-  assert.equal(setMapSize("![[子图#分支|400]]", "子图#分支", { w: 300, h: 200 }), "![[子图#分支|300x200]]");
+  assert.equal(
+    setMapSize("![[子图#分支|400]]", "子图#分支", { w: 300, h: 200 }),
+    "![[子图#分支|300x200]]",
+  );
   assert.equal(setMapSize("没有嵌入", "子图", { w: 300, h: 200 }), "没有嵌入");
 });

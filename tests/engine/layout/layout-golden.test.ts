@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseMarkdown } from "@/src/markdown";
-import { DEFAULT_LAYOUT, layoutMap, layoutTree, LayoutOptions, LayoutResult, Size, Structure } from "@/src/engine/layout";
+import {
+  DEFAULT_LAYOUT,
+  layoutMap,
+  layoutTree,
+  LayoutOptions,
+  LayoutResult,
+  Size,
+  Structure,
+} from "@/src/engine/layout";
 import { MindNode, pathOf } from "@/src/engine/nodes";
 
 /**
@@ -13,8 +21,14 @@ import { MindNode, pathOf } from "@/src/engine/nodes";
  */
 const GOLDEN = path.join(process.cwd(), "tests/fixtures/layout-golden.json");
 
-const measure = (n: { text: string; depth: number }) => ({ w: 20 + n.text.length * 9, h: n.depth === 0 ? 56 : n.depth === 1 ? 36 : 28 });
-const measureSummary = (s: { summary?: { text: string } }) => ({ w: 16 + (s.summary?.text.length ?? 0) * 8, h: 24 });
+const measure = (n: { text: string; depth: number }) => ({
+  w: 20 + n.text.length * 9,
+  h: n.depth === 0 ? 56 : n.depth === 1 ? 36 : 28,
+});
+const measureSummary = (s: { summary?: { text: string } }) => ({
+  w: 16 + (s.summary?.text.length ?? 0) * 8,
+  h: 24,
+});
 
 const fixtures: Record<string, string> = {
   plain: `# 根\n\n## A\n- a1\n- a2\n\t- a21\n\t- a22\n- a3\n\n## B\n\n## C\n- c1\n\t- c11\n\t\t- c111\n\n## D\n- d1\n`,
@@ -85,7 +99,12 @@ const fixtures: Record<string, string> = {
 const structures: Structure[] = ["logic-right", "mindmap", "org-down", "tree-right"];
 const r = (v: number) => Math.round(v * 100) / 100;
 
-type Layout = (root: MindNode, measure: (n: MindNode) => Size, opts: LayoutOptions, measureSummary?: (start: MindNode) => Size) => LayoutResult;
+type Layout = (
+  root: MindNode,
+  measure: (n: MindNode) => Size,
+  opts: LayoutOptions,
+  measureSummary?: (start: MindNode) => Size,
+) => LayoutResult;
 
 function snapshot(layout: Layout = layoutTree): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -94,9 +113,19 @@ function snapshot(layout: Layout = layoutTree): Record<string, unknown> {
       const doc = parseMarkdown(src);
       const res = layout(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, measureSummary);
       out[`${name}/${structure}`] = {
-        placed: [...res.placed.values()].map((p) => [pathOf(p.node), r(p.x), r(p.y), r(p.w), r(p.h), p.side]).sort(),
+        placed: [...res.placed.values()]
+          .map((p) => [pathOf(p.node), r(p.x), r(p.y), r(p.w), r(p.h), p.side])
+          .sort(),
         boxes: res.boxes.map((b) => [pathOf(b.start), r(b.x), r(b.y), r(b.w), r(b.h), b.side]),
-        summaries: res.summaries.map((s) => [pathOf(s.start), s.side, r(s.brace.x), r(s.brace.y), r(s.brace.w), r(s.brace.h), s.label ? [r(s.label.x), r(s.label.y)] : null]),
+        summaries: res.summaries.map((s) => [
+          pathOf(s.start),
+          s.side,
+          r(s.brace.x),
+          r(s.brace.y),
+          r(s.brace.w),
+          r(s.brace.h),
+          s.label ? [r(s.label.x), r(s.label.y)] : null,
+        ]),
         bounds: [r(res.bounds.x), r(res.bounds.y), r(res.bounds.w), r(res.bounds.h)],
       };
     }
@@ -111,19 +140,31 @@ test("布局快照：没有新标记的笔记，四种结构下坐标和以前�
     return;
   }
   const golden = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, unknown>;
-  for (const key of Object.keys(golden)) assert.deepEqual(now[key], golden[key], key);
+  for (const key of Object.keys(golden)) {
+    assert.deepEqual(now[key], golden[key], key);
+  }
 });
 
 test("布局快照：画布实际用的 layoutMap 在没有自由主题时和快照完全一致", () => {
-  if (!existsSync(GOLDEN)) return;
+  if (!existsSync(GOLDEN)) {
+    return;
+  }
   const now = snapshot(layoutMap);
   const golden = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, unknown>;
-  for (const key of Object.keys(golden)) assert.deepEqual(now[key], golden[key], key);
+  for (const key of Object.keys(golden)) {
+    assert.deepEqual(now[key], golden[key], key);
+  }
 });
 
 test("布局快照：画布总会传标注尺寸函数，没有标注的笔记坐标仍和快照完全一致", () => {
-  if (!existsSync(GOLDEN)) return;
-  const now = snapshot((root, measure, opts, ms) => layoutMap(root, measure, opts, ms, () => ({ w: 300, h: 60 })));
+  if (!existsSync(GOLDEN)) {
+    return;
+  }
+  const now = snapshot((root, measure, opts, ms) =>
+    layoutMap(root, measure, opts, ms, () => ({ w: 300, h: 60 })),
+  );
   const golden = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, unknown>;
-  for (const key of Object.keys(golden)) assert.deepEqual(now[key], golden[key], key);
+  for (const key of Object.keys(golden)) {
+    assert.deepEqual(now[key], golden[key], key);
+  }
 });

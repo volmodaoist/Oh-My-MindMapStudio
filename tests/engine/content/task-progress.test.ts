@@ -5,10 +5,14 @@ import { progressLabel, taskProgress } from "@/src/engine/content";
 import type { MindNode } from "@/src/engine/nodes";
 
 const find = (n: MindNode, text: string): MindNode | null => {
-  if (n.text === text) return n;
+  if (n.text === text) {
+    return n;
+  }
   for (const c of n.children) {
     const r = find(c, text);
-    if (r) return r;
+    if (r) {
+      return r;
+    }
   }
   return null;
 };

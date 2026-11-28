@@ -9,7 +9,11 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 /** 在 scroller 里把 el 滚到中间（center）或刚好露出来（nearest），只动 scroller 自己 */
-export function scrollWithin(scroller: HTMLElement, el: HTMLElement, block: "center" | "nearest" = "center"): void {
+export function scrollWithin(
+  scroller: HTMLElement,
+  el: HTMLElement,
+  block: "center" | "nearest" = "center",
+): void {
   const s = scroller.getBoundingClientRect();
   const r = el.getBoundingClientRect();
   scrollRectWithin(scroller, r.top - s.top, r.bottom - s.top, block);
@@ -20,20 +24,35 @@ export function scrollParentWithin(el: HTMLElement, boundary: HTMLElement): HTML
   const win = el.ownerDocument.defaultView ?? window;
   for (let cur = el.parentElement; cur; cur = cur.parentElement) {
     const oy = win.getComputedStyle(cur).overflowY;
-    if ((oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight) return cur;
-    if (cur === boundary) return null;
+    if ((oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight) {
+      return cur;
+    }
+    if (cur === boundary) {
+      return null;
+    }
   }
   return null;
 }
 
 /** top/bottom 是相对 scroller 可视区顶部的坐标 */
-function scrollRectWithin(scroller: HTMLElement, top: number, bottom: number, block: "center" | "nearest"): void {
+function scrollRectWithin(
+  scroller: HTMLElement,
+  top: number,
+  bottom: number,
+  block: "center" | "nearest",
+): void {
   const h = scroller.clientHeight;
   let delta = 0;
-  if (block === "center") delta = (top + bottom) / 2 - h / 2;
-  else if (top < 0) delta = top;
-  else if (bottom > h) delta = Math.min(bottom - h, top);
-  if (Math.abs(delta) >= 1) scroller.scrollTop += delta;
+  if (block === "center") {
+    delta = (top + bottom) / 2 - h / 2;
+  } else if (top < 0) {
+    delta = top;
+  } else if (bottom > h) {
+    delta = Math.min(bottom - h, top);
+  }
+  if (Math.abs(delta) >= 1) {
+    scroller.scrollTop += delta;
+  }
 }
 
 /**
@@ -42,7 +61,9 @@ function scrollRectWithin(scroller: HTMLElement, top: number, bottom: number, bl
  */
 export function scrollEditorLineToCenter(cm: EditorView, line: number): void {
   const go = () => {
-    if (!cm.dom.isConnected || line + 1 > cm.state.doc.lines) return;
+    if (!cm.dom.isConnected || line + 1 > cm.state.doc.lines) {
+      return;
+    }
     const block = cm.lineBlockAt(cm.state.doc.line(line + 1).from);
     const sd = cm.scrollDOM;
     const top = cm.documentTop - sd.getBoundingClientRect().top + block.top;
@@ -62,11 +83,16 @@ export function scrollEditorLineToCenter(cm: EditorView, line: number): void {
  * 画布会自己把正在编辑的节点挪进视野。旧版 CodeMirror 没有 scrollHandler 时什么也不加
  */
 export function scrollInsideEditor(): Extension {
-  const facet = (EditorView as unknown as { scrollHandler?: typeof EditorView.scrollHandler }).scrollHandler;
-  if (!facet) return [];
+  const facet = (EditorView as unknown as { scrollHandler?: typeof EditorView.scrollHandler })
+    .scrollHandler;
+  if (!facet) {
+    return [];
+  }
   return facet.of((view, range) => {
     const c = view.coordsAtPos(range.head);
-    if (!c) return true;
+    if (!c) {
+      return true;
+    }
     // 从编辑框往外，只滚脑图 / 大纲里面那些本来就能滚的容器（大纲列表），到脑图 / 大纲的边界为止
     const win = view.dom.ownerDocument.defaultView ?? window;
     let top = c.top;
@@ -80,7 +106,9 @@ export function scrollInsideEditor(): Extension {
         top -= el.scrollTop - before;
         bottom -= el.scrollTop - before;
       }
-      if (el.classList.contains("gg-mm-root") || el.classList.contains("mm-outline")) break;
+      if (el.classList.contains("gg-mm-root") || el.classList.contains("mm-outline")) {
+        break;
+      }
     }
     return true;
   });

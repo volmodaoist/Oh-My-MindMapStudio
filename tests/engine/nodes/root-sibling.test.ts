@@ -4,7 +4,7 @@ import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { addTree } from "@/src/engine/nodes";
 
 // H1 同级仍是独立树；画布容器不带文件名。
-const opts = {  };
+const opts = {};
 
 test("加在后面：原来的一级标题和新的一级标题并列，子树不动", () => {
   const doc = parseMarkdown("# 甲\n\n## 甲1\n\n- 甲1a\n", opts);
@@ -12,14 +12,23 @@ test("加在后面：原来的一级标题和新的一级标题并列，子树�
   n.text = "乙";
   assert.equal(doc.rootFromHeading, false);
   assert.equal(doc.root.text, "");
-  assert.deepEqual(doc.root.children.map((c) => c.text), ["甲", "乙"]);
+  assert.deepEqual(
+    doc.root.children.map((c) => c.text),
+    ["甲", "乙"],
+  );
   const out = serializeMarkdown(doc);
   assert.equal(out, "# 甲\n\n## 甲1\n\n- 甲1a\n\n# 乙\n");
   const again = parseMarkdown(out, opts);
   assert.equal(again.rootFromHeading, false);
   assert.equal(again.root.text, "");
-  assert.deepEqual(again.root.children.map((c) => c.text), ["甲", "乙"]);
-  assert.deepEqual(again.root.children[0].children.map((c) => c.text), ["甲1"]);
+  assert.deepEqual(
+    again.root.children.map((c) => c.text),
+    ["甲", "乙"],
+  );
+  assert.deepEqual(
+    again.root.children[0].children.map((c) => c.text),
+    ["甲1"],
+  );
 });
 
 test("加在前面（Shift+Enter）", () => {
@@ -41,7 +50,10 @@ test("frontmatter、备注保留", () => {
   const src = "---\nmindmap: true\n---\n\n# 甲\n\n甲的备注\n\n## 甲1\n";
   const doc = parseMarkdown(src, opts);
   addTree(doc)!.text = "乙";
-  assert.equal(serializeMarkdown(doc), "---\nmindmap: true\n---\n\n# 甲\n\n甲的备注\n\n## 甲1\n\n# 乙\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "---\nmindmap: true\n---\n\n# 甲\n\n甲的备注\n\n## 甲1\n\n# 乙\n",
+  );
 });
 
 test("独立 H1 有自由主题时也能添加同级，不改变原子树", () => {

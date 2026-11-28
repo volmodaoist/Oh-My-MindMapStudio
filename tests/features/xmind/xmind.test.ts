@@ -17,13 +17,39 @@ function makeZip(files: Record<string, string>, stored = false): ArrayBuffer {
     const data = stored ? raw : new Uint8Array(deflateRawSync(raw));
     const method = stored ? 0 : 8;
     const local = new Uint8Array([
-      ...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(method), ...u16(0), ...u16(0), ...u32(0),
-      ...u32(data.length), ...u32(raw.length), ...u16(nameB.length), ...u16(0), ...nameB, ...data,
+      ...u32(0x04034b50),
+      ...u16(20),
+      ...u16(0),
+      ...u16(method),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(data.length),
+      ...u32(raw.length),
+      ...u16(nameB.length),
+      ...u16(0),
+      ...nameB,
+      ...data,
     ]);
     const central = new Uint8Array([
-      ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(method), ...u16(0), ...u16(0), ...u32(0),
-      ...u32(data.length), ...u32(raw.length), ...u16(nameB.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0),
-      ...u32(offset), ...nameB,
+      ...u32(0x02014b50),
+      ...u16(20),
+      ...u16(20),
+      ...u16(0),
+      ...u16(method),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(data.length),
+      ...u32(raw.length),
+      ...u16(nameB.length),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(offset),
+      ...nameB,
     ]);
     locals.push(local);
     centrals.push(central);
@@ -31,7 +57,14 @@ function makeZip(files: Record<string, string>, stored = false): ArrayBuffer {
   }
   const cdSize = centrals.reduce((s, c) => s + c.length, 0);
   const eocd = new Uint8Array([
-    ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(locals.length), ...u16(locals.length), ...u32(cdSize), ...u32(offset), ...u16(0),
+    ...u32(0x06054b50),
+    ...u16(0),
+    ...u16(0),
+    ...u16(locals.length),
+    ...u16(locals.length),
+    ...u32(cdSize),
+    ...u32(offset),
+    ...u16(0),
   ]);
   const total = offset + cdSize + eocd.length;
   const out = new Uint8Array(total);
@@ -54,7 +87,12 @@ const CONTENT_JSON = JSON.stringify([
           {
             title: "A",
             style: { properties: { fill: "#F9A3A3" } },
-            children: { attached: [{ title: "A1" }, { title: "A2", branch: "folded", children: { attached: [{ title: "A21" }] } }] },
+            children: {
+              attached: [
+                { title: "A1" },
+                { title: "A2", branch: "folded", children: { attached: [{ title: "A21" }] } },
+              ],
+            },
           },
           { title: "B", labels: ["重要"] },
         ],
@@ -132,7 +170,11 @@ test("外框转成 %%box:1%%、概要转成 %%sum:1%%，不支持的内容计数
           { range: "(2,2)", topicId: "s2" },
         ],
         children: {
-          attached: [{ id: "a", title: "A", boundaries: [{ range: "master" }] }, { id: "b", title: "B" }, { id: "c", title: "C" }],
+          attached: [
+            { id: "a", title: "A", boundaries: [{ range: "master" }] },
+            { id: "b", title: "B" },
+            { id: "c", title: "C" },
+          ],
           detached: [{ id: "f", title: "自由", position: { x: 320.4, y: -150 } }],
           summary: [
             { id: "s1", title: "前两个" },
@@ -145,7 +187,13 @@ test("外框转成 %%box:1%%、概要转成 %%sum:1%%，不支持的内容计数
   ]);
   const [sheet] = await parseXmind(makeZip({ "content.json": json }));
   // 中心主题下的自由主题能转过来，不再算丢失
-  assert.deepEqual(sheet.lost, { detached: 0, relationships: 2, summaries: 0, comments: 0, images: 0 });
+  assert.deepEqual(sheet.lost, {
+    detached: 0,
+    relationships: 2,
+    summaries: 0,
+    comments: 0,
+    images: 0,
+  });
   assert.equal(
     xmindSheetToMarkdown(sheet, { maxHeadingLevel: 2 }),
     `---
@@ -172,7 +220,10 @@ mindmap: true
 `,
   );
   assert.ok(describeLost(sheet.lost).length > 0);
-  assert.equal(describeLost({ detached: 0, relationships: 0, summaries: 0, comments: 0, images: 0 }), "");
+  assert.equal(
+    describeLost({ detached: 0, relationships: 0, summaries: 0, comments: 0, images: 0 }),
+    "",
+  );
 
   const xml = `<xmap-content><sheet id="s"><title>X</title>
     <topic id="t1"><title>根</title>
@@ -190,7 +241,10 @@ mindmap: true
   // 两端都是主题的关联线转过来了，不算丢
   assert.deepEqual(x.lost, { detached: 1, relationships: 0, summaries: 0, comments: 1, images: 0 });
   assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 浮\n%%pos:-240,90%%/);
-  assert.match(xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }), /## 甲\n%%rel:r1%%\n%%sum:2 \| "概括"%%\n%%box:2 \| "两个"%%\n\n## 乙\n%%id:r1%%/);
+  assert.match(
+    xmindSheetToMarkdown(x, { maxHeadingLevel: 2 }),
+    /## 甲\n%%rel:r1%%\n%%sum:2 \| "概括"%%\n%%box:2 \| "两个"%%\n\n## 乙\n%%id:r1%%/,
+  );
 });
 
 test("标注：content.json 的 children.callout、content.xml 的 topics type=callout 导入成 %%callout%%，多条按行合并", async () => {
@@ -202,7 +256,13 @@ test("标注：content.json 的 children.callout、content.xml 的 topics type=c
         children: {
           callout: [{ title: "根的标注" }],
           attached: [
-            { title: "A", children: { callout: [{ title: "第一条\n换行" }, { title: "第二条" }], attached: [{ title: "A1" }] } },
+            {
+              title: "A",
+              children: {
+                callout: [{ title: "第一条\n换行" }, { title: "第二条" }],
+                attached: [{ title: "A1" }],
+              },
+            },
             { title: "B" },
           ],
         },
@@ -250,7 +310,13 @@ test("关联线：两端都是主题的转成 %%rel%% / %%id%%，连到找不到
       rootTopic: {
         id: "root",
         title: "根",
-        children: { attached: [{ id: "a", title: "甲" }, { id: "b", title: "乙" }, { id: "c", title: "丙" }] },
+        children: {
+          attached: [
+            { id: "a", title: "甲" },
+            { id: "b", title: "乙" },
+            { id: "c", title: "丙" },
+          ],
+        },
       },
       relationships: [
         { id: "r1", end1Id: "a", end2Id: "c", title: "依赖" },
@@ -263,7 +329,7 @@ test("关联线：两端都是主题的转成 %%rel%% / %%id%%，连到找不到
   assert.equal(sheet.lost.relationships, 1);
   assert.equal(
     xmindSheetToMarkdown(sheet, { maxHeadingLevel: 2 }),
-    "---\nmindmap: true\n---\n\n# 根\n\n## 甲\n%%rel:r1 | \"依赖\"%%\n\n## 乙\n%%rel:r1%%\n\n## 丙\n%%id:r1%%\n",
+    '---\nmindmap: true\n---\n\n# 根\n\n## 甲\n%%rel:r1 | "依赖"%%\n\n## 乙\n%%rel:r1%%\n\n## 丙\n%%id:r1%%\n',
   );
 });
 
@@ -275,7 +341,11 @@ test("图片节点：两种格式都读出图片，按 XMind 的位置放在文�
         title: "根",
         children: {
           attached: [
-            { id: "a", title: "", image: { src: "xap:resources/one.png", width: 240, height: 140 } },
+            {
+              id: "a",
+              title: "",
+              image: { src: "xap:resources/one.png", width: 240, height: 140 },
+            },
             { id: "b", title: "图在下", image: { src: "xap:resources/two.jpg", align: "bottom" } },
             { id: "c", title: "图在上", image: { src: "xap:resources/two.jpg", width: 120.4 } },
             { id: "d", title: "缺图", image: { src: "xap:resources/missing.png" } },
@@ -285,8 +355,13 @@ test("图片节点：两种格式都读出图片，按 XMind 的位置放在文�
       },
     },
   ]);
-  const [s1] = await parseXmind(makeZip({ "content.json": json, "resources/one.png": "PNG1", "resources/two.jpg": "JPG2" }));
-  assert.deepEqual([...(s1.images?.keys() ?? [])].sort(), ["resources/one.png", "resources/two.jpg"]);
+  const [s1] = await parseXmind(
+    makeZip({ "content.json": json, "resources/one.png": "PNG1", "resources/two.jpg": "JPG2" }),
+  );
+  assert.deepEqual([...(s1.images?.keys() ?? [])].sort(), [
+    "resources/one.png",
+    "resources/two.jpg",
+  ]);
   assert.equal(new TextDecoder().decode(s1.images?.get("resources/one.png")), "PNG1");
   assert.equal(s1.lost.images, 1);
   assert.match(describeLost(s1.lost), /1 张图片|1 images/);
@@ -334,12 +409,58 @@ test("结构：整张图的 structureClass 记进 frontmatter，分支的转成 
         structureClass: "org.xmind.ui.logic.right",
         children: {
           attached: [
-            { id: "a", title: "进度", structureClass: "org.xmind.ui.timeline.horizontal", children: { attached: [{ id: "a1", title: "一月", structureClass: "org.xmind.ui.fishbone.structure.NE.normal" }, { id: "a2", title: "二月" }] } },
-            { id: "b", title: "原因", structureClass: "org.xmind.ui.fishbone.rightHeaded", children: { attached: [{ id: "b1", title: "人" }] } },
-            { id: "c", title: "同上级", structureClass: "org.xmind.ui.logic.right", children: { attached: [{ id: "c1", title: "子", structureClass: "org.xmind.ui.org-chart.down", children: { attached: [{ id: "c2", title: "孙" }] } }] } },
-            { id: "d", title: "表格", structureClass: "org.xmind.ui.spreadsheet", children: { attached: [{ id: "d1", title: "格" }] } },
+            {
+              id: "a",
+              title: "进度",
+              structureClass: "org.xmind.ui.timeline.horizontal",
+              children: {
+                attached: [
+                  {
+                    id: "a1",
+                    title: "一月",
+                    structureClass: "org.xmind.ui.fishbone.structure.NE.normal",
+                  },
+                  { id: "a2", title: "二月" },
+                ],
+              },
+            },
+            {
+              id: "b",
+              title: "原因",
+              structureClass: "org.xmind.ui.fishbone.rightHeaded",
+              children: { attached: [{ id: "b1", title: "人" }] },
+            },
+            {
+              id: "c",
+              title: "同上级",
+              structureClass: "org.xmind.ui.logic.right",
+              children: {
+                attached: [
+                  {
+                    id: "c1",
+                    title: "子",
+                    structureClass: "org.xmind.ui.org-chart.down",
+                    children: { attached: [{ id: "c2", title: "孙" }] },
+                  },
+                ],
+              },
+            },
+            {
+              id: "d",
+              title: "表格",
+              structureClass: "org.xmind.ui.spreadsheet",
+              children: { attached: [{ id: "d1", title: "格" }] },
+            },
           ],
-          detached: [{ id: "f", title: "自由", structureClass: "org.xmind.ui.tree.right", position: { x: 300, y: 200 }, children: { attached: [{ id: "f1", title: "自由子" }] } }],
+          detached: [
+            {
+              id: "f",
+              title: "自由",
+              structureClass: "org.xmind.ui.tree.right",
+              position: { x: 300, y: 200 },
+              children: { attached: [{ id: "f1", title: "自由子" }] },
+            },
+          ],
         },
       },
     },
@@ -349,11 +470,19 @@ test("结构：整张图的 structureClass 记进 frontmatter，分支的转成 
   assert.match(md, /^---\nmindmap: true\nmindmap-structure: logic-right\n---/);
   assert.match(md, /## 进度\n%%layout:timeline-h-alt%%/, "横向时间轴（不带 up / down）= 上下交错");
   assert.match(md, /## 原因\n%%layout:fishbone%%/, "鱼骨图在分支上不分鱼头朝向");
-  assert.doesNotMatch(md, /一月[^\n]*\n%%layout/, "时间轴的主主题不单独设（XMind 自动加的鱼骨细分结构也不认）");
+  assert.doesNotMatch(
+    md,
+    /一月[^\n]*\n%%layout/,
+    "时间轴的主主题不单独设（XMind 自动加的鱼骨细分结构也不认）",
+  );
   assert.doesNotMatch(md, /## 同上级\n%%layout/, "和上级一样的不写");
   assert.match(md, /### 子\n%%layout:org-down%%/);
   assert.doesNotMatch(md, /## 表格\n%%layout/, "插件没有的结构跟随上级");
-  assert.match(md, /## 自由\n(?:%%pos:[^\n]+%%\n)?%%layout:tree-right%%/, "自由主题也能带自己的结构");
+  assert.match(
+    md,
+    /## 自由\n(?:%%pos:[^\n]+%%\n)?%%layout:tree-right%%/,
+    "自由主题也能带自己的结构",
+  );
 });
 
 test("结构：content.xml（XMind 8）的 structure-class；没有结构的文件照旧", async () => {
@@ -373,7 +502,16 @@ test("结构：content.xml（XMind 8）的 structure-class；没有结构的文�
   const md = xmindSheetToMarkdown(sheet);
   assert.match(md, /mindmap-structure: mindmap/);
   assert.match(md, /## 甲\n%%layout:org-down%%/);
-  const plain = await parseXmind(makeZip({ "content.json": JSON.stringify([{ title: "t", rootTopic: { id: "r", title: "根", children: { attached: [{ id: "a", title: "甲" }] } } }]) }));
+  const plain = await parseXmind(
+    makeZip({
+      "content.json": JSON.stringify([
+        {
+          title: "t",
+          rootTopic: { id: "r", title: "根", children: { attached: [{ id: "a", title: "甲" }] } },
+        },
+      ]),
+    }),
+  );
   const pm = xmindSheetToMarkdown(plain[0]);
   assert.match(pm, /^---\nmindmap: true\n---/);
   assert.doesNotMatch(pm, /layout=|mindmap-structure/);

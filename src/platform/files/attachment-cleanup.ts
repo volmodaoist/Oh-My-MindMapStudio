@@ -9,7 +9,16 @@
 
 import type { App, TFile } from "obsidian";
 
-export const CLEANUP_IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
+export const CLEANUP_IMAGE_EXTS = new Set([
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "svg",
+  "bmp",
+  "avif",
+]);
 
 /** 单个文件超过这个大小不清理（留不住备份，撤销就恢复不了） */
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
@@ -21,18 +30,24 @@ export function embedTargets(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/!\[\[([^\]\n]+?)\]\]/g)) {
     const p = m[1].split("|")[0].split("#")[0].trim();
-    if (p) out.add(p);
+    if (p) {
+      out.add(p);
+    }
   }
   for (const m of text.matchAll(/!\[[^\]\n]*\]\(\s*(<[^>\n]+>|[^)\s]+)(?:\s+"[^"\n]*")?\s*\)/g)) {
     let p = m[1].replace(/^<|>$/g, "");
-    if (/^[a-z][a-z0-9+.-]*:/i.test(p)) continue;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(p)) {
+      continue;
+    }
     try {
       p = decodeURI(p);
     } catch {
       /* 留原样 */
     }
     p = p.split("#")[0].trim();
-    if (p) out.add(p);
+    if (p) {
+      out.add(p);
+    }
   }
   return [...out];
 }
@@ -59,7 +74,9 @@ export class AttachmentJanitor {
     const out = new Map<TFile, string[]>();
     for (const lp of embedTargets(text)) {
       const f = this.app.metadataCache.getFirstLinkpathDest(lp, source);
-      if (!f || !CLEANUP_IMAGE_EXTS.has(f.extension.toLowerCase())) continue;
+      if (!f || !CLEANUP_IMAGE_EXTS.has(f.extension.toLowerCase())) {
+        continue;
+      }
       const list = out.get(f) ?? [];
       list.push(lp);
       out.set(f, list);
@@ -80,10 +97,14 @@ export class AttachmentJanitor {
       for (const lp of embedTargets(text)) {
         const key = `${source}\u0001${lp}`;
         const b = this.backups.get(key);
-        if (!b || this.app.metadataCache.getFirstLinkpathDest(lp, source)) continue;
+        if (!b || this.app.metadataCache.getFirstLinkpathDest(lp, source)) {
+          continue;
+        }
         if (!this.app.vault.getAbstractFileByPath(b.path)) {
           const dir = b.path.includes("/") ? b.path.slice(0, b.path.lastIndexOf("/")) : "";
-          if (dir && !this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir).catch(() => undefined);
+          if (dir && !this.app.vault.getAbstractFileByPath(dir)) {
+            await this.app.vault.createFolder(dir).catch(() => undefined);
+          }
           await this.app.vault.createBinary(b.path, b.data);
           n++;
         }
@@ -97,12 +118,18 @@ export class AttachmentJanitor {
   private async usedElsewhere(file: TFile, source: string): Promise<boolean> {
     const resolved = this.app.metadataCache.resolvedLinks;
     for (const [from, targets] of Object.entries(resolved)) {
-      if (from !== source && targets[file.path]) return true;
+      if (from !== source && targets[file.path]) {
+        return true;
+      }
     }
     for (const c of this.app.vault.getFiles()) {
-      if (c.extension !== "canvas") continue;
+      if (c.extension !== "canvas") {
+        continue;
+      }
       const text = await this.app.vault.cachedRead(c).catch(() => "");
-      if (text.includes(file.path) || text.includes(file.name)) return true;
+      if (text.includes(file.path) || text.includes(file.name)) {
+        return true;
+      }
     }
     return false;
   }
@@ -116,15 +143,23 @@ export class AttachmentJanitor {
       let n = 0;
       const now = this.images(currentText(), source);
       for (const [file, links] of removed) {
-        if (now.has(file) || !this.app.vault.getAbstractFileByPath(file.path)) continue;
-        if (file.stat.size > MAX_FILE_BYTES) continue;
-        if (await this.usedElsewhere(file, source)) continue;
+        if (now.has(file) || !this.app.vault.getAbstractFileByPath(file.path)) {
+          continue;
+        }
+        if (file.stat.size > MAX_FILE_BYTES) {
+          continue;
+        }
+        if (await this.usedElsewhere(file, source)) {
+          continue;
+        }
         const data = await this.app.vault.readBinary(file);
         const b: Backup = { path: file.path, data };
         for (const lp of links) {
           const key = `${source}\u0001${lp}`;
           const old = this.backups.get(key);
-          if (old) this.drop(old);
+          if (old) {
+            this.drop(old);
+          }
           this.backups.set(key, b);
         }
         this.bytes += data.byteLength;
@@ -132,7 +167,9 @@ export class AttachmentJanitor {
         await this.app.fileManager.trashFile(file);
         n++;
       }
-      if (n) this.notice(n);
+      if (n) {
+        this.notice(n);
+      }
       return n;
     });
   }
@@ -140,7 +177,9 @@ export class AttachmentJanitor {
   /** 来源笔记改名：备份的键跟着改 */
   rename(oldSource: string, newSource: string): void {
     for (const [k, b] of [...this.backups]) {
-      if (!k.startsWith(`${oldSource}\u0001`)) continue;
+      if (!k.startsWith(`${oldSource}\u0001`)) {
+        continue;
+      }
       this.backups.delete(k);
       this.backups.set(`${newSource}\u0001${k.slice(oldSource.length + 1)}`, b);
     }
@@ -154,7 +193,9 @@ export class AttachmentJanitor {
         had = true;
       }
     }
-    if (had) this.bytes -= b.data.byteLength;
+    if (had) {
+      this.bytes -= b.data.byteLength;
+    }
   }
 
   private trim(): void {

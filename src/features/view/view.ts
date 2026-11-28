@@ -1,7 +1,16 @@
 import { MiniMap } from "@/src/ui/minimap";
 import type { SidebarOutlineSource } from "@/src/platform/workspace";
 import { DocumentSession, type DocumentChange } from "@/src/services/document";
-import { HoverPopover, Menu, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
+import {
+  HoverPopover,
+  Menu,
+  Notice,
+  Platform,
+  Scope,
+  TextFileView,
+  TFile,
+  WorkspaceLeaf,
+} from "obsidian";
 import { mergeLayout, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
 import { buildSvg, svgToPdf, svgToPng } from "@/src/features/export";
 import { preserveFormat } from "@/src/markdown/merge";
@@ -16,8 +25,23 @@ import { type InlineFormat } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";
 import { OutlinePanel } from "@/src/ui/outline";
 import { isStructure, Structure } from "@/src/engine/layout";
-import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "@/src/markdown";
-import { pathOf, walk, type MindDoc, documentToCanvas, documentFromCanvas } from "@/src/engine/nodes";
+import {
+  blankAfterQuotedNotes,
+  frontmatterValue,
+  parseMarkdown,
+  matchLine,
+  pathAtLine,
+  serializeMarkdown,
+  setFrontmatterValue,
+  strippedMarkerRenames,
+} from "@/src/markdown";
+import {
+  pathOf,
+  walk,
+  type MindDoc,
+  documentToCanvas,
+  documentFromCanvas,
+} from "@/src/engine/nodes";
 import type { EdgeOptions, ThemeId } from "@/src/ui/themes";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
 import type MindMapPlugin from "@/src/main";
@@ -38,7 +62,9 @@ export function useFallbackViewType(): void {
 function foldedSignature(doc: MindDoc): string {
   const out: string[] = [];
   walk(doc.root, (n) => {
-    if (n.folded) out.push(pathOf(n));
+    if (n.folded) {
+      out.push(pathOf(n));
+    }
   });
   return out.join("\n");
 }
@@ -59,7 +85,10 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   private loadEpoch = 0;
   private doc: MindDoc | null = null;
 
-  constructor(leaf: WorkspaceLeaf, private plugin: MindMapPlugin) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    private plugin: MindMapPlugin,
+  ) {
     super(leaf);
     // 文件在外部被改动时不要 Obsidian 按字符合并（两边改同一行会拼成一团），由 setViewData 按行合并、冲突时保留脑图的
     (this as unknown as { isPlaintext: boolean }).isPlaintext = false;
@@ -79,19 +108,36 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // 只能在视图的 Scope 里截；用户自己把 ⌘↵ 绑给了本插件别的命令就执行那个
     this.scope.register(["Mod"], "Enter", (ev) => {
       const own = this.plugin.ownHotkeyCommand(ev);
-      const commands = (this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }).commands;
-      if (own && own !== `${this.plugin.manifest.id}:insert-parent` && commands?.executeCommandById) commands.executeCommandById(own);
-      else this.canvas?.handleModEnter(ev);
+      const commands = (
+        this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }
+      ).commands;
+      if (
+        own &&
+        own !== `${this.plugin.manifest.id}:insert-parent` &&
+        commands?.executeCommandById
+      ) {
+        commands.executeCommandById(own);
+      } else {
+        this.canvas?.handleModEnter(ev);
+      }
       return false;
     });
     // ⌘B / ⌘I 是 Obsidian 编辑器「加粗 / 斜体」的默认热键，在脑图里也会被它截走（然后因为没有编辑器什么都不做），
     // 得在这里截下来自己处理；用户把这两个键绑给了本插件的命令就执行那个
-    for (const [k, kind] of [["b", "bold"], ["i", "italic"]] as const) {
+    for (const [k, kind] of [
+      ["b", "bold"],
+      ["i", "italic"],
+    ] as const) {
       this.scope.register(["Mod"], k, (ev) => {
         const own = this.plugin.ownHotkeyCommand(ev);
-        const commands = (this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }).commands;
-        if (own && commands?.executeCommandById) commands.executeCommandById(own);
-        else this.canvas?.formatText({ kind });
+        const commands = (
+          this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }
+        ).commands;
+        if (own && commands?.executeCommandById) {
+          commands.executeCommandById(own);
+        } else {
+          this.canvas?.formatText({ kind });
+        }
         return false;
       });
     }
@@ -107,7 +153,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   focusSelected(): void {
     const n = this.canvas?.getPrimary();
-    if (n) this.canvas?.focusOn(n);
+    if (n) {
+      this.canvas?.focusOn(n);
+    }
   }
 
   exitFocus(): void {
@@ -121,24 +169,37 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   async toggleOutline(): Promise<void> {
     const sidebar = this.app.workspace.rightSplit;
-    if (sidebar.collapsed) sidebar.expand();
-    else sidebar.collapse();
+    if (sidebar.collapsed) {
+      sidebar.expand();
+    } else {
+      sidebar.collapse();
+    }
     this.plugin.outlineSidebar?.refresh();
   }
 
   outlineSource(): SidebarOutlineSource | null {
     const canvas = this.canvas;
-    if (!canvas) return null;
+    if (!canvas) {
+      return null;
+    }
     return {
       key: canvas,
-      mount: container => {
+      mount: (container) => {
         const panel = new OutlinePanel(container, canvas, () => void this.toggleOutline(), {
           sync: () => this.plugin.settings.outlineFoldSync,
-          setSync: on => { this.plugin.settings.outlineFoldSync = on; void this.plugin.saveSettings(); },
+          setSync: (on) => {
+            this.plugin.settings.outlineFoldSync = on;
+            void this.plugin.saveSettings();
+          },
           folded: this.outlineFolded,
         });
         this.outline = panel;
-        return () => { panel.destroy(); if (this.outline === panel) this.outline = null; };
+        return () => {
+          panel.destroy();
+          if (this.outline === panel) {
+            this.outline = null;
+          }
+        };
       },
       refresh: () => this.outline?.refresh(),
     };
@@ -148,31 +209,54 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.minimapOpen = !this.minimapOpen;
     const canvas = this.canvas;
     if (this.minimapOpen && canvas && this.canvasHostEl) {
-      this.minimap = new MiniMap(this.canvasHostEl, point => {
-        const view = canvas.getViewState();
-        canvas.setViewState({ ...view, tx: (view.cw ?? 0) / 2 - point.x * view.k, ty: (view.ch ?? 0) / 2 - point.y * view.k });
-      }, t("canvas.minimap"));
+      this.minimap = new MiniMap(
+        this.canvasHostEl,
+        (point) => {
+          const view = canvas.getViewState();
+          canvas.setViewState({
+            ...view,
+            tx: (view.cw ?? 0) / 2 - point.x * view.k,
+            ty: (view.ch ?? 0) / 2 - point.y * view.k,
+          });
+        },
+        t("canvas.minimap"),
+      );
       this.refreshMiniMap();
-    } else { this.minimap?.destroy(); this.minimap = null; }
+    } else {
+      this.minimap?.destroy();
+      this.minimap = null;
+    }
   }
 
   private refreshMiniMap(): void {
     const scene = this.canvas?.getSceneLayout();
-    if (scene) this.minimap?.updateScene(scene);
-    if (this.canvas) this.minimap?.updateViewport(this.canvas.getViewState());
+    if (scene) {
+      this.minimap?.updateScene(scene);
+    }
+    if (this.canvas) {
+      this.minimap?.updateViewport(this.canvas.getViewState());
+    }
   }
 
   openSearch(): void {
     this.canvas?.openSearch();
   }
-  fitCanvas(): void { this.canvas?.fit(); }
-  arrange(): void { this.canvas?.arrange(); }
-  splitAllLinks(): void { this.canvas?.splitAllLinks(); }
+  fitCanvas(): void {
+    this.canvas?.fit();
+  }
+  arrange(): void {
+    this.canvas?.arrange();
+  }
+  splitAllLinks(): void {
+    this.canvas?.splitAllLinks();
+  }
 
   /** 折叠 / 展开选中的节点（画布里按 / 也是它） */
   toggleFoldSelected(): void {
     const n = this.canvas?.getPrimary();
-    if (n?.children.length) this.canvas?.toggleFold(n);
+    if (n?.children.length) {
+      this.canvas?.toggleFold(n);
+    }
   }
 
   private following = false;
@@ -186,9 +270,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   followLine(text: string, line: number): void {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     const path = pathAtLine(text, line, this.plugin.rootRule());
-    if (path === null || path === this.canvas.getSelectedPath()) return;
+    if (path === null || path === this.canvas.getSelectedPath()) {
+      return;
+    }
     this.following = true;
     try {
       this.canvas.followPath(path, this.plugin.settings.followExpand);
@@ -218,8 +306,12 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   applyFileState(): void {
     const path = this.file?.path;
     const c = this.canvas;
-    if (!path || !c) return;
-    if (c.isLocked() !== this.plugin.isLocked(path)) c.setLocked(this.plugin.isLocked(path));
+    if (!path || !c) {
+      return;
+    }
+    if (c.isLocked() !== this.plugin.isLocked(path)) {
+      c.setLocked(this.plugin.isLocked(path));
+    }
     let redraw = false;
     if (c.isCalloutsHidden() !== this.plugin.isCalloutsHidden(path)) {
       c.setCalloutsHidden(this.plugin.isCalloutsHidden(path));
@@ -234,11 +326,15 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       c.setNoteCards(cards);
       redraw = true;
     }
-    if (redraw) c.render();
+    if (redraw) {
+      c.render();
+    }
   }
 
   toggleLock(): void {
-    if (!this.canvas || !this.file) return;
+    if (!this.canvas || !this.file) {
+      return;
+    }
     this.canvas.setLocked(!this.canvas.isLocked());
     this.plugin.setLocked(this.file.path, this.canvas.isLocked());
   }
@@ -254,7 +350,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   private zenChrome(on: boolean): void {
     this.zenUndo?.();
     this.zenUndo = null;
-    if (!on) return;
+    if (!on) {
+      return;
+    }
     this.containerEl.addClass("gg-mm-zen");
     const undo: (() => void)[] = [() => this.containerEl.removeClass("gg-mm-zen")];
     // 手机上侧栏本来就是抽屉，底部导航栏也别藏（藏了不好回来），只藏插件自己的
@@ -262,18 +360,28 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       const ws = this.app.workspace;
       const left = !ws.leftSplit.collapsed;
       const right = !ws.rightSplit.collapsed;
-      if (left) ws.leftSplit.collapse();
-      if (right) ws.rightSplit.collapse();
+      if (left) {
+        ws.leftSplit.collapse();
+      }
+      if (right) {
+        ws.rightSplit.collapse();
+      }
       document.body.addClass("gg-mm-zen-app");
       undo.push(() => {
         document.body.removeClass("gg-mm-zen-app");
-        if (left) ws.leftSplit.expand();
-        if (right) ws.rightSplit.expand();
+        if (left) {
+          ws.leftSplit.expand();
+        }
+        if (right) {
+          ws.rightSplit.expand();
+        }
       });
     }
     // 切到别的标签页（快捷键、命令）：标签栏这些是全局藏的，先退出禅模式
     const ref = this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf && leaf !== this.leaf) this.canvas?.setZen(false);
+      if (leaf && leaf !== this.leaf) {
+        this.canvas?.setZen(false);
+      }
     });
     undo.push(() => this.app.workspace.offref(ref));
     this.zenUndo = () => undo.reverse().forEach((f) => f());
@@ -302,14 +410,20 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   setExcerpting(on: boolean): void {
     this.excerptAction?.remove();
     this.excerptAction = null;
-    if (!on) return;
-    this.excerptAction = this.addAction("file-input", t("action.stopExcerpt"), () => this.plugin.pdfExcerpt.toggle(this));
+    if (!on) {
+      return;
+    }
+    this.excerptAction = this.addAction("file-input", t("action.stopExcerpt"), () =>
+      this.plugin.pdfExcerpt.toggle(this),
+    );
     this.excerptAction.addClass("is-active", "mm-excerpt-action");
   }
 
   fitSelectedBranch(): void {
     const n = this.canvas?.getPrimary();
-    if (n) this.canvas?.fitBranch(n);
+    if (n) {
+      this.canvas?.fitBranch(n);
+    }
   }
 
   formatText(fmt: InlineFormat): void {
@@ -339,7 +453,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   /** 自定义主题改了之后重画（主题 id 不变，样式和行为可能变了） */
   refreshTheme(): void {
     const c = this.canvas;
-    if (c) c.setTheme(c.getTheme());
+    if (c) {
+      c.setTheme(c.getTheme());
+    }
   }
 
   setFoldLevel(level: number | null): void {
@@ -370,30 +486,69 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // Markdown 视图是「切到脑图 · 📖 阅读 · ⋯」，这里是「切到 Markdown · 📖 阅读 · ⋯」，切换按钮在同一个位置。
     // 先加的在右边：📖 先加（切到 Markdown 的阅读模式），切换按钮在它左边
     this.addAction("book-open", t("menu.openAsReading"), () => {
-      if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf, "preview");
+      if (this.file) {
+        void this.plugin.openAsMarkdown(this.file, this.leaf, "preview");
+      }
     }).addClass("mm-reading-action");
     this.addAction(MARKDOWN_ICON, t("menu.openAsMarkdown"), () => {
-      if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf);
+      if (this.file) {
+        void this.plugin.openAsMarkdown(this.file, this.leaf);
+      }
     }).addClass("mm-view-switch");
     // 分屏对照：左边 Markdown、右边脑图。旁边已经开着这篇的 Markdown 时藏起来（见 updateSplitSync）
     this.sideAction = this.addAction("columns-2", t("command.openPreview"), () => {
-      if (this.file) void this.plugin.openSideBySide(this.file, this.leaf);
+      if (this.file) {
+        void this.plugin.openSideBySide(this.file, this.leaf);
+      }
     });
     this.sideAction.addClass("mm-side-action");
     // 分屏对照着的时候：左右互换（群里反馈），没对照时藏起来
-    this.swapAction = this.addAction("arrow-left-right", t("command.swapSides"), () => void this.plugin.swapSides(this.leaf));
+    this.swapAction = this.addAction(
+      "arrow-left-right",
+      t("command.swapSides"),
+      () => void this.plugin.swapSides(this.leaf),
+    );
     this.swapAction.addClass("mm-swap-action");
     this.swapAction.hide();
     const host = this.contentEl.createDiv({ cls: "mm-canvas-host" });
     this.canvasHostEl = host;
-    this.canvas = new MindMapCanvas(host, { structure: this.plugin.settings.defaultStructure, theme: this.plugin.settings.defaultTheme, editable: true, host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this), onChange: (doc) => this.onDocChange(doc), onUndo: () => this.undo(), onRedo: () => this.redo(), onStructureChange: (s) => this.persistStructure(s), onThemeChange: (t) => this.persistTheme(t), onEdgeChange: (e) => this.persistEdge(e), onRender: () => { this.outline?.refresh(); this.refreshMiniMap(); this.plugin.outlineSidebar?.refresh(); }, onSelectionChange: (primary) => {
+    this.canvas = new MindMapCanvas(host, {
+      structure: this.plugin.settings.defaultStructure,
+      theme: this.plugin.settings.defaultTheme,
+      editable: true,
+      host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this),
+      onChange: (doc) => this.onDocChange(doc),
+      onUndo: () => this.undo(),
+      onRedo: () => this.redo(),
+      onStructureChange: (s) => this.persistStructure(s),
+      onThemeChange: (t) => this.persistTheme(t),
+      onEdgeChange: (e) => this.persistEdge(e),
+      onRender: () => {
+        this.outline?.refresh();
+        this.refreshMiniMap();
+        this.plugin.outlineSidebar?.refresh();
+      },
+      onSelectionChange: (primary) => {
         this.outline?.syncSelection(primary);
         this.rememberViewportSoon();
         // 跟着 Markdown 光标选中的，不再推回去
-        if (!this.following) this.plugin.syncMarkdownToMap(this);
-      }, initialView: () => this.plugin.settings.openView, onViewChange: () => { this.rememberViewportSoon(); if (this.canvas) this.minimap?.updateViewport(this.canvas.getViewState()); }, onRevealInMarkdown: () => {
-        if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf);
-      }, review: {
+        if (!this.following) {
+          this.plugin.syncMarkdownToMap(this);
+        }
+      },
+      initialView: () => this.plugin.settings.openView,
+      onViewChange: () => {
+        this.rememberViewportSoon();
+        if (this.canvas) {
+          this.minimap?.updateViewport(this.canvas.getViewState());
+        }
+      },
+      onRevealInMarkdown: () => {
+        if (this.file) {
+          void this.plugin.openAsMarkdown(this.file, this.leaf);
+        }
+      },
+      review: {
         due: () => this.reviewDue,
         dueIn: (path) => (this.reviewDue?.paths ?? []).filter((p) => under(p, path)).length,
         // 工具栏「复习 N」、右键「复习这个分支」：在脑图里原地复习
@@ -403,29 +558,57 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         previousDeck: () => (this.file ? this.plugin.review.previousDeck(this.file.path) : null),
         suspended: (rv) => !!this.file && this.plugin.reviewSuspended(this.file, rv),
         unsuspend: (rv) => {
-          if (this.file) void this.plugin.reviewUnsuspend(this.file, rv);
+          if (this.file) {
+            void this.plugin.reviewUnsuspend(this.file, rv);
+          }
         },
-      }, onToggleMiniMap: () => this.toggleMiniMap(), miniMapOpen: () => this.minimapOpen, onZen: (on) => this.zenChrome(on), onSideBySide: () => {
-        if (this.file) void this.plugin.openSideBySide(this.file, this.leaf);
-      }, showHidden: () => this.plugin.showHidden, onToggleHidden: () => this.plugin.toggleShowHidden(), onLockChange: (locked) => {
-        if (this.file) this.plugin.setLocked(this.file.path, locked);
-      }, splitSync: {
+      },
+      onToggleMiniMap: () => this.toggleMiniMap(),
+      miniMapOpen: () => this.minimapOpen,
+      onZen: (on) => this.zenChrome(on),
+      onSideBySide: () => {
+        if (this.file) {
+          void this.plugin.openSideBySide(this.file, this.leaf);
+        }
+      },
+      showHidden: () => this.plugin.showHidden,
+      onToggleHidden: () => this.plugin.toggleShowHidden(),
+      onLockChange: (locked) => {
+        if (this.file) {
+          this.plugin.setLocked(this.file.path, locked);
+        }
+      },
+      splitSync: {
         on: () => this.plugin.settings.syncSplit,
         toggle: () => void this.plugin.setSyncSplit(!this.plugin.settings.syncSplit),
-      }, ...this.plugin.canvasPreferences(),
+      },
+      ...this.plugin.canvasPreferences(),
       quickSettings: () => this.plugin.quickSettings(),
       toolbarLayout: () => mergeLayout(this.plugin.settings.toolbarLayout, TOOLBAR_DEFAULT),
-      calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""), onCalloutsHiddenChange: (hidden) => {
-        if (this.file) this.plugin.setCalloutsHidden(this.file.path, hidden);
-      }, notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""), onNotesExpandedChange: (expanded) => {
-        if (this.file) this.plugin.setNotesExpanded(this.file.path, expanded);
-      }, onNoteCardsChange: (cards) => {
-        if (this.file) this.plugin.setNoteCards(this.file.path, cards);
-      }, ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev), onToolbarPositionChange: (pos) => {
+      calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""),
+      onCalloutsHiddenChange: (hidden) => {
+        if (this.file) {
+          this.plugin.setCalloutsHidden(this.file.path, hidden);
+        }
+      },
+      notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""),
+      onNotesExpandedChange: (expanded) => {
+        if (this.file) {
+          this.plugin.setNotesExpanded(this.file.path, expanded);
+        }
+      },
+      onNoteCardsChange: (cards) => {
+        if (this.file) {
+          this.plugin.setNoteCards(this.file.path, cards);
+        }
+      },
+      ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev),
+      onToolbarPositionChange: (pos) => {
         this.plugin.settings.toolbarPosition = pos;
         void this.plugin.saveSettings();
         this.plugin.applyToolbarPosition(this);
-      } });
+      },
+    });
     this.plugin.outlineSidebar?.refresh();
   }
 
@@ -441,16 +624,22 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     const st = state as { subpath?: unknown; line?: unknown } | null;
     const sub = st?.subpath;
     if (typeof sub === "string" && sub.replace(/^#/, "")) {
-      if (this.doc && this.canvas) this.canvas.revealSubpath(sub);
-      else this.pendingSubpath = sub;
+      if (this.doc && this.canvas) {
+        this.canvas.revealSubpath(sub);
+      } else {
+        this.pendingSubpath = sub;
+      }
       return;
     }
     // 按行号跳过来的（PDF++ 点标注回到笔记里引用它的那一行、反向链接）：选中这一行所在的节点
     // 全局搜索、反向链接里的「未链接提及」不带行号，带的是 match：当时的全文 + 匹配的字符位置，换算成行号（用户反馈：点搜索结果定位不到节点）
     const line = typeof st?.line === "number" && st.line >= 0 ? st.line : matchLine(state);
     if (line !== null) {
-      if (this.doc && this.canvas) this.revealLine(line);
-      else this.pendingLine = line;
+      if (this.doc && this.canvas) {
+        this.revealLine(line);
+      } else {
+        this.pendingLine = line;
+      }
     }
   }
 
@@ -474,16 +663,26 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   private viewportTimer: number | null = null;
   /** 平移、缩放、选中变了就记下来（攒 300ms），下次打开这个文件时恢复 */
   private rememberViewportSoon(): void {
-    if (this.viewportTimer !== null) window.clearTimeout(this.viewportTimer);
+    if (this.viewportTimer !== null) {
+      window.clearTimeout(this.viewportTimer);
+    }
     this.viewportTimer = window.setTimeout(() => this.rememberViewportNow(), 300);
   }
 
   rememberViewportNow(): void {
-    if (this.viewportTimer !== null) window.clearTimeout(this.viewportTimer);
+    if (this.viewportTimer !== null) {
+      window.clearTimeout(this.viewportTimer);
+    }
     this.viewportTimer = null;
     // 还没渲染出来（刚打开、文件为空）时的视口没有意义，别把记住的覆盖掉
-    if (!this.canvas || !this.file || !this.doc || this.restoringViewport) return;
-    this.plugin.rememberViewport(this.file.path, { ...this.canvas.getViewState(), sel: this.canvas.getSelectedPath(), minimap: this.minimapOpen });
+    if (!this.canvas || !this.file || !this.doc || this.restoringViewport) {
+      return;
+    }
+    this.plugin.rememberViewport(this.file.path, {
+      ...this.canvas.getViewState(),
+      sel: this.canvas.getSelectedPath(),
+      minimap: this.minimapOpen,
+    });
   }
   private restoringViewport = false;
 
@@ -493,10 +692,18 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
    * 标签页是 B、脑图里是 A，一存盘 B 就被 A 覆盖（#30）。读完发现文件已经换了：先禁止写盘，再按现在的文件重读一遍
    */
   private guardLoads(): void {
-    const base = (TextFileView.prototype as unknown as { loadFileInternal?: (f: TFile, c: boolean) => Promise<void> }).loadFileInternal;
+    const base = (
+      TextFileView.prototype as unknown as {
+        loadFileInternal?: (f: TFile, c: boolean) => Promise<void>;
+      }
+    ).loadFileInternal;
     // 内部方法：哪天 Obsidian 改了名就不挂，照旧由它自己读
-    if (typeof base !== "function") return;
-    (this as unknown as { loadFileInternal: (f: TFile, c: boolean) => Promise<void> }).loadFileInternal = async (file: TFile, clear: boolean) => {
+    if (typeof base !== "function") {
+      return;
+    }
+    (
+      this as unknown as { loadFileInternal: (f: TFile, c: boolean) => Promise<void> }
+    ).loadFileInternal = async (file: TFile, clear: boolean) => {
       await base.call(this, file, clear);
       for (let i = 0; i < 3 && this.file && this.file !== file; i++) {
         const cur: TFile = this.file;
@@ -516,9 +723,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     const session = this.session;
     await session?.flush();
     await super.onUnloadFile(file);
-    this.unsubscribeSession?.(); this.unsubscribeSession = null;
-    this.session = null; this.sessionFile = null;
-    if (session) await this.plugin.documents.release(file, session);
+    this.unsubscribeSession?.();
+    this.unsubscribeSession = null;
+    this.session = null;
+    this.sessionFile = null;
+    if (session) {
+      await this.plugin.documents.release(file, session);
+    }
   }
 
   /** 今天这张图的到期数（工具栏「复习 N」、小绿点、右键「复习这个分支」用） */
@@ -531,7 +742,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     const seq = ++this.reviewSeq;
     const on = !!file && file.extension === "md" && this.canvas?.reviewState() !== "none";
     const due = on && file ? await this.plugin.review.dueNodes(file).catch(() => null) : null;
-    if (seq !== this.reviewSeq) return;
+    if (seq !== this.reviewSeq) {
+      return;
+    }
     this.reviewDue = due;
     this.canvas?.refreshReview();
   }
@@ -543,31 +756,67 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   async startMapReview(branch: string | null): Promise<void> {
     const file = this.file;
     const canvas = this.canvas;
-    if (!file || !canvas || !this.doc || canvas.reviewState() === "none") return;
+    if (!file || !canvas || !this.doc || canvas.reviewState() === "none") {
+      return;
+    }
     canvas.ensureReviewIds();
     const doc = this.doc;
     const deckId = deckIdOf(doc.frontmatter);
-    if (!deckId) return;
+    if (!deckId) {
+      return;
+    }
     const svc = this.plugin.review;
     const data = await svc.store.deck(deckId, file.path);
-    const cards = extractCards(doc).filter((c) => c.id && (branch === null || under(pathOf(c.node), branch)));
+    const cards = extractCards(doc).filter(
+      (c) => c.id && (branch === null || under(pathOf(c.node), branch)),
+    );
     const kindOf = new Map(cards.map((c) => [c.id!, c.kind]));
-    const session = new Session([{ deckId, data, cards: cards.map((c) => ({ deckId, id: c.id!, order: c.order })) }], svc.prefs(), svc.scheduler(), Date.now(), false);
-    const units = { m: t("review.unitM"), h: t("review.unitH"), d: t("review.unitD"), mo: t("review.unitMo"), y: t("review.unitY") };
+    const session = new Session(
+      [{ deckId, data, cards: cards.map((c) => ({ deckId, id: c.id!, order: c.order })) }],
+      svc.prefs(),
+      svc.scheduler(),
+      Date.now(),
+      false,
+    );
+    const units = {
+      m: t("review.unitM"),
+      h: t("review.unitH"),
+      d: t("review.unitD"),
+      mo: t("review.unitMo"),
+      y: t("review.unitY"),
+    };
     let shownAt = Date.now();
     const driver: MapReviewDriver = {
       next: () => {
         const ref = session.next(Date.now());
-        if (!ref) return { done: true, wait: session.nextLearnAt(), note: session.done ? t("review.doneStats", { n: session.done, min: Math.max(1, Math.round(session.spent / 60000)) }) : "" };
+        if (!ref) {
+          return {
+            done: true,
+            wait: session.nextLearnAt(),
+            note: session.done
+              ? t("review.doneStats", {
+                  n: session.done,
+                  min: Math.max(1, Math.round(session.spent / 60000)),
+                })
+              : "",
+          };
+        }
         shownAt = Date.now();
         const c = session.counts();
         const k = session.currentKind();
-        return { reviewId: ref.id.split(":")[0], kind: kindOf.get(ref.id) ?? "cloze", counts: [c.new, c.learn, c.review], current: k === "new" ? 0 : k === "learn" ? 1 : 2 };
+        return {
+          reviewId: ref.id.split(":")[0],
+          kind: kindOf.get(ref.id) ?? "cloze",
+          counts: [c.new, c.learn, c.review],
+          current: k === "new" ? 0 : k === "learn" ? 1 : 2,
+        };
       },
       intervals: () => {
         const now = Date.now();
         const p = session.preview(now);
-        return ([1, 2, 3, 4] as Grade[]).map((g) => (p ? formatInterval(p[g].due - now, units) : "")) as [string, string, string, string];
+        return ([1, 2, 3, 4] as Grade[]).map((g) =>
+          p ? formatInterval(p[g].due - now, units) : "",
+        ) as [string, string, string, string];
       },
       grade: async (g) => {
         const now = Date.now();
@@ -576,9 +825,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         svc.changed();
       },
       undo: async () => {
-        if (!session.canUndo()) return false;
+        if (!session.canUndo()) {
+          return false;
+        }
         session.current = null;
-        if (!session.undo()) return false;
+        if (!session.undo()) {
+          return false;
+        }
         await svc.store.save(deckId);
         svc.changed();
         return true;
@@ -595,7 +848,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 命令、文件菜单：整张图加入 / 移出复习（走画布，能撤销） */
   setWholeReview(on: boolean): boolean {
-    if (!this.canvas) return false;
+    if (!this.canvas) {
+      return false;
+    }
     this.canvas.setWholeReview(on);
     return true;
   }
@@ -611,13 +866,17 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // FileView.onClose 会 loadFile(null) → onUnloadFile → TextFileView.save(true)，
     // 这是视图被替换（切 Markdown 视图、同一标签页打开别的笔记）时最后一次写盘的机会，不能漏掉 super
     this.canvas?.flush();
-    if (this.plugin.pdfExcerpt.isOn(this)) this.plugin.pdfExcerpt.stop();
+    if (this.plugin.pdfExcerpt.isOn(this)) {
+      this.plugin.pdfExcerpt.stop();
+    }
     await super.onClose();
     this.outline?.destroy();
     this.outline = null;
-    this.minimap?.destroy(); this.minimap = null;
+    this.minimap?.destroy();
+    this.minimap = null;
     this.canvas?.destroy();
-    this.canvas = null; this.canvasHostEl = null;
+    this.canvas = null;
+    this.canvasHostEl = null;
     this.plugin.outlineSidebar?.refresh();
   }
 
@@ -629,24 +888,59 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         .setIcon(MARKDOWN_ICON)
         .setSection("pane")
         .onClick(() => {
-          if (this.file) void this.plugin.openAsMarkdown(this.file, this.leaf);
+          if (this.file) {
+            void this.plugin.openAsMarkdown(this.file, this.leaf);
+          }
         }),
     );
-    menu.addItem((item) => item.setTitle(t("command.exportPng")).setIcon("image").setSection("pane").onClick(() => void this.exportPng()));
-    menu.addItem((item) => item.setTitle(t("command.exportSvg")).setIcon("image").setSection("pane").onClick(() => void this.exportSvg()));
-    if (Platform.isDesktopApp) menu.addItem((item) => item.setTitle(t("command.exportPdf")).setIcon("file-text").setSection("pane").onClick(() => void this.exportPdf()));
-    menu.addItem((item) => item.setTitle(t("command.copyPng")).setIcon("copy").setSection("pane").onClick(() => void this.copyPng()));
+    menu.addItem((item) =>
+      item
+        .setTitle(t("command.exportPng"))
+        .setIcon("image")
+        .setSection("pane")
+        .onClick(() => void this.exportPng()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle(t("command.exportSvg"))
+        .setIcon("image")
+        .setSection("pane")
+        .onClick(() => void this.exportSvg()),
+    );
+    if (Platform.isDesktopApp) {
+      menu.addItem((item) =>
+        item
+          .setTitle(t("command.exportPdf"))
+          .setIcon("file-text")
+          .setSection("pane")
+          .onClick(() => void this.exportPdf()),
+      );
+    }
+    menu.addItem((item) =>
+      item
+        .setTitle(t("command.copyPng"))
+        .setIcon("copy")
+        .setSection("pane")
+        .onClick(() => void this.copyPng()),
+    );
   }
 
   // ---------- 导出 ----------
 
   private async attachmentPath(ext: string): Promise<string> {
-    if (!this.file) throw new Error(t("error.noOpenFile"));
-    return this.app.fileManager.getAvailablePathForAttachment(`${this.file.basename}.${ext}`, this.file.path);
+    if (!this.file) {
+      throw new Error(t("error.noOpenFile"));
+    }
+    return this.app.fileManager.getAvailablePathForAttachment(
+      `${this.file.basename}.${ext}`,
+      this.file.path,
+    );
   }
 
   async exportPng(): Promise<void> {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     try {
       this.canvas.select(null);
       const canvas = this.canvas;
@@ -660,7 +954,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   async exportSvg(): Promise<void> {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     try {
       this.canvas.select(null);
       const canvas = this.canvas;
@@ -675,7 +971,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 导出为 PDF（桌面端）：整张图一页，页面按图的大小，矢量 */
   async exportPdf(): Promise<void> {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     try {
       this.canvas.select(null);
       const canvas = this.canvas;
@@ -690,7 +988,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   async copyPng(): Promise<void> {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     try {
       this.canvas.select(null);
       const canvas = this.canvas;
@@ -727,8 +1027,15 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (session && this.session === session) {
       // TextFileView exposes no mark-saved API. Keep its native flags aligned after our sole write queue succeeds.
       const native = this as unknown as { dirty?: boolean; lastSavedData?: string | null };
-      if (Object.getOwnPropertyDescriptor(native, "dirty")?.writable && typeof native.dirty === "boolean") native.dirty = session.dirty;
-      if (Object.getOwnPropertyDescriptor(native, "lastSavedData")?.writable) native.lastSavedData = session.saved;
+      if (
+        Object.getOwnPropertyDescriptor(native, "dirty")?.writable &&
+        typeof native.dirty === "boolean"
+      ) {
+        native.dirty = session.dirty;
+      }
+      if (Object.getOwnPropertyDescriptor(native, "lastSavedData")?.writable) {
+        native.lastSavedData = session.saved;
+      }
     }
   }
 
@@ -742,10 +1049,14 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 打开文件时把按路径记下的状态放到画布上，返回记下的视口（选中节点要等图建好再用） */
   private restoreFileState(file: TFile | null): SavedViewport | undefined {
-    if (!file || !this.canvas) return undefined;
+    if (!file || !this.canvas) {
+      return undefined;
+    }
     const p = file.path;
     const saved = this.plugin.getViewport(p);
-    if (this.minimapOpen !== (saved?.minimap ?? false)) this.toggleMiniMap();
+    if (this.minimapOpen !== (saved?.minimap ?? false)) {
+      this.toggleMiniMap();
+    }
     this.canvas.setCalloutsHidden(this.plugin.isCalloutsHidden(p));
     this.canvas.setNotesExpanded(this.plugin.isNotesExpanded(p));
     this.canvas.setNoteCards(this.plugin.getNoteCards(p));
@@ -767,38 +1078,57 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   private applyViewData(_data: string, clear: boolean): void {
     const file = this.file;
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     if (this.session && this.sessionFile === file) {
       // TextFileView may deliver a stale read. Confirm disk instead of using its unlabelled payload.
       const session = this.session;
-      void session.refresh(() => this.app.vault.read(file)).catch(error => console.error("mindmap-studio: document refresh", error));
+      void session
+        .refresh(() => this.app.vault.read(file))
+        .catch((error) => console.error("mindmap-studio: document refresh", error));
       this.data = this.local = session.text;
       return;
     }
     const epoch = ++this.loadEpoch;
     void (async () => {
       const existing = this.plugin.documents.get(file);
-      const text = existing?.text ?? await this.app.vault.read(file);
-      if (epoch !== this.loadEpoch || this.file !== file || !this.canvas) return;
+      const text = existing?.text ?? (await this.app.vault.read(file));
+      if (epoch !== this.loadEpoch || this.file !== file || !this.canvas) {
+        return;
+      }
       this.sessionFile = file;
       this.session = this.plugin.documents.attach(file, text);
-      this.unsubscribeSession = this.session.subscribe(change => this.receiveSession(change));
+      this.unsubscribeSession = this.session.subscribe((change) => this.receiveSession(change));
       this.showSession(clear);
-    })().catch(error => { console.error("mindmap-studio: document load", error); new Notice(String(error)); });
+    })().catch((error) => {
+      console.error("mindmap-studio: document load", error);
+      new Notice(String(error));
+    });
   }
 
   private receiveSession(change: DocumentChange): void {
     // Flush the old projection against its old baseline before replacing it. A merged edit emits a newer event.
-    if (change.origin !== this) this.canvas?.syncPending();
-    if (change.text !== this.session?.text) return;
+    if (change.origin !== this) {
+      this.canvas?.syncPending();
+    }
+    if (change.text !== this.session?.text) {
+      return;
+    }
     this.data = this.local = change.text;
-    if (change.recoveredDraft) new Notice(t("notice.externalConflict", { file: this.file?.basename ?? "" }));
-    if (change.origin !== this) this.showSession(false);
+    if (change.recoveredDraft) {
+      new Notice(t("notice.externalConflict", { file: this.file?.basename ?? "" }));
+    }
+    if (change.origin !== this) {
+      this.showSession(false);
+    }
     this.imagesChanged();
   }
 
   private showSession(clear: boolean): void {
-    if (!this.session) return;
+    if (!this.session) {
+      return;
+    }
     this.data = this.local = this.session.text;
     this.doc = documentToCanvas(this.session.document, this.plugin.showHidden);
     this.lastFolds = foldedSignature(this.doc);
@@ -810,9 +1140,15 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     const line = this.pendingLine;
     this.pendingLine = null;
     // 从链接点进来的，定位到链接指的节点；不然恢复上次的选中
-    if (sub && this.canvas?.revealSubpath(sub)) return;
-    if (line !== null && this.revealLine(line)) return;
-    if (saved?.sel != null) this.canvas?.selectPath(saved.sel);
+    if (sub && this.canvas?.revealSubpath(sub)) {
+      return;
+    }
+    if (line !== null && this.revealLine(line)) {
+      return;
+    }
+    if (saved?.sel != null) {
+      this.canvas?.selectPath(saved.sel);
+    }
   }
 
   clear(): void {
@@ -822,9 +1158,13 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   private applyFrontmatterOptions(doc: MindDoc): void {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
-    this.canvas.setStructure(isStructure(structure) ? structure : this.plugin.settings.defaultStructure);
+    this.canvas.setStructure(
+      isStructure(structure) ? structure : this.plugin.settings.defaultStructure,
+    );
     const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
     this.canvas.setTheme(isThemeId(theme) ? theme : this.plugin.settings.defaultTheme);
     this.canvas.setEdge(edgeFromFrontmatter((k) => frontmatterValue(doc.frontmatter, k)));
@@ -836,32 +1176,48 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 脑图里的编辑改了文本：撤销让图片链接回来的，马上写回文件；删掉的，停手两秒再清理（剪切后马上粘贴就不动） */
   private imagesChanged(): void {
-    if (!this.file) return;
+    if (!this.file) {
+      return;
+    }
     void this.plugin.janitor.restoreMissing(this.data, this.file.path);
     // 两秒内出现过的图片都记着（撤销回来又删掉的也算），到时候「出现过、现在没了」的才清理
     const seen = this.usedImages ?? new Map<TFile, string[]>();
-    for (const [f, links] of this.plugin.janitor.images(this.data, this.file.path)) seen.set(f, [...new Set([...(seen.get(f) ?? []), ...links])]);
+    for (const [f, links] of this.plugin.janitor.images(this.data, this.file.path)) {
+      seen.set(f, [...new Set([...(seen.get(f) ?? []), ...links])]);
+    }
     this.usedImages = seen;
     const win = this.contentEl.win;
-    if (this.sweepTimer !== null) win.clearTimeout(this.sweepTimer);
+    if (this.sweepTimer !== null) {
+      win.clearTimeout(this.sweepTimer);
+    }
     this.sweepTimer = win.setTimeout(() => this.flushImageSweep(), 2000);
   }
 
   private flushImageSweep(): void {
-    if (this.sweepTimer === null) return;
+    if (this.sweepTimer === null) {
+      return;
+    }
     this.contentEl.win.clearTimeout(this.sweepTimer);
     this.sweepTimer = null;
     const file = this.file;
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     const before = this.usedImages;
     const now = this.plugin.janitor.images(this.data, file.path);
     this.usedImages = now;
-    if (!before || !this.plugin.settings.cleanAttachments) return;
+    if (!before || !this.plugin.settings.cleanAttachments) {
+      return;
+    }
     const removed = new Map([...before].filter(([f]) => !now.has(f)));
-    if (!removed.size) return;
+    if (!removed.size) {
+      return;
+    }
     const path = file.path;
     const snapshot = this.data;
-    void this.plugin.janitor.sweep(removed, path, () => (this.file?.path === path ? this.data : snapshot));
+    void this.plugin.janitor.sweep(removed, path, () =>
+      this.file?.path === path ? this.data : snapshot,
+    );
   }
 
   /** 上次保存时折叠着的节点（路径），判断这次改动有没有改折叠 */
@@ -869,15 +1225,28 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   private onDocChange(doc: MindDoc): void {
     // 原文里这次没碰到的行保持原样（空行、缩进、行尾空格……），只有改动的地方按插件的格式写
-    let next = blankBeforeNodeTables(preserveFormat(this.data, serializeMarkdown(doc), (text) => serializeMarkdown(this.parseText(text))));
+    let next = blankBeforeNodeTables(
+      preserveFormat(this.data, serializeMarkdown(doc), (text) =>
+        serializeMarkdown(this.parseText(text)),
+      ),
+    );
     // 设置「列表项下的备注写成引用块」：这次改过的引用块备注后面补空行（合并时会被当成格式差异去掉）
-    if (this.plugin.settings.quoteListNotes) next = blankAfterQuotedNotes(next, this.data);
-    if (next === this.data) return;
-    const session = this.session, file = this.sessionFile;
-    if (!session || file !== this.file || doc !== this.doc) return;
+    if (this.plugin.settings.quoteListNotes) {
+      next = blankAfterQuotedNotes(next, this.data);
+    }
+    if (next === this.data) {
+      return;
+    }
+    const session = this.session;
+    const file = this.sessionFile;
+    if (!session || file !== this.file || doc !== this.doc) {
+      return;
+    }
     const previous = this.local;
     const accepted = session.submitText(next, previous, this, documentFromCanvas(doc));
-    if (accepted && file) this.plugin.fixHeadingLinks(file, strippedMarkerRenames(previous, session.text));
+    if (accepted && file) {
+      this.plugin.fixHeadingLinks(file, strippedMarkerRenames(previous, session.text));
+    }
     this.data = this.local = session.text;
     this.imagesChanged();
     // 「Markdown 跟着脑图折叠」：折叠状态变了就马上存，不等 Obsidian 两秒的延迟保存，Markdown 那边才跟得上
@@ -891,40 +1260,70 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   private persistTheme(theme: ThemeId): void {
-    if (!this.doc) return;
+    if (!this.doc) {
+      return;
+    }
     const value = theme === this.plugin.settings.defaultTheme ? null : theme;
     this.doc.frontmatter = setFrontmatterValue(this.doc.frontmatter, "mindmap-theme", value);
-    if (!this.doc.frontmatter) this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    if (!this.doc.frontmatter) {
+      this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    }
     this.onDocChange(this.doc);
   }
 
   private persistEdge(edge: EdgeOptions): void {
-    if (!this.doc) return;
-    this.doc.frontmatter = setFrontmatterValue(this.doc.frontmatter, "mindmap-edge", edge.shape ?? null);
-    this.doc.frontmatter = setFrontmatterValue(this.doc.frontmatter, "mindmap-edge-dash", edge.dashed === undefined ? null : String(edge.dashed));
-    this.doc.frontmatter = setFrontmatterValue(this.doc.frontmatter, "mindmap-edge-corner", edge.sharp === undefined ? null : edge.sharp ? "sharp" : "round");
-    if (!this.doc.frontmatter) this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    if (!this.doc) {
+      return;
+    }
+    this.doc.frontmatter = setFrontmatterValue(
+      this.doc.frontmatter,
+      "mindmap-edge",
+      edge.shape ?? null,
+    );
+    this.doc.frontmatter = setFrontmatterValue(
+      this.doc.frontmatter,
+      "mindmap-edge-dash",
+      edge.dashed === undefined ? null : String(edge.dashed),
+    );
+    this.doc.frontmatter = setFrontmatterValue(
+      this.doc.frontmatter,
+      "mindmap-edge-corner",
+      edge.sharp === undefined ? null : edge.sharp ? "sharp" : "round",
+    );
+    if (!this.doc.frontmatter) {
+      this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    }
     this.onDocChange(this.doc);
   }
 
   private persistStructure(structure: Structure): void {
-    if (!this.doc) return;
+    if (!this.doc) {
+      return;
+    }
     const value = structure === this.plugin.settings.defaultStructure ? null : structure;
     this.doc.frontmatter = setFrontmatterValue(this.doc.frontmatter, "mindmap-structure", value);
-    if (!this.doc.frontmatter) this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    if (!this.doc.frontmatter) {
+      this.doc.frontmatter = setFrontmatterValue("", "mindmap", "true");
+    }
     this.onDocChange(this.doc);
   }
 
   private undo(): void {
-    if (!this.canvas?.isLocked() && this.session?.undo()) this.requestSave();
+    if (!this.canvas?.isLocked() && this.session?.undo()) {
+      this.requestSave();
+    }
   }
   private redo(): void {
-    if (!this.canvas?.isLocked() && this.session?.redo()) this.requestSave();
+    if (!this.canvas?.isLocked() && this.session?.redo()) {
+      this.requestSave();
+    }
   }
 
   /** 影响解析结果的设置变了（比如中心主题规则）：按当前文本重新解析 */
   reloadFromSettings(): void {
-    if (!this.doc) return;
+    if (!this.doc) {
+      return;
+    }
     // 画布上还没落盘的编辑先交出来，再按新规则重新解析，不然就丢了
     this.canvas?.flush();
     this.session?.reparse();
@@ -935,10 +1334,12 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     return parseMarkdown(text, {
       ...this.plugin.rootRule(),
       // 只把标题当节点时新节点一律写成标题，能写到六级
-      style: { maxHeadingLevel: this.plugin.settings.headingsOnly ? 6 : this.plugin.settings.maxHeadingLevel, indent: indentString(this.plugin.settings.indent) },
+      style: {
+        maxHeadingLevel: this.plugin.settings.headingsOnly
+          ? 6
+          : this.plugin.settings.maxHeadingLevel,
+        indent: indentString(this.plugin.settings.indent),
+      },
     });
   }
-
-
-
 }

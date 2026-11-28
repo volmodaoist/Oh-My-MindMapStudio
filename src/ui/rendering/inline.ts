@@ -12,7 +12,6 @@ import { highlightColor } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";
 import { TOKEN_RE } from "@/src/domain/content";
 
-
 export { TOKEN_RE };
 
 export interface InlineOptions {
@@ -29,7 +28,11 @@ export interface InlineOptions {
    * PDF 截区 `![[文件.pdf#page=…&rect=…]]`：交给宿主渲染（PDF++ 画出裁切后的图），画好的图片交回 onImage。
    * 宿主画不了（没装 PDF++）返回 false，退回成指向那一页的链接
    */
-  renderPdfCrop?: (link: string, el: HTMLElement, onImage: (img: HTMLImageElement) => void) => boolean;
+  renderPdfCrop?: (
+    link: string,
+    el: HTMLElement,
+    onImage: (img: HTMLImageElement) => void,
+  ) => boolean;
   /** 点了 #标签 */
   onTag?: (tag: string, ev: MouseEvent) => void;
   /** 点了任务复选框 */
@@ -51,7 +54,9 @@ export function renderInline(el: HTMLElement, text: string, opts: InlineOptions 
   el.textContent = "";
   const segments = carryAcrossBreaks(text.split(BR_RE));
   segments.forEach((seg, i) => {
-    if (i > 0) el.appendChild(createEl("br"));
+    if (i > 0) {
+      el.appendChild(createEl("br"));
+    }
     renderSegment(el, seg, opts);
   });
   // 完成的任务（「完成的任务加删除线」用）：样式按这个类，不用 :has
@@ -99,7 +104,9 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
   let last = 0;
   for (const m of rest.matchAll(TOKEN_RE)) {
     const idx = m.index ?? 0;
-    if (idx > last) appendPlain(el, rest.slice(last, idx), opts);
+    if (idx > last) {
+      appendPlain(el, rest.slice(last, idx), opts);
+    }
     last = idx + m[0].length;
     if (m[1] !== undefined) {
       el.appendChild(image(m[1], m[2], m[1], opts));
@@ -108,7 +115,9 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
       const [alt, param] = splitAltParam(m[3]);
       el.appendChild(image(m[4], param, alt, opts));
     } else if (m[5] !== undefined) {
-      el.appendChild(math(m[0].startsWith("$$") && m[0].endsWith("$$") ? `\\displaystyle ${m[5]}` : m[5], opts));
+      el.appendChild(
+        math(m[0].startsWith("$$") && m[0].endsWith("$$") ? `\\displaystyle ${m[5]}` : m[5], opts),
+      );
     } else if (m[6] !== undefined) {
       el.appendChild(link(m[7] ?? m[6], m[6], true, opts));
     } else if (m[8] !== undefined) {
@@ -118,7 +127,9 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
       const a = link("", href, internal, opts);
       renderSegment(a, m[8], opts, true);
       // 文字带颜色的链接加下划线：样式按这个类，不用 :has
-      if (a.querySelector(".mm-color")) a.classList.add("has-color");
+      if (a.querySelector(".mm-color")) {
+        a.classList.add("has-color");
+      }
       el.appendChild(a);
     } else if (m[10] !== undefined || m[11] !== undefined) {
       el.appendChild(nest("strong", m[10] ?? m[11], opts));
@@ -129,7 +140,9 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
     } else if (m[14] !== undefined) {
       const hc = highlightColor(m[14]);
       const e = nest("mark", hc ? m[14].slice(hc.length) : m[14], opts);
-      if (hc) e.dataset.highlight = hc.color;
+      if (hc) {
+        e.dataset.highlight = hc.color;
+      }
       el.appendChild(e);
     } else if (m[25] !== undefined) {
       el.appendChild(nest("mark", m[25], opts));
@@ -147,24 +160,37 @@ function renderSegment(el: HTMLElement, text: string, opts: InlineOptions, neste
       el.appendChild(document.createTextNode(m[20]));
     } else if (m[21] !== undefined || m[23] !== undefined) {
       const e = createEl(m[21] !== undefined ? "span" : "mark");
-      if (m[21] !== undefined) e.style.color = m[21];
-      else e.style.background = m[23];
+      if (m[21] !== undefined) {
+        e.style.color = m[21];
+      } else {
+        e.style.background = m[23];
+      }
       e.classList.add(m[21] !== undefined ? "mm-color" : "mm-bg");
       renderSegment(e, m[22] ?? m[24], opts, true);
       el.appendChild(e);
     }
   }
-  if (last < rest.length) appendPlain(el, rest.slice(last), opts);
+  if (last < rest.length) {
+    appendPlain(el, rest.slice(last), opts);
+  }
 }
 
 function appendPlain(el: HTMLElement, text: string, opts: InlineOptions): void {
   let position = 0;
   for (const match of text.matchAll(/\[\^([^\]\n]+)\]/g)) {
-    const badge = opts.renderFootnote?.(match[1]); if (!badge) continue;
-    if (match.index > position) el.appendChild(plainNode(text.slice(position, match.index)));
-    el.append(badge); position = match.index + match[0].length;
+    const badge = opts.renderFootnote?.(match[1]);
+    if (!badge) {
+      continue;
+    }
+    if (match.index > position) {
+      el.appendChild(plainNode(text.slice(position, match.index)));
+    }
+    el.append(badge);
+    position = match.index + match[0].length;
   }
-  if (position < text.length) el.appendChild(plainNode(text.slice(position)));
+  if (position < text.length) {
+    el.appendChild(plainNode(text.slice(position)));
+  }
 }
 
 /** 普通文字：&nbsp; 显示成不换行空格（Obsidian 渲染 Markdown 也是这样），不露出字样；代码里的照原样 */
@@ -207,14 +233,21 @@ export function setImageWidth(text: string, width: number | null): string {
   const w = width === null ? null : Math.max(1, Math.round(width));
   const wiki = IMG_WIKI_RE.exec(text);
   const md = IMG_MD_RE.exec(text);
-  const first = wiki && md ? (wiki.index <= md.index ? "wiki" : "md") : wiki ? "wiki" : md ? "md" : null;
+  const first =
+    wiki && md ? (wiki.index <= md.index ? "wiki" : "md") : wiki ? "wiki" : md ? "md" : null;
   if (first === "wiki" && wiki) {
     // 非数字参数（别名）保留；「别名|宽度」只换掉最后那段宽度，不然每拖一次就多接一段
     const segs = (wiki[2] ?? "").split("|");
-    if (segs.length && /^\d+$/.test(segs[segs.length - 1].trim())) segs.pop();
+    if (segs.length && /^\d+$/.test(segs[segs.length - 1].trim())) {
+      segs.pop();
+    }
     const keep = segs.join("|") || undefined;
     const parts = [wiki[1], ...(keep ? [keep] : []), ...(w !== null ? [String(w)] : [])];
-    return text.slice(0, wiki.index) + `![[${parts.join("|")}]]` + text.slice(wiki.index + wiki[0].length);
+    return (
+      text.slice(0, wiki.index) +
+      `![[${parts.join("|")}]]` +
+      text.slice(wiki.index + wiki[0].length)
+    );
   }
   if (first === "md" && md) {
     const [alt, param] = splitAltParam(md[1]);
@@ -231,12 +264,16 @@ export function setImageWidth(text: string, width: number | null): string {
  */
 export function setFrameSize(text: string, size: { w: number; h: number } | null): string {
   const m = FRAME_TAG_RE.exec(text);
-  if (!m) return text;
+  if (!m) {
+    return text;
+  }
   const w = size ? Math.max(FRAME_MIN, Math.min(FRAME_MAX, Math.round(size.w))) : FRAME_DEFAULT_W;
   const h = size ? Math.max(FRAME_MIN, Math.min(FRAME_MAX, Math.round(size.h))) : FRAME_DEFAULT_H;
   let attrs = m[1].replace(/\s*(?:width|height)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)/gi, "");
   attrs = `width="${w}" height="${h}"${attrs.startsWith(" ") ? "" : " "}${attrs}`.trimEnd();
-  return text.slice(0, m.index) + `<iframe ${attrs}>${m[2] ?? ""}` + text.slice(m.index + m[0].length);
+  return (
+    text.slice(0, m.index) + `<iframe ${attrs}>${m[2] ?? ""}` + text.slice(m.index + m[0].length)
+  );
 }
 
 /** 节点里嵌入的脑图预览的尺寸 */
@@ -253,7 +290,9 @@ export function mapSize(param: string | undefined): { w: number; h: number } {
   const clampW = (v: number) => Math.max(MAP_MIN_W, Math.min(MAP_MAX_W, Math.round(v)));
   const clampH = (v: number) => Math.max(MAP_MIN_H, Math.min(MAP_MAX_H, Math.round(v)));
   const both = /^(\d+)\s*[x×]\s*(\d+)$/i.exec(p);
-  if (both) return { w: clampW(Number(both[1])), h: clampH(Number(both[2])) };
+  if (both) {
+    return { w: clampW(Number(both[1])), h: clampH(Number(both[2])) };
+  }
   if (/^\d+$/.test(p)) {
     const w = clampW(Number(p));
     return { w, h: clampH((w * 5) / 8) };
@@ -262,10 +301,16 @@ export function mapSize(param: string | undefined): { w: number; h: number } {
 }
 
 /** 把文字里第一个指向 link 的 `![[…]]` 的大小改成 宽x高（size 为 null 去掉，恢复默认） */
-export function setMapSize(text: string, link: string, size: { w: number; h: number } | null): string {
+export function setMapSize(
+  text: string,
+  link: string,
+  size: { w: number; h: number } | null,
+): string {
   const re = /!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g;
   for (const m of text.matchAll(re)) {
-    if (m[1].trim() !== link.trim()) continue;
+    if (m[1].trim() !== link.trim()) {
+      continue;
+    }
     const param = size ? `|${Math.round(size.w)}x${Math.round(size.h)}` : "";
     const idx = m.index ?? 0;
     return text.slice(0, idx) + `![[${m[1]}${param}]]` + text.slice(idx + m[0].length);
@@ -294,7 +339,9 @@ function parseAttrs(raw: string): Map<string, string> {
 
 function frameSize(v: string | undefined, fallback: number): number {
   const n = Number.parseInt(v ?? "", 10);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.max(FRAME_MIN, Math.min(FRAME_MAX, n));
 }
 
@@ -305,7 +352,9 @@ function frameSize(v: string | undefined, fallback: number): number {
  * 用户自己写了 autoplay= 就听用户的。只改渲染用的地址，笔记里的原文不动。
  */
 export function noAutoplay(src: string): string {
-  if (/[?&]autoplay=/i.test(src)) return src;
+  if (/[?&]autoplay=/i.test(src)) {
+    return src;
+  }
   return src + (src.includes("?") ? "&" : "?") + "autoplay=0";
 }
 
@@ -316,7 +365,9 @@ export function noAutoplay(src: string): string {
 function frame(attrsRaw: string, original: string, opts: InlineOptions): HTMLElement {
   const attrs = parseAttrs(attrsRaw);
   const src = attrs.get("src") ?? "";
-  if (!/^https?:\/\//i.test(src)) return wrap("span", original);
+  if (!/^https?:\/\//i.test(src)) {
+    return wrap("span", original);
+  }
   const w = frameSize(attrs.get("width"), FRAME_DEFAULT_W);
   const h = frameSize(attrs.get("height"), FRAME_DEFAULT_H);
   const finalSrc = noAutoplay(src);
@@ -330,10 +381,18 @@ function frame(attrsRaw: string, original: string, opts: InlineOptions): HTMLEle
   f.width = String(w);
   f.height = String(h);
   const title = attrs.get("title");
-  if (title) f.title = title;
-  if (attrs.has("allowfullscreen")) f.allowFullscreen = true;
-  if (attrs.has("allow")) f.allow = attrs.get("allow")!;
-  if (!existing) f.src = finalSrc;
+  if (title) {
+    f.title = title;
+  }
+  if (attrs.has("allowfullscreen")) {
+    f.allowFullscreen = true;
+  }
+  if (attrs.has("allow")) {
+    f.allow = attrs.get("allow")!;
+  }
+  if (!existing) {
+    f.src = finalSrc;
+  }
   // 盖一层挡板：跨域 iframe 里点了哪儿我们看不见，不挡的话随手一点就跳去源站。
   // 挡板吃掉所有鼠标事件，节点照常能选能拖；双击挡板才把播放器放开（见 canvas.ts）。
   return shielded(f);
@@ -369,11 +428,20 @@ export function mediaKind(link: string): "video" | "audio" | null {
  * 视频、音频（#40）：和网页播放器一样外面盖挡板，单击选中节点、拖得动，双击或点「激活」后才能点播放。
  * 视频的宽度参数（`![[片段.mp4|400]]`）和图片一样，高度跟着画面比例走。复用已经建好的元素，重渲染不会从头播
  */
-function media(kind: "video" | "audio", link: string, param: string | undefined, alt: string, opts: InlineOptions): HTMLElement {
+function media(
+  kind: "video" | "audio",
+  link: string,
+  param: string | undefined,
+  alt: string,
+  opts: InlineOptions,
+): HTMLElement {
   const src = opts.resolveImage ? opts.resolveImage(link) : /^https?:\/\//.test(link) ? link : null;
-  if (!src) return wrap("span", alt || link);
+  if (!src) {
+    return wrap("span", alt || link);
+  }
   const reused = opts.reuseFrame?.(src);
-  const existing = reused && reused.tagName.toLowerCase() === kind ? (reused as HTMLMediaElement) : null;
+  const existing =
+    reused && reused.tagName.toLowerCase() === kind ? (reused as HTMLMediaElement) : null;
   const m = existing ?? createEl(kind);
   m.className = `mm-frame mm-media is-${kind}`;
   m.setCssStyles({ width: "" });
@@ -385,7 +453,9 @@ function media(kind: "video" | "audio", link: string, param: string | undefined,
   if (!existing) {
     m.controls = true;
     m.preload = "metadata";
-    if (kind === "video") (m as HTMLVideoElement).playsInline = true;
+    if (kind === "video") {
+      (m as HTMLVideoElement).playsInline = true;
+    }
     // 视频要等读到画面尺寸才知道多高
     m.addEventListener("loadedmetadata", () => opts.onImageLoad?.());
     m.addEventListener("error", () => {
@@ -398,17 +468,30 @@ function media(kind: "video" | "audio", link: string, param: string | undefined,
 }
 
 /** 图片：`![[文件|宽度]]` 的参数若是数字就当宽度；解析不到就显示文字 */
-function image(link: string, param: string | undefined, alt: string, opts: InlineOptions): HTMLElement {
-  if (isPdfCrop(link)) return pdfCrop(link, param, opts);
+function image(
+  link: string,
+  param: string | undefined,
+  alt: string,
+  opts: InlineOptions,
+): HTMLElement {
+  if (isPdfCrop(link)) {
+    return pdfCrop(link, param, opts);
+  }
   const kind = mediaKind(link);
-  if (kind) return media(kind, link, param, alt, opts);
+  if (kind) {
+    return media(kind, link, param, alt, opts);
+  }
   // 不是图片扩展名的（笔记、.xmind）先问宿主是不是脑图
   if (opts.mapPreview && mayBeMap(link)) {
     const preview = opts.mapPreview(link, param);
-    if (preview) return preview;
+    if (preview) {
+      return preview;
+    }
   }
   const src = opts.resolveImage ? opts.resolveImage(link) : /^https?:\/\//.test(link) ? link : null;
-  if (!src) return wrap("span", alt || link);
+  if (!src) {
+    return wrap("span", alt || link);
+  }
   const img = createEl("img");
   img.className = "mm-img";
   img.src = src;
@@ -433,8 +516,12 @@ function image(link: string, param: string | undefined, alt: string, opts: Inlin
 /** `![[…]]` 可能指向一张脑图（笔记、.xmind）：不是图片、音视频、PDF、网址 */
 export function mayBeMap(link: string): boolean {
   const path = link.split(/[#|]/)[0].trim();
-  if (!path || /^[a-z][\w+.-]*:/i.test(path)) return false;
-  if (isImageTarget(path) || mediaKind(path) || /\.pdf$/i.test(path)) return false;
+  if (!path || /^[a-z][\w+.-]*:/i.test(path)) {
+    return false;
+  }
+  if (isImageTarget(path) || mediaKind(path) || /\.pdf$/i.test(path)) {
+    return false;
+  }
   return !/\.[a-z0-9]+$/i.test(path) || /\.(md|xmind)$/i.test(path);
 }
 
@@ -451,7 +538,9 @@ function pdfCrop(target: string, param: string | undefined, opts: InlineOptions)
   const parts = (param ?? "").split("|");
   const last = parts[parts.length - 1].trim();
   const width = /^\d+$/.test(last) ? Number(last) : null;
-  const label = parts.filter((p, i) => p.trim() && !(i === parts.length - 1 && width !== null)).join("|");
+  const label = parts
+    .filter((p, i) => p.trim() && !(i === parts.length - 1 && width !== null))
+    .join("|");
   const box = createSpan();
   box.className = "mm-pdf-crop";
   const ok = opts.renderPdfCrop?.(target, box, (img) => {
@@ -482,7 +571,12 @@ function pdfCrop(target: string, param: string | undefined, opts: InlineOptions)
   // 画不了截区：显示成指向那一页的链接
   const file = target.split("#")[0].split("/").pop() ?? target;
   const page = /[#&]page=(\d+)/.exec(target)?.[1];
-  return link(label || (page ? `${file}, p.${page}` : file), target.replace(/&rect=[^&]*/i, ""), true, opts);
+  return link(
+    label || (page ? `${file}, p.${page}` : file),
+    target.replace(/&rect=[^&]*/i, ""),
+    true,
+    opts,
+  );
 }
 
 function tag(name: string, opts: InlineOptions): HTMLElement {
@@ -527,7 +621,9 @@ function link(label: string, href: string, internal: boolean, opts: InlineOption
     ev.stopPropagation();
     opts.onLink?.(href, internal, ev);
   });
-  if (internal && opts.onHover) a.addEventListener("mouseover", (ev) => opts.onHover?.(href, ev, a));
+  if (internal && opts.onHover) {
+    a.addEventListener("mouseover", (ev) => opts.onHover?.(href, ev, a));
+  }
   return a;
 }
 
@@ -542,22 +638,38 @@ export function toEditableText(text: string, keepEdgeSpaces = false): string {
  * 只认每行开头、结尾连着的 &nbsp;；中间的不动
  */
 export function edgeNbspToSpaces(line: string): string {
-  return line.replace(/^(?:&nbsp;)+/, (m) => " ".repeat(m.length / 6)).replace(/(?:&nbsp;)+$/, (m) => " ".repeat(m.length / 6));
+  return line
+    .replace(/^(?:&nbsp;)+/, (m) => " ".repeat(m.length / 6))
+    .replace(/(?:&nbsp;)+$/, (m) => " ".repeat(m.length / 6));
 }
 export function edgeSpacesToNbsp(line: string): string {
   // 制表符这类别的空白照旧去掉，只留普通空格；整行都是空白的算空行
   const l = line.replace(/^[^\S ]+|[^\S ]+$/g, "");
-  if (!l.trim()) return "";
-  return l.replace(/^ +/, (m) => "&nbsp;".repeat(m.length)).replace(/ +$/, (m) => "&nbsp;".repeat(m.length));
+  if (!l.trim()) {
+    return "";
+  }
+  return l
+    .replace(/^ +/, (m) => "&nbsp;".repeat(m.length))
+    .replace(/ +$/, (m) => "&nbsp;".repeat(m.length));
 }
-export function fromEditableText(text: string, keepBlankLines = false, keepEdgeSpaces = false): string {
+export function fromEditableText(
+  text: string,
+  keepBlankLines = false,
+  keepEdgeSpaces = false,
+): string {
   const lines = text
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => (keepEdgeSpaces ? edgeSpacesToNbsp(l) : l.trim()));
-  if (!keepBlankLines) return lines.filter(Boolean).join("<br>");
+  if (!keepBlankLines) {
+    return lines.filter(Boolean).join("<br>");
+  }
   // 设置「保留节点里的空行」：中间的空行原样留着（连着的 <br><br>），只去掉开头、结尾多出来的空行
-  while (lines.length && !lines[0]) lines.shift();
-  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  while (lines.length && !lines[0]) {
+    lines.shift();
+  }
+  while (lines.length && !lines[lines.length - 1]) {
+    lines.pop();
+  }
   return lines.join("<br>");
 }

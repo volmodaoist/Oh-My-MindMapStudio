@@ -3,7 +3,16 @@ import { MindMapCanvas } from "@/src/features/canvas";
 import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
 import { t } from "@/src/core/i18n";
 import { indentString } from "@/src/features/settings";
-import { describeLost, imageExt, parseXmind, sheetImageUrls, XmindSheet, xmindRootStructure, xmindSheetToDoc, xmindSheetToMarkdown } from "./xmind";
+import {
+  describeLost,
+  imageExt,
+  parseXmind,
+  sheetImageUrls,
+  XmindSheet,
+  xmindRootStructure,
+  xmindSheetToDoc,
+  xmindSheetToMarkdown,
+} from "./xmind";
 import { VIEW_TYPE_MINDMAP } from "@/src/features/view";
 import type MindMapPlugin from "@/src/main";
 
@@ -19,7 +28,10 @@ export class XmindView extends FileView {
   /** 当前工作表图片的 blob: 地址，换工作表、关视图时释放 */
   private releaseImages: (() => void) | null = null;
 
-  constructor(leaf: WorkspaceLeaf, private plugin: MindMapPlugin) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    private plugin: MindMapPlugin,
+  ) {
     super(leaf);
     this.navigation = true;
   }
@@ -72,11 +84,16 @@ export class XmindView extends FileView {
   }
 
   private docStyle() {
-    return { maxHeadingLevel: this.plugin.settings.maxHeadingLevel, indent: indentString(this.plugin.settings.indent) };
+    return {
+      maxHeadingLevel: this.plugin.settings.maxHeadingLevel,
+      indent: indentString(this.plugin.settings.indent),
+    };
   }
 
   private renderSheet(): void {
-    if (!this.canvas) return;
+    if (!this.canvas) {
+      return;
+    }
     this.sheetBar?.remove();
     this.sheetBar = null;
     this.lostBar?.remove();
@@ -92,7 +109,9 @@ export class XmindView extends FileView {
     this.releaseImages = urls.revoke;
     const doc = xmindSheetToDoc(sheet, this.docStyle(), urls.link);
     // XMind 里设了整张图的结构就按它画，没设按设置里的默认结构
-    this.canvas.setStructure(xmindRootStructure(sheet.root.structure) ?? this.plugin.settings.defaultStructure);
+    this.canvas.setStructure(
+      xmindRootStructure(sheet.root.structure) ?? this.plugin.settings.defaultStructure,
+    );
     this.canvas.setDoc(doc);
     prev?.();
     const lost = describeLost(sheet.lost);
@@ -104,7 +123,10 @@ export class XmindView extends FileView {
       const bar = this.canvas.el.createDiv({ cls: "mm-sheets" });
       bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       this.sheets.forEach((s, i) => {
-        const b = bar.createEl("button", { text: s.title, cls: i === this.current ? "is-active" : "" });
+        const b = bar.createEl("button", {
+          text: s.title,
+          cls: i === this.current ? "is-active" : "",
+        });
         b.addEventListener("click", () => {
           this.current = i;
           this.renderSheet();
@@ -117,11 +139,17 @@ export class XmindView extends FileView {
   private async convert(): Promise<void> {
     const file = this.file;
     const sheet = this.sheets[this.current];
-    if (!file || !sheet) return;
+    if (!file || !sheet) {
+      return;
+    }
     const folder = file.parent?.path ?? "";
     const base = this.sheets.length > 1 ? `${file.basename} - ${sheet.title}` : file.basename;
     let name = `${base}.md`;
-    for (let i = 1; this.app.vault.getAbstractFileByPath(folder && folder !== "/" ? `${folder}/${name}` : name); i++) {
+    for (
+      let i = 1;
+      this.app.vault.getAbstractFileByPath(folder && folder !== "/" ? `${folder}/${name}` : name);
+      i++
+    ) {
       name = `${base} ${i}.md`;
     }
     const path = folder && folder !== "/" ? `${folder}/${name}` : name;
@@ -129,16 +157,28 @@ export class XmindView extends FileView {
     const links = new Map<string, string>();
     let n = 0;
     for (const [src, data] of sheet.images ?? []) {
-      const attachment = await this.app.fileManager.getAvailablePathForAttachment(`${name.replace(/\.md$/, "")} ${++n}.${imageExt(src)}`, path);
+      const attachment = await this.app.fileManager.getAvailablePathForAttachment(
+        `${name.replace(/\.md$/, "")} ${++n}.${imageExt(src)}`,
+        path,
+      );
       const saved = await this.app.vault.createBinary(attachment, data.slice().buffer);
       links.set(src, this.app.metadataCache.fileToLinktext(saved, path));
     }
     let md = xmindSheetToMarkdown(sheet, this.docStyle(), (src) => links.get(src) ?? null);
     const icon = this.plugin.settings.listIcon;
-    if (icon) md = md.replace(/^---\nmindmap: true\n/, `---\nmindmap: true\nicon: ${icon}\n`);
+    if (icon) {
+      md = md.replace(/^---\nmindmap: true\n/, `---\nmindmap: true\nicon: ${icon}\n`);
+    }
     const created = await this.app.vault.create(path, md);
-    await this.leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: created.path }, active: true });
+    await this.leaf.setViewState({
+      type: VIEW_TYPE_MINDMAP,
+      state: { file: created.path },
+      active: true,
+    });
     const lost = describeLost(sheet.lost);
-    new Notice(t("xmind.converted", { path: created.path }) + (lost ? `\n${lost}` : ""), lost ? 8000 : undefined);
+    new Notice(
+      t("xmind.converted", { path: created.path }) + (lost ? `\n${lost}` : ""),
+      lost ? 8000 : undefined,
+    );
   }
 }

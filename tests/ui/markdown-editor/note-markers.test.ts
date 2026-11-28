@@ -4,12 +4,26 @@ import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/
 import { markerGuards, markerInLine } from "@/src/ui/markdown-editor";
 
 // 「在笔记里隐藏脑图节点标记」：标记必须留在行尾
-const mk = (doc: string, cursor: number) => EditorState.create({ doc, selection: EditorSelection.cursor(cursor), extensions: [markerGuards(() => true)] });
+const mk = (doc: string, cursor: number) =>
+  EditorState.create({
+    doc,
+    selection: EditorSelection.cursor(cursor),
+    extensions: [markerGuards(() => true)],
+  });
 const run = (st: EditorState, spec: TransactionSpec) => st.update(spec).state;
 
 test("只认脑图认得的标记；普通注释不算", () => {
-  assert.deepEqual(markerInLine("## 甲 %%fold:1,color:#f9a3a3%%", 0), { from: 4, to: 29, inner: 7, owner: 0, own: false });
-  assert.deepEqual(markerInLine("%%color:#8edbf7,rel:r1 | 依赖 | geo=auto,0,auto,0,1,2,3,4%%", 10)?.from, 10);
+  assert.deepEqual(markerInLine("## 甲 %%fold:1,color:#f9a3a3%%", 0), {
+    from: 4,
+    to: 29,
+    inner: 7,
+    owner: 0,
+    own: false,
+  });
+  assert.deepEqual(
+    markerInLine("%%color:#8edbf7,rel:r1 | 依赖 | geo=auto,0,auto,0,1,2,3,4%%", 10)?.from,
+    10,
+  );
   assert.equal(markerInLine("- 乙 %%回头再改%%", 0), null);
   assert.equal(markerInLine("- 乙", 0), null);
   assert.equal(markerInLine("%%%%", 0), null);
@@ -19,7 +33,11 @@ test("光标点到行尾：挪到标记前；在那里打字写在标记前面",
   let st = mk("## 甲 %%color:#f9a3a3%%\n正文", 0);
   st = run(st, { selection: EditorSelection.cursor(22) });
   assert.equal(st.selection.main.head, 4);
-  st = run(st, { changes: { from: 4, insert: "乙" }, selection: EditorSelection.cursor(5), userEvent: "input.type" });
+  st = run(st, {
+    changes: { from: 4, insert: "乙" },
+    selection: EditorSelection.cursor(5),
+    userEvent: "input.type",
+  });
   assert.equal(st.doc.toString(), "## 甲乙 %%color:#f9a3a3%%\n正文");
   assert.equal(st.selection.main.head, 5);
 });
@@ -31,50 +49,83 @@ test("从标记前往右走：直接到下一行开头", () => {
 });
 
 test("在行尾插入（粘贴等）挪到标记前", () => {
-  const st = run(mk("- 乙 %%id:r1%%", 0), { changes: { from: 13, insert: "丙" }, userEvent: "input.paste" });
+  const st = run(mk("- 乙 %%id:r1%%", 0), {
+    changes: { from: 13, insert: "丙" },
+    userEvent: "input.paste",
+  });
   assert.equal(st.doc.toString(), "- 乙丙 %%id:r1%%");
 });
 
 test("Obsidian 列表回车会顺手删掉光标后的空格：换行照样放到标记后面", () => {
-  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), { changes: { from: 3, to: 4, insert: "\n- " }, userEvent: "input" });
+  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), {
+    changes: { from: 3, to: 4, insert: "\n- " },
+    userEvent: "input",
+  });
   assert.equal(st.doc.toString(), "- 乙 %%id:r1%%\n- \n- 丙");
 });
 
 test("Obsidian 列表回车实际发的是替换（「乙 」换成「乙\\n- 」）：照样把换行放到标记后面", () => {
-  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), { changes: { from: 2, to: 4, insert: "乙\n- " }, userEvent: "input.type" });
+  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), {
+    changes: { from: 2, to: 4, insert: "乙\n- " },
+    userEvent: "input.type",
+  });
   assert.equal(st.doc.toString(), "- 乙 %%id:r1%%\n- \n- 丙");
 });
 
 test("在标记前回车：换行放到标记后面，标记留在这一行", () => {
-  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), { changes: { from: 3, insert: "\n- " }, userEvent: "input" });
+  const st = run(mk("- 乙 %%id:r1%%\n- 丙", 3), {
+    changes: { from: 3, insert: "\n- " },
+    userEvent: "input",
+  });
   assert.equal(st.doc.toString(), "- 乙 %%id:r1%%\n- \n- 丙");
   assert.equal(st.selection.main.head, 16);
 });
 
 test("在标记前退格删的是前一个字；按 Delete 不动；删字只删看得见的部分", () => {
   // 原子范围：退格落在标记上（编辑器会想整段删掉标记）
-  let st = run(mk("## 甲乙 %%color:#f9a3a3%%", 5), { changes: { from: 5, to: 23 }, userEvent: "delete.backward" });
+  let st = run(mk("## 甲乙 %%color:#f9a3a3%%", 5), {
+    changes: { from: 5, to: 23 },
+    userEvent: "delete.backward",
+  });
   assert.equal(st.doc.toString(), "## 甲 %%color:#f9a3a3%%");
-  st = run(mk("## 甲乙 %%color:#f9a3a3%%", 5), { changes: { from: 5, to: 23 }, userEvent: "delete.forward" });
+  st = run(mk("## 甲乙 %%color:#f9a3a3%%", 5), {
+    changes: { from: 5, to: 23 },
+    userEvent: "delete.forward",
+  });
   assert.equal(st.doc.toString(), "## 甲乙 %%color:#f9a3a3%%");
   // 选区从字里拖到行尾再删
-  st = run(mk("## 甲乙 %%color:#f9a3a3%%", 4), { changes: { from: 4, to: 23 }, userEvent: "delete.selection" });
+  st = run(mk("## 甲乙 %%color:#f9a3a3%%", 4), {
+    changes: { from: 4, to: 23 },
+    userEvent: "delete.selection",
+  });
   assert.equal(st.doc.toString(), "## 甲 %%color:#f9a3a3%%");
   // 整行连标记一起删照常
-  st = run(mk("## 甲乙 %%color:#f9a3a3%%\n下", 0), { changes: { from: 0, to: 23 }, userEvent: "delete.selection" });
+  st = run(mk("## 甲乙 %%color:#f9a3a3%%\n下", 0), {
+    changes: { from: 0, to: 23 },
+    userEvent: "delete.selection",
+  });
   assert.equal(st.doc.toString(), "\n下");
 });
 
 test("下一行开头退格接行：下一行的字接到标记前面", () => {
-  const st = run(mk("- 乙 %%id:r1%%\n丙丁", 14), { changes: { from: 13, to: 14 }, userEvent: "delete.backward" });
+  const st = run(mk("- 乙 %%id:r1%%\n丙丁", 14), {
+    changes: { from: 13, to: 14 },
+    userEvent: "delete.backward",
+  });
   assert.equal(st.doc.toString(), "- 乙丙丁 %%id:r1%%");
   assert.equal(st.selection.main.head, 3);
 });
 
 test("代码块里的不管；光标在标记里面（露出来了）时照常改", () => {
-  let st = run(mk("```\n## 甲 %%color:#f9a3a3%%\n```", 0), { changes: { from: 26, insert: "x" }, userEvent: "input.type" });
+  let st = run(mk("```\n## 甲 %%color:#f9a3a3%%\n```", 0), {
+    changes: { from: 26, insert: "x" },
+    userEvent: "input.type",
+  });
   assert.equal(st.doc.toString(), "```\n## 甲 %%color:#f9a3a3%%x\n```");
-  st = run(mk("## 甲 %%color:#f9a3a3%%", 8), { changes: { from: 8, insert: " fold" }, userEvent: "input.type" });
+  st = run(mk("## 甲 %%color:#f9a3a3%%", 8), {
+    changes: { from: 8, insert: " fold" },
+    userEvent: "input.type",
+  });
   assert.equal(st.doc.toString(), "## 甲 %%c foldolor:#f9a3a3%%");
 });
 
@@ -88,7 +139,9 @@ const BE = H.indexOf("\n", BODY); // 「正文」行尾
 test("标题下一行的标记：范围从标题行尾到标记行尾；不是标题下面的不算", async () => {
   const { markersOfLine } = await import("@/src/ui/markdown-editor");
   const st = mk(H, 0);
-  assert.deepEqual(markersOfLine(st.doc, 1), [{ from: HE, to: ME, inner: HE + 3, owner: 0, own: true }]);
+  assert.deepEqual(markersOfLine(st.doc, 1), [
+    { from: HE, to: ME, inner: HE + 3, owner: 0, own: true },
+  ]);
   assert.deepEqual(markersOfLine(st.doc, 2), []);
   assert.equal(markersOfLine(mk("正文\n%%color:#8edbf7%%", 0).doc, 1).length, 0);
 });
@@ -96,7 +149,11 @@ test("标题下一行的标记：范围从标题行尾到标记行尾；不是�
 test("标题行尾：光标停在标题末尾；打字写在标题里；回车新行放到标记行后面", () => {
   let st = run(mk(H, 0), { selection: EditorSelection.cursor(ME) });
   assert.equal(st.selection.main.head, HE);
-  st = run(st, { changes: { from: HE, insert: "丁" }, selection: EditorSelection.cursor(HE + 1), userEvent: "input.type" });
+  st = run(st, {
+    changes: { from: HE, insert: "丁" },
+    selection: EditorSelection.cursor(HE + 1),
+    userEvent: "input.type",
+  });
   assert.equal(st.doc.toString(), "## 丁丁\n%%color:#8edbf7,rel:r1%%\n正文\n## 戊");
   st = run(mk(H, HE), { changes: { from: HE, insert: "\n" }, userEvent: "input" });
   assert.equal(st.doc.toString(), "## 丁\n%%color:#8edbf7,rel:r1%%\n\n正文\n## 戊");
@@ -124,33 +181,51 @@ test("Shift+End 选到行尾再删：只删字，行尾标记留着", () => {
 
 test("上下移动行：标题和标记行一起走，别的行不插到中间", () => {
   // 「正文」上移（编辑器只会和标记行对调）：越过「丁」和它的标记行
-  let st = run(mk(H, BODY + 1), { changes: { from: HE + 1, to: BE, insert: "正文\n%%color:#8edbf7,rel:r1%%" }, selection: EditorSelection.cursor(HE + 2), userEvent: "move.line" });
+  let st = run(mk(H, BODY + 1), {
+    changes: { from: HE + 1, to: BE, insert: "正文\n%%color:#8edbf7,rel:r1%%" },
+    selection: EditorSelection.cursor(HE + 2),
+    userEvent: "move.line",
+  });
   assert.equal(st.doc.toString(), "正文\n## 丁\n%%color:#8edbf7,rel:r1%%\n## 戊");
   assert.equal(st.selection.main.head, 1);
   // 「丁」下移（编辑器只会和标记行对调）：带着标记行越过「正文」
-  st = run(mk(H, 2), { changes: { from: 0, to: ME, insert: "%%color:#8edbf7,rel:r1%%\n## 丁" }, selection: EditorSelection.cursor(ME - 2), userEvent: "move.line" });
+  st = run(mk(H, 2), {
+    changes: { from: 0, to: ME, insert: "%%color:#8edbf7,rel:r1%%\n## 丁" },
+    selection: EditorSelection.cursor(ME - 2),
+    userEvent: "move.line",
+  });
   assert.equal(st.doc.toString(), "正文\n## 丁\n%%color:#8edbf7,rel:r1%%\n## 戊");
   // 光标还在「## 丁」里原来的位置（# 号后面）
   assert.equal(st.selection.main.head, "正文\n##".length);
 });
 
 test("Obsidian 删整行（连前一行的换行，删到行尾）：标题的标记行一起删", () => {
-  const d = "---\nmindmap: true\n---\n\n# 中心\n\n## 丁\n%%fold:1,color:#8edbf7%%\n正文\n\n## 戊\n%%color:#f9a3a3%%\n";
+  const d =
+    "---\nmindmap: true\n---\n\n# 中心\n\n## 丁\n%%fold:1,color:#8edbf7%%\n正文\n\n## 戊\n%%color:#f9a3a3%%\n";
   const h = d.indexOf("## 丁");
   const st = run(mk(d, h + 2), { changes: { from: h, to: h + 5 }, userEvent: "delete.line" });
-  assert.equal(st.doc.toString(), "---\nmindmap: true\n---\n\n# 中心\n\n正文\n\n## 戊\n%%color:#f9a3a3%%\n");
+  assert.equal(
+    st.doc.toString(),
+    "---\nmindmap: true\n---\n\n# 中心\n\n正文\n\n## 戊\n%%color:#f9a3a3%%\n",
+  );
 });
 
 test("删掉「换行＋整行文字」：行尾标记一起删，不接到上一行末尾", () => {
   const d = "- 甲 %%color:#f9a3a3%%\n- 乙 %%id:r1%%\n- 丙";
   const a = d.indexOf("\n- 乙");
-  const st = run(mk(d, a + 3), { changes: { from: a, to: d.indexOf(" %%id") }, userEvent: "delete.line" });
+  const st = run(mk(d, a + 3), {
+    changes: { from: a, to: d.indexOf(" %%id") },
+    userEvent: "delete.line",
+  });
   assert.equal(st.doc.toString(), "- 甲 %%color:#f9a3a3%%\n- 丙");
 });
 
 test("只选中一行看得见的文字删掉：标记留着（节点的颜色、关联线不丢）", () => {
   const d = "- 甲 %%color:#f9a3a3%%\n- 乙 %%id:r1%%";
   const a = d.indexOf("- 乙");
-  const st = run(mk(d, a), { changes: { from: a, to: d.indexOf(" %%id") }, userEvent: "delete.selection" });
+  const st = run(mk(d, a), {
+    changes: { from: a, to: d.indexOf(" %%id") },
+    userEvent: "delete.selection",
+  });
   assert.equal(st.doc.toString(), "- 甲 %%color:#f9a3a3%%\n %%id:r1%%");
 });

@@ -12,7 +12,9 @@ const FENCE_RE = /^[ \t]*(`{3,}|~{3,})/;
 /** 缩进宽度：tab 按 4 算 */
 function width(ws: string): number {
   let w = 0;
-  for (const ch of ws) w += ch === "\t" ? 4 - (w % 4) : 1;
+  for (const ch of ws) {
+    w += ch === "\t" ? 4 - (w % 4) : 1;
+  }
   return w;
 }
 
@@ -37,7 +39,9 @@ function dedent(line: string, n: number): string {
  * mode 为 all 时原样返回整条备注
  */
 export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
-  if (mode === "all") return note.trim() ? [note] : [];
+  if (mode === "all") {
+    return note.trim() ? [note] : [];
+  }
   const lines = note.split("\n");
   const parts: string[] = [];
   let cur: string[] = [];
@@ -45,8 +49,12 @@ export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
   let fence: string | null = null;
   let i = 0;
   const flush = () => {
-    while (cur.length && !cur[cur.length - 1].trim()) cur.pop();
-    if (cur.length) parts.push(cur.join("\n"));
+    while (cur.length && !cur[cur.length - 1].trim()) {
+      cur.pop();
+    }
+    if (cur.length) {
+      parts.push(cur.join("\n"));
+    }
     cur = [];
   };
   while (i < lines.length) {
@@ -54,7 +62,9 @@ export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
     // 代码块里的「- 」不算列表项
     const f = FENCE_RE.exec(line);
     if (fence) {
-      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null;
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) {
+        fence = null;
+      }
       i++;
       continue;
     }
@@ -80,7 +90,9 @@ export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
       const l = lines[j];
       const ff = FENCE_RE.exec(l);
       if (inner) {
-        if (ff && ff[1][0] === inner[0] && ff[1].length >= inner.length) inner = null;
+        if (ff && ff[1][0] === inner[0] && ff[1].length >= inner.length) {
+          inner = null;
+        }
         block.push(dedent(l, base));
         j++;
         continue;
@@ -88,23 +100,38 @@ export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
       if (!l.trim()) {
         // 空行：后面还有更深缩进的内容才算这一项的
         let k = j + 1;
-        while (k < lines.length && !lines[k].trim()) k++;
+        while (k < lines.length && !lines[k].trim()) {
+          k++;
+        }
         if (k < lines.length && width(leading(lines[k])) > base) {
-          for (; j < k; j++) block.push("");
+          for (; j < k; j++) {
+            block.push("");
+          }
           continue;
         }
         break;
       }
-      if (width(leading(l)) <= base) break;
-      if (ff) inner = ff[1];
+      if (width(leading(l)) <= base) {
+        break;
+      }
+      if (ff) {
+        inner = ff[1];
+      }
       block.push(dedent(l, base));
       j++;
     }
     // 和上一段之间只隔空行：接着算同一段
     let gap = lastKept >= 0;
-    for (let k = Math.max(0, lastKept + 1); gap && k < i; k++) if (lines[k].trim()) gap = false;
-    if (!(lastKept >= 0 && gap)) flush();
-    else if (i - lastKept > 1) cur.push("");
+    for (let k = Math.max(0, lastKept + 1); gap && k < i; k++) {
+      if (lines[k].trim()) {
+        gap = false;
+      }
+    }
+    if (!(lastKept >= 0 && gap)) {
+      flush();
+    } else if (i - lastKept > 1) {
+      cur.push("");
+    }
     cur.push(...block);
     lastKept = j - 1;
     i = j;

@@ -39,10 +39,15 @@ const MAX_OFFSET = 1e7;
  * 不然缩放停在最小、节点挤成一团，或者图跑到看不见的地方，Windows 上还会打不开（B 站 FORMORE 2026-11-11）
  */
 export function cleanViewport(v: unknown): SavedViewport | undefined {
-  if (!v || typeof v !== "object") return undefined;
+  if (!v || typeof v !== "object") {
+    return undefined;
+  }
   const r = v as Record<string, unknown>;
-  const fin = (x: unknown, max: number): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= max;
-  if (!fin(r.tx, MAX_OFFSET) || !fin(r.ty, MAX_OFFSET) || !fin(r.k, 100) || r.k <= 0) return undefined;
+  const fin = (x: unknown, max: number): x is number =>
+    typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= max;
+  if (!fin(r.tx, MAX_OFFSET) || !fin(r.ty, MAX_OFFSET) || !fin(r.k, 100) || r.k <= 0) {
+    return undefined;
+  }
   const out: SavedViewport = {
     tx: r.tx,
     ty: r.ty,
@@ -54,11 +59,18 @@ export function cleanViewport(v: unknown): SavedViewport | undefined {
     out.cw = r.cw;
     out.ch = r.ch;
   }
-  if (typeof r.minimap === "boolean") out.minimap = r.minimap;
+  if (typeof r.minimap === "boolean") {
+    out.minimap = r.minimap;
+  }
   return out;
 }
 
-const empty = (): StateData => ({ hiddenCallouts: {}, locked: {}, notesExpanded: {}, noteCards: {} });
+const empty = (): StateData => ({
+  hiddenCallouts: {},
+  locked: {},
+  notesExpanded: {},
+  noteCards: {},
+});
 
 /**
  * 备注卡片拖出来的尺寸上限（画布像素）。没有上限时，缩得很小再拖，换算出的尺寸会到几万像素：
@@ -66,45 +78,70 @@ const empty = (): StateData => ({ hiddenCallouts: {}, locked: {}, notesExpanded:
  */
 export const NOTE_CARD_MAX = { w: 1600, h: 1200 };
 
-const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(max, Math.round(v)) : undefined);
+const num = (v: unknown, max: number) =>
+  typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(max, Math.round(v)) : undefined;
 
 /** 一条备注状态里的宽高截到上限（已经存下的过大尺寸，读进来就改回正常） */
 export function clampCard(c: NoteCardState): NoteCardState {
   const out: NoteCardState = { ...c };
-  if (out.w !== undefined) out.w = Math.min(NOTE_CARD_MAX.w, out.w);
-  if (out.h !== undefined) out.h = Math.min(NOTE_CARD_MAX.h, out.h);
+  if (out.w !== undefined) {
+    out.w = Math.min(NOTE_CARD_MAX.w, out.w);
+  }
+  if (out.h !== undefined) {
+    out.h = Math.min(NOTE_CARD_MAX.h, out.h);
+  }
   return out;
 }
 
 /** 只认得出的那部分：文件被手改坏、或是别的版本写的多余字段，都丢掉 */
 function cleanCards(v: unknown): NoteCards | undefined {
-  if (!v || typeof v !== "object") return undefined;
+  if (!v || typeof v !== "object") {
+    return undefined;
+  }
   const out: NoteCards = {};
   for (const [k, c] of Object.entries(v as Record<string, unknown>)) {
-    if (!c || typeof c !== "object") continue;
+    if (!c || typeof c !== "object") {
+      continue;
+    }
     const r = c as Record<string, unknown>;
     const card: NoteCardState = {};
-    if (r.collapsed === true) card.collapsed = true;
+    if (r.collapsed === true) {
+      card.collapsed = true;
+    }
     const w = num(r.w, NOTE_CARD_MAX.w);
     const h = num(r.h, NOTE_CARD_MAX.h);
-    if (w) card.w = w;
-    if (h) card.h = h;
-    if (Object.keys(card).length) out[k] = card;
+    if (w) {
+      card.w = w;
+    }
+    if (h) {
+      card.h = h;
+    }
+    if (Object.keys(card).length) {
+      out[k] = card;
+    }
   }
   return Object.keys(out).length ? out : undefined;
 }
 
 function normalize(raw: unknown): StateData {
   const out = empty();
-  if (!raw || typeof raw !== "object") return out;
+  if (!raw || typeof raw !== "object") {
+    return out;
+  }
   for (const s of SECTIONS) {
     const v = (raw as Record<string, unknown>)[s];
-    if (!v || typeof v !== "object") continue;
+    if (!v || typeof v !== "object") {
+      continue;
+    }
     for (const [k, b] of Object.entries(v)) {
       if (s === "noteCards") {
         const cards = cleanCards(b);
-        if (cards) out.noteCards[k] = cards;
-      } else if (typeof b === "boolean") out[s][k] = b;
+        if (cards) {
+          out.noteCards[k] = cards;
+        }
+      } else if (typeof b === "boolean") {
+        out[s][k] = b;
+      }
     }
   }
   return out;
@@ -126,7 +163,9 @@ export class FileStateStore {
 
   async load(): Promise<void> {
     try {
-      if (!(await this.adapter.exists(this.file))) return;
+      if (!(await this.adapter.exists(this.file))) {
+        return;
+      }
       this.data = normalize(JSON.parse(await this.adapter.read(this.file)));
       this.mtime = (await this.adapter.stat(this.file))?.mtime ?? 0;
     } catch {
@@ -141,9 +180,14 @@ export class FileStateStore {
 
   set<S extends StateSection>(section: S, path: string, value: SectionValues[S] | undefined): void {
     const sec = this.data[section] as Record<string, SectionValues[S]>;
-    if (!path || JSON.stringify(sec[path]) === JSON.stringify(value)) return;
-    if (value === undefined) delete sec[path];
-    else sec[path] = value;
+    if (!path || JSON.stringify(sec[path]) === JSON.stringify(value)) {
+      return;
+    }
+    if (value === undefined) {
+      delete sec[path];
+    } else {
+      sec[path] = value;
+    }
     this.dirty.set(`${section}\u0001${path}`, { section, path, value });
     this.saveSoon();
   }
@@ -151,27 +195,37 @@ export class FileStateStore {
   rename(oldPath: string, newPath: string): void {
     for (const s of SECTIONS) {
       const v = this.data[s][oldPath];
-      if (v === undefined) continue;
+      if (v === undefined) {
+        continue;
+      }
       this.set(s, oldPath, undefined);
       this.set(s, newPath, v);
     }
   }
 
   remove(path: string): void {
-    for (const s of SECTIONS) this.set(s, path, undefined);
+    for (const s of SECTIONS) {
+      this.set(s, path, undefined);
+    }
   }
 
   /** 窗口重新拿到焦点时：别的设备同步过来改过，就读回来（本机没改动时） */
   async refresh(): Promise<boolean> {
-    if (this.dirty.size || this.saving) return false;
+    if (this.dirty.size || this.saving) {
+      return false;
+    }
     const st = await this.adapter.stat(this.file).catch(() => null);
-    if (!st || st.mtime === this.mtime) return false;
+    if (!st || st.mtime === this.mtime) {
+      return false;
+    }
     await this.load();
     return true;
   }
 
   private saveSoon(): void {
-    if (this.timer !== null) window.clearTimeout(this.timer);
+    if (this.timer !== null) {
+      window.clearTimeout(this.timer);
+    }
     this.timer = window.setTimeout(() => {
       this.timer = null;
       void this.flush();
@@ -183,8 +237,12 @@ export class FileStateStore {
       window.clearTimeout(this.timer);
       this.timer = null;
     }
-    while (this.saving) await this.saving;
-    if (!this.dirty.size) return;
+    while (this.saving) {
+      await this.saving;
+    }
+    if (!this.dirty.size) {
+      return;
+    }
     this.saving = this.write().finally(() => (this.saving = null));
     await this.saving;
   }
@@ -199,8 +257,11 @@ export class FileStateStore {
         const disk = normalize(JSON.parse(await this.adapter.read(this.file)));
         for (const c of changes) {
           const sec = disk[c.section] as Record<string, unknown>;
-          if (c.value === undefined) delete sec[c.path];
-          else sec[c.path] = c.value;
+          if (c.value === undefined) {
+            delete sec[c.path];
+          } else {
+            sec[c.path] = c.value;
+          }
         }
         this.data = disk;
       }
@@ -208,7 +269,11 @@ export class FileStateStore {
       // 读不到就用内存里的
     }
     const out: Record<string, unknown> = {};
-    for (const s of SECTIONS) if (Object.keys(this.data[s]).length) out[s] = this.data[s];
+    for (const s of SECTIONS) {
+      if (Object.keys(this.data[s]).length) {
+        out[s] = this.data[s];
+      }
+    }
     await this.adapter.write(this.file, JSON.stringify(out, null, 2) + "\n");
     this.mtime = (await this.adapter.stat(this.file))?.mtime ?? Date.now();
   }
@@ -228,37 +293,48 @@ export class ViewportStore {
         parsed = null;
       }
     }
-    this.all = parsed && typeof parsed === "object" ? (parsed as Record<string, SavedViewport>) : {};
+    this.all =
+      parsed && typeof parsed === "object" ? (parsed as Record<string, SavedViewport>) : {};
   }
 
   get(path: string): SavedViewport | undefined {
     const vp = cleanViewport(this.all[path]);
-    if (!vp && path in this.all) this.remove(path);
+    if (!vp && path in this.all) {
+      this.remove(path);
+    }
     return vp;
   }
 
   set(path: string, vp: SavedViewport): void {
     const ok = cleanViewport(vp);
-    if (!ok) return this.remove(path);
+    if (!ok) {
+      return this.remove(path);
+    }
     this.all[path] = ok;
     const keys = Object.keys(this.all);
     if (keys.length > MAX_VIEWPORTS) {
       keys.sort((a, b) => (this.all[a]?.at ?? 0) - (this.all[b]?.at ?? 0));
-      for (const k of keys.slice(0, keys.length - MAX_VIEWPORTS)) delete this.all[k];
+      for (const k of keys.slice(0, keys.length - MAX_VIEWPORTS)) {
+        delete this.all[k];
+      }
     }
     this.save();
   }
 
   rename(oldPath: string, newPath: string): void {
     const vp = this.all[oldPath];
-    if (!vp) return;
+    if (!vp) {
+      return;
+    }
     delete this.all[oldPath];
     this.all[newPath] = vp;
     this.save();
   }
 
   remove(path: string): void {
-    if (!(path in this.all)) return;
+    if (!(path in this.all)) {
+      return;
+    }
     delete this.all[path];
     this.save();
   }
@@ -269,6 +345,9 @@ export class ViewportStore {
   }
 
   private save(): void {
-    this.app.saveLocalStorage(VIEWPORT_KEY, Object.keys(this.all).length ? JSON.stringify(this.all) : null);
+    this.app.saveLocalStorage(
+      VIEWPORT_KEY,
+      Object.keys(this.all).length ? JSON.stringify(this.all) : null,
+    );
   }
 }

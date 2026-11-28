@@ -5,9 +5,32 @@
  * 删字、打字碰到藏着的标记时保持成对。脑图的节点编辑框和表格的格子编辑框共用
  */
 
-import { EditorSelection, EditorState, Facet, findClusterBreak, StateEffect, Transaction, type Extension, type Range } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { balancedSlice, breakInsideFormats, formatSpans, guardHiddenMarks, revealed, type FormatSpan, type TextEdit } from "./live-preview";
+import {
+  EditorSelection,
+  EditorState,
+  Facet,
+  findClusterBreak,
+  StateEffect,
+  Transaction,
+  type Extension,
+  type Range,
+} from "@codemirror/state";
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+} from "@codemirror/view";
+import {
+  balancedSlice,
+  breakInsideFormats,
+  formatSpans,
+  guardHiddenMarks,
+  revealed,
+  type FormatSpan,
+  type TextEdit,
+} from "./live-preview";
 
 /** 这个编辑框里格式标记始终藏着 */
 const hideAll = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean) });
@@ -15,20 +38,37 @@ const hideAll = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean)
 /** 现在藏着标记的那几段 */
 function hiddenSpans(state: EditorState): FormatSpan[] {
   const all = state.facet(hideAll);
-  return formatSpans(state.doc.toString()).filter((s) => all || !revealed(s, state.selection.ranges));
+  return formatSpans(state.doc.toString()).filter(
+    (s) => all || !revealed(s, state.selection.ranges),
+  );
 }
 
 /** 删字、打字碰到藏着的标记时只动看得见的字（规则见 guardHiddenMarks） */
 const keepMarksPaired = EditorState.transactionFilter.of((tr) => {
-  if (!tr.docChanged || !(tr.isUserEvent("delete") || tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"))) return tr;
+  if (
+    !tr.docChanged ||
+    !(tr.isUserEvent("delete") || tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"))
+  ) {
+    return tr;
+  }
   const st = tr.startState;
-  if (st.selection.ranges.length > 1) return tr;
+  if (st.selection.ranges.length > 1) {
+    return tr;
+  }
   const hidden = hiddenSpans(st);
-  if (!hidden.length) return tr;
+  if (!hidden.length) {
+    return tr;
+  }
   const edits: TextEdit[] = [];
-  tr.changes.iterChanges((from, to, _a, _b, ins) => edits.push({ from, to, insert: ins.toString() }));
+  tr.changes.iterChanges((from, to, _a, _b, ins) =>
+    edits.push({ from, to, insert: ins.toString() }),
+  );
   const text = st.doc.toString();
-  const backward = tr.isUserEvent("delete.backward") ? true : tr.isUserEvent("delete.forward") ? false : null;
+  const backward = tr.isUserEvent("delete.backward")
+    ? true
+    : tr.isUserEvent("delete.forward")
+      ? false
+      : null;
   const fixed = guardHiddenMarks(
     text,
     hidden,
@@ -37,8 +77,12 @@ const keepMarksPaired = EditorState.transactionFilter.of((tr) => {
     (p) => findClusterBreak(text, p, false),
     (p) => findClusterBreak(text, p, true),
   );
-  if (!fixed) return tr;
-  if (!fixed.length) return [];
+  if (!fixed) {
+    return tr;
+  }
+  if (!fixed.length) {
+    return [];
+  }
   const changes = st.changes(fixed);
   const first = fixed[0];
   return {
@@ -52,12 +96,25 @@ const keepMarksPaired = EditorState.transactionFilter.of((tr) => {
 const HIDE = Decoration.replace({});
 /** 装饰用的类名前缀：脑图是 mm-ed，表格是 ggt-ed（各自的样式表给它们上样式） */
 const prefixFacet = Facet.define<string, string>({ combine: (v) => v[0] ?? "mm-ed" });
-const marksCache = new Map<string, { syntax: Decoration; kinds: Record<"strong" | "em" | "mark" | "del" | "code" | "u", Decoration> }>();
+const marksCache = new Map<
+  string,
+  { syntax: Decoration; kinds: Record<"strong" | "em" | "mark" | "del" | "code" | "u", Decoration> }
+>();
 function marksFor(prefix: string) {
   let m = marksCache.get(prefix);
   if (!m) {
     const d = (k: string) => Decoration.mark({ class: `${prefix}-${k}` });
-    m = { syntax: d("syntax"), kinds: { strong: d("strong"), em: d("em"), mark: d("mark"), del: d("del"), code: d("code"), u: d("u") } };
+    m = {
+      syntax: d("syntax"),
+      kinds: {
+        strong: d("strong"),
+        em: d("em"),
+        mark: d("mark"),
+        del: d("del"),
+        code: d("code"),
+        u: d("u"),
+      },
+    };
     marksCache.set(prefix, m);
   }
   return m;
@@ -65,9 +122,21 @@ function marksFor(prefix: string) {
 
 /** 颜色值来自 COLOR_OPEN_SRC 的匹配（十六进制、颜色名、rgba(数字)），放进 style 是安全的 */
 function contentMark(span: FormatSpan, prefix: string): Decoration {
-  if (span.kind === "color") return Decoration.mark({ attributes: { style: `color: ${span.color}` } });
-  if (span.highlight) return Decoration.mark({ class: `${prefix}-mark`, attributes: { "data-highlight": span.highlight } });
-  if (span.kind === "bg") return Decoration.mark({ class: `${prefix}-mark`, attributes: { style: `background: ${span.color}` } });
+  if (span.kind === "color") {
+    return Decoration.mark({ attributes: { style: `color: ${span.color}` } });
+  }
+  if (span.highlight) {
+    return Decoration.mark({
+      class: `${prefix}-mark`,
+      attributes: { "data-highlight": span.highlight },
+    });
+  }
+  if (span.kind === "bg") {
+    return Decoration.mark({
+      class: `${prefix}-mark`,
+      attributes: { style: `background: ${span.color}` },
+    });
+  }
   return marksFor(prefix).kinds[span.kind];
 }
 
@@ -104,13 +173,19 @@ const livePreview = ViewPlugin.fromClass(
      */
     dragging = false;
     readonly onDown = (ev: MouseEvent) => {
-      if (ev.button === 0) this.dragging = true;
+      if (ev.button === 0) {
+        this.dragging = true;
+      }
     };
     readonly onUp = () => {
-      if (!this.dragging) return;
+      if (!this.dragging) {
+        return;
+      }
       this.dragging = false;
       // 松手这一下不在 CodeMirror 的更新流程里：另起一次空的更新，让显隐跟上最后的选区
-      queueMicrotask(() => this.view.dom.isConnected && this.view.dispatch({ effects: dragEnded.of(null) }));
+      queueMicrotask(
+        () => this.view.dom.isConnected && this.view.dispatch({ effects: dragEnded.of(null) }),
+      );
     };
     constructor(readonly view: EditorView) {
       ({ deco: this.deco, atomic: this.atomic } = build(view.state));
@@ -119,7 +194,9 @@ const livePreview = ViewPlugin.fromClass(
     }
     update(update: ViewUpdate) {
       const ended = update.transactions.some((tr) => tr.effects.some((e) => e.is(dragEnded)));
-      if (update.docChanged || ended || (update.selectionSet && !this.dragging)) ({ deco: this.deco, atomic: this.atomic } = build(update.state));
+      if (update.docChanged || ended || (update.selectionSet && !this.dragging)) {
+        ({ deco: this.deco, atomic: this.atomic } = build(update.state));
+      }
     }
     destroy() {
       this.view.contentDOM.removeEventListener("mousedown", this.onDown);
@@ -128,13 +205,20 @@ const livePreview = ViewPlugin.fromClass(
   },
   {
     decorations: (v) => v.deco,
-    provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.atomic ?? Decoration.none),
+    provide: (plugin) =>
+      EditorView.atomicRanges.of((view) => view.plugin(plugin)?.atomic ?? Decoration.none),
   },
 );
 
 /** prefix：装饰的类名前缀；hideAllSyntax：Markdown 记号也一直藏着（脑图设置「隐藏 Markdown 标记」） */
 export function formatPreview(prefix: string, hideAllSyntax: boolean): Extension[] {
-  return [prefixFacet.of(prefix), hideAll.of(hideAllSyntax), livePreview, keepMarksPaired, balancedCopy];
+  return [
+    prefixFacet.of(prefix),
+    hideAll.of(hideAllSyntax),
+    livePreview,
+    keepMarksPaired,
+    balancedCopy,
+  ];
 }
 
 /** 复制、剪切：选中的那段格式补完整（见 balancedSlice），粘到别处还是一段完整的带格式文字 */
@@ -145,13 +229,19 @@ const balancedCopy = EditorView.domEventHandlers({
 
 function copySel(ev: ClipboardEvent, view: EditorView, cut: boolean): boolean {
   const { from, to } = view.state.selection.main;
-  if (from === to || !ev.clipboardData) return false;
+  if (from === to || !ev.clipboardData) {
+    return false;
+  }
   const text = view.state.doc.toString();
   const out = balancedSlice(text, from, to);
-  if (out === text.slice(from, to)) return false;
+  if (out === text.slice(from, to)) {
+    return false;
+  }
   ev.preventDefault();
   ev.clipboardData.setData("text/plain", out);
-  if (cut) view.dispatch({ changes: { from, to }, userEvent: "delete.cut" });
+  if (cut) {
+    view.dispatch({ changes: { from, to }, userEvent: "delete.cut" });
+  }
   return true;
 }
 
@@ -160,7 +250,11 @@ export function insertFormatBreak(view: EditorView): boolean {
   const { from, to } = view.state.selection.main;
   const text = view.state.doc.toString();
   const ins = breakInsideFormats(text.slice(0, from) + text.slice(to), from);
-  view.dispatch({ changes: { from, to, insert: ins }, selection: { anchor: from + ins.length }, userEvent: "input" });
+  view.dispatch({
+    changes: { from, to, insert: ins },
+    selection: { anchor: from + ins.length },
+    userEvent: "input",
+  });
   return true;
 }
 
@@ -171,8 +265,10 @@ export function insertFormatBreak(view: EditorView): boolean {
 export function visibleSelection(view: EditorView): { from: number; to: number } {
   let { from, to } = view.state.selection.main;
   const hidden = view.plugin(livePreview)?.atomic;
-  if (from === to || !hidden) return { from, to };
-  for (let moved = true; moved && from < to; ) {
+  if (from === to || !hidden) {
+    return { from, to };
+  }
+  for (let moved = true; moved && from < to;) {
     moved = false;
     hidden.between(from, to, (a, b) => {
       if (a === from && b <= to) {
@@ -183,7 +279,7 @@ export function visibleSelection(view: EditorView): { from: number; to: number }
       return undefined;
     });
   }
-  for (let moved = true; moved && from < to; ) {
+  for (let moved = true; moved && from < to;) {
     moved = false;
     hidden.between(from, to, (a, b) => {
       if (b === to && a >= from) {

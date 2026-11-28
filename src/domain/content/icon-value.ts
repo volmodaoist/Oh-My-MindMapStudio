@@ -13,7 +13,9 @@ export function bareId(id: string): string {
 /** 把存储值还原成可以交给 setIcon 的图标 id；是 emoji 或别的东西则返回 null */
 export function iconIdOf(value: string): string | null {
   const v = value.trim();
-  if (!v || v.startsWith("emoji:")) return null;
+  if (!v || v.startsWith("emoji:")) {
+    return null;
+  }
   const name = v.startsWith("lucide:") ? v.slice("lucide:".length) : v;
   return /^[a-z0-9-]+$/i.test(name) ? name : null;
 }
@@ -24,8 +26,12 @@ export function iconIdOf(value: string): string | null {
  */
 export function isEmojiValue(value: string): boolean {
   const v = value.trim();
-  if (!v) return false;
-  if (v.startsWith("emoji:")) return true;
+  if (!v) {
+    return false;
+  }
+  if (v.startsWith("emoji:")) {
+    return true;
+  }
   return v.length <= 8 && /\p{Extended_Pictographic}/u.test(v);
 }
 

@@ -8,11 +8,15 @@ export function isNodeTextEdited(data: MarkdownNodeData): boolean {
 export function nodeMarkdown(source: NodeSource): string {
   let raw = source.raw;
   const tail = source.directiveTail;
-  if (tail && raw.endsWith(`\n${tail}`)) raw = raw.slice(0, -tail.length - 1);
+  if (tail && raw.endsWith(`\n${tail}`)) {
+    raw = raw.slice(0, -tail.length - 1);
+  }
   if (source.inlineDirective) {
     const end = raw.indexOf("\n");
     const first = end < 0 ? raw : raw.slice(0, end);
-    if (first.endsWith(source.inlineDirective)) raw = first.slice(0, -source.inlineDirective.length) + (end < 0 ? "" : raw.slice(end));
+    if (first.endsWith(source.inlineDirective)) {
+      raw = first.slice(0, -source.inlineDirective.length) + (end < 0 ? "" : raw.slice(end));
+    }
   }
   return raw;
 }

@@ -25,14 +25,18 @@ export const THEME_HIGHLIGHT = "==";
 
 /** 格式栏、命令里的一个颜色：荧光笔颜色表里的 🔴 之类写成 Obsidian 的 ==🔴文字==，其余照旧写颜色标签 */
 export function highlightFormat(kind: "color" | "bg", color: string): InlineFormat {
-  if (kind === "bg" && color === THEME_HIGHLIGHT) return { kind: "highlight" };
+  if (kind === "bg" && color === THEME_HIGHLIGHT) {
+    return { kind: "highlight" };
+  }
   const hl = kind === "bg" ? highlightOf(color) : null;
   return hl ? { kind: "highlight", color: hl } : { kind, color };
 }
 
 /** 颜色下拉选了一个颜色（null = 去掉）要上的格式 */
 export function colorFormat(kind: "text" | "bg", color: string | null): InlineFormat {
-  if (color === null) return { kind: kind === "text" ? "nocolor" : "nobg" };
+  if (color === null) {
+    return { kind: kind === "text" ? "nocolor" : "nobg" };
+  }
   return highlightFormat(kind === "text" ? "color" : "bg", color);
 }
 
@@ -43,14 +47,19 @@ export function paintColor(el: HTMLElement, color: string | null, kind: ColorKin
   el.classList.remove("mm-hl-chip");
   delete el.dataset.highlight;
   el.style.removeProperty("background");
-  if (!color) return;
+  if (!color) {
+    return;
+  }
   const hl = color === THEME_HIGHLIGHT ? "" : highlightOf(color);
   if (hl !== null) {
     el.classList.add("mm-hl-chip");
-    if (hl) el.dataset.highlight = hl;
+    if (hl) {
+      el.dataset.highlight = hl;
+    }
     return;
   }
-  el.style.background = kind === "node" && /^[a-z]+$/i.test(color) ? `var(--mm-c-${color}, ${color})` : color;
+  el.style.background =
+    kind === "node" && /^[a-z]+$/i.test(color) ? `var(--mm-c-${color}, ${color})` : color;
 }
 
 /** 色块网格：每列一种色相，从上到下由浅到深；最后两列是灰度 */
@@ -74,17 +83,29 @@ export const RECENT_MAX = 8;
 /** #rgb / #rrggbb 加上透明度（0–100）：100 原样返回 6 位，其余写成 8 位 #rrggbbaa */
 export function withAlpha(hex: string, alpha: number): string {
   let h = hex.replace(/^#/, "").toLowerCase();
-  if (h.length === 3) h = h.replace(/./g, (c) => c + c);
-  if (h.length === 8) h = h.slice(0, 6);
-  if (!/^[0-9a-f]{6}$/.test(h)) return hex;
+  if (h.length === 3) {
+    h = h.replace(/./g, (c) => c + c);
+  }
+  if (h.length === 8) {
+    h = h.slice(0, 6);
+  }
+  if (!/^[0-9a-f]{6}$/.test(h)) {
+    return hex;
+  }
   const a = Math.max(0, Math.min(100, Math.round(alpha)));
-  return a >= 100 ? `#${h}` : `#${h}${Math.round((a * 255) / 100).toString(16).padStart(2, "0")}`;
+  return a >= 100
+    ? `#${h}`
+    : `#${h}${Math.round((a * 255) / 100)
+        .toString(16)
+        .padStart(2, "0")}`;
 }
 
 /** #rrggbbaa 的透明度（0–100）；不是十六进制或没有透明度给 null */
 export function alphaOf(color: string): number | null {
   const m = /^#([0-9a-f]{8}|[0-9a-f]{4})$/i.exec(color);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const a = m[1].length === 8 ? parseInt(m[1].slice(6), 16) : parseInt(m[1][3] + m[1][3], 16);
   return Math.round((a * 100) / 255);
 }
@@ -145,7 +166,13 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     preview.style.background = c ?? "transparent";
     hexOut.textContent = c ?? "";
   };
-  const swatch = (parent: HTMLElement, title: string, paint: (el: HTMLElement) => void, pick: () => void, hover?: () => string | null) => {
+  const swatch = (
+    parent: HTMLElement,
+    title: string,
+    paint: (el: HTMLElement) => void,
+    pick: () => void,
+    hover?: () => string | null,
+  ) => {
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "mm-palette-swatch";
@@ -156,7 +183,9 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
       ev.stopPropagation();
       pick();
     });
-    if (hover) b.addEventListener("pointerenter", () => show(hover()));
+    if (hover) {
+      b.addEventListener("pointerenter", () => show(hover()));
+    }
     parent.append(b);
     return b;
   };
@@ -172,14 +201,29 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
   };
   // 常用：无颜色 + 特殊项 + 设置里的
   const common = section(o.text.common);
-  swatch(common, o.noneLabel, (b) => b.classList.add("is-none"), () => o.onPick(null));
-  for (const x of o.extras ?? []) swatch(common, x.label, x.paint, () => o.onPick(x.value));
-  for (const c of o.common) swatch(common, o.label(c), (b) => o.paint(b, c), () => o.onPick(c), () => c);
+  swatch(
+    common,
+    o.noneLabel,
+    (b) => b.classList.add("is-none"),
+    () => o.onPick(null),
+  );
+  for (const x of o.extras ?? []) {
+    swatch(common, x.label, x.paint, () => o.onPick(x.value));
+  }
+  for (const c of o.common) {
+    swatch(
+      common,
+      o.label(c),
+      (b) => o.paint(b, c),
+      () => o.onPick(c),
+      () => c,
+    );
+  }
   // 网格
   const grid = doc.createElement("div");
   grid.className = "mm-palette-grid";
   root.append(grid);
-  for (let r = 0; r < GRID[0].length; r++)
+  for (let r = 0; r < GRID[0].length; r++) {
     for (const col of GRID) {
       const c = col[r];
       swatch(
@@ -190,10 +234,19 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
         () => (o.alpha ? withAlpha(c, alpha) : c),
       );
     }
+  }
   // 最近使用
   if (o.recent.length) {
     const recent = section(o.text.recent);
-    for (const c of o.recent) swatch(recent, o.label(c), (b) => o.paint(b, c), () => o.onPick(c), () => c);
+    for (const c of o.recent) {
+      swatch(
+        recent,
+        o.label(c),
+        (b) => o.paint(b, c),
+        () => o.onPick(c),
+        () => c,
+      );
+    }
   }
   // 透明度：自己画的滑块（不拿焦点）
   if (o.alpha) {

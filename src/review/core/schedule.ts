@@ -2,7 +2,17 @@
  * 间隔复习的排期：FSRS（ts-fsrs，Anki 23.10 起可选的算法）。不依赖脑图，也不依赖 Obsidian，单测直接跑。
  * 卡片状态和 Anki 一一对应：新卡 → 学习中（按学习阶段）→ 待复习（按天）；忘了进重新学习。
  */
-import { createEmptyCard, fsrs, generatorParameters, type Card, type FSRS, type Grade, Rating, State, type StepUnit } from "ts-fsrs";
+import {
+  createEmptyCard,
+  fsrs,
+  generatorParameters,
+  type Card,
+  type FSRS,
+  type Grade,
+  Rating,
+  State,
+  type StepUnit,
+} from "ts-fsrs";
 
 export { Rating, State };
 export type { Grade };
@@ -80,7 +90,9 @@ export function makeScheduler(p: ReviewPrefs): FSRS {
 }
 
 export function toCard(rec: CardRecord | null | undefined, now: number): Card {
-  if (!rec) return createEmptyCard(new Date(now));
+  if (!rec) {
+    return createEmptyCard(new Date(now));
+  }
   return {
     due: new Date(rec.due),
     stability: rec.s,
@@ -107,8 +119,12 @@ export function fromCard(c: Card, prev?: CardRecord | null): CardRecord {
     lapses: c.lapses,
     st: c.state,
   };
-  if (c.last_review) out.lr = c.last_review.getTime();
-  if (prev?.susp) out.susp = 1;
+  if (c.last_review) {
+    out.lr = c.last_review.getTime();
+  }
+  if (prev?.susp) {
+    out.susp = 1;
+  }
   return out;
 }
 
@@ -117,14 +133,25 @@ const round = (x: number) => Math.round(x * 10000) / 10000;
 export const GRADES: Grade[] = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
 
 /** 四种评分各算一遍：翻面后按钮上方显示的「下次多久」 */
-export function previewAll(f: FSRS, rec: CardRecord | null | undefined, now: number): Record<Grade, CardRecord> {
+export function previewAll(
+  f: FSRS,
+  rec: CardRecord | null | undefined,
+  now: number,
+): Record<Grade, CardRecord> {
   const preview = f.repeat(toCard(rec, now), new Date(now));
   const out = {} as Record<Grade, CardRecord>;
-  for (const g of GRADES) out[g] = fromCard(preview[g].card, rec);
+  for (const g of GRADES) {
+    out[g] = fromCard(preview[g].card, rec);
+  }
   return out;
 }
 
-export function answer(f: FSRS, rec: CardRecord | null | undefined, now: number, grade: Grade): CardRecord {
+export function answer(
+  f: FSRS,
+  rec: CardRecord | null | undefined,
+  now: number,
+  grade: Grade,
+): CardRecord {
   return fromCard(f.next(toCard(rec, now), new Date(now), grade).card, rec);
 }
 
@@ -144,14 +171,25 @@ export function dayEnd(day: number, startHour: number): number {
  * 按钮上方的间隔，照 Anki：不到一小时写「<10分钟」，往上是小时、天、月、年。
  * units：界面语言的单位
  */
-export function formatInterval(ms: number, units: { m: string; h: string; d: string; mo: string; y: string }): string {
+export function formatInterval(
+  ms: number,
+  units: { m: string; h: string; d: string; mo: string; y: string },
+): string {
   const min = ms / 60_000;
-  if (min < 60) return `<${Math.max(1, Math.ceil(min))}${units.m}`;
+  if (min < 60) {
+    return `<${Math.max(1, Math.ceil(min))}${units.m}`;
+  }
   const h = min / 60;
-  if (h < 24) return `${Math.round(h)}${units.h}`;
+  if (h < 24) {
+    return `${Math.round(h)}${units.h}`;
+  }
   const d = h / 24;
-  if (d < 30) return `${Math.round(d)}${units.d}`;
-  if (d < 365) return `${trim1(d / 30)}${units.mo}`;
+  if (d < 30) {
+    return `${Math.round(d)}${units.d}`;
+  }
+  if (d < 365) {
+    return `${trim1(d / 30)}${units.mo}`;
+  }
   return `${trim1(d / 365)}${units.y}`;
 }
 

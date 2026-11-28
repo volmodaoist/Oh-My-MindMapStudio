@@ -34,12 +34,16 @@ export function noteFormatBarExtension(o: NoteFormatBarOptions): Extension {
       /** 鼠标按着拖选时先不出来，松开再出 */
       dragging = false;
       readonly onDown = (ev: PointerEvent) => {
-        if (ev.button !== 0) return;
+        if (ev.button !== 0) {
+          return;
+        }
         this.dragging = true;
         this.hide();
       };
       readonly onUp = () => {
-        if (!this.dragging) return;
+        if (!this.dragging) {
+          return;
+        }
         this.dragging = false;
         this.schedule();
       };
@@ -54,21 +58,40 @@ export function noteFormatBarExtension(o: NoteFormatBarOptions): Extension {
       }
 
       update(u: ViewUpdate) {
-        if (u.selectionSet || u.docChanged || u.geometryChanged || u.focusChanged || u.viewportChanged) this.schedule();
+        if (
+          u.selectionSet ||
+          u.docChanged ||
+          u.geometryChanged ||
+          u.focusChanged ||
+          u.viewportChanged
+        ) {
+          this.schedule();
+        }
       }
 
       schedule() {
-        if (this.dragging) return;
+        if (this.dragging) {
+          return;
+        }
         const view = this.view;
         view.requestMeasure({
           read: () => {
             const state = view.state;
-            if (!view.hasFocus || o.skip?.(view) || !(state.field(editorLivePreviewField, false) || o.cell?.(view)) || !canShowFormatBar(state)) return null;
+            if (
+              !view.hasFocus ||
+              o.skip?.(view) ||
+              !(state.field(editorLivePreviewField, false) || o.cell?.(view)) ||
+              !canShowFormatBar(state)
+            ) {
+              return null;
+            }
             const sel = state.selection.main;
             const a = view.coordsAtPos(sel.from, 1);
             const b = view.coordsAtPos(sel.to, -1);
             const box = view.scrollDOM.getBoundingClientRect();
-            if (!a || !b || b.bottom < box.top || a.top > box.bottom) return null;
+            if (!a || !b || b.bottom < box.top || a.top > box.bottom) {
+              return null;
+            }
             return { a, b, box };
           },
           write: (m) => {
@@ -108,8 +131,15 @@ export function noteFormatBarExtension(o: NoteFormatBarOptions): Extension {
 
       apply(fmt: InlineFormat) {
         const r = formatSelection(this.view.state, fmt);
-        if (!r) return;
-        this.view.dispatch({ changes: r.changes, selection: r.selection, userEvent: "input.format", scrollIntoView: false });
+        if (!r) {
+          return;
+        }
+        this.view.dispatch({
+          changes: r.changes,
+          selection: r.selection,
+          userEvent: "input.format",
+          scrollIntoView: false,
+        });
         this.view.focus();
       }
 

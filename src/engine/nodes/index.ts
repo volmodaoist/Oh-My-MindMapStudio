@@ -1,5 +1,11 @@
 /** 画布节点能力的具名出口；文档模型另由 domain/document 提供。 */
-export { attributesFromCanvas, nodeFromCanvas, nodeToCanvas, documentFromCanvas, documentToCanvas } from "./document-projection";
+export {
+  attributesFromCanvas,
+  nodeFromCanvas,
+  nodeToCanvas,
+  documentFromCanvas,
+  documentToCanvas,
+} from "./document-projection";
 export {
   BRANCH_LAYOUTS,
   isBranchLayout,
@@ -49,7 +55,7 @@ export {
   stripTypedNumbers,
   numberStart,
   numberLabel,
-  adoptIds
+  adoptIds,
 } from "./canvas-model";
 export type {
   NodeKind,
@@ -63,7 +69,7 @@ export type {
   Summary,
   DocStyle,
   MindDoc,
-  GroupKind
+  GroupKind,
 } from "./canvas-model";
 export { isTreeRoot, sceneRoots, sceneDepth, ensureForest, addTree } from "./forest";
 export { splitDocumentLinks, splitNodeLinks } from "./split-links";

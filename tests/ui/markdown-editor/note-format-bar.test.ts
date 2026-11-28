@@ -3,11 +3,14 @@ import test from "node:test";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { canShowFormatBar, formatSelection, lineContentRange } from "@/src/ui/markdown-editor";
 
-const st = (doc: string, from: number, to: number) => EditorState.create({ doc, selection: EditorSelection.single(from, to) });
+const st = (doc: string, from: number, to: number) =>
+  EditorState.create({ doc, selection: EditorSelection.single(from, to) });
 const run = (doc: string, from: number, to: number, fmt: Parameters<typeof formatSelection>[1]) => {
   const s = st(doc, from, to);
   const r = formatSelection(s, fmt);
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   const t = s.update({ changes: r.changes, selection: r.selection }).state;
   return { doc: t.doc.toString(), sel: t.sliceDoc(t.selection.main.from, t.selection.main.to) };
 };
@@ -26,9 +29,16 @@ test("一行里能加格式的范围：去掉列表符号、标题、引用、�
 
 test("选中一段加格式，选区跟着新文字", () => {
   const doc = "- 我是重点内容";
-  const from = doc.indexOf("重点"), to = from + 2;
-  assert.deepEqual(run(doc, from, to, { kind: "bold" }), { doc: "- 我是**重点**内容", sel: "重点" });
-  assert.deepEqual(run(doc, from, to, { kind: "color", color: "red" }), { doc: '- 我是<span style="color:red">重点</span>内容', sel: "重点" });
+  const from = doc.indexOf("重点");
+  const to = from + 2;
+  assert.deepEqual(run(doc, from, to, { kind: "bold" }), {
+    doc: "- 我是**重点**内容",
+    sel: "重点",
+  });
+  assert.deepEqual(run(doc, from, to, { kind: "color", color: "red" }), {
+    doc: '- 我是<span style="color:red">重点</span>内容',
+    sel: "重点",
+  });
   assert.equal(run(doc, from, to, { kind: "underline" })?.doc, "- 我是<u>重点</u>内容");
 });
 

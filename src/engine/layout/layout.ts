@@ -14,7 +14,15 @@ import { layoutForest } from "./index";
  */
 
 import { t } from "@/src/core/i18n";
-import { boxGroups, type BranchLayout, isSummaryTopic, MindNode, type RelShape, summaryGroups, visibleChildren } from "@/src/engine/nodes";
+import {
+  boxGroups,
+  type BranchLayout,
+  isSummaryTopic,
+  MindNode,
+  type RelShape,
+  summaryGroups,
+  visibleChildren,
+} from "@/src/engine/nodes";
 
 export type Structure =
   | "logic-right"
@@ -30,17 +38,72 @@ export type Structure =
   | "fishbone-left";
 /** label 是 getter：模块加载时界面语言还没定，用到时再取 */
 export const STRUCTURES: { id: Structure; readonly label: string }[] = [
-  { id: "logic-right", get label() { return t("structure.logicRight"); } },
-  { id: "mindmap", get label() { return t("structure.mindmap"); } },
-  { id: "org-down", get label() { return t("structure.orgDown"); } },
-  { id: "tree-right", get label() { return t("structure.treeRight"); } },
-  { id: "timeline-h", get label() { return t("structure.timelineH"); } },
-  { id: "timeline-h-alt", get label() { return t("structure.timelineHAlt"); } },
-  { id: "timeline-v-right", get label() { return t("structure.timelineVRight"); } },
-  { id: "timeline-v-left", get label() { return t("structure.timelineVLeft"); } },
-  { id: "timeline-v-alt", get label() { return t("structure.timelineVAlt"); } },
-  { id: "fishbone-right", get label() { return t("structure.fishboneRight"); } },
-  { id: "fishbone-left", get label() { return t("structure.fishboneLeft"); } },
+  {
+    id: "logic-right",
+    get label() {
+      return t("structure.logicRight");
+    },
+  },
+  {
+    id: "mindmap",
+    get label() {
+      return t("structure.mindmap");
+    },
+  },
+  {
+    id: "org-down",
+    get label() {
+      return t("structure.orgDown");
+    },
+  },
+  {
+    id: "tree-right",
+    get label() {
+      return t("structure.treeRight");
+    },
+  },
+  {
+    id: "timeline-h",
+    get label() {
+      return t("structure.timelineH");
+    },
+  },
+  {
+    id: "timeline-h-alt",
+    get label() {
+      return t("structure.timelineHAlt");
+    },
+  },
+  {
+    id: "timeline-v-right",
+    get label() {
+      return t("structure.timelineVRight");
+    },
+  },
+  {
+    id: "timeline-v-left",
+    get label() {
+      return t("structure.timelineVLeft");
+    },
+  },
+  {
+    id: "timeline-v-alt",
+    get label() {
+      return t("structure.timelineVAlt");
+    },
+  },
+  {
+    id: "fishbone-right",
+    get label() {
+      return t("structure.fishboneRight");
+    },
+  },
+  {
+    id: "fishbone-left",
+    get label() {
+      return t("structure.fishboneLeft");
+    },
+  },
 ];
 export function isFishbone(s: Structure): boolean {
   return s === "fishbone-right" || s === "fishbone-left";
@@ -227,10 +290,23 @@ export function allSpines(r: Pick<LayoutResult, "spine" | "spines">): Spine[] {
  * 鱼骨图让鱼头朝着父节点；逻辑图朝左时子节点往左排（和左右分布的左半边一样）；
  * 其余（组织结构图、树形图、时间轴）方向不变，整块贴着父节点那一侧放。toggle：分支根节点的折叠按钮放哪边
  */
-export function branchStructure(layout: BranchLayout, leftward: boolean): { structure: Structure; leftward: boolean; toggle: "right" | "left" | "down" | "up" } {
-  if (layout === "fishbone") return leftward ? { structure: "fishbone-right", leftward: false, toggle: "left" } : { structure: "fishbone-left", leftward: false, toggle: "right" };
-  if (layout === "logic-right") return { structure: layout, leftward, toggle: leftward ? "left" : "right" };
-  return { structure: layout, leftward: false, toggle: layout === "org-down" || layout.startsWith("timeline-v") ? "down" : "right" };
+export function branchStructure(
+  layout: BranchLayout,
+  leftward: boolean,
+): { structure: Structure; leftward: boolean; toggle: "right" | "left" | "down" | "up" } {
+  if (layout === "fishbone") {
+    return leftward
+      ? { structure: "fishbone-right", leftward: false, toggle: "left" }
+      : { structure: "fishbone-left", leftward: false, toggle: "right" };
+  }
+  if (layout === "logic-right") {
+    return { structure: layout, leftward, toggle: leftward ? "left" : "right" };
+  }
+  return {
+    structure: layout,
+    leftward: false,
+    toggle: layout === "org-down" || layout.startsWith("timeline-v") ? "down" : "right",
+  };
 }
 
 /**
@@ -238,10 +314,19 @@ export function branchStructure(layout: BranchLayout, leftward: boolean): { stru
  * 但分支根要放折叠按钮（离节点 10px、16px 见方）：时间轴、鱼骨图沿主轴的间距照主主题之间的算
  * （第一个主主题紧贴着根会压住按钮），组织结构图下面那一排照普通层级（gapLevel + 8）
  */
-function branchOptions(opts: LayoutOptions, b: { structure: Structure; leftward: boolean }): LayoutOptions {
+function branchOptions(
+  opts: LayoutOptions,
+  b: { structure: Structure; leftward: boolean },
+): LayoutOptions {
   const axis = isTimeline(b.structure) || isFishbone(b.structure);
   const gapRoot = b.structure === "org-down" ? Math.ceil((opts.gapLevel + 8) / 0.6) : opts.gapLevel;
-  return { ...opts, structure: b.structure, leftward: b.leftward, gapRoot, gapMain: axis ? opts.gapMain : opts.gapSibling };
+  return {
+    ...opts,
+    structure: b.structure,
+    leftward: b.leftward,
+    gapRoot,
+    gapMain: axis ? opts.gapMain : opts.gapSibling,
+  };
 }
 
 /** 挪动一段线：先（可选）水平镜像，再平移 */
@@ -250,7 +335,9 @@ function moveSeg(sg: Segment, mapX: (x: number) => number, dy: number): Segment 
 }
 function moveSpine(sp: Spine, mapX: (x: number) => number, dy: number): Spine {
   const segs = new Map<string, Segment>();
-  for (const [k, v] of sp.segs) segs.set(k, moveSeg(v, mapX, dy));
+  for (const [k, v] of sp.segs) {
+    segs.set(k, moveSeg(v, mapX, dy));
+  }
   return { segs, end: sp.end && moveSeg(sp.end, mapX, dy), ...(sp.plain ? { plain: true } : {}) };
 }
 
@@ -271,12 +358,16 @@ export function splitSides(kids: MindNode[]): { right: MindNode[]; left: MindNod
   const right: MindNode[] = [];
   const left: MindNode[] = [];
   for (const k of kids) {
-    if (k.side === "right") right.push(k);
-    else if (k.side === "left") left.push(k);
-    else if (r < half) {
+    if (k.side === "right") {
+      right.push(k);
+    } else if (k.side === "left") {
+      left.push(k);
+    } else if (r < half) {
       right.push(k);
       r++;
-    } else left.push(k);
+    } else {
+      left.push(k);
+    }
   }
   return { right, left };
 }
@@ -295,11 +386,15 @@ export function layoutTree(
   measureNote?: (node: MindNode) => Size | null,
 ): LayoutResult {
   /** 根的子节点里去掉 skip 的；没有 skip 时原样返回，和以前完全一样 */
-  const childrenOf = (p: MindNode): MindNode[] => (skip?.size && p === root ? p.children.filter((c) => !skip.has(c)) : p.children);
+  const childrenOf = (p: MindNode): MindNode[] =>
+    skip?.size && p === root ? p.children.filter((c) => !skip.has(c)) : p.children;
   const sizes = new Map<string, Size>();
   const extents = new Map<string, number>();
   /** 水平结构：节点中心往上 / 往下各占多少；组织结构图：往左 / 往右各占多少 */
-  const halfCache = new Map<string, { up: number; down: number; kids: number; wide: boolean; noteFar: boolean }>();
+  const halfCache = new Map<
+    string,
+    { up: number; down: number; kids: number; wide: boolean; noteFar: boolean }
+  >();
   const wHalfCache = new Map<string, { left: number; right: number }>();
   const placed = new Map<string, Placed>();
   /** 相对布局根的深度：聚焦某个分支时它就是根 */
@@ -308,7 +403,9 @@ export function layoutTree(
   const calloutSizes = new Map<string, Size | null>();
   const calloutOf = (n: MindNode): Size | null => {
     // 空字符串是刚加上、正在输入的标注，也要留位置
-    if (n.callout === undefined || !measureCallout) return null;
+    if (n.callout === undefined || !measureCallout) {
+      return null;
+    }
     let c = calloutSizes.get(n.id);
     if (c === undefined) {
       c = measureCallout(n);
@@ -324,7 +421,9 @@ export function layoutTree(
   };
   const noteSizes = new Map<string, Size | null>();
   const noteOf = (n: MindNode): Size | null => {
-    if (!n.body || !measureNote) return null;
+    if (!n.body || !measureNote) {
+      return null;
+    }
     let c = noteSizes.get(n.id);
     if (c === undefined) {
       c = measureNote(n);
@@ -343,7 +442,9 @@ export function layoutTree(
    * 备注要从标注底下开始，多让出的这一段
    */
   const noteLift = (n: MindNode): number => {
-    if (opts.structure !== "org-down") return 0;
+    if (opts.structure !== "org-down") {
+      return 0;
+    }
     const no = noteOf(n);
     const co = calloutOf(n);
     const s = sizeOf(n);
@@ -368,7 +469,9 @@ export function layoutTree(
   const groupCache = new Map<string, Map<string, MindNode>>();
   const groupOf = (n: MindNode): MindNode | undefined => {
     const p = n.parent;
-    if (!p || n === root) return undefined;
+    if (!p || n === root) {
+      return undefined;
+    }
     let g = groupCache.get(p.id);
     if (!g) {
       g = boxGroups(childrenOf(p));
@@ -403,7 +506,9 @@ export function layoutTree(
   };
   /** 组织结构图里概要主题比被括住的一段宽时长出来的部分（外框留白按左右各 BOX_PAD 算） */
   function downTopicRuns(list: MindNode[]): TopicRun[] {
-    if (!list.some((c) => summaryOf(c)?.summary?.topic)) return [];
+    if (!list.some((c) => summaryOf(c)?.summary?.topic)) {
+      return [];
+    }
     const gs = list.map(groupOf);
     const before = gs.map((g, i) => (g && g !== gs[i - 1] ? BOX_PAD : 0));
     const after = gs.map((g, i) => (g && g !== gs[i + 1] ? BOX_PAD : 0));
@@ -416,7 +521,9 @@ export function layoutTree(
   const summaryCache = new Map<string, Map<string, MindNode>>();
   const summaryOf = (n: MindNode): MindNode | undefined => {
     const p = n.parent;
-    if (!p || n === root) return undefined;
+    if (!p || n === root) {
+      return undefined;
+    }
     let g = summaryCache.get(p.id);
     if (!g) {
       g = summaryGroups(childrenOf(p));
@@ -429,12 +536,22 @@ export function layoutTree(
   /** down：组织结构图里概要在下方，小树也朝下排；其余朝右排（左边的放置时镜像） */
   function topicLayout(start: MindNode, down: boolean): LayoutResult | null {
     const topic = start.summary?.topic;
-    if (!topic) return null;
+    if (!topic) {
+      return null;
+    }
     const key = `${start.id}/${down ? "d" : "h"}`;
     let r = topicCache.get(key);
     if (!r) {
       const structure: Structure = down ? "org-down" : "logic-right";
-      r = layoutTree(topic, measure, { ...opts, structure, gapRoot: opts.gapLevel, gapMain: opts.gapSibling }, measureSummary, undefined, measureCallout, measureNote);
+      r = layoutTree(
+        topic,
+        measure,
+        { ...opts, structure, gapRoot: opts.gapLevel, gapMain: opts.gapSibling },
+        measureSummary,
+        undefined,
+        measureCallout,
+        measureNote,
+      );
       topicCache.set(key, r);
     }
     return r;
@@ -445,20 +562,35 @@ export function layoutTree(
    * 概要主题比被括住的一段（成员连同外框留白和中间的间距）长时，长出来的部分。
    * down：组织结构图横着排，比宽度；否则比高度。没有概要主题时返回空，排布和以前完全一样
    */
-  function topicRuns(list: MindNode[], before: number[], after: number[], down: boolean): TopicRun[] {
-    if (!list.some((c) => summaryOf(c)?.summary?.topic)) return [];
+  function topicRuns(
+    list: MindNode[],
+    before: number[],
+    after: number[],
+    down: boolean,
+  ): TopicRun[] {
+    if (!list.some((c) => summaryOf(c)?.summary?.topic)) {
+      return [];
+    }
     const out: TopicRun[] = [];
     const tree = opts.structure === "tree-right";
-    for (let i = 0; i < list.length; ) {
+    for (let i = 0; i < list.length;) {
       const g = summaryOf(list[i]);
       const sub = g ? topicLayout(g, down) : null;
       let j = i;
-      while (j + 1 < list.length && g && summaryOf(list[j + 1]) === g) j++;
+      while (j + 1 < list.length && g && summaryOf(list[j + 1]) === g) {
+        j++;
+      }
       if (g && sub) {
         const parent = list[i].parent!;
         const gap = down ? hGapFor(parent) : tree ? opts.gapSibling : gapFor(parent);
         let block = 0;
-        for (let k = i; k <= j; k++) block += (down ? extentW(list[k]) : tree ? treeExtent(list[k]) : extentH(list[k])) + before[k] + after[k] + (k > i ? gap : 0);
+        for (let k = i; k <= j; k++) {
+          block +=
+            (down ? extentW(list[k]) : tree ? treeExtent(list[k]) : extentH(list[k])) +
+            before[k] +
+            after[k] +
+            (k > i ? gap : 0);
+        }
         const need = down ? sub.bounds.w : sub.bounds.h;
         out.push({ start: g, first: i, last: j, extra: Math.max(0, need - block) });
       }
@@ -468,7 +600,13 @@ export function layoutTree(
   }
   /** 概要主题的中心放在堆叠方向上的哪里：被括住那一段（含让出的位置）的正中 */
   const topicCenter = new Map<string, number>();
-  function collect(into: Map<string, Run[]>, of: (n: MindNode) => MindNode | undefined, parent: MindNode, list: MindNode[], side: Side): void {
+  function collect(
+    into: Map<string, Run[]>,
+    of: (n: MindNode) => MindNode | undefined,
+    parent: MindNode,
+    list: MindNode[],
+    side: Side,
+  ): void {
     let cur: Run | null = null;
     for (const c of list) {
       const g = of(c);
@@ -499,12 +637,22 @@ export function layoutTree(
    * leftward 只影响左右（鱼骨图鱼头朝向、逻辑图往左排），上下的范围两边一样，算高度时传 false 就行
    */
   function ownOf(n: MindNode, leftward: boolean): OwnBlock | null {
-    if (n === root || !n.layout || isSummaryTopic(n)) return null;
+    if (n === root || !n.layout || isSummaryTopic(n)) {
+      return null;
+    }
     const key = `${n.id}/${leftward ? "l" : "r"}`;
     let o = ownCache.get(key);
     if (!o) {
       const b = branchStructure(n.layout, leftward);
-      const sub = layoutTree(n, measure, branchOptions(opts, b), measureSummary, undefined, measureCallout, measureNote);
+      const sub = layoutTree(
+        n,
+        measure,
+        branchOptions(opts, b),
+        measureSummary,
+        undefined,
+        measureCallout,
+        measureNote,
+      );
       o = { sub, rb: sub.bounds, toggle: b.toggle };
       ownCache.set(key, o);
     }
@@ -520,24 +668,54 @@ export function layoutTree(
       if (q.node === n) {
         moved.side = side;
         moved.toggle = o.toggle;
-        const edge = side === "right" ? o.rb.x + cx : side === "left" ? o.rb.x + o.rb.w + cx : side === "down" ? o.rb.y + cy : undefined;
+        const edge =
+          side === "right"
+            ? o.rb.x + cx
+            : side === "left"
+              ? o.rb.x + o.rb.w + cx
+              : side === "down"
+                ? o.rb.y + cy
+                : undefined;
         const at0 = side === "right" ? moved.x : side === "left" ? moved.x + moved.w : moved.y;
-        if (edge !== undefined && Math.abs(edge - at0) > 1) moved.entry = edge;
+        if (edge !== undefined && Math.abs(edge - at0) > 1) {
+          moved.entry = edge;
+        }
       }
       placed.set(q.node.id, moved);
     }
-    for (const x of sub.callouts) addCallout(x.node, at(x), x.dir);
-    for (const x of sub.notes) addNote(x.node, at(x), x.far);
-    for (const x of sub.boxes) branchBoxes.push(at(x));
-    for (const x of sub.summaries) branchSummaries.push({ ...x, brace: at(x.brace), label: x.label && at(x.label) });
-    for (const sp of allSpines(sub)) nestedSpines.push(moveSpine(sp, mapX, cy));
+    for (const x of sub.callouts) {
+      addCallout(x.node, at(x), x.dir);
+    }
+    for (const x of sub.notes) {
+      addNote(x.node, at(x), x.far);
+    }
+    for (const x of sub.boxes) {
+      branchBoxes.push(at(x));
+    }
+    for (const x of sub.summaries) {
+      branchSummaries.push({ ...x, brace: at(x.brace), label: x.label && at(x.label) });
+    }
+    for (const sp of allSpines(sub)) {
+      nestedSpines.push(moveSpine(sp, mapX, cy));
+    }
     // 整块（含主轴、外框、概要）都算进这个分支的范围：外层外框、后面的兄弟按它让开
     branchExtra.set(n.id, at(sub.bounds));
   }
 
   const rs = sizeOf(root);
-  const vertical = opts.structure === "org-down" || opts.structure === "tree-right" || (isTimeline(opts.structure) && !isTimelineH(opts.structure));
-  placed.set(root.id, { node: root, x: -rs.w / 2, y: -rs.h / 2, w: rs.w, h: rs.h, side: "right", stem: vertical ? stemOf(root) : undefined });
+  const vertical =
+    opts.structure === "org-down" ||
+    opts.structure === "tree-right" ||
+    (isTimeline(opts.structure) && !isTimelineH(opts.structure));
+  placed.set(root.id, {
+    node: root,
+    x: -rs.w / 2,
+    y: -rs.h / 2,
+    w: rs.w,
+    h: rs.h,
+    side: "right",
+    stem: vertical ? stemOf(root) : undefined,
+  });
   const kids = root.folded ? [] : childrenOf(root);
 
   /** 时间轴里各分支自己排出来的外框、概要（分支里面的），最后并进结果 */
@@ -554,7 +732,10 @@ export function layoutTree(
     layoutDown(root, kids);
   } else if (opts.structure === "tree-right") {
     layoutTreeRight(root, kids);
-  } else if (opts.structure === "mindmap" && (kids.length > 1 || kids.some((k) => k.side === "left"))) {
+  } else if (
+    opts.structure === "mindmap" &&
+    (kids.length > 1 || kids.some((k) => k.side === "left"))
+  ) {
     const { right, left } = splitSides(kids);
     placeColumn(root, right, "right", 0);
     // 左侧顺时针：从下往上排，所以堆叠顺序取反
@@ -566,7 +747,9 @@ export function layoutTree(
   // ---- 时间轴：每个主主题连同分支先单独排好，再沿主轴依次往后放，不和已经放好的部分重叠 ----
   function layoutTimeline(parent: MindNode, list: MindNode[]): LayoutResult["spine"] {
     const segs = new Map<string, Segment>();
-    if (!list.length) return { segs, end: null };
+    if (!list.length) {
+      return { segs, end: null };
+    }
     const s = opts.structure;
     const horiz = isTimelineH(s);
     const alt = s.endsWith("-alt");
@@ -577,7 +760,9 @@ export function layoutTree(
     /** 已经放好的部分；新分支沿主轴往后推，直到和它们都隔开 */
     const olds: Bounds[] = [{ x: rp.x, y: rp.y, w: rp.w, h: rp.h + rootStem }];
     const rootNote = !horiz ? noteOf(parent) : null;
-    if (rootNote) olds.push({ x: -rootNote.w / 2, y: rp.y + rp.h + NOTE_GAP, w: rootNote.w, h: rootNote.h });
+    if (rootNote) {
+      olds.push({ x: -rootNote.w / 2, y: rp.y + rp.h + NOTE_GAP, w: rootNote.w, h: rootNote.h });
+    }
     recordRuns(parent, list, horiz ? "down" : "right");
     // 纵向：从中心主题底边就开始画（备注居中挂在下面，主轴从它背后穿过，和主主题一样）
     let prevEnd = horiz ? rp.x + rp.w : rp.y + rp.h;
@@ -599,9 +784,15 @@ export function layoutTree(
       if (curSum?.rect) {
         const r = curSum.rect;
         const sub = topicLayout(curSum.g, horiz);
-        const ls = sub ? { w: sub.bounds.w, h: sub.bounds.h } : (measureSummary?.(curSum.g) ?? { w: 0, h: 0 });
+        const ls = sub
+          ? { w: sub.bounds.w, h: sub.bounds.h }
+          : (measureSummary?.(curSum.g) ?? { w: 0, h: 0 });
         const reach = SUMMARY_GAP + BRACE_W + SUMMARY_LABEL_GAP;
-        olds.push(horiz ? { x: r.x, y: r.y + r.h, w: Math.max(r.w, ls.w), h: reach + ls.h + BOX_PAD } : { x: r.x + r.w, y: r.y, w: reach + ls.w + BOX_PAD, h: Math.max(r.h, ls.h) });
+        olds.push(
+          horiz
+            ? { x: r.x, y: r.y + r.h, w: Math.max(r.w, ls.w), h: reach + ls.h + BOX_PAD }
+            : { x: r.x + r.w, y: r.y, w: reach + ls.w + BOX_PAD, h: Math.max(r.h, ls.h) },
+        );
       }
       curSum = null;
     }
@@ -610,38 +801,103 @@ export function layoutTree(
       const other = alt && i % 2 === 1;
       const up = horiz && other;
       const mirror = !horiz && (s === "timeline-v-left" || other);
-      const sub = layoutTree(c, measure, { ...opts, structure: horiz ? "tree-right" : "logic-right", gapRoot: opts.gapLevel, gapMain: opts.gapSibling }, measureSummary, undefined, measureCallout, measureNote);
+      const sub = layoutTree(
+        c,
+        measure,
+        {
+          ...opts,
+          structure: horiz ? "tree-right" : "logic-right",
+          gapRoot: opts.gapLevel,
+          gapMain: opts.gapSibling,
+        },
+        measureSummary,
+        undefined,
+        measureCallout,
+        measureNote,
+      );
       const own = (n: MindNode) => n === c;
       const mx = (x: number, w: number) => (mirror ? -(x + w) : x);
       const m = sub.placed.get(c.id)!;
       // 纵向：主主题的备注在它正下方居中，主轴从备注正中穿过，像一张挂在轴上的卡片（左对齐时轴从备注偏左处穿过，像叠错了）
-      const subNotes = horiz ? sub.notes : sub.notes.map((n) => (own(n.node) ? { ...n, x: m.x + m.w / 2 - n.w / 2 } : n));
+      const subNotes = horiz
+        ? sub.notes
+        : sub.notes.map((n) => (own(n.node) ? { ...n, x: m.x + m.w / 2 - n.w / 2 } : n));
       // 主主题自己连同它的标注、备注
       let mainPart: Bounds | null = { x: mx(m.x, m.w), y: m.y, w: m.w, h: m.h };
-      for (const x of sub.callouts) if (own(x.node)) mainPart = union(mainPart, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
-      for (const x of subNotes) if (own(x.node)) mainPart = union(mainPart, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+      for (const x of sub.callouts) {
+        if (own(x.node)) {
+          mainPart = union(mainPart, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+        }
+      }
+      for (const x of subNotes) {
+        if (own(x.node)) {
+          mainPart = union(mainPart, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+        }
+      }
       // 分支里其余的部分
       let rest: Bounds | null = null;
-      for (const p of sub.placed.values()) if (!own(p.node)) rest = union(rest, { x: mx(p.x, p.w), y: p.y, w: p.w, h: p.h });
-      for (const x of [...sub.callouts, ...subNotes]) if (!own(x.node)) rest = union(rest, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
-      for (const x of sub.boxes) rest = union(rest, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+      for (const p of sub.placed.values()) {
+        if (!own(p.node)) {
+          rest = union(rest, { x: mx(p.x, p.w), y: p.y, w: p.w, h: p.h });
+        }
+      }
+      for (const x of [...sub.callouts, ...subNotes]) {
+        if (!own(x.node)) {
+          rest = union(rest, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+        }
+      }
+      for (const x of sub.boxes) {
+        rest = union(rest, { x: mx(x.x, x.w), y: x.y, w: x.w, h: x.h });
+      }
       for (const x of sub.summaries) {
-        rest = union(rest, { x: mx(x.brace.x, x.brace.w), y: x.brace.y, w: x.brace.w, h: x.brace.h });
-        if (x.label) rest = union(rest, { x: mx(x.label.x, x.label.w), y: x.label.y, w: x.label.w, h: x.label.h });
+        rest = union(rest, {
+          x: mx(x.brace.x, x.brace.w),
+          y: x.brace.y,
+          w: x.brace.w,
+          h: x.brace.h,
+        });
+        if (x.label) {
+          rest = union(rest, {
+            x: mx(x.label.x, x.label.w),
+            y: x.label.y,
+            w: x.label.w,
+            h: x.label.h,
+          });
+        }
       }
       // 朝上长：分支整块挪到主主题上面，阅读顺序不变（仍是从上往下）
       const restDy = up && rest && mainPart ? mainPart.y - opts.gapLevel - (rest.y + rest.h) : 0;
-      if (rest) rest = { ...rest, y: rest.y + restDy };
+      if (rest) {
+        rest = { ...rest, y: rest.y + restDy };
+      }
       const parts = [mainPart!, ...(rest ? [rest] : [])];
       // 套着主主题的外框：成员四周留出外框的留白（顶上还有标题），框外面的概要另占一块，后面的分支都要让开
       const g = groupOf(c);
       const sg = summaryOf(c);
-      if (g !== curBox?.g) closeBox();
-      if (sg !== curSum?.g) closeSum();
+      if (g !== curBox?.g) {
+        closeBox();
+      }
+      if (sg !== curSum?.g) {
+        closeSum();
+      }
       const pad = (q: Bounds): Bounds => {
         let r = q;
-        if (sg) r = { x: r.x - SUMMARY_GAP, y: r.y - SUMMARY_GAP, w: r.w + 2 * SUMMARY_GAP, h: r.h + 2 * SUMMARY_GAP };
-        if (g) r = { x: r.x - BOX_PAD, y: r.y - boxTop(g), w: r.w + 2 * BOX_PAD, h: r.h + boxTop(g) + BOX_PAD };
+        if (sg) {
+          r = {
+            x: r.x - SUMMARY_GAP,
+            y: r.y - SUMMARY_GAP,
+            w: r.w + 2 * SUMMARY_GAP,
+            h: r.h + 2 * SUMMARY_GAP,
+          };
+        }
+        if (g) {
+          r = {
+            x: r.x - BOX_PAD,
+            y: r.y - boxTop(g),
+            w: r.w + 2 * BOX_PAD,
+            h: r.h + boxTop(g) + BOX_PAD,
+          };
+        }
         return r;
       };
       const probe = parts.map(pad);
@@ -651,43 +907,80 @@ export function layoutTree(
       for (const o of olds) {
         for (const q of probe) {
           if (horiz) {
-            if (q.y < o.y + o.h + cross && o.y < q.y + q.h + cross) off = Math.max(off, o.x + o.w + gap - q.x);
-          } else if (q.x < o.x + o.w + cross && o.x < q.x + q.w + cross) off = Math.max(off, o.y + o.h + gap - q.y);
+            if (q.y < o.y + o.h + cross && o.y < q.y + q.h + cross) {
+              off = Math.max(off, o.x + o.w + gap - q.x);
+            }
+          } else if (q.x < o.x + o.w + cross && o.x < q.x + q.w + cross) {
+            off = Math.max(off, o.y + o.h + gap - q.y);
+          }
         }
       }
       const dx = horiz ? off : 0;
       const dy = horiz ? 0 : off;
       const flip = (side: Side): Side => (mirror && side === "right" ? "left" : side);
-      const at = (b: Bounds, n?: MindNode): Bounds => ({ x: mx(b.x, b.w) + dx, y: b.y + dy + (n && own(n) ? 0 : restDy), w: b.w, h: b.h });
+      const at = (b: Bounds, n?: MindNode): Bounds => ({
+        x: mx(b.x, b.w) + dx,
+        y: b.y + dy + (n && own(n) ? 0 : restDy),
+        w: b.w,
+        h: b.h,
+      });
       for (const p of sub.placed.values()) {
         let side: Side;
-        if (own(p.node)) side = horiz ? (up ? "up" : "down") : mirror ? "left" : "right";
-        else side = up && p.node.parent === c ? "tree-up" : flip(p.side);
-        const bone = p.bone && moveSeg(p.bone, (x) => (mirror ? -x : x) + dx, dy + (own(p.node) ? 0 : restDy));
+        if (own(p.node)) {
+          side = horiz ? (up ? "up" : "down") : mirror ? "left" : "right";
+        } else {
+          side = up && p.node.parent === c ? "tree-up" : flip(p.side);
+        }
+        const bone =
+          p.bone && moveSeg(p.bone, (x) => (mirror ? -x : x) + dx, dy + (own(p.node) ? 0 : restDy));
         placed.set(p.node.id, { ...p, ...at(p, p.node), side, ...(bone ? { bone } : {}) });
       }
       // 分支里设了自己结构的子分支：它们的主轴跟着分支一起挪
-      for (const sp of allSpines(sub)) nestedSpines.push(moveSpine(sp, (x) => (mirror ? -x : x) + dx, dy + restDy));
-      for (const x of sub.callouts) addCallout(x.node, at(x, x.node), x.dir);
-      for (const x of subNotes) addNote(x.node, at(x, x.node), x.far);
-      for (const x of sub.boxes) branchBoxes.push({ ...x, ...at(x), side: flip(x.side) });
+      for (const sp of allSpines(sub)) {
+        nestedSpines.push(moveSpine(sp, (x) => (mirror ? -x : x) + dx, dy + restDy));
+      }
+      for (const x of sub.callouts) {
+        addCallout(x.node, at(x, x.node), x.dir);
+      }
+      for (const x of subNotes) {
+        addNote(x.node, at(x, x.node), x.far);
+      }
+      for (const x of sub.boxes) {
+        branchBoxes.push({ ...x, ...at(x), side: flip(x.side) });
+      }
       let extra: Bounds | null = null;
-      for (const x of sub.boxes) extra = union(extra, at(x));
+      for (const x of sub.boxes) {
+        extra = union(extra, at(x));
+      }
       for (const x of sub.summaries) {
-        branchSummaries.push({ ...x, side: flip(x.side), brace: { ...x.brace, ...at(x.brace) }, label: x.label && { ...x.label, ...at(x.label) } });
+        branchSummaries.push({
+          ...x,
+          side: flip(x.side),
+          brace: { ...x.brace, ...at(x.brace) },
+          label: x.label && { ...x.label, ...at(x.label) },
+        });
         extra = union(union(extra, at(x.brace)), x.label ? at(x.label) : null);
       }
-      if (extra) branchExtra.set(c.id, extra);
+      if (extra) {
+        branchExtra.set(c.id, extra);
+      }
       let whole: Bounds | null = null;
       for (const q of parts) {
         const moved = { ...q, x: q.x + dx, y: q.y + dy };
         olds.push(moved);
         whole = union(whole, moved);
       }
-      if (g) curBox = { g, rect: union(curBox?.rect ?? null, whole) };
-      if (sg) curSum = { g: sg, rect: union(curSum?.rect ?? null, whole) };
+      if (g) {
+        curBox = { g, rect: union(curBox?.rect ?? null, whole) };
+      }
+      if (sg) {
+        curSum = { g: sg, rect: union(curSum?.rect ?? null, whole) };
+      }
       const mp = placed.get(c.id)!;
-      segs.set(c.id, horiz ? { x1: prevEnd, y1: 0, x2: mp.x, y2: 0 } : { x1: 0, y1: prevEnd, x2: 0, y2: mp.y });
+      segs.set(
+        c.id,
+        horiz ? { x1: prevEnd, y1: 0, x2: mp.x, y2: 0 } : { x1: 0, y1: prevEnd, x2: 0, y2: mp.y },
+      );
       prevEnd = horiz ? mp.x + mp.w : mp.y + mp.h;
     }
     closeBox();
@@ -695,14 +988,21 @@ export function layoutTree(
     const tail = Math.max(24, Math.round(gap * 0.75));
     // 箭头画到整张图沿主轴方向的最远处再多一截：前面的分支比最后一个主主题伸得远时，主轴不在半路断掉
     const far = Math.max(prevEnd, ...olds.map((o) => (horiz ? o.x + o.w : o.y + o.h)));
-    return { segs, end: horiz ? { x1: prevEnd, y1: 0, x2: far + tail, y2: 0 } : { x1: 0, y1: prevEnd, x2: 0, y2: far + tail } };
+    return {
+      segs,
+      end: horiz
+        ? { x1: prevEnd, y1: 0, x2: far + tail, y2: 0 }
+        : { x1: 0, y1: prevEnd, x2: 0, y2: far + tail },
+    };
   }
 
   // ---- 鱼骨图：每个主主题连同分支先按树形图单独排好；主主题放到斜骨末端，其余部分整块贴着斜骨放，
   //      再沿主骨从鱼头往鱼尾依次排开（上下交替），同一侧的不重叠 ----
   function layoutFishbone(parent: MindNode, list: MindNode[]): LayoutResult["spine"] {
     const segs = new Map<string, Segment>();
-    if (!list.length) return { segs, end: null, plain: true };
+    if (!list.length) {
+      return { segs, end: null, plain: true };
+    }
     /** 斜骨往鱼尾那边倒：鱼头在右时往左（-1），在左时往右 */
     const d = opts.structure === "fishbone-right" ? -1 : 1;
     /** 斜骨和主骨的夹角 60°：竖直走一段，横向走它的 cot60° 倍 */
@@ -716,7 +1016,9 @@ export function layoutTree(
     /** 已经放好的部分（含鱼头）；新的大骨沿主骨往鱼尾推，直到和它们都隔开 */
     const olds: Bounds[] = [{ x: rp.x, y: rp.y, w: rp.w, h: rp.h }];
     const rootNote = noteOf(parent);
-    if (rootNote) olds.push({ x: rp.x, y: rp.y + rp.h + NOTE_GAP, w: rootNote.w, h: rootNote.h });
+    if (rootNote) {
+      olds.push({ x: rp.x, y: rp.y + rp.h + NOTE_GAP, w: rootNote.w, h: rootNote.h });
+    }
     /** 主骨接到鱼头的那一端 */
     const headX = d < 0 ? rp.x : rp.x + rp.w;
     let prevS: number | null = null;
@@ -724,40 +1026,79 @@ export function layoutTree(
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
       const up = i % 2 === 0;
-      const sub = layoutTree(c, measure, { ...opts, structure: "tree-right", gapRoot: opts.gapLevel, gapMain: opts.gapSibling }, measureSummary, undefined, measureCallout, measureNote);
+      const sub = layoutTree(
+        c,
+        measure,
+        { ...opts, structure: "tree-right", gapRoot: opts.gapLevel, gapMain: opts.gapSibling },
+        measureSummary,
+        undefined,
+        measureCallout,
+        measureNote,
+      );
       const own = (n: MindNode) => n === c;
       const m = sub.placed.get(c.id)!;
       // 鱼头在右：小骨从二级主题右边接进来，概要的括号和文字（概要主题）默认也在右边，会被小骨横穿过去 ——
       // 挪到这一组的左边（离斜骨远的那边）。概要主题自己还挂着子主题的照旧
       if (d < 0) {
         sub.summaries = sub.summaries.map((x) => {
-          if ((x.side !== "right" && x.side !== "tree") || (x.topic && visibleChildren(x.topic).length)) return x;
+          if (
+            (x.side !== "right" && x.side !== "tree") ||
+            (x.topic && visibleChildren(x.topic).length)
+          ) {
+            return x;
+          }
           let left = Infinity;
           for (const mem of x.members) {
             const q = sub.placed.get(mem.id);
-            if (q) left = Math.min(left, q.x);
+            if (q) {
+              left = Math.min(left, q.x);
+            }
           }
-          for (const bx of sub.boxes) if (bx.y < x.brace.y + x.brace.h && x.brace.y < bx.y + bx.h) left = Math.min(left, bx.x);
-          if (!Number.isFinite(left)) return x;
+          for (const bx of sub.boxes) {
+            if (bx.y < x.brace.y + x.brace.h && x.brace.y < bx.y + bx.h) {
+              left = Math.min(left, bx.x);
+            }
+          }
+          if (!Number.isFinite(left)) {
+            return x;
+          }
           const brace = { ...x.brace, x: left - SUMMARY_GAP - BRACE_W };
           const label = x.label && { ...x.label, x: brace.x - SUMMARY_LABEL_GAP - x.label.w };
           const tp = x.topic && sub.placed.get(x.topic.id);
           if (tp) {
             const dx = brace.x - SUMMARY_LABEL_GAP - tp.w - tp.x;
             sub.placed.set(tp.node.id, { ...tp, x: tp.x + dx, side: "left" });
-            sub.callouts = sub.callouts.map((q) => (q.node === tp.node ? { ...q, x: q.x + dx } : q));
+            sub.callouts = sub.callouts.map((q) =>
+              q.node === tp.node ? { ...q, x: q.x + dx } : q,
+            );
             sub.notes = sub.notes.map((q) => (q.node === tp.node ? { ...q, x: q.x + dx } : q));
           }
           return { ...x, side: "left", brace, label };
         });
       }
       let mainPart: Bounds = { x: m.x, y: m.y, w: m.w, h: m.h };
-      for (const x of [...sub.callouts, ...sub.notes]) if (own(x.node)) mainPart = union(mainPart, x)!;
+      for (const x of [...sub.callouts, ...sub.notes]) {
+        if (own(x.node)) {
+          mainPart = union(mainPart, x)!;
+        }
+      }
       let rest: Bounds | null = null;
-      for (const p of sub.placed.values()) if (!own(p.node)) rest = union(rest, p);
-      for (const x of [...sub.callouts, ...sub.notes]) if (!own(x.node)) rest = union(rest, x);
-      for (const x of sub.boxes) rest = union(rest, x);
-      for (const x of sub.summaries) rest = union(union(rest, x.brace), x.label);
+      for (const p of sub.placed.values()) {
+        if (!own(p.node)) {
+          rest = union(rest, p);
+        }
+      }
+      for (const x of [...sub.callouts, ...sub.notes]) {
+        if (!own(x.node)) {
+          rest = union(rest, x);
+        }
+      }
+      for (const x of sub.boxes) {
+        rest = union(rest, x);
+      }
+      for (const x of sub.summaries) {
+        rest = union(union(rest, x.brace), x.label);
+      }
       // 以主骨上的接点为原点：分支整块贴着斜骨（离斜骨最近的那个角留出小骨的长度），主主题在斜骨末端
       let restDx = 0;
       let restDy = 0;
@@ -769,44 +1110,90 @@ export function layoutTree(
         restDx = edge - rest.x;
         restDy = top - rest.y;
         tipY = up ? top - gapTip : top + rest.h + gapTip;
-      } else tipY = up ? -gapSpine - gapTip : gapSpine + gapTip;
+      } else {
+        tipY = up ? -gapSpine - gapTip : gapSpine + gapTip;
+      }
       const tipX = boneX(tipY);
       const mainDx = tipX - (m.x + m.w / 2);
       const mainDy = up ? tipY - (mainPart.y + mainPart.h) : tipY - mainPart.y;
       const movedMain = { ...mainPart, x: mainPart.x + mainDx, y: mainPart.y + mainDy };
       const movedRest = rest && { ...rest, x: rest.x + restDx, y: rest.y + restDy };
-      const boneBox = { x: Math.min(0, tipX), y: Math.min(0, tipY), w: Math.abs(tipX), h: Math.abs(tipY) };
+      const boneBox = {
+        x: Math.min(0, tipX),
+        y: Math.min(0, tipY),
+        w: Math.abs(tipX),
+        h: Math.abs(tipY),
+      };
       const region = union(union(movedMain, movedRest), boneBox)!;
       // 沿主骨的位置：尽量靠近鱼头，和同一侧已经放好的部分隔开，接点之间至少隔 gapMain
-      let sx = d < 0 ? headX - opts.gapRoot - (region.x + region.w) : headX + opts.gapRoot - region.x;
-      if (prevS !== null) sx = d < 0 ? Math.min(sx, prevS - opts.gapMain) : Math.max(sx, prevS + opts.gapMain);
+      let sx =
+        d < 0 ? headX - opts.gapRoot - (region.x + region.w) : headX + opts.gapRoot - region.x;
+      if (prevS !== null) {
+        sx = d < 0 ? Math.min(sx, prevS - opts.gapMain) : Math.max(sx, prevS + opts.gapMain);
+      }
       const cross = opts.gapSibling;
       for (const o of olds) {
-        if (!(region.y < o.y + o.h + cross && o.y < region.y + region.h + cross)) continue;
-        sx = d < 0 ? Math.min(sx, o.x - opts.gapMain - (region.x + region.w)) : Math.max(sx, o.x + o.w + opts.gapMain - region.x);
+        if (!(region.y < o.y + o.h + cross && o.y < region.y + region.h + cross)) {
+          continue;
+        }
+        sx =
+          d < 0
+            ? Math.min(sx, o.x - opts.gapMain - (region.x + region.w))
+            : Math.max(sx, o.x + o.w + opts.gapMain - region.x);
       }
       prevS = sx;
       const at = (b: Bounds, n?: MindNode): Bounds =>
-        n && own(n) ? { x: b.x + mainDx + sx, y: b.y + mainDy, w: b.w, h: b.h } : { x: b.x + restDx + sx, y: b.y + restDy, w: b.w, h: b.h };
+        n && own(n)
+          ? { x: b.x + mainDx + sx, y: b.y + mainDy, w: b.w, h: b.h }
+          : { x: b.x + restDx + sx, y: b.y + restDy, w: b.w, h: b.h };
       const bone = { x1: sx, y1: 0, x2: sx + tipX, y2: tipY };
       for (const p of sub.placed.values()) {
-        const side: Side = own(p.node) ? (up ? "up" : "down") : p.node.parent === c ? "rib" : p.side;
-        const inner = !own(p.node) && p.bone ? moveSeg(p.bone, (x) => x + restDx + sx, restDy) : undefined;
+        const side: Side = own(p.node)
+          ? up
+            ? "up"
+            : "down"
+          : p.node.parent === c
+            ? "rib"
+            : p.side;
+        const inner =
+          !own(p.node) && p.bone ? moveSeg(p.bone, (x) => x + restDx + sx, restDy) : undefined;
         // 鱼头向右：二级主题的小骨从右边（靠斜骨那侧）接进来，折叠按钮放到左边
         const toggle = side === "rib" && d < 0 ? ({ toggle: "left" } as const) : {};
-        placed.set(p.node.id, { ...p, ...at(p, p.node), side, ...toggle, ...(own(p.node) ? { bone } : inner ? { bone: inner } : {}) });
+        placed.set(p.node.id, {
+          ...p,
+          ...at(p, p.node),
+          side,
+          ...toggle,
+          ...(own(p.node) ? { bone } : inner ? { bone: inner } : {}),
+        });
       }
-      for (const sp of allSpines(sub)) nestedSpines.push(moveSpine(sp, (x) => x + restDx + sx, restDy));
-      for (const x of sub.callouts) addCallout(x.node, at(x, x.node), x.dir);
-      for (const x of sub.notes) addNote(x.node, at(x, x.node), x.far);
-      for (const x of sub.boxes) branchBoxes.push({ ...x, ...at(x) });
+      for (const sp of allSpines(sub)) {
+        nestedSpines.push(moveSpine(sp, (x) => x + restDx + sx, restDy));
+      }
+      for (const x of sub.callouts) {
+        addCallout(x.node, at(x, x.node), x.dir);
+      }
+      for (const x of sub.notes) {
+        addNote(x.node, at(x, x.node), x.far);
+      }
+      for (const x of sub.boxes) {
+        branchBoxes.push({ ...x, ...at(x) });
+      }
       let extra: Bounds | null = null;
-      for (const x of sub.boxes) extra = union(extra, at(x));
+      for (const x of sub.boxes) {
+        extra = union(extra, at(x));
+      }
       for (const x of sub.summaries) {
-        branchSummaries.push({ ...x, brace: { ...x.brace, ...at(x.brace) }, label: x.label && { ...x.label, ...at(x.label) } });
+        branchSummaries.push({
+          ...x,
+          brace: { ...x.brace, ...at(x.brace) },
+          label: x.label && { ...x.label, ...at(x.label) },
+        });
         extra = union(union(extra, at(x.brace)), x.label ? at(x.label) : null);
       }
-      if (extra) branchExtra.set(c.id, extra);
+      if (extra) {
+        branchExtra.set(c.id, extra);
+      }
       const moved = { ...region, x: region.x + sx };
       olds.push(moved);
       segs.set(c.id, bone);
@@ -832,9 +1219,17 @@ export function layoutTree(
    * 有标注时上半截加高放气泡。气泡比节点宽、而子节点又排到了气泡底边以上时，
    * 贴着节点放会压到连向子节点的线，就放到整个分支的上方（wide），尖角拉长指回节点
    */
-  function halves(n: MindNode): { up: number; down: number; kids: number; wide: boolean; noteFar: boolean } {
+  function halves(n: MindNode): {
+    up: number;
+    down: number;
+    kids: number;
+    wide: boolean;
+    noteFar: boolean;
+  } {
     const cached = halfCache.get(n.id);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const ob = ownOf(n, false);
     if (ob) {
       const own = { up: -ob.rb.y, down: ob.rb.y + ob.rb.h, kids: 0, wide: false, noteFar: false };
@@ -865,18 +1260,27 @@ export function layoutTree(
     return v;
   }
   function placeColumn(parent: MindNode, list: MindNode[], side: Side, cy: number): void {
-    if (!list.length) return;
+    if (!list.length) {
+      return;
+    }
     const p = placed.get(parent.id)!;
     const gapH = depthOf(parent) === 0 ? opts.gapRoot : opts.gapLevel;
     const gapV = gapFor(parent);
     let y = cy - extentOfList(list, gapV) / 2;
     const { before, after } = boxPads(list);
     recordRuns(parent, list, side);
-    const tr = topicRuns(list, before.map(() => 0), after.map(() => 0), false);
+    const tr = topicRuns(
+      list,
+      before.map(() => 0),
+      after.map(() => 0),
+      false,
+    );
     let runTop = 0;
     list.forEach((c, i) => {
       const run = tr.find((r) => r.first === i);
-      if (run) runTop = y;
+      if (run) {
+        runTop = y;
+      }
       y += before[i];
       const s = sizeOf(c);
       const v = halves(c);
@@ -886,7 +1290,13 @@ export function layoutTree(
       const ob = ownOf(c, side === "left");
       if (ob) {
         // 自己的结构：整块朝父节点的那条边贴着这一列（右边左对齐、左边右对齐）
-        placeOwn(c, ob, side === "left" ? p.x - gapH - (ob.rb.x + ob.rb.w) : p.x + p.w + gapH - ob.rb.x, ccy, side);
+        placeOwn(
+          c,
+          ob,
+          side === "left" ? p.x - gapH - (ob.rb.x + ob.rb.w) : p.x + p.w + gapH - ob.rb.x,
+          ccy,
+          side,
+        );
       } else {
         placed.set(c.id, { node: c, x, y: ccy - s.h / 2, w: s.w, h: s.h, side });
         const co = calloutOf(c);
@@ -906,7 +1316,9 @@ export function layoutTree(
       }
       y += e + after[i];
       const end = tr.find((r) => r.last === i);
-      if (end) topicCenter.set(end.start.id, (runTop + y) / 2);
+      if (end) {
+        topicCenter.set(end.start.id, (runTop + y) / 2);
+      }
       y += gapV;
     });
   }
@@ -922,7 +1334,9 @@ export function layoutTree(
   /** 组织结构图：节点中心往左、往右各占多少。标注放在节点右边，只加宽右半边 */
   function wHalves(n: MindNode): { left: number; right: number } {
     const cached = wHalfCache.get(n.id);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const ob = ownOf(n, false);
     if (ob) {
       const own = { left: -ob.rb.x, right: ob.rb.x + ob.rb.w };
@@ -931,11 +1345,20 @@ export function layoutTree(
     }
     const s = sizeOf(n);
     const k = visibleChildren(n);
-    const half = k.length ? Math.max(s.w / 2, (k.reduce((sum, c, i) => sum + extentW(c) + (i > 0 ? hGapFor(n) : 0), 0) + sidePads(k)) / 2) : s.w / 2;
+    const half = k.length
+      ? Math.max(
+          s.w / 2,
+          (k.reduce((sum, c, i) => sum + extentW(c) + (i > 0 ? hGapFor(n) : 0), 0) + sidePads(k)) /
+            2,
+        )
+      : s.w / 2;
     const co = calloutOf(n);
     // 备注在节点正下方居中，比节点宽时两边都要让
     const nh = (noteOf(n)?.w ?? 0) / 2;
-    const v = { left: Math.max(half, nh), right: Math.max(co ? Math.max(half, s.w / 2 + CALLOUT_GAP + co.w) : half, nh) };
+    const v = {
+      left: Math.max(half, nh),
+      right: Math.max(co ? Math.max(half, s.w / 2 + CALLOUT_GAP + co.w) : half, nh),
+    };
     wHalfCache.set(n.id, v);
     return v;
   }
@@ -950,11 +1373,14 @@ export function layoutTree(
     return co ? Math.max(base, 2 * (co.h + 4) - p.h - stem) : base;
   }
   function layoutDown(parent: MindNode, list: MindNode[]): void {
-    if (!list.length) return;
+    if (!list.length) {
+      return;
+    }
     const p = placed.get(parent.id)!;
     const gapV = depthOf(parent) === 0 ? Math.round(opts.gapRoot * 0.6) : opts.gapLevel + 8;
     const gapX = hGapFor(parent);
-    const total = list.reduce((sum, c, i) => sum + extentW(c) + (i > 0 ? gapX : 0), 0) + sidePads(list);
+    const total =
+      list.reduce((sum, c, i) => sum + extentW(c) + (i > 0 ? gapX : 0), 0) + sidePads(list);
     let x = p.x + p.w / 2 - total / 2;
     const y = p.y + rowDrop(p, gapV);
     // 横向排布时标题在框顶，不占横向空间，左右只留 BOX_PAD
@@ -968,20 +1394,35 @@ export function layoutTree(
         runLeft = x;
         x += run.extra / 2;
       }
-      if (gs[i] && gs[i] !== gs[i - 1]) x += BOX_PAD;
+      if (gs[i] && gs[i] !== gs[i - 1]) {
+        x += BOX_PAD;
+      }
       const s = sizeOf(c);
       const v = wHalves(c);
       const e = v.left + v.right;
       const ccx = x + v.left;
       const ob = ownOf(c, false);
       // 自己的结构：整块的顶边对齐这一排
-      if (ob) placeOwn(c, ob, ccx, y - ob.rb.y, "down");
-      else {
-        placed.set(c.id, { node: c, x: ccx - s.w / 2, y, w: s.w, h: s.h, side: "down", stem: stemOf(c) });
+      if (ob) {
+        placeOwn(c, ob, ccx, y - ob.rb.y, "down");
+      } else {
+        placed.set(c.id, {
+          node: c,
+          x: ccx - s.w / 2,
+          y,
+          w: s.w,
+          h: s.h,
+          side: "down",
+          stem: stemOf(c),
+        });
         const co = calloutOf(c);
-        if (co) addCallout(c, { x: ccx + s.w / 2 + CALLOUT_GAP, y, w: co.w, h: co.h }, "right");
+        if (co) {
+          addCallout(c, { x: ccx + s.w / 2 + CALLOUT_GAP, y, w: co.w, h: co.h }, "right");
+        }
         const no = noteOf(c);
-        if (no) addNote(c, { x: ccx - no.w / 2, y: y + s.h + noteLift(c) + NOTE_GAP, w: no.w, h: no.h });
+        if (no) {
+          addNote(c, { x: ccx - no.w / 2, y: y + s.h + noteLift(c) + NOTE_GAP, w: no.w, h: no.h });
+        }
         layoutDown(c, visibleChildren(c));
       }
       x += e + (gs[i] && gs[i] !== gs[i + 1] ? BOX_PAD : 0);
@@ -997,7 +1438,9 @@ export function layoutTree(
   // ---- 树形图：子节点在父节点下方向右缩进，逐个向下堆叠 ----
   function treeExtent(n: MindNode): number {
     const cached = extents.get(n.id);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+      return cached;
+    }
     const ob = ownOf(n, false);
     if (ob) {
       extents.set(n.id, ob.rb.h);
@@ -1005,39 +1448,60 @@ export function layoutTree(
     }
     const k = visibleChildren(n);
     const co = calloutOf(n);
-    const e = (co ? co.h + CALLOUT_GAP : 0) + sizeOf(n).h + (stemOf(n) ?? 0) + k.reduce((sum, c) => sum + opts.gapSibling + treeExtent(c), 0) + padTotal(k);
+    const e =
+      (co ? co.h + CALLOUT_GAP : 0) +
+      sizeOf(n).h +
+      (stemOf(n) ?? 0) +
+      k.reduce((sum, c) => sum + opts.gapSibling + treeExtent(c), 0) +
+      padTotal(k);
     extents.set(n.id, e);
     return e;
   }
   function layoutTreeRight(parent: MindNode, list: MindNode[]): void {
-    if (!list.length) return;
+    if (!list.length) {
+      return;
+    }
     const p = placed.get(parent.id)!;
     let y = p.y + p.h + (p.stem ?? 0) + opts.gapSibling;
     const x = p.x + TREE_INDENT;
     const { before, after } = boxPads(list);
     recordRuns(parent, list, "tree");
-    const tr = topicRuns(list, before.map(() => 0), after.map(() => 0), false);
+    const tr = topicRuns(
+      list,
+      before.map(() => 0),
+      after.map(() => 0),
+      false,
+    );
     let runTop = 0;
     list.forEach((c, i) => {
-      if (tr.some((r) => r.first === i)) runTop = y;
+      if (tr.some((r) => r.first === i)) {
+        runTop = y;
+      }
       y += before[i];
       const s = sizeOf(c);
       const ob = ownOf(c, false);
       // 自己的结构：整块左上角放在这一格
-      if (ob) placeOwn(c, ob, x - ob.rb.x, y - ob.rb.y, "tree");
-      else {
+      if (ob) {
+        placeOwn(c, ob, x - ob.rb.x, y - ob.rb.y, "tree");
+      } else {
         // 标注占这个节点前面的一段，节点往下让
         const co = calloutOf(c);
         const top = co ? y + co.h + CALLOUT_GAP : y;
-        if (co) addCallout(c, { x, y, w: co.w, h: co.h }, "up");
+        if (co) {
+          addCallout(c, { x, y, w: co.w, h: co.h }, "up");
+        }
         placed.set(c.id, { node: c, x, y: top, w: s.w, h: s.h, side: "tree", stem: stemOf(c) });
         const no = noteOf(c);
-        if (no) addNote(c, { x, y: top + s.h + NOTE_GAP, w: no.w, h: no.h });
+        if (no) {
+          addNote(c, { x, y: top + s.h + NOTE_GAP, w: no.w, h: no.h });
+        }
         layoutTreeRight(c, visibleChildren(c));
       }
       y += treeExtent(c) + after[i];
       const end = tr.find((r) => r.last === i);
-      if (end) topicCenter.set(end.start.id, (runTop + y) / 2);
+      if (end) {
+        topicCenter.set(end.start.id, (runTop + y) / 2);
+      }
       y += opts.gapSibling;
     });
   }
@@ -1046,8 +1510,12 @@ export function layoutTree(
   const boxes: PlacedBox[] = [];
   // 函数声明（会提升）：时间轴排布在它前面就要用
   function union(a: Bounds | null, b: Bounds | null): Bounds | null {
-    if (!a) return b;
-    if (!b) return a;
+    if (!a) {
+      return b;
+    }
+    if (!b) {
+      return a;
+    }
     const x = Math.min(a.x, b.x);
     const y = Math.min(a.y, b.y);
     return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
@@ -1055,8 +1523,16 @@ export function layoutTree(
   const subtree = new Map<string, Bounds | null>();
   function boundsOf(n: MindNode): Bounds | null {
     const p = placed.get(n.id);
-    if (!p) return null;
-    let b: Bounds | null = union(union(union({ x: p.x, y: p.y, w: p.w, h: p.h }, calloutRects.get(n.id) ?? null), noteRects.get(n.id) ?? null), branchExtra.get(n.id) ?? null);
+    if (!p) {
+      return null;
+    }
+    let b: Bounds | null = union(
+      union(
+        union({ x: p.x, y: p.y, w: p.w, h: p.h }, calloutRects.get(n.id) ?? null),
+        noteRects.get(n.id) ?? null,
+      ),
+      branchExtra.get(n.id) ?? null,
+    );
     for (const c of visibleChildren(n)) {
       const cb = boundsOf(c);
       subtree.set(c.id, cb);
@@ -1064,8 +1540,12 @@ export function layoutTree(
     }
     for (const run of runs.get(n.id) ?? []) {
       let inner: Bounds | null = null;
-      for (const m of run.members) inner = union(inner, subtree.get(m.id) ?? null);
-      if (!inner) continue;
+      for (const m of run.members) {
+        inner = union(inner, subtree.get(m.id) ?? null);
+      }
+      if (!inner) {
+        continue;
+      }
       const top = boxTop(run.start);
       const box: PlacedBox = {
         start: run.start,
@@ -1077,14 +1557,20 @@ export function layoutTree(
         h: inner.h + top + BOX_PAD,
       };
       boxes.push(box);
-      for (const m of run.members) boxBounds.set(m.id, box);
+      for (const m of run.members) {
+        boxBounds.set(m.id, box);
+      }
       b = union(b, box);
     }
     // 概要在外框之后：括住的内容含成员的分支和套在它们外面的外框；算进 b，外层外框和适应画布都会带上它
     for (const run of summaryRuns.get(n.id) ?? []) {
       let inner: Bounds | null = null;
-      for (const m of run.members) inner = union(inner, union(subtree.get(m.id) ?? null, boxBounds.get(m.id) ?? null));
-      if (!inner) continue;
+      for (const m of run.members) {
+        inner = union(inner, union(subtree.get(m.id) ?? null, boxBounds.get(m.id) ?? null));
+      }
+      if (!inner) {
+        continue;
+      }
       const first = !labelled.has(run.start.id);
       labelled.add(run.start.id);
       const sub = first ? topicLayout(run.start, run.side === "down") : null;
@@ -1124,16 +1610,34 @@ export function layoutTree(
       const cy = topicCenter.get(run.start.id) ?? inner.y + inner.h / 2;
       dy = cy - (sb.y + sb.h / 2);
       // 镜像后小树的右边缘是 -sb.x，要贴到括号尖左边
-      dx = mirror ? brace.x - SUMMARY_LABEL_GAP + sb.x : brace.x + brace.w + SUMMARY_LABEL_GAP - sb.x;
+      dx = mirror
+        ? brace.x - SUMMARY_LABEL_GAP + sb.x
+        : brace.x + brace.w + SUMMARY_LABEL_GAP - sb.x;
     }
     const mx = (x: number, w: number) => (mirror ? -(x + w) : x) + dx;
     const flip = (s: Side): Side => (mirror && s === "right" ? "left" : s);
     const mapX = (x: number) => (mirror ? -x : x) + dx;
-    for (const p of sub.placed.values()) placed.set(p.node.id, { ...p, x: mx(p.x, p.w), y: p.y + dy, side: flip(p.side), ...(p.bone ? { bone: moveSeg(p.bone, mapX, dy) } : {}) });
-    for (const sp of allSpines(sub)) nestedSpines.push(moveSpine(sp, mapX, dy));
-    for (const x of sub.boxes) boxes.push({ ...x, x: mx(x.x, x.w), y: x.y + dy, side: flip(x.side) });
-    for (const c of sub.callouts) callouts.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
-    for (const n of sub.notes) notes.push({ ...n, x: mx(n.x, n.w), y: n.y + dy });
+    for (const p of sub.placed.values()) {
+      placed.set(p.node.id, {
+        ...p,
+        x: mx(p.x, p.w),
+        y: p.y + dy,
+        side: flip(p.side),
+        ...(p.bone ? { bone: moveSeg(p.bone, mapX, dy) } : {}),
+      });
+    }
+    for (const sp of allSpines(sub)) {
+      nestedSpines.push(moveSpine(sp, mapX, dy));
+    }
+    for (const x of sub.boxes) {
+      boxes.push({ ...x, x: mx(x.x, x.w), y: x.y + dy, side: flip(x.side) });
+    }
+    for (const c of sub.callouts) {
+      callouts.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
+    }
+    for (const n of sub.notes) {
+      notes.push({ ...n, x: mx(n.x, n.w), y: n.y + dy });
+    }
     for (const x of sub.summaries) {
       summaries.push({
         ...x,
@@ -1148,17 +1652,32 @@ export function layoutTree(
     const base = { start: run.start, members: run.members, side: run.side };
     if (run.side === "down") {
       const brace = { x: inner.x, y: inner.y + inner.h + SUMMARY_GAP, w: inner.w, h: BRACE_W };
-      const label = ls && { x: inner.x + inner.w / 2 - ls.w / 2, y: brace.y + BRACE_W + SUMMARY_LABEL_GAP, w: ls.w, h: ls.h };
+      const label = ls && {
+        x: inner.x + inner.w / 2 - ls.w / 2,
+        y: brace.y + BRACE_W + SUMMARY_LABEL_GAP,
+        w: ls.w,
+        h: ls.h,
+      };
       return { ...base, brace, label };
     }
     const cy = inner.y + inner.h / 2;
     if (run.side === "left") {
       const brace = { x: inner.x - SUMMARY_GAP - BRACE_W, y: inner.y, w: BRACE_W, h: inner.h };
-      const label = ls && { x: brace.x - SUMMARY_LABEL_GAP - ls.w, y: cy - ls.h / 2, w: ls.w, h: ls.h };
+      const label = ls && {
+        x: brace.x - SUMMARY_LABEL_GAP - ls.w,
+        y: cy - ls.h / 2,
+        w: ls.w,
+        h: ls.h,
+      };
       return { ...base, brace, label };
     }
     const brace = { x: inner.x + inner.w + SUMMARY_GAP, y: inner.y, w: BRACE_W, h: inner.h };
-    const label = ls && { x: brace.x + BRACE_W + SUMMARY_LABEL_GAP, y: cy - ls.h / 2, w: ls.w, h: ls.h };
+    const label = ls && {
+      x: brace.x + BRACE_W + SUMMARY_LABEL_GAP,
+      y: cy - ls.h / 2,
+      w: ls.w,
+      h: ls.h,
+    };
     return { ...base, brace, label };
   }
   // 根节点的标注：组织结构图放右边，其余放上方居中（树形图左对齐）；
@@ -1166,24 +1685,46 @@ export function layoutTree(
   const rootCo = calloutOf(root);
   if (rootCo) {
     if (opts.structure === "org-down") {
-      addCallout(root, { x: rs.w / 2 + CALLOUT_GAP, y: -rs.h / 2, w: rootCo.w, h: rootCo.h }, "right");
+      addCallout(
+        root,
+        { x: rs.w / 2 + CALLOUT_GAP, y: -rs.h / 2, w: rootCo.w, h: rootCo.h },
+        "right",
+      );
     } else if (opts.structure === "tree-right") {
-      addCallout(root, { x: -rs.w / 2, y: -rs.h / 2 - CALLOUT_GAP - rootCo.h, w: rootCo.w, h: rootCo.h }, "up");
+      addCallout(
+        root,
+        { x: -rs.w / 2, y: -rs.h / 2 - CALLOUT_GAP - rootCo.h, w: rootCo.w, h: rootCo.h },
+        "up",
+      );
     }
   }
   // 根节点的备注：组织结构图居中、树形图左对齐，直接挂在下面（子节点已经让开了）
   const rootNo = noteOf(root);
   if (rootNo && vertical) {
-    const nx = opts.structure === "org-down" || isTimeline(opts.structure) ? -rootNo.w / 2 : -rs.w / 2;
+    const nx =
+      opts.structure === "org-down" || isTimeline(opts.structure) ? -rootNo.w / 2 : -rs.w / 2;
     addNote(root, { x: nx, y: rs.h / 2 + noteLift(root) + NOTE_GAP, w: rootNo.w, h: rootNo.h });
   }
   let all = boundsOf(root) ?? { x: 0, y: 0, w: 0, h: 0 };
   // 时间轴各分支里的外框、概要：里层的排在前面（boxes 由内向外）
-  if (branchBoxes.length) boxes.unshift(...branchBoxes);
+  if (branchBoxes.length) {
+    boxes.unshift(...branchBoxes);
+  }
   summaries.push(...branchSummaries);
-  for (const b of branchBoxes) all = union(all, b)!;
-  for (const sm of branchSummaries) all = union(union(all, sm.brace), sm.label)!;
-  if (spine?.end) all = union(all, { x: Math.min(spine.end.x1, spine.end.x2), y: Math.min(spine.end.y1, spine.end.y2), w: Math.abs(spine.end.x2 - spine.end.x1), h: Math.abs(spine.end.y2 - spine.end.y1) })!;
+  for (const b of branchBoxes) {
+    all = union(all, b)!;
+  }
+  for (const sm of branchSummaries) {
+    all = union(union(all, sm.brace), sm.label)!;
+  }
+  if (spine?.end) {
+    all = union(all, {
+      x: Math.min(spine.end.x1, spine.end.x2),
+      y: Math.min(spine.end.y1, spine.end.y2),
+      w: Math.abs(spine.end.x2 - spine.end.x1),
+      h: Math.abs(spine.end.y2 - spine.end.y1),
+    })!;
+  }
   if (rootCo && opts.structure !== "org-down" && opts.structure !== "tree-right") {
     const wide = rootCo.w > rs.w && all.y < -rs.h / 2 - CALLOUT_GAP;
     const bottom = wide ? all.y : -rs.h / 2;
@@ -1200,7 +1741,16 @@ export function layoutTree(
     addNote(root, rect, far);
     all = union(all, rect)!;
   }
-  return { placed, boxes, summaries, callouts, notes, bounds: all, ...(spine ? { spine } : {}), ...(nestedSpines.length ? { spines: nestedSpines } : {}) };
+  return {
+    placed,
+    boxes,
+    summaries,
+    callouts,
+    notes,
+    bounds: all,
+    ...(spine ? { spine } : {}),
+    ...(nestedSpines.length ? { spines: nestedSpines } : {}),
+  };
 }
 
 /**
@@ -1215,9 +1765,21 @@ export function layoutMap(
   measureCallout?: (node: MindNode) => Size | null,
   measureNote?: (node: MindNode) => Size | null,
 ): LayoutResult {
-  const sub = (tree: MindNode) => layoutMapTree(tree, measure, tree.layout ? branchOptions(opts, branchStructure(tree.layout, false)) : opts, measureSummary, measureCallout, measureNote);
-  if (root.virtual) return layoutForest(visibleChildren(root), sub);
-  if (!root.parent && root.float) return layoutForest([root], sub);
+  const sub = (tree: MindNode) =>
+    layoutMapTree(
+      tree,
+      measure,
+      tree.layout ? branchOptions(opts, branchStructure(tree.layout, false)) : opts,
+      measureSummary,
+      measureCallout,
+      measureNote,
+    );
+  if (root.virtual) {
+    return layoutForest(visibleChildren(root), sub);
+  }
+  if (!root.parent && root.float) {
+    return layoutForest([root], sub);
+  }
   return sub(root);
 }
 function layoutMapTree(
@@ -1229,18 +1791,42 @@ function layoutMapTree(
   measureNote?: (node: MindNode) => Size | null,
 ): LayoutResult {
   // 只有真正的中心主题下才有自由主题（聚焦某个分支时不算）
-  const floats = root.parent && !root.parent.virtual ? [] : visibleChildren(root).filter((c) => c.float);
-  if (!floats.length) return layoutTree(root, measure, opts, measureSummary, undefined, measureCallout, measureNote);
-  const main = layoutTree(root, measure, opts, measureSummary, new Set(floats), measureCallout, measureNote);
+  const floats =
+    root.parent && !root.parent.virtual ? [] : visibleChildren(root).filter((c) => c.float);
+  if (!floats.length) {
+    return layoutTree(root, measure, opts, measureSummary, undefined, measureCallout, measureNote);
+  }
+  const main = layoutTree(
+    root,
+    measure,
+    opts,
+    measureSummary,
+    new Set(floats),
+    measureCallout,
+    measureNote,
+  );
   const floating = new Set<MindNode>(floats);
-  const structure: Structure = opts.structure === "org-down" || opts.structure === "tree-right" ? opts.structure : "logic-right";
+  const structure: Structure =
+    opts.structure === "org-down" || opts.structure === "tree-right"
+      ? opts.structure
+      : "logic-right";
   let bounds = main.bounds;
   for (const f of floats) {
     // 自由主题是主主题那一层：它和子节点之间按普通层级的间距，不用中心主题那么宽
     // 左右分布时摆在中心主题左边的：向左展开（镜像）；自由主题设了自己的结构就按它排（朝左的按它自己的朝左排法，不镜像）
     const left = opts.structure === "mindmap" && f.float!.x < 0;
     const own = f.layout ? branchStructure(f.layout, left) : null;
-    const sub = layoutTree(f, measure, own ? branchOptions(opts, own) : { ...opts, structure, gapRoot: opts.gapLevel, gapMain: opts.gapSibling }, measureSummary, undefined, measureCallout, measureNote);
+    const sub = layoutTree(
+      f,
+      measure,
+      own
+        ? branchOptions(opts, own)
+        : { ...opts, structure, gapRoot: opts.gapLevel, gapMain: opts.gapSibling },
+      measureSummary,
+      undefined,
+      measureCallout,
+      measureNote,
+    );
     const mirror = !own && left;
     const dx = f.float!.x;
     const dy = f.float!.y;
@@ -1248,12 +1834,27 @@ function layoutMapTree(
     const flip = (side: Side): Side => (mirror && side === "right" ? "left" : side);
     const mapX = (x: number) => (mirror ? -x : x) + dx;
     for (const p of sub.placed.values()) {
-      main.placed.set(p.node.id, { ...p, x: mx(p.x, p.w), y: p.y + dy, side: flip(p.side), ...(p.bone ? { bone: moveSeg(p.bone, mapX, dy) } : {}), ...(own && p.node === f ? { toggle: own.toggle } : {}) });
+      main.placed.set(p.node.id, {
+        ...p,
+        x: mx(p.x, p.w),
+        y: p.y + dy,
+        side: flip(p.side),
+        ...(p.bone ? { bone: moveSeg(p.bone, mapX, dy) } : {}),
+        ...(own && p.node === f ? { toggle: own.toggle } : {}),
+      });
     }
-    for (const sp of allSpines(sub)) (main.spines ??= []).push(moveSpine(sp, mapX, dy));
-    for (const b of sub.boxes) main.boxes.push({ ...b, x: mx(b.x, b.w), y: b.y + dy, side: flip(b.side) });
-    for (const c of sub.callouts) main.callouts.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
-    for (const c of sub.notes) main.notes.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
+    for (const sp of allSpines(sub)) {
+      (main.spines ??= []).push(moveSpine(sp, mapX, dy));
+    }
+    for (const b of sub.boxes) {
+      main.boxes.push({ ...b, x: mx(b.x, b.w), y: b.y + dy, side: flip(b.side) });
+    }
+    for (const c of sub.callouts) {
+      main.callouts.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
+    }
+    for (const c of sub.notes) {
+      main.notes.push({ ...c, x: mx(c.x, c.w), y: c.y + dy });
+    }
     for (const s of sub.summaries) {
       main.summaries.push({
         ...s,
@@ -1266,7 +1867,12 @@ function layoutMapTree(
     const fb = { x: mx(b.x, b.w), y: b.y + dy, w: b.w, h: b.h };
     const x = Math.min(bounds.x, fb.x);
     const y = Math.min(bounds.y, fb.y);
-    bounds = { x, y, w: Math.max(bounds.x + bounds.w, fb.x + fb.w) - x, h: Math.max(bounds.y + bounds.h, fb.y + fb.h) - y };
+    bounds = {
+      x,
+      y,
+      w: Math.max(bounds.x + bounds.w, fb.x + fb.w) - x,
+      h: Math.max(bounds.y + bounds.h, fb.y + fb.h) - y,
+    };
   }
   return { ...main, bounds, floating };
 }
@@ -1285,11 +1891,32 @@ export interface EdgeGeometry {
 export function edgeGeometry(parent: Placed, child: Placed): EdgeGeometry {
   switch (child.side) {
     case "right":
-      return { parent, child, x1: parent.x + parent.w, y1: parent.y + parent.h / 2, x2: child.x, y2: child.y + child.h / 2 };
+      return {
+        parent,
+        child,
+        x1: parent.x + parent.w,
+        y1: parent.y + parent.h / 2,
+        x2: child.x,
+        y2: child.y + child.h / 2,
+      };
     case "left":
-      return { parent, child, x1: parent.x, y1: parent.y + parent.h / 2, x2: child.x + child.w, y2: child.y + child.h / 2 };
+      return {
+        parent,
+        child,
+        x1: parent.x,
+        y1: parent.y + parent.h / 2,
+        x2: child.x + child.w,
+        y2: child.y + child.h / 2,
+      };
     case "down":
-      return { parent, child, x1: parent.x + parent.w / 2, y1: parent.y + parent.h + (parent.stem ?? 0), x2: child.x + child.w / 2, y2: child.y };
+      return {
+        parent,
+        child,
+        x1: parent.x + parent.w / 2,
+        y1: parent.y + parent.h + (parent.stem ?? 0),
+        x2: child.x + child.w / 2,
+        y2: child.y,
+      };
     case "tree":
       return {
         parent,
@@ -1300,9 +1927,23 @@ export function edgeGeometry(parent: Placed, child: Placed): EdgeGeometry {
         y2: child.y + child.h / 2,
       };
     case "up":
-      return { parent, child, x1: parent.x + parent.w / 2, y1: parent.y, x2: child.x + child.w / 2, y2: child.y + child.h };
+      return {
+        parent,
+        child,
+        x1: parent.x + parent.w / 2,
+        y1: parent.y,
+        x2: child.x + child.w / 2,
+        y2: child.y + child.h,
+      };
     case "tree-up":
-      return { parent, child, x1: parent.x + Math.min(TREE_INDENT / 2, parent.w / 2), y1: parent.y, x2: child.x, y2: child.y + child.h / 2 };
+      return {
+        parent,
+        child,
+        x1: parent.x + Math.min(TREE_INDENT / 2, parent.w / 2),
+        y1: parent.y,
+        x2: child.x,
+        y2: child.y + child.h / 2,
+      };
     case "rib":
       return ribGeometry(parent, child, child.y + child.h / 2);
   }
@@ -1314,7 +1955,9 @@ export function edgeGeometry(parent: Placed, child: Placed): EdgeGeometry {
  */
 export function ribGeometry(parent: Placed, child: Placed, y: number): EdgeGeometry {
   const b = parent.bone;
-  if (!b || b.y2 === b.y1) return { parent, child, x1: parent.x, y1: y, x2: child.x, y2: y };
+  if (!b || b.y2 === b.y1) {
+    return { parent, child, x1: parent.x, y1: y, x2: child.x, y2: y };
+  }
   const bx = b.x1 + ((b.x2 - b.x1) * (y - b.y1)) / (b.y2 - b.y1);
   const x2 = bx >= child.x + child.w / 2 ? child.x + child.w : child.x;
   return { parent, child, x1: bx, y1: y, x2, y2: y };
@@ -1322,12 +1965,26 @@ export function ribGeometry(parent: Placed, child: Placed, y: number): EdgeGeome
 
 /** 按子节点方向选路径：水平/垂直 S 曲线、圆角折线、树形图的竖干折线 */
 /** radius：折线拐角的圆角半径，0 为尖角 */
-export function edgePath(e: EdgeGeometry, style: "curve" | "elbow" | "straight", radius = 8): string {
-  if (e.child.side === "tree") return style === "curve" ? treeCurvePath(e) : treePath(e, radius);
-  if (e.child.side === "tree-up") return style === "curve" ? treeCurvePath(e) : treeUpPath(e, radius);
-  if (e.child.side === "rib") return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
-  if (style === "straight") return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
-  if (e.child.side === "down" || e.child.side === "up") return style === "curve" ? curvePathVertical(e) : elbowPathVertical(e, radius);
+export function edgePath(
+  e: EdgeGeometry,
+  style: "curve" | "elbow" | "straight",
+  radius = 8,
+): string {
+  if (e.child.side === "tree") {
+    return style === "curve" ? treeCurvePath(e) : treePath(e, radius);
+  }
+  if (e.child.side === "tree-up") {
+    return style === "curve" ? treeCurvePath(e) : treeUpPath(e, radius);
+  }
+  if (e.child.side === "rib") {
+    return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  }
+  if (style === "straight") {
+    return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  }
+  if (e.child.side === "down" || e.child.side === "up") {
+    return style === "curve" ? curvePathVertical(e) : elbowPathVertical(e, radius);
+  }
   return style === "curve" ? curvePath(e) : elbowPath(e, radius);
 }
 
@@ -1352,7 +2009,9 @@ export function elbowPath(e: EdgeGeometry, radius = 8): string {
   const dir = e.x2 >= e.x1 ? 1 : -1;
   const midX = e.x1 + (e.x2 - e.x1) * 0.5;
   const dy = e.y2 - e.y1;
-  if (Math.abs(dy) < 1) return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  if (Math.abs(dy) < 1) {
+    return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  }
   const rad = Math.min(radius, Math.abs(dy) / 2, Math.abs(e.x2 - e.x1) / 4);
   const sy = dy > 0 ? 1 : -1;
   return [
@@ -1369,7 +2028,9 @@ export function elbowPath(e: EdgeGeometry, radius = 8): string {
 export function elbowPathVertical(e: EdgeGeometry, radius = 8): string {
   const dx = e.x2 - e.x1;
   const midY = e.y1 + (e.y2 - e.y1) * 0.5;
-  if (Math.abs(dx) < 1) return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  if (Math.abs(dx) < 1) {
+    return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
+  }
   const rad = Math.min(radius, Math.abs(dx) / 2, Math.abs(e.y2 - e.y1) / 4);
   const sx = dx > 0 ? 1 : -1;
   return [
@@ -1385,13 +2046,23 @@ export function elbowPathVertical(e: EdgeGeometry, radius = 8): string {
 /** 树形图：从父节点下方的竖干向下，到子节点的高度后转向右进入 */
 export function treePath(e: EdgeGeometry, radius = 8): string {
   const rad = Math.min(radius, Math.max(0, e.y2 - e.y1) / 2, Math.max(0, e.x2 - e.x1) / 2);
-  return [`M${r(e.x1)},${r(e.y1)}`, `L${r(e.x1)},${r(e.y2 - rad)}`, `Q${r(e.x1)},${r(e.y2)} ${r(e.x1 + rad)},${r(e.y2)}`, `L${r(e.x2)},${r(e.y2)}`].join(" ");
+  return [
+    `M${r(e.x1)},${r(e.y1)}`,
+    `L${r(e.x1)},${r(e.y2 - rad)}`,
+    `Q${r(e.x1)},${r(e.y2)} ${r(e.x1 + rad)},${r(e.y2)}`,
+    `L${r(e.x2)},${r(e.y2)}`,
+  ].join(" ");
 }
 
 /** 时间轴里朝上长的分支：竖干从主主题顶边往上，到子节点的高度后转向右进入 */
 export function treeUpPath(e: EdgeGeometry, radius = 8): string {
   const rad = Math.min(radius, Math.max(0, e.y1 - e.y2) / 2, Math.max(0, e.x2 - e.x1) / 2);
-  return [`M${r(e.x1)},${r(e.y1)}`, `L${r(e.x1)},${r(e.y2 + rad)}`, `Q${r(e.x1)},${r(e.y2)} ${r(e.x1 + rad)},${r(e.y2)}`, `L${r(e.x2)},${r(e.y2)}`].join(" ");
+  return [
+    `M${r(e.x1)},${r(e.y1)}`,
+    `L${r(e.x1)},${r(e.y2 + rad)}`,
+    `Q${r(e.x1)},${r(e.y2)} ${r(e.x1 + rad)},${r(e.y2)}`,
+    `L${r(e.x2)},${r(e.y2)}`,
+  ].join(" ");
 }
 
 function r(n: number): string {
@@ -1431,7 +2102,9 @@ export function defaultRelOffset(a: Pt, b: Pt): Pt {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy);
-  if (len < 1) return { x: 0, y: -60 };
+  if (len < 1) {
+    return { x: 0, y: -60 };
+  }
   let nx = -dy / len;
   let ny = dx / len;
   if (ny > 0 || (ny === 0 && nx > 0)) {
@@ -1448,10 +2121,15 @@ function rectExit(r: { x: number; y: number; w: number; h: number }, toward: Pt)
   const cy = r.y + r.h / 2;
   const dx = toward.x - cx;
   const dy = toward.y - cy;
-  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return { x: cx, y: cy - r.h / 2 - REL_GAP };
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+    return { x: cx, y: cy - r.h / 2 - REL_GAP };
+  }
   const hw = r.w / 2 + REL_GAP;
   const hh = r.h / 2 + REL_GAP;
-  const s = Math.min(Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity);
+  const s = Math.min(
+    Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity,
+    Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity,
+  );
   return { x: cx + dx * s, y: cy + dy * s };
 }
 
@@ -1470,9 +2148,15 @@ export function relGeometry(
 ): RelGeometry {
   const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
   const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-  if (shape === "straight") return straightRel(a, b, ca, cb);
-  if (shape === "elbow") return elbowRel(a, b, ca, cb);
-  if (cubic) return cubicRel(a, b, ca, cb, cubic.c1, cubic.c2);
+  if (shape === "straight") {
+    return straightRel(a, b, ca, cb);
+  }
+  if (shape === "elbow") {
+    return elbowRel(a, b, ca, cb);
+  }
+  if (cubic) {
+    return cubicRel(a, b, ca, cb, cubic.c1, cubic.c2);
+  }
   const off = c ?? defaultRelOffset(ca, cb);
   const top = { x: (ca.x + cb.x) / 2 + off.x, y: (ca.y + cb.y) / 2 + off.y };
   const s = rectExit(a, top);
@@ -1501,21 +2185,40 @@ export function relGeometry(
 }
 
 /** 直线（#53）：两头从节点中心朝对方出发，文字在中点；没有弯曲，手柄不用 */
-function straightRel(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }, ca: Pt, cb: Pt): RelGeometry {
+function straightRel(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  ca: Pt,
+  cb: Pt,
+): RelGeometry {
   const s = rectExit(a, cb);
   const e = rectExit(b, ca);
   const l = Math.hypot(e.x - s.x, e.y - s.y) || 1;
   const { arrow, end } = arrowAt(e, (e.x - s.x) / l, (e.y - s.y) / l);
   const top = { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 };
   const d = `M${r2(s.x)},${r2(s.y)} L${r2(end.x)},${r2(end.y)}`;
-  return { d, arrow, top, c: { x: top.x - (ca.x + cb.x) / 2, y: top.y - (ca.y + cb.y) / 2 }, s, e, h1: s, h2: e };
+  return {
+    d,
+    arrow,
+    top,
+    c: { x: top.x - (ca.x + cb.x) / 2, y: top.y - (ca.y + cb.y) / 2 },
+    s,
+    e,
+    h1: s,
+    h2: e,
+  };
 }
 
 /**
  * 直角折线（#53）：左右离得远就从侧边出发「横—竖—横」，上下离得远（或左右叠在一起）就从上下边出发「竖—横—竖」，
  * 文字在中间那一段的中点
  */
-function elbowRel(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }, ca: Pt, cb: Pt): RelGeometry {
+function elbowRel(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  ca: Pt,
+  cb: Pt,
+): RelGeometry {
   const dx = cb.x - ca.x;
   const dy = cb.y - ca.y;
   const sx = Math.sign(dx) || 1;
@@ -1548,7 +2251,16 @@ function elbowRel(a: { x: number; y: number; w: number; h: number }, b: { x: num
     top = { x: (s.x + e.x) / 2, y: my };
   }
   const { arrow } = arrowAt(e, ux, uy);
-  return { d, arrow, top, c: { x: top.x - (ca.x + cb.x) / 2, y: top.y - (ca.y + cb.y) / 2 }, s, e, h1: s, h2: e };
+  return {
+    d,
+    arrow,
+    top,
+    c: { x: top.x - (ca.x + cb.x) / 2, y: top.y - (ca.y + cb.y) / 2 },
+    s,
+    e,
+    h1: s,
+    h2: e,
+  };
 }
 
 /** 箭头：尖在 e，方向是 u（单位向量）；线停在箭头底边上 */
@@ -1563,7 +2275,14 @@ function arrowAt(e: Pt, ux: number, uy: number): { arrow: string; end: Pt } {
  * 两个控制点的关联线（#28）：控制点各自相对起点、终点节点中心；两头从节点中心朝各自的控制点出发。
  * 文字在曲线 t=0.5 处，不会挡住靠近两头的手柄
  */
-function cubicRel(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }, ca: Pt, cb: Pt, c1: Pt, c2: Pt): RelGeometry {
+function cubicRel(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  ca: Pt,
+  cb: Pt,
+  c1: Pt,
+  c2: Pt,
+): RelGeometry {
   const h1 = { x: ca.x + c1.x, y: ca.y + c1.y };
   const h2 = { x: cb.x + c2.x, y: cb.y + c2.y };
   const s = rectExit(a, h1);
@@ -1584,7 +2303,10 @@ function cubicRel(a: { x: number; y: number; w: number; h: number }, b: { x: num
   uy /= ul;
   const { arrow, end } = arrowAt(e, ux, uy);
   const d = `M${r2(s.x)},${r2(s.y)} C${r2(h1.x)},${r2(h1.y)} ${r2(h2.x)},${r2(h2.y)} ${r2(end.x)},${r2(end.y)}`;
-  const top = { x: (s.x + 3 * h1.x + 3 * h2.x + e.x) / 8, y: (s.y + 3 * h1.y + 3 * h2.y + e.y) / 8 };
+  const top = {
+    x: (s.x + 3 * h1.x + 3 * h2.x + e.x) / 8,
+    y: (s.y + 3 * h1.y + 3 * h2.y + e.y) / 8,
+  };
   const c = { x: top.x - (ca.x + cb.x) / 2, y: top.y - (ca.y + cb.y) / 2 };
   return { d, arrow, top, c, s, e, h1, h2 };
 }

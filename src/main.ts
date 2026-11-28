@@ -69,12 +69,55 @@ import { NotePickerModal } from "@/src/ui/note-editor/note-picker";
 import { BlockEditorModal } from "@/src/ui/common/block-editor";
 import { isStructure } from "@/src/engine/layout";
 import { History } from "@/src/core/history";
-import { CanvasHost, type CanvasOptions, flattenMenu, MenuEntry, MindMapCanvas, NodeCommand, nodeDecor, redrawAllCanvases, refreshAllBars, refreshAllNodebars, setSpacingScale } from "@/src/features/canvas";
-import { fillTemplate, foldPlan, frontmatterValue, lineOfPath, parseMarkdown, parseNodeColors, pathAtLine, RootRule, serializeMarkdown, setFrontmatterValue, withFrontmatter } from "@/src/markdown";
-import { DEFAULT_LEVEL_COLORS, DEFAULT_SETTINGS, embedToolbarLayout, indentString, MindMapSettings, MindMapSettingTab, SavedViewport } from "@/src/features/settings";
+import {
+  CanvasHost,
+  type CanvasOptions,
+  flattenMenu,
+  MenuEntry,
+  MindMapCanvas,
+  NodeCommand,
+  nodeDecor,
+  redrawAllCanvases,
+  refreshAllBars,
+  refreshAllNodebars,
+  setSpacingScale,
+} from "@/src/features/canvas";
+import {
+  fillTemplate,
+  foldPlan,
+  frontmatterValue,
+  lineOfPath,
+  parseMarkdown,
+  parseNodeColors,
+  pathAtLine,
+  RootRule,
+  serializeMarkdown,
+  setFrontmatterValue,
+  withFrontmatter,
+} from "@/src/markdown";
+import {
+  DEFAULT_LEVEL_COLORS,
+  DEFAULT_SETTINGS,
+  embedToolbarLayout,
+  indentString,
+  MindMapSettings,
+  MindMapSettingTab,
+  SavedViewport,
+} from "@/src/features/settings";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
-import { customThemeCss, getCustomTheme, normalizeCustomTheme, PREVIEW_ID, setCustomThemes } from "@/src/ui/themes";
-import { MindMapView, useFallbackViewType, VIEW_TYPE_MINDMAP, VIEW_TYPE_MINDMAP_FALLBACK } from "@/src/features/view";
+import {
+  customThemeCss,
+  getCustomTheme,
+  normalizeCustomTheme,
+  PREVIEW_ID,
+  setCustomThemes,
+} from "@/src/ui/themes";
+import {
+  MindMapView,
+  useFallbackViewType,
+  VIEW_TYPE_MINDMAP,
+  VIEW_TYPE_MINDMAP_FALLBACK,
+} from "@/src/features/view";
 import { ReviewService } from "@/src/review/service";
 import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/review/view";
 import { DEFAULT_REVIEW_PREFS } from "@/src/review/core";
@@ -86,14 +129,21 @@ import type { EditorView } from "@codemirror/view";
 import { noteTagsExtension } from "@/src/ui/markdown-editor/note-tags";
 import { GUIDE_FILES } from "@/src/features/guide";
 import { noteMarkersExtension } from "@/src/ui/markdown-editor";
-import { isTableCellEditor, noteFormatBarExtension } from "@/src/ui/markdown-editor/note-format-bar";
+import {
+  isTableCellEditor,
+  noteFormatBarExtension,
+} from "@/src/ui/markdown-editor/note-format-bar";
 import type { FormatBarOptions } from "@/src/ui/common";
 import { noteColorsExtension, paintNoteColors } from "@/src/ui/markdown-editor";
 import { textIsMindMap } from "@/src/ui/markdown-editor";
 import { VIEW_TYPE_XMIND, XmindView } from "@/src/features/xmind/xmind-view";
 import { MindMapEmbed, registerMindMapEmbeds } from "@/src/features/embed";
 import { AttachmentJanitor } from "@/src/platform/files";
-import { scrollEditorLineToCenter, scrollParentWithin, scrollWithin } from "@/src/ui/markdown-editor";
+import {
+  scrollEditorLineToCenter,
+  scrollParentWithin,
+  scrollWithin,
+} from "@/src/ui/markdown-editor";
 import { FileStateStore, NoteCards, ViewportStore } from "@/src/platform/state";
 
 const FRONTMATTER_KEY = "mindmap";
@@ -117,17 +167,33 @@ type PreviewSection = {
   /** 被折叠的标题藏起来时为 false */
   shown?: boolean;
 };
-function previewSections(view: MarkdownView): (PreviewSection & { start: { line: number }; end: { line: number } })[] {
-  const sections = (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } }).renderer?.sections ?? [];
-  return sections.filter((s): s is PreviewSection & { start: { line: number }; end: { line: number } } => !!s.el && !!s.start && !!s.end && !s.el.classList.contains("mod-ui"));
+function previewSections(
+  view: MarkdownView,
+): (PreviewSection & { start: { line: number }; end: { line: number } })[] {
+  const sections =
+    (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } }).renderer
+      ?.sections ?? [];
+  return sections.filter(
+    (s): s is PreviewSection & { start: { line: number }; end: { line: number } } =>
+      !!s.el && !!s.start && !!s.end && !s.el.classList.contains("mod-ui"),
+  );
 }
 
 /** 阅读视图里某一行对应的元素；那一段还没渲染出来（懒渲染）时 ready 为 false */
-function previewElAtLine(view: MarkdownView, line: number): { el: HTMLElement; ready: boolean } | null {
-  const sec = previewSections(view).filter((s) => s.start.line <= line && line <= s.end.line).pop();
-  if (!sec) return null;
+function previewElAtLine(
+  view: MarkdownView,
+  line: number,
+): { el: HTMLElement; ready: boolean } | null {
+  const sec = previewSections(view)
+    .filter((s) => s.start.line <= line && line <= s.end.line)
+    .pop();
+  if (!sec) {
+    return null;
+  }
   const ready = sec.rendered !== false && sec.shown !== false && sec.el.childElementCount > 0;
-  const li = [...sec.el.querySelectorAll<HTMLElement>("li[data-line]")].find((l) => sec.start.line + Number(l.dataset.line) === line);
+  const li = [...sec.el.querySelectorAll<HTMLElement>("li[data-line]")].find(
+    (l) => sec.start.line + Number(l.dataset.line) === line,
+  );
   return { el: li ?? sec.el, ready };
 }
 
@@ -138,21 +204,31 @@ function previewCenterLine(view: MarkdownView): number | null {
   // 以前因此退回「顶上那一行」，选中的是画面顶边外只露出一点的节点，来回切时差一两个像素就会跳
   const live = secs.find((s) => s.el.isConnected);
   const scroller = live ? scrollParentWithin(live.el, view.containerEl) : null;
-  if (!scroller) return Math.max(0, Math.round(view.previewMode.getScroll()));
+  if (!scroller) {
+    return Math.max(0, Math.round(view.previewMode.getScroll()));
+  }
   const b = scroller.getBoundingClientRect();
   const cy = b.top + b.height / 2;
   let best: { line: number; d: number } | null = null;
   for (const sec of secs) {
-    if (sec.shown === false || !sec.el.isConnected) continue;
+    if (sec.shown === false || !sec.el.isConnected) {
+      continue;
+    }
     const r = sec.el.getBoundingClientRect();
-    if (r.height === 0 || r.bottom < b.top || r.top > b.bottom) continue;
+    if (r.height === 0 || r.bottom < b.top || r.top > b.bottom) {
+      continue;
+    }
     const cands: { line: number; r: DOMRect }[] = [{ line: sec.start.line, r }];
-    for (const li of sec.el.querySelectorAll<HTMLElement>("li[data-line]")) cands.push({ line: sec.start.line + Number(li.dataset.line), r: li.getBoundingClientRect() });
+    for (const li of sec.el.querySelectorAll<HTMLElement>("li[data-line]")) {
+      cands.push({ line: sec.start.line + Number(li.dataset.line), r: li.getBoundingClientRect() });
+    }
     for (const c of cands) {
       // 列表项的矩形包着它的子项：按它自己那一行（顶上一小截）的位置量，免得父项盖过子项
       const top = c.r.top;
       const d = cy < top ? top - cy : Math.max(0, cy - Math.min(c.r.bottom, top + 30));
-      if (!best || d < best.d || (d === best.d && c.line > best.line)) best = { line: c.line, d };
+      if (!best || d < best.d || (d === best.d && c.line > best.line)) {
+        best = { line: c.line, d };
+      }
     }
   }
   return best ? best.line : Math.max(0, Math.round(view.previewMode.getScroll()));
@@ -162,26 +238,42 @@ function previewCenterLine(view: MarkdownView): number | null {
  * 阅读模式切到脑图时看哪一行（zhiqiang 反馈）：有鼠标选中的文字就是那一行；没有就是上次点的那一行（还在画面里才算）；
  * 都没有才用画面中间那一行
  */
-function previewFocusLine(view: MarkdownView, pick: { el: HTMLElement; line: number } | undefined): number | null {
+function previewFocusLine(
+  view: MarkdownView,
+  pick: { el: HTMLElement; line: number } | undefined,
+): number | null {
   const sel = view.containerEl.win.getSelection();
   const anchor = sel && !sel.isCollapsed ? sel.anchorNode : null;
-  const anchorEl = anchor ? (anchor.nodeType === Node.ELEMENT_NODE ? (anchor as HTMLElement) : anchor.parentElement) : null;
-  if (anchorEl && anchorEl.closest(".markdown-reading-view") && view.containerEl.contains(anchorEl)) {
+  const anchorEl = anchor
+    ? anchor.nodeType === Node.ELEMENT_NODE
+      ? (anchor as HTMLElement)
+      : anchor.parentElement
+    : null;
+  if (
+    anchorEl &&
+    anchorEl.closest(".markdown-reading-view") &&
+    view.containerEl.contains(anchorEl)
+  ) {
     const line = previewLineAt(view, anchorEl);
-    if (line !== null) return line;
+    if (line !== null) {
+      return line;
+    }
   }
   if (pick && pick.el.isConnected && view.containerEl.contains(pick.el)) {
     const scroller = scrollParentWithin(pick.el, view.containerEl);
     const r = pick.el.getBoundingClientRect();
     const b = scroller?.getBoundingClientRect();
-    if (b && r.height > 0 && r.bottom > b.top && r.top < b.bottom) return pick.line;
+    if (b && r.height > 0 && r.bottom > b.top && r.top < b.bottom) {
+      return pick.line;
+    }
   }
   return previewCenterLine(view);
 }
 
 /** 跳到的那一行闪一下：强调色铺满整行、左边一道竖线。以前用高亮色，那一行本来有 ==高亮== 时看不出来（zhiqiang 反馈） */
 function flashEl(el: HTMLElement): void {
-  const accent = el.win.getComputedStyle(el).getPropertyValue("--interactive-accent").trim() || "#155dff";
+  const accent =
+    el.win.getComputedStyle(el).getPropertyValue("--interactive-accent").trim() || "#155dff";
   const bg = `color-mix(in srgb, ${accent} 22%, transparent)`;
   const bar = `inset 3px 0 0 ${accent}`;
   el.animate(
@@ -198,7 +290,9 @@ function flashEl(el: HTMLElement): void {
 function sourceFocusLine(view: MarkdownView): number {
   const cm = (view.editor as unknown as { cm: EditorView }).cm;
   const cur = view.editor.getCursor().line;
-  if (editorLineVisible(cm, cur)) return cur;
+  if (editorLineVisible(cm, cur)) {
+    return cur;
+  }
   const sd = cm.scrollDOM.getBoundingClientRect();
   const block = cm.lineBlockAtHeight(sd.top + sd.height / 2 - cm.documentTop);
   return cm.state.doc.lineAt(block.from).number - 1;
@@ -206,7 +300,9 @@ function sourceFocusLine(view: MarkdownView): number {
 
 /** 编辑器里第 line 行（0 起）有一部分在可视区里 */
 function editorLineVisible(cm: EditorView, line: number): boolean {
-  if (line + 1 > cm.state.doc.lines) return false;
+  if (line + 1 > cm.state.doc.lines) {
+    return false;
+  }
   const block = cm.lineBlockAt(cm.state.doc.line(line + 1).from);
   const sd = cm.scrollDOM.getBoundingClientRect();
   const top = cm.documentTop + block.top;
@@ -222,19 +318,27 @@ function clampCursor(editor: Editor, c: EditorPosition): EditorPosition {
 function unfoldPreviewLine(view: MarkdownView, line: number): void {
   const secs = previewSections(view);
   const i = secs.findIndex((s) => s.start.line <= line && line <= s.end.line);
-  if (i < 0) return;
+  if (i < 0) {
+    return;
+  }
   let level = secs[i].level ?? 7;
   for (let j = i - 1; j >= 0 && level > 1; j--) {
     const h = secs[j];
-    if ((h.level ?? 7) >= level) continue;
+    if ((h.level ?? 7) >= level) {
+      continue;
+    }
     level = h.level ?? 7;
-    if (h.headingCollapsed) h.el.querySelector<HTMLElement>(".heading-collapse-indicator")?.click();
+    if (h.headingCollapsed) {
+      h.el.querySelector<HTMLElement>(".heading-collapse-indicator")?.click();
+    }
   }
 }
 
 function previewLineAt(view: MarkdownView, target: HTMLElement): number | null {
   const sec = previewSections(view).find((s) => s.el.contains(target));
-  if (!sec) return null;
+  if (!sec) {
+    return null;
+  }
   const li = target.closest<HTMLElement>("li[data-line]");
   return li && sec.el.contains(li) ? sec.start.line + Number(li.dataset.line) : sec.start.line;
 }
@@ -248,14 +352,22 @@ export function versionBefore(a: string, b: string): boolean {
   const pb = b.split(".").map((x) => parseInt(x, 10) || 0);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d) return d < 0;
+    if (d) {
+      return d < 0;
+    }
   }
   return false;
 }
 
 export default class MindMapPlugin extends Plugin {
   outlineSidebar: OutlineSidebar | null = null;
-  readonly documents = new DocumentRegistry(this.app, () => ({ ...this.rootRule(), style: { maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) } }));
+  readonly documents = new DocumentRegistry(this.app, () => ({
+    ...this.rootRule(),
+    style: {
+      maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
+      indent: indentString(this.settings.indent),
+    },
+  }));
 
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
@@ -265,7 +377,10 @@ export default class MindMapPlugin extends Plugin {
   /** PDF 自动摘录：同一时间只有一张脑图接 PDF++ 复制的内容 */
   readonly pdfExcerpt = new PdfExcerpt(this.app);
   /** 删除节点时清理不再使用的图片（设置项 cleanAttachments） */
-  readonly janitor = new AttachmentJanitor(this.app, (n) => new Notice(t("notice.attachmentsCleaned", { n: String(n) })));
+  readonly janitor = new AttachmentJanitor(
+    this.app,
+    (n) => new Notice(t("notice.attachmentsCleaned", { n: String(n) })),
+  );
   /** 锁定、备注展开、隐藏标注：插件目录下的 state.json，和设置分开 */
   fileState!: FileStateStore;
   /** 视口：只存本机 */
@@ -281,11 +396,19 @@ export default class MindMapPlugin extends Plugin {
   /** 备注里的表格由 gogoga Table 画：它太旧时格子里选中文字不出格式栏（群友装着 0.19.2，以为高亮没修好）。每次启动只提示一次 */
   private oldTableWarned = false;
   private warnOldTablePlugin(): void {
-    if (this.oldTableWarned) return;
+    if (this.oldTableWarned) {
+      return;
+    }
     // 看正在运行的那份（没开就不提示）
-    const table = (this.app as unknown as { plugins?: { plugins?: Record<string, { manifest?: { version?: string } }> } }).plugins?.plugins?.["gogoga-table"];
+    const table = (
+      this.app as unknown as {
+        plugins?: { plugins?: Record<string, { manifest?: { version?: string } }> };
+      }
+    ).plugins?.plugins?.["gogoga-table"];
     const version = table?.manifest?.version;
-    if (!version || !versionBefore(version, MIN_TABLE_VERSION)) return;
+    if (!version || !versionBefore(version, MIN_TABLE_VERSION)) {
+      return;
+    }
     this.oldTableWarned = true;
     new Notice(t("notice.oldTablePlugin", { version, min: MIN_TABLE_VERSION }), 15000);
   }
@@ -300,14 +423,18 @@ export default class MindMapPlugin extends Plugin {
   /** 第 depth 层（中心主题 0）的颜色；关着时 null。跟随标题颜色：超过 H6 用 H6；自定义：六色循环 */
   levelColor(depth: number): string | null {
     const mode = this.settings.levelColors;
-    if (mode !== "headings" && mode !== "custom") return null;
+    if (mode !== "headings" && mode !== "custom") {
+      return null;
+    }
     if (!this.levelCache) {
       const palette = parseColorList(this.settings.levelPalette);
       const own = palette.length ? palette : parseColorList(DEFAULT_LEVEL_COLORS);
       this.levelCache = mode === "custom" ? own : this.headingColors(own);
     }
     const list = this.levelCache;
-    if (!list.length) return null;
+    if (!list.length) {
+      return null;
+    }
     return mode === "custom" ? list[depth % list.length] : list[Math.min(depth, list.length - 1)];
   }
 
@@ -318,7 +445,13 @@ export default class MindMapPlugin extends Plugin {
   private headingColors(fallback: string[]): string[] {
     const doc = activeDocument;
     const box = doc.body.createDiv({ cls: "markdown-rendered markdown-preview-view" });
-    box.setCssStyles({ position: "absolute", visibility: "hidden", pointerEvents: "none", left: "-9999px", top: "0" });
+    box.setCssStyles({
+      position: "absolute",
+      visibility: "hidden",
+      pointerEvents: "none",
+      left: "-9999px",
+      top: "0",
+    });
     try {
       const body = getComputedStyle(box.createEl("p", { text: "x" })).color;
       const out: string[] = [];
@@ -337,14 +470,25 @@ export default class MindMapPlugin extends Plugin {
    * 颜色名按 PDF++ 设置里的配色找（不分大小写，中文名也行），也认 PDF++ 的 r,g,b 写法。第一个认得出的为准
    */
   pdfBorderColor(text: string): string | null {
-    if (!this.settings.pdfBorder || !/color=/i.test(text)) return null;
-    const colors = ((this.app as unknown as { plugins?: { plugins?: Record<string, { settings?: { colors?: Record<string, string> } }> } }).plugins?.plugins?.["pdf-plus"]?.settings?.colors) ?? {};
+    if (!this.settings.pdfBorder || !/color=/i.test(text)) {
+      return null;
+    }
+    const colors =
+      (
+        this.app as unknown as {
+          plugins?: {
+            plugins?: Record<string, { settings?: { colors?: Record<string, string> } }>;
+          };
+        }
+      ).plugins?.plugins?.["pdf-plus"]?.settings?.colors ?? {};
     const re = /(?:\[\[|\]\()([^\])|]*?\.pdf#[^\])|]*)/gi;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text))) {
       const hash = m[1].slice(m[1].indexOf("#") + 1);
       for (const part of hash.split("&")) {
-        if (!/^color=/i.test(part)) continue;
+        if (!/^color=/i.test(part)) {
+          continue;
+        }
         let name = part.slice(6);
         try {
           name = decodeURIComponent(name);
@@ -355,7 +499,9 @@ export default class MindMapPlugin extends Plugin {
         const key = Object.keys(colors).find((k) => k.toLowerCase() === name.toLowerCase());
         const rgb = /^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(name) ? `rgb(${name})` : null;
         const base = key ? colors[key] : rgb;
-        if (!base) continue;
+        if (!base) {
+          continue;
+        }
         const fade = Math.max(0, Math.min(100, this.settings.pdfBorderFade));
         return fade ? `color-mix(in srgb, ${base} ${100 - fade}%, transparent)` : base;
       }
@@ -364,7 +510,11 @@ export default class MindMapPlugin extends Plugin {
   }
 
   async onload(): Promise<void> {
-    this.register(() => { void this.documents.flushAll().catch(error => console.error("mindmap-studio: document flush", error)); });
+    this.register(() => {
+      void this.documents
+        .flushAll()
+        .catch((error) => console.error("mindmap-studio: document flush", error));
+    });
     // 只在 Obsidian 启动时把打开着的脑图笔记换成脑图视图（工作区恢复时可能早于 setViewState 的拦截）。
     // 插件被重新加载、更新、启用时工作区早就好了，用户这时以 Markdown 开着的是他自己选的，不去动。
     // 要在任何 await 之前判断：启动时等加载设置的工夫里工作区就可能好了
@@ -386,7 +536,9 @@ export default class MindMapPlugin extends Plugin {
     });
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
-        if (this.settings.levelColors !== "headings") return;
+        if (this.settings.levelColors !== "headings") {
+          return;
+        }
         this.resetNodeDecor();
         redrawAllCanvases();
       }),
@@ -402,9 +554,15 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("file-open", markNotes));
     this.registerEvent(this.app.metadataCache.on("changed", markNotes));
     this.app.workspace.onLayoutReady(markNotes);
-    this.register(() => this.app.workspace.iterateAllLeaves((l) => l.view.containerEl.classList.remove("gg-mm-note")));
-    this.registerEvent(this.app.workspace.on("window-open", (win) => this.injectCustomCss(win.doc)));
-    this.registerEvent(this.app.workspace.on("window-open", (win) => this.applyEmbedToolbar(win.doc)));
+    this.register(() =>
+      this.app.workspace.iterateAllLeaves((l) => l.view.containerEl.classList.remove("gg-mm-note")),
+    );
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => this.injectCustomCss(win.doc)),
+    );
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => this.applyEmbedToolbar(win.doc)),
+    );
     this.registerEvent(this.app.workspace.on("window-open", (win) => this.setFontScale(win.doc)));
     this.register(() => {
       this.applyEmbedToolbar(undefined, false);
@@ -417,23 +575,36 @@ export default class MindMapPlugin extends Plugin {
       }
     });
     this.register(() => {
-      for (const m of [...this.openThemeEditors]) m.close();
-      for (const el of this.customCssEls) el.remove();
+      for (const m of [...this.openThemeEditors]) {
+        m.close();
+      }
+      for (const el of this.customCssEls) {
+        el.remove();
+      }
       this.customCssEls = [];
     });
     // 公式和代码高亮的引擎按需加载；失败也不影响其他功能
-    void loadMathJax().then(() => (this.mathReady = true)).catch(() => undefined);
+    void loadMathJax()
+      .then(() => (this.mathReady = true))
+      .catch(() => undefined);
     void loadPrism().catch(() => undefined);
     this.registerHoverLinkSource(HOVER_SOURCE, { display: t("hover.display"), defaultMod: true });
     // 名字被别的插件先登记了，Obsidian 会直接抛错、整个插件加载失败（#34）：撞名时让一步，别的功能照常
     try {
       this.registerView(VIEW_TYPE_MINDMAP, (leaf) => new MindMapView(leaf, this));
     } catch (e) {
-      console.warn(`gogoga Mind Map: view type "${VIEW_TYPE_MINDMAP}" is taken by another plugin, using "${VIEW_TYPE_MINDMAP_FALLBACK}"`, e);
+      console.warn(
+        `gogoga Mind Map: view type "${VIEW_TYPE_MINDMAP}" is taken by another plugin, using "${VIEW_TYPE_MINDMAP_FALLBACK}"`,
+        e,
+      );
       useFallbackViewType();
       this.registerView(VIEW_TYPE_MINDMAP, (leaf) => new MindMapView(leaf, this));
     }
-    this.outlineSidebar = new OutlineSidebar(this, leaf => leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null, () => t("outline.title"));
+    this.outlineSidebar = new OutlineSidebar(
+      this,
+      (leaf) => (leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null),
+      () => t("outline.title"),
+    );
     this.registerView(VIEW_TYPE_XMIND, (leaf) => new XmindView(leaf, this));
     this.setupReview();
     try {
@@ -453,33 +624,46 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", (leaf) => {
         const type = leaf?.view?.getViewType();
-        if (type && type !== "empty") this.lastLeafWasPdf = type === "pdf";
+        if (type && type !== "empty") {
+          this.lastLeafWasPdf = type === "pdf";
+        }
       }),
     );
     this.registerCodeBlock();
     registerMindMapEmbeds(this);
     // 阅读视图里的节点颜色（设置「在笔记里显示节点颜色」）
     this.registerMarkdownPostProcessor((el, ctx) => {
-      if (this.settings.colorsInNotes) paintNoteColors(
+      if (this.settings.colorsInNotes) {
+        paintNoteColors(
           el,
           ctx,
           (text) => this.isMindMapFile(ctx.sourcePath) || textIsMindMap(text),
           () => {
             let found = "";
             this.app.workspace.iterateAllLeaves((leaf) => {
-              if (!found && leaf.view instanceof MarkdownView && leaf.view.file?.path === ctx.sourcePath) found = leaf.view.data;
+              if (
+                !found &&
+                leaf.view instanceof MarkdownView &&
+                leaf.view.file?.path === ctx.sourcePath
+              ) {
+                found = leaf.view.data;
+              }
             });
             return found;
           },
         );
+      }
     });
     this.registerCommands();
     registerStudioCommands(this);
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
-        if (file instanceof TFolder) this.addFolderMenuItems(menu, file);
-        else this.addFileMenuItems(menu, file, leaf);
+        if (file instanceof TFolder) {
+          this.addFolderMenuItems(menu, file);
+        } else {
+          this.addFileMenuItems(menu, file, leaf);
+        }
       }),
     );
     // Notebook Navigator 自己吞掉右键菜单，不走 file-menu 事件，得单独接一份
@@ -505,7 +689,9 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(this.app.metadataCache.on("changed", syncButtons));
     this.app.workspace.onLayoutReady(syncButtons);
     this.register(() => {
-      for (const el of this.mapButtons.values()) el.remove();
+      for (const el of this.mapButtons.values()) {
+        el.remove();
+      }
       this.mapButtons.clear();
     });
     this.registerEvent(this.app.workspace.on("layout-change", refreshProps));
@@ -525,12 +711,19 @@ export default class MindMapPlugin extends Plugin {
       }),
     );
     // 别的设备同步过来改了 state.json：切回 Obsidian 时读回来，打开着的脑图跟上
-    const refreshState = () => void this.fileState.refresh().then((changed) => changed && this.applyFileState());
+    const refreshState = () =>
+      void this.fileState.refresh().then((changed) => changed && this.applyFileState());
     this.registerDomEvent(window, "focus", refreshState);
-    this.registerEvent(this.app.workspace.on("window-open", (win) => this.registerDomEvent(win.win, "focus", refreshState)));
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) =>
+        this.registerDomEvent(win.win, "focus", refreshState),
+      ),
+    );
     this.register(() => void this.fileState.flush());
     this.register(() => {
-      if (this.saveTimer === null) return;
+      if (this.saveTimer === null) {
+        return;
+      }
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
       void this.saveSettings();
@@ -542,11 +735,15 @@ export default class MindMapPlugin extends Plugin {
     });
 
     this.app.workspace.onLayoutReady(() => {
-      if (atStartup) this.convertOpenLeaves();
+      if (atStartup) {
+        this.convertOpenLeaves();
+      }
       this.propertyIcons?.schedule();
       // styles.css 没加载（手动安装漏了这个文件、同步盘没同步过来）时脑图整个是乱的：提示一下
       const timer = window.setTimeout(() => {
-        if (!getComputedStyle(document.body).getPropertyValue("--gg-mm-styles-loaded").trim()) new Notice(t("notice.stylesMissing", { dir: this.manifest.dir ?? "" }), 0);
+        if (!getComputedStyle(document.body).getPropertyValue("--gg-mm-styles-loaded").trim()) {
+          new Notice(t("notice.stylesMissing", { dir: this.manifest.dir ?? "" }), 0);
+        }
       }, 3000);
       this.register(() => window.clearTimeout(timer));
     });
@@ -554,17 +751,23 @@ export default class MindMapPlugin extends Plugin {
 
   async loadSettings(): Promise<void> {
     const saved = ((await this.loadData()) as Partial<MindMapSettings> | null) ?? {};
-    const raw = Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter(key => key in saved).map(key => [key, saved[key as keyof MindMapSettings]])) as Partial<MindMapSettings>;
+    const raw = Object.fromEntries(
+      Object.keys(DEFAULT_SETTINGS)
+        .filter((key) => key in saved)
+        .map((key) => [key, saved[key as keyof MindMapSettings]]),
+    ) as Partial<MindMapSettings>;
     this.settings = { ...DEFAULT_SETTINGS, ...raw };
     // 复习选项是嵌套的：缺的项用默认值补上，也别和默认值共用一个对象
     this.settings.review = { ...DEFAULT_REVIEW_PREFS, ...(raw.review ?? {}) };
     // 嵌套的对象要自己一份，不能和默认值共用（记颜色时会改它）
-    this.settings.colorMemory = { last: { ...raw.colorMemory?.last }, recent: { ...raw.colorMemory?.recent } };
+    this.settings.colorMemory = {
+      last: { ...raw.colorMemory?.last },
+      recent: { ...raw.colorMemory?.recent },
+    };
     this.fileState = new FileStateStore(this.app.vault.adapter, `${this.manifest.dir}/state.json`);
     await this.fileState.load();
     this.viewports = new ViewportStore(this.app);
     this.settings.customThemes = this.settings.customThemes.map(normalizeCustomTheme);
-
   }
 
   /**
@@ -573,11 +776,17 @@ export default class MindMapPlugin extends Plugin {
    */
   applyEmbedToolbar(doc?: Document, on = true): void {
     for (const d of doc ? [doc] : this.allDocs()) {
-      d.body.classList.toggle("gg-mm-embed-toolbar-autohide", on && this.settings.embedToolbar === "autohide");
+      d.body.classList.toggle(
+        "gg-mm-embed-toolbar-autohide",
+        on && this.settings.embedToolbar === "autohide",
+      );
       // 大纲面板显示完整标题（换行），默认一行放不下就省略
       d.body.classList.toggle("gg-mm-outline-wrap", on && this.settings.outlineWrap);
       // 触屏上的折叠按钮只在选中、已折叠时显示（和电脑上一样）；默认一直显示
-      d.body.classList.toggle("gg-mm-touch-toggle-auto", on && this.settings.touchToggles === "selected");
+      d.body.classList.toggle(
+        "gg-mm-touch-toggle-auto",
+        on && this.settings.touchToggles === "selected",
+      );
     }
   }
 
@@ -595,45 +804,82 @@ export default class MindMapPlugin extends Plugin {
   applyDisplayScale(redraw = true): void {
     setSpacingScale(this.settings.spacingScale / 100);
     setImageMaxWidth(this.settings.imageMaxWidth);
-    for (const d of this.allDocs()) this.setFontScale(d);
-    if (redraw) redrawAllCanvases();
+    for (const d of this.allDocs()) {
+      this.setFontScale(d);
+    }
+    if (redraw) {
+      redrawAllCanvases();
+    }
   }
 
   private setFontScale(doc: Document): void {
     const k = this.settings.fontScale / 100;
-    if (k === 1) doc.body.style.removeProperty("--mm-font-scale");
-    else doc.body.style.setProperty("--mm-font-scale", String(k));
+    if (k === 1) {
+      doc.body.style.removeProperty("--mm-font-scale");
+    } else {
+      doc.body.style.setProperty("--mm-font-scale", String(k));
+    }
     // 节点字体（#48）：样式表的 --mm-font 先看 --mm-font-user，没有就跟界面字体
     const fontName = this.settings.mapFontName.trim().replace(/["\\;{}]/g, "");
-    const font = this.settings.mapFont === "text" ? "var(--font-text)" : this.settings.mapFont === "custom" && fontName ? `"${fontName}", var(--font-interface)` : "";
-    if (font) doc.body.style.setProperty("--mm-font-user", font);
-    else doc.body.style.removeProperty("--mm-font-user");
+    const font =
+      this.settings.mapFont === "text"
+        ? "var(--font-text)"
+        : this.settings.mapFont === "custom" && fontName
+          ? `"${fontName}", var(--font-interface)`
+          : "";
+    if (font) {
+      doc.body.style.setProperty("--mm-font-user", font);
+    } else {
+      doc.body.style.removeProperty("--mm-font-user");
+    }
     // 没设宽度的图片默认显示多宽（样式表按它算高度上限和中心主题里的宽度）
     const thumb = this.settings.imageThumbWidth;
-    if (thumb === DEFAULT_SETTINGS.imageThumbWidth) doc.body.style.removeProperty("--mm-img-thumb-w");
-    else doc.body.style.setProperty("--mm-img-thumb-w", `${thumb}px`);
+    if (thumb === DEFAULT_SETTINGS.imageThumbWidth) {
+      doc.body.style.removeProperty("--mm-img-thumb-w");
+    } else {
+      doc.body.style.setProperty("--mm-img-thumb-w", `${thumb}px`);
+    }
     // 完成的任务（[x]）显示删除线：样式表按这个类画
     doc.body.classList.toggle("mm-strike-done", this.settings.strikeDoneTasks);
     const fsz = this.settings.noteFontSize;
-    if (fsz === DEFAULT_SETTINGS.noteFontSize) doc.body.style.removeProperty("--mm-note-size");
-    else doc.body.style.setProperty("--mm-note-size", `${fsz}px`);
+    if (fsz === DEFAULT_SETTINGS.noteFontSize) {
+      doc.body.style.removeProperty("--mm-note-size");
+    } else {
+      doc.body.style.setProperty("--mm-note-size", `${fsz}px`);
+    }
     const h = this.settings.noteMaxHeight;
-    if (h === DEFAULT_SETTINGS.noteMaxHeight) doc.body.style.removeProperty("--mm-note-max-h");
-    else doc.body.style.setProperty("--mm-note-max-h", `${h}px`);
+    if (h === DEFAULT_SETTINGS.noteMaxHeight) {
+      doc.body.style.removeProperty("--mm-note-max-h");
+    } else {
+      doc.body.style.setProperty("--mm-note-max-h", `${h}px`);
+    }
     const w = this.settings.noteMaxWidth;
-    if (w === DEFAULT_SETTINGS.noteMaxWidth) doc.body.style.removeProperty("--mm-note-max-w");
-    else doc.body.style.setProperty("--mm-note-max-w", `${w}px`);
+    if (w === DEFAULT_SETTINGS.noteMaxWidth) {
+      doc.body.style.removeProperty("--mm-note-max-w");
+    } else {
+      doc.body.style.setProperty("--mm-note-max-w", `${w}px`);
+    }
     const tw = this.settings.tableMaxWidth;
-    if (tw === DEFAULT_SETTINGS.tableMaxWidth) doc.body.style.removeProperty("--mm-table-max-w");
-    else doc.body.style.setProperty("--mm-table-max-w", `${tw}px`);
+    if (tw === DEFAULT_SETTINGS.tableMaxWidth) {
+      doc.body.style.removeProperty("--mm-table-max-w");
+    } else {
+      doc.body.style.setProperty("--mm-table-max-w", `${tw}px`);
+    }
     const th = this.settings.tableMaxHeight;
-    if (th === DEFAULT_SETTINGS.tableMaxHeight) doc.body.style.removeProperty("--mm-table-max-h");
-    else doc.body.style.setProperty("--mm-table-max-h", `${th}px`);
+    if (th === DEFAULT_SETTINGS.tableMaxHeight) {
+      doc.body.style.removeProperty("--mm-table-max-h");
+    } else {
+      doc.body.style.setProperty("--mm-table-max-h", `${th}px`);
+    }
   }
 
   /** 所有文件和会话使用相同的标题、列表和隐藏节点规则。 */
   rootRule(): RootRule {
-    return { headingsOnly: this.settings.headingsOnly, showHidden: this.showHidden, quoteListNotes: this.settings.quoteListNotes };
+    return {
+      headingsOnly: this.settings.headingsOnly,
+      showHidden: this.showHidden,
+      quoteListNotes: this.settings.quoteListNotes,
+    };
   }
 
   /** 「在笔记里隐藏格式标签」：开关时换掉注册给编辑器的扩展，updateOptions 让打开着的笔记立刻生效 */
@@ -641,7 +887,9 @@ export default class MindMapPlugin extends Plugin {
   private markMindMapNotes(): void {
     this.app.workspace.iterateAllLeaves((l) => {
       const v = l.view;
-      if (v.getViewType() !== "markdown") return;
+      if (v.getViewType() !== "markdown") {
+        return;
+      }
       const file = (v as { file?: TFile | null }).file;
       v.containerEl.classList.toggle("gg-mm-note", !!file && this.isMindMapFile(file.path));
     });
@@ -649,17 +897,25 @@ export default class MindMapPlugin extends Plugin {
 
   applyNoteTags(refresh = true): void {
     this.noteTagExt.length = 0;
-    if (this.settings.hideTagsInNotes) this.noteTagExt.push(noteTagsExtension());
+    if (this.settings.hideTagsInNotes) {
+      this.noteTagExt.push(noteTagsExtension());
+    }
     if (this.settings.colorsInNotes) {
       this.noteTagExt.push(
         noteColorsExtension((view) => {
-          if (!view.state.field(editorLivePreviewField, false)) return false;
+          if (!view.state.field(editorLivePreviewField, false)) {
+            return false;
+          }
           const path = view.state.field(editorInfoField, false)?.file?.path;
-          return (!!path && this.isMindMapFile(path)) || textIsMindMap(view.state.sliceDoc(0, 2000));
+          return (
+            (!!path && this.isMindMapFile(path)) || textIsMindMap(view.state.sliceDoc(0, 2000))
+          );
         }),
       );
     }
-    if (refresh) this.rerenderReadingViews();
+    if (refresh) {
+      this.rerenderReadingViews();
+    }
     if (!Platform.isMobile) {
       // 脑图备注的编辑框自己挂了一份（不看设置），这里跳过它。但备注里 Obsidian 原生表格的每个格子是它另建的小编辑器，
       // 编辑框那份管不到：格子里选中文字不出格式栏（群友反馈，以为是字多被挡住）。备注编辑框里的格子由这份负责，不看设置；
@@ -668,7 +924,8 @@ export default class MindMapPlugin extends Plugin {
       this.noteTagExt.push(
         noteFormatBarExtension({
           bar: () => this.noteBarOptions(),
-          skip: (view) => (inLive(view) ? !isTableCellEditor(view) : !this.settings.formatBarInNotes),
+          skip: (view) =>
+            inLive(view) ? !isTableCellEditor(view) : !this.settings.formatBarInNotes,
           cell: isTableCellEditor,
         }),
       );
@@ -677,19 +934,25 @@ export default class MindMapPlugin extends Plugin {
       // 只在实时预览、只在脑图笔记（frontmatter 有 mindmap）里
       this.noteTagExt.push(
         noteMarkersExtension(this.settings.markersInNotes, (s) => {
-          if (!s.field(editorLivePreviewField, false)) return false;
+          if (!s.field(editorLivePreviewField, false)) {
+            return false;
+          }
           const path = s.field(editorInfoField, false)?.file?.path;
           return (!!path && this.isMindMapFile(path)) || textIsMindMap(s.sliceDoc(0, 2000));
         }),
       );
     }
-    if (refresh) this.app.workspace.updateOptions();
+    if (refresh) {
+      this.app.workspace.updateOptions();
+    }
   }
 
   /** 设置改了以后，打开着的阅读视图重新渲染（节点颜色是渲染时加上去的） */
   private rerenderReadingViews(): void {
     this.app.workspace.iterateAllLeaves((l) => {
-      if (l.view instanceof MarkdownView && l.view.getMode() === "preview") l.view.previewMode.rerender(true);
+      if (l.view instanceof MarkdownView && l.view.getMode() === "preview") {
+        l.view.previewMode.rerender(true);
+      }
     });
   }
 
@@ -792,7 +1055,11 @@ export default class MindMapPlugin extends Plugin {
 
   /** 拆成子节点的偏好（设置里的保留原文字、保留拆分符号、自定义拆分方式） */
   splitPrefs(): { keepOriginal: boolean; keepDelims: boolean; custom: CustomSplit[] } {
-    return { keepOriginal: this.settings.splitKeepOriginal, keepDelims: this.settings.splitKeepDelims, custom: parseCustomSplits(this.settings.customSplits) };
+    return {
+      keepOriginal: this.settings.splitKeepOriginal,
+      keepDelims: this.settings.splitKeepDelims,
+      custom: parseCustomSplits(this.settings.customSplits),
+    };
   }
 
   /** 颜色下拉记住的颜色（上次用的、最近使用），脑图、嵌入的脑图、笔记里的格式栏共用一份 */
@@ -816,7 +1083,9 @@ export default class MindMapPlugin extends Plugin {
   private saveTimer: number | null = null;
   /** 连续改设置（拖滑块之类）时攒一下再写 data.json */
   saveSettingsSoon(): void {
-    if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+    if (this.saveTimer !== null) {
+      window.clearTimeout(this.saveTimer);
+    }
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
       void this.saveSettings();
@@ -826,7 +1095,9 @@ export default class MindMapPlugin extends Plugin {
   /** state.json 读回了别的设备的改动：打开着的脑图跟上 */
   private applyFileState(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
-      if (leaf.view instanceof MindMapView) leaf.view.applyFileState();
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.applyFileState();
+      }
     }
   }
 
@@ -843,7 +1114,9 @@ export default class MindMapPlugin extends Plugin {
   // ---------- 备注展开（默认值在设置里，工具栏上切换过的按文件记） ----------
 
   isNotesExpanded(path: string): boolean {
-    return (path ? this.fileState.get("notesExpanded", path) : undefined) ?? this.settings.notesExpanded;
+    return (
+      (path ? this.fileState.get("notesExpanded", path) : undefined) ?? this.settings.notesExpanded
+    );
   }
 
   setNotesExpanded(path: string, expanded: boolean): void {
@@ -866,12 +1139,16 @@ export default class MindMapPlugin extends Plugin {
   }
 
   setLocked(path: string, locked: boolean): void {
-    if (!path) return;
+    if (!path) {
+      return;
+    }
     this.fileState.set("locked", path, locked || undefined);
     // 同一个文件开在别的标签页里的脑图跟着锁上 / 解开
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
       const v = leaf.view;
-      if (v instanceof MindMapView && v.file?.path === path) v.applyLock(locked);
+      if (v instanceof MindMapView && v.file?.path === path) {
+        v.applyLock(locked);
+      }
     }
   }
 
@@ -889,7 +1166,9 @@ export default class MindMapPlugin extends Plugin {
 
   rememberViewport(path: string, vp: Omit<SavedViewport, "at">): void {
     // 文件刚被删掉时视图随后关闭还会再记一次，跳过已经不存在的文件
-    if (!this.settings.rememberViewport || !path || !this.app.vault.getAbstractFileByPath(path)) return;
+    if (!this.settings.rememberViewport || !path || !this.app.vault.getAbstractFileByPath(path)) {
+      return;
+    }
     this.viewports.set(path, { ...vp, at: Date.now() });
   }
 
@@ -904,16 +1183,25 @@ export default class MindMapPlugin extends Plugin {
     setCustomThemes(this.settings.customThemes);
     this.refreshCustomCss();
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
-      if (leaf.view instanceof MindMapView) leaf.view.refreshTheme();
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.refreshTheme();
+      }
     }
   }
 
   /** 设置里的自定义标记 → 标记面板；redraw 时让已打开的脑图按新的标记重新识别、重画 */
   applyCustomMarkers(redraw = true): void {
-    setCustomMarkers(parseCustomMarkers(this.settings.customMarkers), this.settings.customMarkersExclusive);
-    if (!redraw) return;
+    setCustomMarkers(
+      parseCustomMarkers(this.settings.customMarkers),
+      this.settings.customMarkersExclusive,
+    );
+    if (!redraw) {
+      return;
+    }
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
-      if (leaf.view instanceof MindMapView) leaf.view.redrawAll();
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.redrawAll();
+      }
     }
   }
 
@@ -922,7 +1210,9 @@ export default class MindMapPlugin extends Plugin {
    * 只改链接目标确实是这篇笔记、而且那一段标题完全一致的；笔记自己里面的 [[#旧标题]] 不动（正在写这篇）
    */
   fixHeadingLinks(file: TFile, renames: Map<string, string>): void {
-    if (!renames.size) return;
+    if (!renames.size) {
+      return;
+    }
     const sources = Object.entries(this.app.metadataCache.resolvedLinks)
       .filter(([src, targets]) => src !== file.path && targets[file.path])
       .map(([src]) => src);
@@ -930,43 +1220,67 @@ export default class MindMapPlugin extends Plugin {
       let count = 0;
       for (const src of sources) {
         const srcFile = this.app.vault.getAbstractFileByPath(src);
-        const cache = srcFile instanceof TFile ? this.app.metadataCache.getFileCache(srcFile) : null;
-        if (!(srcFile instanceof TFile) || !cache) continue;
+        const cache =
+          srcFile instanceof TFile ? this.app.metadataCache.getFileCache(srcFile) : null;
+        if (!(srcFile instanceof TFile) || !cache) {
+          continue;
+        }
         const swaps: [string, string][] = [];
         for (const l of [...(cache.links ?? []), ...(cache.embeds ?? [])]) {
           const hash = l.link.indexOf("#");
-          if (hash < 0) continue;
-          if (this.app.metadataCache.getFirstLinkpathDest(l.link.slice(0, hash), src) !== file) continue;
+          if (hash < 0) {
+            continue;
+          }
+          if (this.app.metadataCache.getFirstLinkpathDest(l.link.slice(0, hash), src) !== file) {
+            continue;
+          }
           const parts = l.link.slice(hash + 1).split("#");
           const last = parts[parts.length - 1];
           const to = renames.get(last);
-          if (to === undefined) continue;
+          if (to === undefined) {
+            continue;
+          }
           // 原文里的写法：wikilink 是原样，Markdown 链接可能是编码过的
           for (const from of [`#${last}`, `#${encodeURI(last)}`, `#${last.replace(/ /g, "%20")}`]) {
-            if (!l.original.includes(from)) continue;
-            const enc = from === `#${last}` ? to : from === `#${encodeURI(last)}` ? encodeURI(to) : to.replace(/ /g, "%20");
+            if (!l.original.includes(from)) {
+              continue;
+            }
+            const enc =
+              from === `#${last}`
+                ? to
+                : from === `#${encodeURI(last)}`
+                  ? encodeURI(to)
+                  : to.replace(/ /g, "%20");
             swaps.push([l.original, l.original.replace(from, `#${enc}`)]);
             break;
           }
         }
-        if (!swaps.length) continue;
+        if (!swaps.length) {
+          continue;
+        }
         await this.documents.process(srcFile, (text) => {
           for (const [a, b] of swaps) {
-            if (!text.includes(a)) continue;
+            if (!text.includes(a)) {
+              continue;
+            }
             text = text.split(a).join(b);
             count++;
           }
           return text;
         });
       }
-      if (count) new Notice(t("notice.headingLinksUpdated", { n: count }));
+      if (count) {
+        new Notice(t("notice.headingLinksUpdated", { n: count }));
+      }
     })();
   }
 
   /** 中心主题规则这类影响解析的设置变了：已打开的脑图重新解析 */
   reloadMaps(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
-      if (leaf.view instanceof MindMapView) leaf.view.reloadFromSettings();
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.reloadFromSettings();
+      }
     }
   }
 
@@ -974,7 +1288,9 @@ export default class MindMapPlugin extends Plugin {
   refreshCustomCss(): void {
     this.customCssEls = this.customCssEls.filter((el) => el.isConnected);
     const docs = new Set<Document>([document, ...this.customCssEls.map((el) => el.ownerDocument)]);
-    for (const doc of docs) this.injectCustomCss(doc);
+    for (const doc of docs) {
+      this.injectCustomCss(doc);
+    }
   }
 
   /** 写进指定窗口的样式表；设置页开在单独窗口时，主题编辑器要把样式直接写进那个窗口 */
@@ -982,15 +1298,22 @@ export default class MindMapPlugin extends Plugin {
     const preview = getCustomTheme(PREVIEW_ID);
     const css = customThemeCss([...this.settings.customThemes, ...(preview ? [preview] : [])]);
     // 同一个 id 只留一份（插件重载前留下的旧元素直接接管）
-    let el = this.customCssEls.find((e) => e.ownerDocument === doc) ?? (doc.getElementById("gogoga-mindmap-custom-themes") as HTMLStyleElement | null) ?? undefined;
-    if (el && !this.customCssEls.includes(el)) this.customCssEls.push(el);
+    let el =
+      this.customCssEls.find((e) => e.ownerDocument === doc) ??
+      (doc.getElementById("gogoga-mindmap-custom-themes") as HTMLStyleElement | null) ??
+      undefined;
+    if (el && !this.customCssEls.includes(el)) {
+      this.customCssEls.push(el);
+    }
     if (!el) {
       el = doc.createElement("style");
       el.id = "gogoga-mindmap-custom-themes";
       doc.head.append(el);
       this.customCssEls.push(el);
     }
-    if (el.textContent !== css) el.textContent = css;
+    if (el.textContent !== css) {
+      el.textContent = css;
+    }
   }
 
   /** 给所有还没有 icon 属性的脑图笔记补上，返回处理数量 */
@@ -1002,7 +1325,11 @@ export default class MindMapPlugin extends Plugin {
     }
     const targets = this.app.vault
       .getMarkdownFiles()
-      .filter((f) => this.isMindMapFile(f.path) && !this.app.metadataCache.getCache(f.path)?.frontmatter?.[ICON_KEY]);
+      .filter(
+        (f) =>
+          this.isMindMapFile(f.path) &&
+          !this.app.metadataCache.getCache(f.path)?.frontmatter?.[ICON_KEY],
+      );
     if (!targets.length) {
       new Notice(t("notice.allHaveIcons"));
       return;
@@ -1025,7 +1352,9 @@ export default class MindMapPlugin extends Plugin {
   applyToolbarPosition(except?: MindMapView): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
       const view = leaf.view;
-      if (view instanceof MindMapView && view !== except) view.setToolbarPosition(this.settings.toolbarPosition);
+      if (view instanceof MindMapView && view !== except) {
+        view.setToolbarPosition(this.settings.toolbarPosition);
+      }
     }
   }
 
@@ -1036,7 +1365,8 @@ export default class MindMapPlugin extends Plugin {
   }
 
   private patchSetViewState(): void {
-    const shouldRedirect = (file: string) => !this.markdownOverride.has(file) && this.isMindMapFile(file);
+    const shouldRedirect = (file: string) =>
+      !this.markdownOverride.has(file) && this.isMindMapFile(file);
     const proto = WorkspaceLeaf.prototype;
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- 下面换掉的原型方法里 this 是 leaf，插件要另外拿着
     const plugin = this;
@@ -1046,14 +1376,26 @@ export default class MindMapPlugin extends Plugin {
       state: ViewState,
       eState?: unknown,
     ) => Promise<void>;
-    proto.setViewState = function (this: WorkspaceLeaf, state: ViewState, eState?: unknown): Promise<void> {
+    proto.setViewState = function (
+      this: WorkspaceLeaf,
+      state: ViewState,
+      eState?: unknown,
+    ): Promise<void> {
       const file = state?.state?.file;
       // 已经以 Markdown 打开的同一文件（阅读/编辑模式切换等）不再拦回脑图
       const current = this.view as { file?: TFile } | undefined;
-      const alreadyMarkdown = this.view?.getViewType() === "markdown" && current?.file?.path === file;
-      if (state?.type === "markdown" && typeof file === "string" && !alreadyMarkdown && shouldRedirect(file)) {
+      const alreadyMarkdown =
+        this.view?.getViewType() === "markdown" && current?.file?.path === file;
+      if (
+        state?.type === "markdown" &&
+        typeof file === "string" &&
+        !alreadyMarkdown &&
+        shouldRedirect(file)
+      ) {
         const reused = plugin.reuseOpenMindMap(this, file, eState);
-        if (reused) return reused;
+        if (reused) {
+          return reused;
+        }
         state = { ...state, type: VIEW_TYPE_MINDMAP };
       }
       return original.call(this, state, eState);
@@ -1072,17 +1414,31 @@ export default class MindMapPlugin extends Plugin {
   /** 用户最后在用的（不算空标签页）是不是 PDF：判断「是不是从 PDF 跳回来的」 */
   private lastLeafWasPdf = false;
 
-  private reuseOpenMindMap(leaf: WorkspaceLeaf, path: string, eState: unknown): Promise<void> | null {
+  private reuseOpenMindMap(
+    leaf: WorkspaceLeaf,
+    path: string,
+    eState: unknown,
+  ): Promise<void> | null {
     const st = eState as { line?: unknown } | undefined;
-    if (typeof st?.line !== "number" || leaf.view?.getViewType() !== "empty") return null;
-    if (!this.lastLeafWasPdf) return null;
-    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l !== leaf && (l.view as { file?: TFile }).file?.path === path);
-    if (!existing) return null;
+    if (typeof st?.line !== "number" || leaf.view?.getViewType() !== "empty") {
+      return null;
+    }
+    if (!this.lastLeafWasPdf) {
+      return null;
+    }
+    const existing = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l !== leaf && (l.view as { file?: TFile }).file?.path === path);
+    if (!existing) {
+      return null;
+    }
     existing.view.setEphemeralState(eState);
     void this.app.workspace.revealLeaf(existing);
     // PDF++ 打开完还会去显示它新开的那个标签页：等它做完再把这个空标签页关掉
     window.setTimeout(() => {
-      if (leaf.view?.getViewType() === "empty") leaf.detach();
+      if (leaf.view?.getViewType() === "empty") {
+        leaf.detach();
+      }
       void this.app.workspace.revealLeaf(existing);
     }, 300);
     return Promise.resolve();
@@ -1091,13 +1447,19 @@ export default class MindMapPlugin extends Plugin {
   private convertOpenLeaves(): void {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const file = (leaf.view as { file?: TFile }).file;
-      if (file && this.isMindMapFile(file.path)) void this.openAsMindMap(file, leaf);
+      if (file && this.isMindMapFile(file.path)) {
+        void this.openAsMindMap(file, leaf);
+      }
     }
   }
 
   /** 从脑图切到 Markdown：选中了节点就跳到它那一行（先落盘，行号按文件里的实际文本算） */
   /** mode 给了就用它（脑图视图里的 📖 打开阅读模式），否则回到上次在这篇 Markdown 里的模式 */
-  async openAsMarkdown(file: TFile, leaf: WorkspaceLeaf, mode?: "source" | "preview"): Promise<void> {
+  async openAsMarkdown(
+    file: TFile,
+    leaf: WorkspaceLeaf,
+    mode?: "source" | "preview",
+  ): Promise<void> {
     const from = leaf.view;
     let path: string | null = null;
     if (from instanceof MindMapView && from.file === file) {
@@ -1110,40 +1472,74 @@ export default class MindMapPlugin extends Plugin {
     this.markdownOverride.add(file.path);
     try {
       // 滚动位置跟着打开一起交给 Obsidian（它会等内容排好再滚），和它自己恢复标签页位置走同一条路
-      await leaf.setViewState({ type: "markdown", state: { file: file.path, mode: mode ?? spot?.mode ?? "source" }, active: true }, spot ? { scroll: spot.scroll } : undefined);
+      await leaf.setViewState(
+        {
+          type: "markdown",
+          state: { file: file.path, mode: mode ?? spot?.mode ?? "source" },
+          active: true,
+        },
+        spot ? { scroll: spot.scroll } : undefined,
+      );
     } finally {
       this.markdownOverride.delete(file.path);
     }
     const view = leaf.view;
-    if (!(view instanceof MarkdownView) || view.file !== file) return;
+    if (!(view instanceof MarkdownView) || view.file !== file) {
+      return;
+    }
     const editor = view.editor;
     const line = path === null ? null : lineOfPath(editor.getValue(), path, this.rootRule());
     const rule = this.rootRule();
     // 原来的光标就在这个节点里（同一个节点的备注、续行）：光标不动
-    const keepCursor = !!spot?.cursor && line !== null && spot.cursor.line < editor.lineCount() && pathAtLine(editor.getValue(), spot.cursor.line, rule) === path;
+    const keepCursor =
+      !!spot?.cursor &&
+      line !== null &&
+      spot.cursor.line < editor.lineCount() &&
+      pathAtLine(editor.getValue(), spot.cursor.line, rule) === path;
     if (view.getMode() === "preview") {
-      if (line !== null) this.revealPreviewLine(view, line, { flash: false, onlyIfHidden: !!spot, restoring: spot?.scroll });
+      if (line !== null) {
+        this.revealPreviewLine(view, line, {
+          flash: false,
+          onlyIfHidden: !!spot,
+          restoring: spot?.scroll,
+        });
+      }
       return;
     }
     const cm = (editor as unknown as { cm: EditorView }).cm;
-    if (spot?.cursor && (keepCursor || line === null)) editor.setCursor(clampCursor(editor, spot.cursor));
-    else if (line !== null) editor.setCursor({ line, ch: editor.getLine(line).length });
+    if (spot?.cursor && (keepCursor || line === null)) {
+      editor.setCursor(clampCursor(editor, spot.cursor));
+    } else if (line !== null) {
+      editor.setCursor({ line, ch: editor.getLine(line).length });
+    }
     editor.focus();
-    if (line === null) return;
+    if (line === null) {
+      return;
+    }
     const target = keepCursor && spot?.cursor ? spot.cursor.line : line;
     // CodeMirror 量好高度再看：那一行就在眼前就不滚，看不到才滚到中间
     const win = view.containerEl.win;
     win.setTimeout(() => {
       // 打开时恢复的滚动位置是按估算的行高算的，机器忙时会差零点几行：量好之后对一下，差了就再滚一次
-      if (spot && Math.abs(view.currentMode.getScroll() - spot.scroll) > 0.05) view.currentMode.applyScroll(spot.scroll);
-      if (!spot || !editorLineVisible(cm, target)) scrollEditorLineToCenter(cm, target);
+      if (spot && Math.abs(view.currentMode.getScroll() - spot.scroll) > 0.05) {
+        view.currentMode.applyScroll(spot.scroll);
+      }
+      if (!spot || !editorLineVisible(cm, target)) {
+        scrollEditorLineToCenter(cm, target);
+      }
     }, 30);
   }
 
   /** 同一个标签页在 Markdown 和脑图之间来回切：每篇笔记记住 Markdown 那边的模式、滚动位置和光标（只在这次运行里） */
   /** 阅读模式里上次点的位置（每个 Markdown 视图一份） */
-  private previewPick = new WeakMap<MarkdownView, { el: HTMLElement; line: number; path: string }>();
-  private mdSpot = new Map<string, { mode: "source" | "preview"; scroll: number; cursor: EditorPosition | null }>();
+  private previewPick = new WeakMap<
+    MarkdownView,
+    { el: HTMLElement; line: number; path: string }
+  >();
+  private mdSpot = new Map<
+    string,
+    { mode: "source" | "preview"; scroll: number; cursor: EditorPosition | null }
+  >();
 
   /**
    * Markdown 与导图之间的临时视图切换不写 frontmatter。
@@ -1153,17 +1549,25 @@ export default class MindMapPlugin extends Plugin {
     const live = new Set<MarkdownView>();
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof MarkdownView) || !view.file || view.file.extension !== "md") continue;
+      if (!(view instanceof MarkdownView) || !view.file || view.file.extension !== "md") {
+        continue;
+      }
       live.add(view);
-      if (this.mapButtons.has(view)) continue;
+      if (this.mapButtons.has(view)) {
+        continue;
+      }
       const el = view.addAction(MINDMAP_ICON, t("menu.openAsMindMap"), () => {
-        if (view.file) void this.openAsMindMap(view.file, view.leaf);
+        if (view.file) {
+          void this.openAsMindMap(view.file, view.leaf);
+        }
       });
       el.addClass("mm-view-switch");
       this.mapButtons.set(view, el);
     }
     for (const [view, el] of this.mapButtons) {
-      if (live.has(view)) continue;
+      if (live.has(view)) {
+        continue;
+      }
       el.remove();
       this.mapButtons.delete(view);
     }
@@ -1186,55 +1590,91 @@ export default class MindMapPlugin extends Plugin {
     this.app.workspace.onLayoutReady(refresh);
     let timer: number | null = null;
     const onSelectionChange = (ev: Event) => {
-      if (!this.settings.syncSplit) return;
+      if (!this.settings.syncSplit) {
+        return;
+      }
       // 找这个窗口里光标所在的编辑器：不用 activeLeaf，独立窗口里的编辑器不一定是它
       const doc = ev.target as Document;
       const view = this.app.workspace
         .getLeavesOfType("markdown")
         .map((l) => l.view)
-        .find((v): v is MarkdownView => v instanceof MarkdownView && v.containerEl.doc === doc && v.editor.hasFocus());
+        .find(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView && v.containerEl.doc === doc && v.editor.hasFocus(),
+        );
       const file = view?.file;
-      if (!view || !file || !view.editor.hasFocus()) return;
+      if (!view || !file || !view.editor.hasFocus()) {
+        return;
+      }
       const maps = this.visibleMapsOf(file.path);
-      if (!maps.length) return;
-      if (timer !== null) window.clearTimeout(timer);
+      if (!maps.length) {
+        return;
+      }
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
       // 比 editor-change 的 150ms 晚一点：打字换行时等脑图先跟上新内容
       timer = window.setTimeout(() => {
         timer = null;
-        if (!view.editor.hasFocus()) return;
+        if (!view.editor.hasFocus()) {
+          return;
+        }
         const line = view.editor.getCursor().line;
         const key = `${file.path}\u0001${line}`;
-        if (key === this.lastFollowKey) return;
+        if (key === this.lastFollowKey) {
+          return;
+        }
         this.lastFollowKey = key;
         const text = view.editor.getValue();
-        for (const m of this.visibleMapsOf(file.path)) m.followLine(text, line);
+        for (const m of this.visibleMapsOf(file.path)) {
+          m.followLine(text, line);
+        }
       }, 200);
     };
     // 阅读模式没有光标：点到哪一段（列表项）就让脑图选中哪个节点
     const onPreviewClick = (ev: MouseEvent) => {
       const target = ev.target as HTMLElement | null;
-      if (!target?.closest?.(".markdown-reading-view")) return;
+      if (!target?.closest?.(".markdown-reading-view")) {
+        return;
+      }
       const view = this.app.workspace
         .getLeavesOfType("markdown")
         .map((l) => l.view)
-        .find((v): v is MarkdownView => v instanceof MarkdownView && v.getMode() === "preview" && v.containerEl.contains(target));
+        .find(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView &&
+            v.getMode() === "preview" &&
+            v.containerEl.contains(target),
+        );
       const file = view?.file;
-      if (!view || !file) return;
+      if (!view || !file) {
+        return;
+      }
       const line = previewLineAt(view, target);
-      if (line === null) return;
+      if (line === null) {
+        return;
+      }
       // 记下点的位置：切到脑图时选中这里（不开分屏联动也记）
       this.previewPick.set(view, { el: target, line, path: file.path });
-      if (!this.settings.syncSplit) return;
+      if (!this.settings.syncSplit) {
+        return;
+      }
       const maps = this.visibleMapsOf(file.path);
-      if (!maps.length) return;
+      if (!maps.length) {
+        return;
+      }
       this.lastFollowKey = `${file.path}\u0001${line}`;
       const text = view.editor.getValue();
-      for (const m of maps) m.followLine(text, line);
+      for (const m of maps) {
+        m.followLine(text, line);
+      }
     };
     // 每个窗口有自己的 document：主窗口之外，独立窗口打开时也要挂上
     const watched = new WeakSet<Document>();
     const watch = (doc: Document) => {
-      if (watched.has(doc)) return;
+      if (watched.has(doc)) {
+        return;
+      }
       watched.add(doc);
       this.registerDomEvent(doc, "selectionchange", onSelectionChange);
       this.registerDomEvent(doc, "click", onPreviewClick);
@@ -1243,7 +1683,9 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("window-open", (win) => watch(win.doc)));
     this.app.workspace.onLayoutReady(() => this.allDocs().forEach(watch));
     this.register(() => {
-      if (timer !== null) window.clearTimeout(timer);
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
     });
   }
 
@@ -1259,10 +1701,13 @@ export default class MindMapPlugin extends Plugin {
     const ws = this.app.workspace;
     // eslint-disable-next-line @typescript-eslint/unbound-method -- 原方法要原样存着、卸载时放回去，调用时用 call 带上 this
     const orig = ws.openLinkText;
-    const reveal = (linktext: string, sourcePath: string) => this.revealInOpenLeaf(linktext, sourcePath);
+    const reveal = (linktext: string, sourcePath: string) =>
+      this.revealInOpenLeaf(linktext, sourcePath);
     const on = () => this.settings.linkReuseOpen;
     ws.openLinkText = function (this: Workspace, linktext, sourcePath, newLeaf, openViewState) {
-      if (!newLeaf && on() && reveal(linktext, sourcePath)) return Promise.resolve();
+      if (!newLeaf && on() && reveal(linktext, sourcePath)) {
+        return Promise.resolve();
+      }
       return orig.call(this, linktext, sourcePath, newLeaf, openViewState);
     };
     this.register(() => {
@@ -1273,21 +1718,39 @@ export default class MindMapPlugin extends Plugin {
   private registerFollowActive(): void {
     /** 换一次；换了返回 true（等切换完成） */
     const followOnce = async (): Promise<boolean> => {
-      if (!this.settings.followActiveNote) return false;
+      if (!this.settings.followActiveNote) {
+        return false;
+      }
       const view = this.app.workspace.getActiveViewOfType(MarkdownView);
       const file = view?.file;
-      if (!view || !file || file.extension !== "md") return false;
+      if (!view || !file || file.extension !== "md") {
+        return false;
+      }
       const maps = this.app.workspace
         .getLeavesOfType(VIEW_TYPE_MINDMAP)
-        .filter((l) => l !== view.leaf && l.view instanceof MindMapView && l.view.containerEl.isShown());
-      if (!maps.length || maps.some((l) => (l.view as MindMapView).file?.path === file.path)) return false;
+        .filter(
+          (l) => l !== view.leaf && l.view instanceof MindMapView && l.view.containerEl.isShown(),
+        );
+      if (!maps.length || maps.some((l) => (l.view as MindMapView).file?.path === file.path)) {
+        return false;
+      }
       const target = maps
         .filter((l) => !(l as WorkspaceLeaf & { pinned?: boolean }).pinned)
-        .sort((a, b) => ((b as unknown as { activeTime?: number }).activeTime ?? 0) - ((a as unknown as { activeTime?: number }).activeTime ?? 0))[0];
-      if (!target) return false;
+        .sort(
+          (a, b) =>
+            ((b as unknown as { activeTime?: number }).activeTime ?? 0) -
+            ((a as unknown as { activeTime?: number }).activeTime ?? 0),
+        )[0];
+      if (!target) {
+        return false;
+      }
       const mapView = target.view as MindMapView;
       mapView.rememberViewportNow();
-      await target.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: false });
+      await target.setViewState({
+        type: VIEW_TYPE_MINDMAP,
+        state: { file: file.path },
+        active: false,
+      });
       return true;
     };
     // 一次只换一个：上一次还没换完（库外文件读得慢）又来一次时，Obsidian 可能把后一次丢掉，脑图停在上一篇，
@@ -1304,7 +1767,9 @@ export default class MindMapPlugin extends Plugin {
         for (let i = 0; i < 4; i++) {
           again = false;
           const switched = await followOnce();
-          if (!switched && !again) break;
+          if (!switched && !again) {
+            break;
+          }
         }
       } catch (e) {
         console.error("gogoga-mindmap: follow active note failed", e);
@@ -1323,8 +1788,12 @@ export default class MindMapPlugin extends Plugin {
     let timer: number | null = null;
     // 脑图改了折叠要等文件写回、Markdown 视图更新；打开 Markdown、切换编辑 / 阅读模式时 layout-change 会来
     const soon = () => {
-      if (!this.settings.foldFollow) return;
-      if (timer !== null) window.clearTimeout(timer);
+      if (!this.settings.foldFollow) {
+        return;
+      }
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
       timer = window.setTimeout(() => {
         timer = null;
         this.syncFolds();
@@ -1333,11 +1802,20 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("layout-change", soon));
     this.registerEvent(
       this.app.vault.on("modify", (f) => {
-        if (f instanceof TFile && this.app.workspace.getLeavesOfType("markdown").some((l) => (l.view as MarkdownView).file?.path === f.path)) soon();
+        if (
+          f instanceof TFile &&
+          this.app.workspace
+            .getLeavesOfType("markdown")
+            .some((l) => (l.view as MarkdownView).file?.path === f.path)
+        ) {
+          soon();
+        }
       }),
     );
     this.register(() => {
-      if (timer !== null) window.clearTimeout(timer);
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
     });
   }
 
@@ -1346,23 +1824,46 @@ export default class MindMapPlugin extends Plugin {
    * Obsidian 记折叠状态用的就是它们，没有公开 API，取不到就跳过）。只增减跟着脑图走的那些节点的折叠
    */
   syncFolds(): void {
-    if (!this.settings.foldFollow) return;
+    if (!this.settings.foldFollow) {
+      return;
+    }
     type FoldInfo = { folds: { from: number; to: number }[]; lines: number };
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof MarkdownView) || !view.file) continue;
-      if (!this.isMindMapFile(view.file.path) && !this.visibleMapsOf(view.file.path).length) continue;
-      const mode = view.currentMode as unknown as { getFoldInfo?: () => FoldInfo | null; applyFoldInfo?: (info: FoldInfo) => void };
-      if (typeof mode?.getFoldInfo !== "function" || typeof mode.applyFoldInfo !== "function") continue;
+      if (!(view instanceof MarkdownView) || !view.file) {
+        continue;
+      }
+      if (!this.isMindMapFile(view.file.path) && !this.visibleMapsOf(view.file.path).length) {
+        continue;
+      }
+      const mode = view.currentMode as unknown as {
+        getFoldInfo?: () => FoldInfo | null;
+        applyFoldInfo?: (info: FoldInfo) => void;
+      };
+      if (typeof mode?.getFoldInfo !== "function" || typeof mode.applyFoldInfo !== "function") {
+        continue;
+      }
       const plan = foldPlan(view.editor.getValue(), this.rootRule());
       const now = new Set(plan.paths);
       const prev = this.appliedFolds.get(view);
       const modeName = `${view.file.path}\u0001${view.getMode()}`;
       // 换了笔记或模式（编辑 ⇄ 阅读的折叠状态各管各的），当成第一次
       const before = prev && prev.mode === modeName ? prev.paths : new Set<string>();
-      if (prev && prev.mode === modeName && before.size === now.size && [...now].every((p) => before.has(p))) continue;
+      if (
+        prev &&
+        prev.mode === modeName &&
+        before.size === now.size &&
+        [...now].every((p) => before.has(p))
+      ) {
+        continue;
+      }
       this.appliedFolds.set(view, { mode: modeName, paths: now });
-      const unfold = new Set([...before].filter((p) => !now.has(p)).map((p) => plan.lineOf.get(p)).filter((l): l is number => l !== undefined));
+      const unfold = new Set(
+        [...before]
+          .filter((p) => !now.has(p))
+          .map((p) => plan.lineOf.get(p))
+          .filter((l): l is number => l !== undefined),
+      );
       const add = plan.folds.filter((f) => !before.has(plan.paths[plan.folds.indexOf(f)]));
       const cur = mode.getFoldInfo()?.folds ?? [];
       const kept = cur.filter((f) => !unfold.has(f.from) && !add.some((a) => a.from === f.from));
@@ -1380,18 +1881,27 @@ export default class MindMapPlugin extends Plugin {
    */
   private keepScroll(view: MarkdownView): () => void {
     type Block = { from: number; top: number };
-    type CM = { scrollDOM: HTMLElement; lineBlockAtHeight(h: number): Block; lineBlockAt(pos: number): Block; state: { doc: { length: number } } };
+    type CM = {
+      scrollDOM: HTMLElement;
+      lineBlockAtHeight(h: number): Block;
+      lineBlockAt(pos: number): Block;
+      state: { doc: { length: number } };
+    };
     if (view.getMode() === "preview") {
       const line = view.previewMode.getScroll();
       return () => view.previewMode.applyScroll(line);
     }
     const cm = (view.editor as unknown as { cm?: CM }).cm;
-    if (!cm) return () => {};
+    if (!cm) {
+      return () => {};
+    }
     const top = cm.scrollDOM.scrollTop;
     const block = cm.lineBlockAtHeight(top);
     const offset = top - block.top;
     return () => {
-      if (block.from > cm.state.doc.length) return;
+      if (block.from > cm.state.doc.length) {
+        return;
+      }
       cm.scrollDOM.scrollTop = cm.lineBlockAt(block.from).top + offset;
     };
   }
@@ -1410,12 +1920,17 @@ export default class MindMapPlugin extends Plugin {
       this.app.workspace
         .getLeavesOfType("markdown")
         .map((l) => l.view)
-        .filter((v): v is MarkdownView => v instanceof MarkdownView && !!v.file && v.containerEl.isShown())
+        .filter(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView && !!v.file && v.containerEl.isShown(),
+        )
         .map((v) => v.file!.path),
     );
     for (const l of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
       const v = l.view;
-      if (v instanceof MindMapView) v.updateSplitSync(!!v.file && shownMd.has(v.file.path));
+      if (v instanceof MindMapView) {
+        v.updateSplitSync(!!v.file && shownMd.has(v.file.path));
+      }
     }
   }
 
@@ -1423,20 +1938,33 @@ export default class MindMapPlugin extends Plugin {
     return this.app.workspace
       .getLeavesOfType(VIEW_TYPE_MINDMAP)
       .map((l) => l.view)
-      .filter((v): v is MindMapView => v instanceof MindMapView && v.file?.path === path && v.containerEl.isShown());
+      .filter(
+        (v): v is MindMapView =>
+          v instanceof MindMapView && v.file?.path === path && v.containerEl.isShown(),
+      );
   }
 
   /** 分屏联动的另一半：脑图里选中了节点，旁边显示着的同一文件的 Markdown 滚到那一行，不抢焦点 */
   syncMarkdownToMap(from: MindMapView): void {
-    if (!this.settings.syncSplit || !from.file) return;
+    if (!this.settings.syncSplit || !from.file) {
+      return;
+    }
     const path = from.getSelectedPath();
-    if (path === null) return;
+    if (path === null) {
+      return;
+    }
     // 脑图里刚改过（移动节点之类）还没写盘：Markdown 那边还是旧内容，按旧内容定位会跳到错的行（#30）。
     // 先写盘，等旁边的 Markdown 换成新内容（最多一秒）再定位
     const file = from.file;
     const stale = this.app.workspace
       .getLeavesOfType("markdown")
-      .some((l) => l.view instanceof MarkdownView && l.view.file === file && l.view.containerEl.isShown() && l.view.editor.getValue() !== from.getViewData());
+      .some(
+        (l) =>
+          l.view instanceof MarkdownView &&
+          l.view.file === file &&
+          l.view.containerEl.isShown() &&
+          l.view.editor.getValue() !== from.getViewData(),
+      );
     if (stale && from.hasUnsavedChanges()) {
       void (async () => {
         await from.save();
@@ -1445,9 +1973,18 @@ export default class MindMapPlugin extends Plugin {
         const ready = () =>
           this.app.workspace
             .getLeavesOfType("markdown")
-            .every((l) => !(l.view instanceof MarkdownView) || l.view.file !== file || l.view.editor.getValue() === from.getViewData());
-        while (!ready() && win.performance.now() - started < 1000) await new Promise((r) => win.setTimeout(r, 30));
-        if (from.file === file && from.getSelectedPath() === path) this.revealSelectedInMarkdown(from, path);
+            .every(
+              (l) =>
+                !(l.view instanceof MarkdownView) ||
+                l.view.file !== file ||
+                l.view.editor.getValue() === from.getViewData(),
+            );
+        while (!ready() && win.performance.now() - started < 1000) {
+          await new Promise((r) => win.setTimeout(r, 30));
+        }
+        if (from.file === file && from.getSelectedPath() === path) {
+          this.revealSelectedInMarkdown(from, path);
+        }
       })();
       return;
     }
@@ -1455,23 +1992,37 @@ export default class MindMapPlugin extends Plugin {
   }
 
   private revealSelectedInMarkdown(from: MindMapView, path: string): void {
-    if (!from.file) return;
+    if (!from.file) {
+      return;
+    }
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof MarkdownView) || view.file?.path !== from.file.path || !view.containerEl.isShown()) continue;
+      if (
+        !(view instanceof MarkdownView) ||
+        view.file?.path !== from.file.path ||
+        !view.containerEl.isShown()
+      ) {
+        continue;
+      }
       if (view.getMode() === "preview") {
         const line = lineOfPath(view.editor.getValue(), path, this.rootRule());
-        if (line === null) continue;
+        if (line === null) {
+          continue;
+        }
         this.lastFollowKey = `${from.file.path}\u0001${line}`;
         this.revealPreviewLine(view, line);
         continue;
       }
       // 用户正在那边打字：光标是他的，不去动。各窗口各记各的焦点：Markdown 开在别的窗口时，
       // 它的编辑器一直显示「有焦点」，可人正在这边点脑图，不算在打字
-      if (view.editor.hasFocus() && view.containerEl.doc === from.containerEl.doc) continue;
+      if (view.editor.hasFocus() && view.containerEl.doc === from.containerEl.doc) {
+        continue;
+      }
       const editor = view.editor;
       const line = lineOfPath(editor.getValue(), path, this.rootRule());
-      if (line === null) continue;
+      if (line === null) {
+        continue;
+      }
       // 记成已跟随过的那一行：别的窗口里的编辑器还带着焦点，这次移光标引起的 selectionchange 不再弹回脑图
       this.lastFollowKey = `${from.file.path}\u0001${line}`;
       editor.setCursor({ line, ch: editor.getLine(line).length });
@@ -1485,7 +2036,11 @@ export default class MindMapPlugin extends Plugin {
    * 阅读模式：滚到那一行并闪一下。阅读视图是按段懒渲染的，先用 applyScroll 让那一段画出来，
    * 等它渲染好再找到元素居中（列表项找到那一项，其余是整段）
    */
-  private revealPreviewLine(view: MarkdownView, line: number, opts: { flash?: boolean; onlyIfHidden?: boolean; restoring?: number } = {}): void {
+  private revealPreviewLine(
+    view: MarkdownView,
+    line: number,
+    opts: { flash?: boolean; onlyIfHidden?: boolean; restoring?: number } = {},
+  ): void {
     const win = view.containerEl.win;
     // onlyIfHidden：刚恢复了原来的滚动位置，那一行已经在眼前就什么都不做（等那一段渲染出来再判断，最多约 0.3 秒）。
     // restoring：交给 Obsidian 恢复的滚动位置。它要等内容排好才滚（刚打开时还在最顶上），先等它滚到再判断，
@@ -1511,7 +2066,9 @@ export default class MindMapPlugin extends Plugin {
         if (hit?.ready && scroller) {
           const s = scroller.getBoundingClientRect();
           const r = hit.el.getBoundingClientRect();
-          if (r.bottom > s.top && r.top < s.bottom) return;
+          if (r.bottom > s.top && r.top < s.bottom) {
+            return;
+          }
         }
         this.revealPreviewLine(view, line, { flash: opts.flash });
       };
@@ -1529,27 +2086,37 @@ export default class MindMapPlugin extends Plugin {
         win.setTimeout(tick, 16);
         return;
       }
-      if (!hit) return;
+      if (!hit) {
+        return;
+      }
       const el = hit.el;
       // 只滚阅读视图自己：el.scrollIntoView 会连外层容器一起滚（#29）
       // 阅读视图真正在滚的是里面的 .markdown-preview-view，不是 previewMode.containerEl：从元素往外找
       const scroller = scrollParentWithin(el, view.containerEl);
-      if (!scroller) return;
+      if (!scroller) {
+        return;
+      }
       scrollWithin(scroller, el, "center");
       // 滚过去之后，上面的段落才陆续渲染、高度变了，目标会被挤出画面：半秒内被挤出去就再居中（元素被重画了就重新找）
       const settleFrom = win.performance.now();
       const recheck = () => {
-        if (win.performance.now() - settleFrom > 600) return;
+        if (win.performance.now() - settleFrom > 600) {
+          return;
+        }
         const cur = el.isConnected ? el : previewElAtLine(view, line)?.el;
         if (cur) {
           const s = scroller.getBoundingClientRect();
           const r = cur.getBoundingClientRect();
-          if (r.top < s.top || r.bottom > s.bottom) scrollWithin(scroller, cur, "center");
+          if (r.top < s.top || r.bottom > s.bottom) {
+            scrollWithin(scroller, cur, "center");
+          }
         }
         win.setTimeout(recheck, 16);
       };
       win.setTimeout(recheck, 16);
-      if (opts.flash === false || !el.animate) return;
+      if (opts.flash === false || !el.animate) {
+        return;
+      }
       flashEl(el);
     };
     win.requestAnimationFrame(tick);
@@ -1560,17 +2127,26 @@ export default class MindMapPlugin extends Plugin {
    * 它重设 class 也不影响；滚动后那一行要等 CodeMirror 画出来，所以晚两帧再找
    */
   private flashLine(view: MarkdownView, line: number): void {
-    type CM = { state: { doc: { lines: number; line(n: number): { from: number } } }; domAtPos(pos: number): { node: Node } };
+    type CM = {
+      state: { doc: { lines: number; line(n: number): { from: number } } };
+      domAtPos(pos: number): { node: Node };
+    };
     const cm = (view.editor as unknown as { cm?: CM }).cm;
-    if (!cm || line + 1 > cm.state.doc.lines) return;
+    if (!cm || line + 1 > cm.state.doc.lines) {
+      return;
+    }
     const pos = cm.state.doc.line(line + 1).from;
     // 用编辑器所在窗口的：Markdown 开在独立窗口里时，主窗口在后台，它的动画帧会被节流
     const win = view.containerEl.win;
     win.requestAnimationFrame(() =>
       win.requestAnimationFrame(() => {
         const node = cm.domAtPos(pos).node;
-        const el = (node.instanceOf(HTMLElement) ? node : node.parentElement)?.closest<HTMLElement>(".cm-line");
-        if (!el?.animate) return;
+        const el = (node.instanceOf(HTMLElement) ? node : node.parentElement)?.closest<HTMLElement>(
+          ".cm-line",
+        );
+        if (!el?.animate) {
+          return;
+        }
         flashEl(el);
       }),
     );
@@ -1578,7 +2154,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** Markdown 编辑器打字时，同一文件的脑图视图随之更新（分屏预览靠它做到实时） */
   private registerEditorSync(): void {
-    registerEditorDocumentSync(this, file => this.documents.get(file));
+    registerEditorDocumentSync(this, (file) => this.documents.get(file));
   }
 
   /**
@@ -1589,29 +2165,51 @@ export default class MindMapPlugin extends Plugin {
    */
   async openSideBySide(file: TFile, leaf?: WorkspaceLeaf): Promise<void> {
     const target = leaf ?? this.app.workspace.getLeaf(false);
-    const shows = (l: WorkspaceLeaf, type: string) => l.view.getViewType() === type && (l.view as { file?: TFile }).file?.path === file.path;
-    if (!shows(target, VIEW_TYPE_MINDMAP) && !shows(target, "markdown")) await this.openAsMarkdown(file, target);
+    const shows = (l: WorkspaceLeaf, type: string) =>
+      l.view.getViewType() === type && (l.view as { file?: TFile }).file?.path === file.path;
+    if (!shows(target, VIEW_TYPE_MINDMAP) && !shows(target, "markdown")) {
+      await this.openAsMarkdown(file, target);
+    }
     const want = shows(target, VIEW_TYPE_MINDMAP) ? "markdown" : VIEW_TYPE_MINDMAP;
     const restore = () => this.app.workspace.setActiveLeaf(target, { focus: true });
     // 另一边已经开在别的分屏里：切过去就行
     const other: WorkspaceLeaf[] = [];
     this.app.workspace.iterateAllLeaves((l) => {
-      if (l.parent !== target.parent && shows(l, want)) other.push(l);
+      if (l.parent !== target.parent && shows(l, want)) {
+        other.push(l);
+      }
     });
     if (other.length) {
-      await this.app.workspace.revealLeaf(other.find((l) => l.view.containerEl.isShown()) ?? other[0]);
+      await this.app.workspace.revealLeaf(
+        other.find((l) => l.view.containerEl.isShown()) ?? other[0],
+      );
       restore();
       return;
     }
     const pane = this.neighborPane(target);
     let side: WorkspaceLeaf;
-    if (pane) side = this.app.workspace.createLeafInParent(pane, (pane as unknown as { children: unknown[] }).children.length);
-    else {
+    if (pane) {
+      side = this.app.workspace.createLeafInParent(
+        pane,
+        (pane as unknown as { children: unknown[] }).children.length,
+      );
+    } else {
       const mapLeft = this.settings.splitMapSide === "left";
-      side = this.app.workspace.createLeafBySplit(target, "vertical", want === VIEW_TYPE_MINDMAP ? mapLeft : !mapLeft);
+      side = this.app.workspace.createLeafBySplit(
+        target,
+        "vertical",
+        want === VIEW_TYPE_MINDMAP ? mapLeft : !mapLeft,
+      );
     }
-    if (want === VIEW_TYPE_MINDMAP) await side.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: false });
-    else await this.openAsMarkdown(file, side);
+    if (want === VIEW_TYPE_MINDMAP) {
+      await side.setViewState({
+        type: VIEW_TYPE_MINDMAP,
+        state: { file: file.path },
+        active: false,
+      });
+    } else {
+      await this.openAsMarkdown(file, side);
+    }
     await this.app.workspace.revealLeaf(side);
     // 新开的会抢走焦点；对照是给人看的，焦点留在原来那一边
     restore();
@@ -1626,13 +2224,19 @@ export default class MindMapPlugin extends Plugin {
     const tabs = leaf.parent as unknown as Node;
     const root = leaf.getRoot();
     const ws = this.app.workspace;
-    if (root === ws.leftSplit || root === ws.rightSplit) return null;
+    if (root === ws.leftSplit || root === ws.rightSplit) {
+      return null;
+    }
     const leafOf = (n: Node, last: boolean): Node | null => {
-      if (n instanceof WorkspaceTabs) return n;
+      if (n instanceof WorkspaceTabs) {
+        return n;
+      }
       const kids = n.children ?? [];
       for (const k of last ? [...kids].reverse() : kids) {
         const hit = leafOf(k, last);
-        if (hit) return hit;
+        if (hit) {
+          return hit;
+        }
       }
       return null;
     };
@@ -1643,7 +2247,9 @@ export default class MindMapPlugin extends Plugin {
       const i = kids.indexOf(cur);
       const next = kids[i + 1] ? leafOf(kids[i + 1], false) : null;
       const prev = !next && i > 0 ? leafOf(kids[i - 1], true) : null;
-      if (next || prev) return (next ?? prev) as unknown as WorkspaceTabs;
+      if (next || prev) {
+        return (next ?? prev) as unknown as WorkspaceTabs;
+      }
       cur = cur.parent;
     }
     return null;
@@ -1653,11 +2259,21 @@ export default class MindMapPlugin extends Plugin {
   private sidePartner(leaf: WorkspaceLeaf): WorkspaceLeaf | null {
     const file = (leaf.view as { file?: TFile }).file;
     const type = leaf.view.getViewType();
-    if (!file || (type !== "markdown" && type !== VIEW_TYPE_MINDMAP)) return null;
+    if (!file || (type !== "markdown" && type !== VIEW_TYPE_MINDMAP)) {
+      return null;
+    }
     const want = type === "markdown" ? VIEW_TYPE_MINDMAP : "markdown";
     let hit: WorkspaceLeaf | null = null;
     this.app.workspace.iterateAllLeaves((l) => {
-      if (!hit && l.parent !== leaf.parent && l.view.getViewType() === want && (l.view as { file?: TFile }).file?.path === file.path && l.view.containerEl.isShown()) hit = l;
+      if (
+        !hit &&
+        l.parent !== leaf.parent &&
+        l.view.getViewType() === want &&
+        (l.view as { file?: TFile }).file?.path === file.path &&
+        l.view.containerEl.isShown()
+      ) {
+        hit = l;
+      }
     });
     return hit;
   }
@@ -1666,7 +2282,9 @@ export default class MindMapPlugin extends Plugin {
   async swapSides(leaf: WorkspaceLeaf): Promise<boolean> {
     const partner = this.sidePartner(leaf);
     const file = (leaf.view as { file?: TFile }).file;
-    if (!partner || !file) return false;
+    if (!partner || !file) {
+      return false;
+    }
     const mapLeaf = leaf.view instanceof MindMapView ? leaf : partner;
     const mdLeaf = mapLeaf === leaf ? partner : leaf;
     const focusMap = mapLeaf === leaf;
@@ -1674,9 +2292,15 @@ export default class MindMapPlugin extends Plugin {
       mapLeaf.view.rememberViewportNow();
       await mapLeaf.view.save();
     }
-    if (mdLeaf.view instanceof MarkdownView) await mdLeaf.view.save();
+    if (mdLeaf.view instanceof MarkdownView) {
+      await mdLeaf.view.save();
+    }
     const mdState = mdLeaf.getViewState();
-    await mdLeaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: false });
+    await mdLeaf.setViewState({
+      type: VIEW_TYPE_MINDMAP,
+      state: { file: file.path },
+      active: false,
+    });
     this.markdownOverride.add(file.path);
     try {
       await mapLeaf.setViewState({ ...mdState, active: false });
@@ -1695,13 +2319,32 @@ export default class MindMapPlugin extends Plugin {
     let path: string | null = null;
     if (from instanceof MarkdownView && from.file === file) {
       const mode = from.getMode();
-      this.mdSpot.set(file.path, { mode, scroll: from.currentMode.getScroll(), cursor: mode === "source" ? from.editor.getCursor() : this.mdSpot.get(file.path)?.cursor ?? null });
-      const line = mode === "preview" ? previewFocusLine(from, this.previewPick.get(from)?.path === file.path ? this.previewPick.get(from) : undefined) : sourceFocusLine(from);
+      this.mdSpot.set(file.path, {
+        mode,
+        scroll: from.currentMode.getScroll(),
+        cursor:
+          mode === "source"
+            ? from.editor.getCursor()
+            : (this.mdSpot.get(file.path)?.cursor ?? null),
+      });
+      const line =
+        mode === "preview"
+          ? previewFocusLine(
+              from,
+              this.previewPick.get(from)?.path === file.path
+                ? this.previewPick.get(from)
+                : undefined,
+            )
+          : sourceFocusLine(from);
       path = line === null ? null : pathAtLine(from.editor.getValue(), line, this.rootRule());
-      if (path === "") path = null;
+      if (path === "") {
+        path = null;
+      }
     }
     await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
-    if (path !== null && leaf.view instanceof MindMapView) leaf.view.revealPath(path, true);
+    if (path !== null && leaf.view instanceof MindMapView) {
+      leaf.view.revealPath(path, true);
+    }
   }
 
   /** 把 toggleTableMarkerAt 算好的那一行写回编辑器（一次改动，⌘Z 能撤销） */
@@ -1714,15 +2357,27 @@ export default class MindMapPlugin extends Plugin {
   /** Markdown 里光标所在的行 → 脑图里对应的节点：旁边开着这篇的脑图就在那边选中、居中；没开就把这个标签页切成脑图（切过去时本来就按光标选中） */
   async revealInMindMap(view: MarkdownView): Promise<void> {
     const file = view.file;
-    if (!file) return;
-    const side = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l !== view.leaf && l.view instanceof MindMapView && l.view.file === file);
+    if (!file) {
+      return;
+    }
+    const side = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l !== view.leaf && l.view instanceof MindMapView && l.view.file === file);
     if (!side) {
       await this.openAsMindMap(file, view.leaf);
       return;
     }
-    const line = view.getMode() === "preview" ? previewFocusLine(view, this.previewPick.get(view)?.path === file.path ? this.previewPick.get(view) : undefined) : view.editor.getCursor().line;
+    const line =
+      view.getMode() === "preview"
+        ? previewFocusLine(
+            view,
+            this.previewPick.get(view)?.path === file.path ? this.previewPick.get(view) : undefined,
+          )
+        : view.editor.getCursor().line;
     const path = line === null ? null : pathAtLine(view.editor.getValue(), line, this.rootRule());
-    if (path === null) return;
+    if (path === null) {
+      return;
+    }
     await this.app.workspace.revealLeaf(side);
     (side.view as MindMapView).revealPath(path, true);
   }
@@ -1737,7 +2392,10 @@ export default class MindMapPlugin extends Plugin {
       dir: this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
       prefs: () => this.settings.review,
       rootRule: () => this.rootRule(),
-      style: () => ({ maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) }),
+      style: () => ({
+        maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      }),
     });
   }
 
@@ -1750,21 +2408,31 @@ export default class MindMapPlugin extends Plugin {
           settings: () => this.settings,
           openNode: (file, rv, path) => this.openReviewNode(file, rv, path),
           openSettings: () => {
-            const s = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting;
+            const s = (
+              this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }
+            ).setting;
             s?.open();
             s?.openTabById(this.manifest.id);
           },
         }),
     );
     this.addRibbonIcon("layers", t("command.openReview"), () => void this.openReview());
-    this.addCommand({ id: "open-review", name: t("command.openReview"), callback: () => void this.openReview() });
+    this.addCommand({
+      id: "open-review",
+      name: t("command.openReview"),
+      callback: () => void this.openReview(),
+    });
     this.addCommand({
       id: "add-map-to-review",
       name: t("command.reviewAdd"),
       checkCallback: (checking) => {
         const file = this.reviewTarget();
-        if (!file || this.review.isDeck(file.path)) return false;
-        if (!checking) void this.setReviewFor(file, true);
+        if (!file || this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, true);
+        }
         return true;
       },
     });
@@ -1773,8 +2441,12 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.reviewRemove"),
       checkCallback: (checking) => {
         const file = this.reviewTarget();
-        if (!file || !this.review.isDeck(file.path)) return false;
-        if (!checking) void this.setReviewFor(file, false);
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, false);
+        }
         return true;
       },
     });
@@ -1783,8 +2455,12 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.reviewMap"),
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
-        if (!file || !this.review.isDeck(file.path)) return false;
-        if (!checking) void this.openReview({ file, branch: null });
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.openReview({ file, branch: null });
+        }
         return true;
       },
     });
@@ -1798,19 +2474,28 @@ export default class MindMapPlugin extends Plugin {
     this.registerEvent(
       this.app.metadataCache.on("changed", (file) => {
         const fm: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.[REVIEW_KEY];
-        if (fm === undefined && !this.reviewKnown.has(file.path)) return;
-        if (fm === undefined) this.reviewKnown.delete(file.path);
-        else this.reviewKnown.add(file.path);
+        if (fm === undefined && !this.reviewKnown.has(file.path)) {
+          return;
+        }
+        if (fm === undefined) {
+          this.reviewKnown.delete(file.path);
+        } else {
+          this.reviewKnown.add(file.path);
+        }
         this.review.forget(file.path);
         this.review.changed();
       }),
     );
-    this.registerEvent(this.app.vault.on("rename", (f, old) => void this.review.renamed(old, f.path)));
+    this.registerEvent(
+      this.app.vault.on("rename", (f, old) => void this.review.renamed(old, f.path)),
+    );
     this.registerEvent(this.app.vault.on("delete", (f) => this.review.forget(f.path)));
     // 学习中的卡到点、换天：每分钟重算一次
     this.registerInterval(window.setInterval(() => this.review.changed(), 60_000));
     this.app.workspace.onLayoutReady(() => {
-      for (const f of this.review.deckFiles()) this.reviewKnown.add(f.path);
+      for (const f of this.review.deckFiles()) {
+        this.reviewKnown.add(f.path);
+      }
       void this.review.loadIndex();
       this.updateReviewStatusSoon();
     });
@@ -1821,14 +2506,18 @@ export default class MindMapPlugin extends Plugin {
   /** 命令作用的脑图：当前开着的笔记，是脑图（脑图视图里，或 frontmatter 标了 mindmap）才算 */
   private reviewTarget(): TFile | null {
     const view = this.app.workspace.getActiveViewOfType(MindMapView);
-    if (view?.file) return view.file;
+    if (view?.file) {
+      return view.file;
+    }
     const file = this.app.workspace.getActiveFile();
     return file && file.extension === "md" && this.isMindMapFile(file.path) ? file : null;
   }
 
   /** 整张图加入 / 移出复习：脑图开着就走画布（能撤销），没开就直接改笔记 */
   async setReviewFor(file: TFile, on: boolean): Promise<void> {
-    const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l.view instanceof MindMapView && l.view.file === file);
+    const leaf = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l.view instanceof MindMapView && l.view.file === file);
     if (leaf && leaf.view instanceof MindMapView && leaf.view.setWholeReview(on)) {
       new Notice(t(on ? "notice.reviewAdded" : "notice.reviewRemoved", { name: file.basename }));
       return;
@@ -1844,7 +2533,9 @@ export default class MindMapPlugin extends Plugin {
 
   private async updateReviewStatus(): Promise<void> {
     const el = this.reviewStatus;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     if (!this.review.deckFiles().length) {
       el.hide();
       return;
@@ -1863,22 +2554,39 @@ export default class MindMapPlugin extends Plugin {
     }
     await this.app.workspace.revealLeaf(leaf);
     const view = leaf.view;
-    if (!(view instanceof ReviewView)) return;
-    if (!target) return view.show({ kind: "home" });
-    const title = target.branch ? `${target.file.basename} › ${await this.branchTitle(target.file, target.branch)}` : target.file.basename;
-    await view.show({ kind: "overview", scope: { files: [target.file], branch: target.branch ?? undefined, title } });
+    if (!(view instanceof ReviewView)) {
+      return;
+    }
+    if (!target) {
+      return view.show({ kind: "home" });
+    }
+    const title = target.branch
+      ? `${target.file.basename} › ${await this.branchTitle(target.file, target.branch)}`
+      : target.file.basename;
+    await view.show({
+      kind: "overview",
+      scope: { files: [target.file], branch: target.branch ?? undefined, title },
+    });
   }
 
   private async branchTitle(file: TFile, path: string): Promise<string> {
     const parsed = await this.review.read(file);
     let n = parsed.doc.root;
-    for (const i of path.split("/").filter(Boolean)) n = n.children[Number(i)] ?? n;
+    for (const i of path.split("/").filter(Boolean)) {
+      n = n.children[Number(i)] ?? n;
+    }
     return n.text.replace(/[*_=~`<>]/g, "").slice(0, 30);
   }
 
   /** 复习时按「编辑」：在脑图里打开这张图，选中这道题（已经开着就切过去） */
-  private async openReviewNode(file: TFile, reviewId: string | undefined, path: string): Promise<void> {
-    let leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP).find((l) => l.view instanceof MindMapView && l.view.file === file);
+  private async openReviewNode(
+    file: TFile,
+    reviewId: string | undefined,
+    path: string,
+  ): Promise<void> {
+    let leaf = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l.view instanceof MindMapView && l.view.file === file);
     if (!leaf) {
       leaf = this.app.workspace.getLeaf("tab");
       await this.openAsMindMap(file, leaf);
@@ -1888,7 +2596,9 @@ export default class MindMapPlugin extends Plugin {
     // 图刚打开时还没画好：等一会儿再定位
     for (let i = 0; i < 20; i++) {
       const v = leaf.view;
-      if (v instanceof MindMapView && v.revealReview(reviewId, path)) return;
+      if (v instanceof MindMapView && v.revealReview(reviewId, path)) {
+        return;
+      }
       await new Promise((r) => window.setTimeout(r, 100));
     }
   }
@@ -1897,15 +2607,23 @@ export default class MindMapPlugin extends Plugin {
   reviewSuspended(file: TFile, reviewId: string): boolean {
     const deckId = this.deckIdOfFile(file);
     const deck = deckId ? this.review.store.cached(deckId) : null;
-    if (!deck) return false;
+    if (!deck) {
+      return false;
+    }
     return Object.entries(deck.cards).some(([id, r]) => id.startsWith(`${reviewId}:`) && r.susp);
   }
 
   async reviewUnsuspend(file: TFile, reviewId: string): Promise<void> {
     const deckId = this.deckIdOfFile(file);
-    if (!deckId) return;
+    if (!deckId) {
+      return;
+    }
     const deck = await this.review.store.deck(deckId, file.path);
-    for (const [id, r] of Object.entries(deck.cards)) if (id.startsWith(`${reviewId}:`)) delete r.susp;
+    for (const [id, r] of Object.entries(deck.cards)) {
+      if (id.startsWith(`${reviewId}:`)) {
+        delete r.susp;
+      }
+    }
     await this.review.store.save(deckId);
     this.review.changed();
   }
@@ -1925,10 +2643,18 @@ export default class MindMapPlugin extends Plugin {
         const view = this.app.workspace.getActiveViewOfType(FileView);
         const leaf = view?.leaf;
         const file = view?.file;
-        if (!leaf || !file || !view) return false;
+        if (!leaf || !file || !view) {
+          return false;
+        }
         const type = view.getViewType();
-        if (type !== "markdown" && type !== VIEW_TYPE_MINDMAP) return false;
-        if (!checking) void (type === "markdown" ? this.openAsMindMap(file, leaf) : this.openAsMarkdown(file, leaf));
+        if (type !== "markdown" && type !== VIEW_TYPE_MINDMAP) {
+          return false;
+        }
+        if (!checking) {
+          void (type === "markdown"
+            ? this.openAsMindMap(file, leaf)
+            : this.openAsMarkdown(file, leaf));
+        }
         return true;
       },
     });
@@ -1940,8 +2666,12 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.revealInMindMap"),
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-        if (!view?.file || !this.isMindMapFile(view.file.path)) return false;
-        if (!checking) void this.revealInMindMap(view);
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.revealInMindMap(view);
+        }
         return true;
       },
     });
@@ -1951,20 +2681,50 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.toggleNodeTableMd"),
       editorCheckCallback: (checking, editor, info) => {
         const view = info instanceof MarkdownView ? info : null;
-        if (!view?.file || !this.isMindMapFile(view.file.path)) return false;
-        const hit = toggleTableMarkerAt(editor.getValue(), editor.getCursor().line, this.rootRule());
-        if (!hit) return false;
-        if (!checking) this.applyTableMarker(editor, hit);
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        const hit = toggleTableMarkerAt(
+          editor.getValue(),
+          editor.getCursor().line,
+          this.rootRule(),
+        );
+        if (!hit) {
+          return false;
+        }
+        if (!checking) {
+          this.applyTableMarker(editor, hit);
+        }
         return true;
       },
     });
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         const view = info instanceof MarkdownView ? info : null;
-        if (!view?.file || !this.isMindMapFile(view.file.path)) return;
-        menu.addItem((item) => item.setTitle(t("menu.revealInMindMap")).setIcon(MINDMAP_ICON).setSection("view").onClick(() => void this.revealInMindMap(view)));
-        const hit = toggleTableMarkerAt(editor.getValue(), editor.getCursor().line, this.rootRule());
-        if (hit) menu.addItem((item) => item.setTitle(t(hit.on ? "menu.tableInNodeMd" : "menu.tableToNoteMd")).setIcon("table").setSection("view").onClick(() => this.applyTableMarker(editor, hit)));
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return;
+        }
+        menu.addItem((item) =>
+          item
+            .setTitle(t("menu.revealInMindMap"))
+            .setIcon(MINDMAP_ICON)
+            .setSection("view")
+            .onClick(() => void this.revealInMindMap(view)),
+        );
+        const hit = toggleTableMarkerAt(
+          editor.getValue(),
+          editor.getCursor().line,
+          this.rootRule(),
+        );
+        if (hit) {
+          menu.addItem((item) =>
+            item
+              .setTitle(t(hit.on ? "menu.tableInNodeMd" : "menu.tableToNoteMd"))
+              .setIcon("table")
+              .setSection("view")
+              .onClick(() => this.applyTableMarker(editor, hit)),
+          );
+        }
       }),
     );
 
@@ -1973,7 +2733,6 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.newMindMap"),
       callback: () => void this.createMindMap(),
     });
-
 
     this.addCommand({
       id: "open-guide",
@@ -1987,8 +2746,12 @@ export default class MindMapPlugin extends Plugin {
         name,
         checkCallback: (checking) => {
           const view = this.app.workspace.getActiveViewOfType(MindMapView);
-          if (!view) return false;
-          if (!checking) void run(view);
+          if (!view) {
+            return false;
+          }
+          if (!checking) {
+            void run(view);
+          }
           return true;
         },
       });
@@ -1996,9 +2759,15 @@ export default class MindMapPlugin extends Plugin {
       id: "swap-sides",
       name: t("command.swapSides"),
       checkCallback: (checking) => {
-        const leaf = this.app.workspace.getActiveViewOfType(MarkdownView)?.leaf ?? this.app.workspace.getActiveViewOfType(MindMapView)?.leaf;
-        if (!leaf || !this.sidePartner(leaf)) return false;
-        if (!checking) void this.swapSides(leaf);
+        const leaf =
+          this.app.workspace.getActiveViewOfType(MarkdownView)?.leaf ??
+          this.app.workspace.getActiveViewOfType(MindMapView)?.leaf;
+        if (!leaf || !this.sidePartner(leaf)) {
+          return false;
+        }
+        if (!checking) {
+          void this.swapSides(leaf);
+        }
         return true;
       },
     });
@@ -2007,10 +2776,16 @@ export default class MindMapPlugin extends Plugin {
       name: t("command.openPreview"),
       checkCallback: (checking) => {
         // Markdown 和脑图视图里都能用：当前显示哪一边，另一边就开到右侧
-        const view = this.app.workspace.getActiveViewOfType(MarkdownView) ?? this.app.workspace.getActiveViewOfType(MindMapView);
+        const view =
+          this.app.workspace.getActiveViewOfType(MarkdownView) ??
+          this.app.workspace.getActiveViewOfType(MindMapView);
         const file = view?.file;
-        if (!view || !file || file.extension !== "md") return false;
-        if (!checking) void this.openSideBySide(file, view.leaf);
+        if (!view || !file || file.extension !== "md") {
+          return false;
+        }
+        if (!checking) {
+          void this.openSideBySide(file, view.leaf);
+        }
         return true;
       },
     });
@@ -2026,24 +2801,38 @@ export default class MindMapPlugin extends Plugin {
     exportCommand("focus-branch", t("command.focusBranch"), async (v) => v.focusSelected());
     exportCommand("exit-focus", t("command.exitFocus"), async (v) => v.exitFocus());
     exportCommand("copy-node-link", t("command.copyNodeLink"), (v) => v.copySelectedNodeLink());
-    exportCommand("copy-node-link-alias", t("command.copyNodeLinkAlias"), (v) => v.copySelectedNodeLink(true));
+    exportCommand("copy-node-link-alias", t("command.copyNodeLinkAlias"), (v) =>
+      v.copySelectedNodeLink(true),
+    );
     exportCommand("search", t("command.search"), async (v) => v.openSearch());
     // 画布里的按键（/、数字键、⌘⇧B…）不是命令，快捷键面板里看不到；这里再注册一份，用户可以自己绑键。不设默认热键
     exportCommand("toggle-fold", t("command.toggleFold"), async (v) => v.toggleFoldSelected());
-    for (const n of [1, 2, 3, 4, 5]) exportCommand(`show-level-${n}`, t("command.showLevel", { n }), async (v) => v.showLevelFromSelected(n));
+    for (const n of [1, 2, 3, 4, 5]) {
+      exportCommand(`show-level-${n}`, t("command.showLevel", { n }), async (v) =>
+        v.showLevelFromSelected(n),
+      );
+    }
     exportCommand("fit-branch", t("command.fitBranch"), async (v) => v.fitSelectedBranch());
     exportCommand("toggle-box", t("command.toggleBox"), async (v) => v.toggleBoxOnSelected());
-    exportCommand("toggle-summary", t("command.toggleSummary"), async (v) => v.toggleSummaryOnSelected());
-    exportCommand("toggle-numbering", t("command.toggleNumbering"), async (v) => v.toggleNumberingOnSelected());
+    exportCommand("toggle-summary", t("command.toggleSummary"), async (v) =>
+      v.toggleSummaryOnSelected(),
+    );
+    exportCommand("toggle-numbering", t("command.toggleNumbering"), async (v) =>
+      v.toggleNumberingOnSelected(),
+    );
     exportCommand("toggle-recite", t("command.toggleRecite"), async (v) => v.toggleRecite());
     exportCommand("toggle-zen", t("command.toggleZen"), async (v) => v.toggleZen());
-    exportCommand("toggle-pdf-excerpt", t("command.togglePdfExcerpt"), async (v) => this.pdfExcerpt.toggle(v));
+    exportCommand("toggle-pdf-excerpt", t("command.togglePdfExcerpt"), async (v) =>
+      this.pdfExcerpt.toggle(v),
+    );
     exportCommand("toggle-callouts", t("command.toggleCallouts"), async (v) => v.toggleCallouts());
     exportCommand("toggle-notes", t("command.toggleNotes"), async (v) => v.toggleNotes());
     exportCommand("toggle-hidden", t("command.toggleHidden"), async () => this.toggleShowHidden());
     exportCommand("toggle-lock", t("command.toggleLock"), async (v) => v.toggleLock());
     exportCommand("reveal-in-markdown", t("command.revealInMarkdown"), async (v) => {
-      if (v.file) await this.openAsMarkdown(v.file, v.leaf);
+      if (v.file) {
+        await this.openAsMarkdown(v.file, v.leaf);
+      }
     });
     // 画布里的基础按键（Tab、Enter、Delete…）也注册成命令，用户可以绑成 XMind 的习惯；原来的按键照常可用
     const nodeCommands: [string, NodeCommand, Key][] = [
@@ -2066,41 +2855,90 @@ export default class MindMapPlugin extends Plugin {
       ["expand-level", "expand-level", "command.expandLevel"],
       ["collapse-level", "collapse-level", "command.collapseLevel"],
     ];
-    for (const [id, cmd, name] of nodeCommands) exportCommand(id, t(name), async (v) => v.runNodeCommand(cmd));
-    exportCommand("format-bold", t("command.formatBold"), async (v) => v.formatText({ kind: "bold" }));
-    exportCommand("format-italic", t("command.formatItalic"), async (v) => v.formatText({ kind: "italic" }));
-    exportCommand("format-underline", t("command.formatUnderline"), async (v) => v.formatText({ kind: "underline" }));
-    exportCommand("format-highlight", t("command.formatHighlight"), async (v) => v.formatText({ kind: "highlight" }));
-    for (const n of [1, 2, 3, 4, 5]) {
-      exportCommand(`format-text-color-${n}`, t("command.formatTextColor", { n }), async (v) => v.formatColor("color", n - 1));
-      exportCommand(`format-highlight-color-${n}`, t("command.formatHighlightColor", { n }), async (v) => v.formatColor("bg", n - 1));
+    for (const [id, cmd, name] of nodeCommands) {
+      exportCommand(id, t(name), async (v) => v.runNodeCommand(cmd));
     }
-    exportCommand("format-clear", t("command.formatClear"), async (v) => v.formatText({ kind: "clear" }));
+    exportCommand("format-bold", t("command.formatBold"), async (v) =>
+      v.formatText({ kind: "bold" }),
+    );
+    exportCommand("format-italic", t("command.formatItalic"), async (v) =>
+      v.formatText({ kind: "italic" }),
+    );
+    exportCommand("format-underline", t("command.formatUnderline"), async (v) =>
+      v.formatText({ kind: "underline" }),
+    );
+    exportCommand("format-highlight", t("command.formatHighlight"), async (v) =>
+      v.formatText({ kind: "highlight" }),
+    );
+    for (const n of [1, 2, 3, 4, 5]) {
+      exportCommand(`format-text-color-${n}`, t("command.formatTextColor", { n }), async (v) =>
+        v.formatColor("color", n - 1),
+      );
+      exportCommand(
+        `format-highlight-color-${n}`,
+        t("command.formatHighlightColor", { n }),
+        async (v) => v.formatColor("bg", n - 1),
+      );
+    }
+    exportCommand("format-clear", t("command.formatClear"), async (v) =>
+      v.formatText({ kind: "clear" }),
+    );
     // 开关型命令：按一下打开 / 关掉对应的设置（和去设置页拨开关一样，会记住），可以绑快捷键
-    const toggleSetting = (id: string, key: "showNodebar" | "formatBar" | "formatBarInNotes", name: Parameters<typeof t>[0], label: Parameters<typeof t>[0]) =>
+    const toggleSetting = (
+      id: string,
+      key: "showNodebar" | "formatBar" | "formatBarInNotes",
+      name: Parameters<typeof t>[0],
+      label: Parameters<typeof t>[0],
+    ) =>
       this.addCommand({
         id,
         name: t(name),
         callback: async () => {
           this.settings[key] = !this.settings[key];
           await this.saveSettings();
-          if (key === "formatBarInNotes") this.applyNoteTags();
-          else refreshAllBars();
-          new Notice(t(this.settings[key] ? "notice.toggledOn" : "notice.toggledOff", { name: t(label) }));
+          if (key === "formatBarInNotes") {
+            this.applyNoteTags();
+          } else {
+            refreshAllBars();
+          }
+          new Notice(
+            t(this.settings[key] ? "notice.toggledOn" : "notice.toggledOff", { name: t(label) }),
+          );
         },
       });
-    toggleSetting("toggle-nodebar", "showNodebar", "command.toggleNodebar", "settings.showNodebar.name");
-    toggleSetting("toggle-format-bar", "formatBar", "command.toggleFormatBar", "settings.formatBar.name");
-    toggleSetting("toggle-note-format-bar", "formatBarInNotes", "command.toggleNoteFormatBar", "settings.formatBarInNotes.name");
+    toggleSetting(
+      "toggle-nodebar",
+      "showNodebar",
+      "command.toggleNodebar",
+      "settings.showNodebar.name",
+    );
+    toggleSetting(
+      "toggle-format-bar",
+      "formatBar",
+      "command.toggleFormatBar",
+      "settings.formatBar.name",
+    );
+    toggleSetting(
+      "toggle-note-format-bar",
+      "formatBarInNotes",
+      "command.toggleNoteFormatBar",
+      "settings.formatBarInNotes.name",
+    );
     exportCommand("expand-all", t("command.expandAll"), async (v) => v.setFoldLevel(null));
     exportCommand("collapse-all", t("command.collapseAll"), async (v) => v.setFoldLevel(1));
     exportCommand("export-png", t("command.exportPng"), (v) => v.exportPng());
-    if (Platform.isDesktopApp) exportCommand("export-pdf", t("command.exportPdf"), (v) => v.exportPdf());
+    if (Platform.isDesktopApp) {
+      exportCommand("export-pdf", t("command.exportPdf"), (v) => v.exportPdf());
+    }
     exportCommand("export-svg", t("command.exportSvg"), (v) => v.exportSvg());
     exportCommand("copy-png", t("command.copyPng"), (v) => v.copyPng());
   }
 
-  private addFolderMenuItems(menu: MenuLike, folder: TFolder, tweak?: (item: MenuItem) => void): void {
+  private addFolderMenuItems(
+    menu: MenuLike,
+    folder: TFolder,
+    tweak?: (item: MenuItem) => void,
+  ): void {
     menu.addItem((item) => {
       item
         .setTitle(t("command.newMindMap"))
@@ -2118,11 +2956,19 @@ export default class MindMapPlugin extends Plugin {
    * leaf 是标签页 ⋯ 菜单传进来的；文件列表右键没有 leaf，就看当前活动标签页是不是这个文件。
    */
   private addFileMenuItems(menu: MenuLike, file: TAbstractFile, leaf?: WorkspaceLeaf): void {
-    if (!(file instanceof TFile) || file.extension !== "md") return;
+    if (!(file instanceof TFile) || file.extension !== "md") {
+      return;
+    }
     const active = this.app.workspace.getMostRecentLeaf();
-    const shown = leaf ?? ((active?.view as { file?: TFile } | undefined)?.file === file ? active : null);
+    const shown =
+      leaf ?? ((active?.view as { file?: TFile } | undefined)?.file === file ? active : null);
     const shownType = shown?.view.getViewType();
-    const isMap = shownType === "markdown" ? false : shownType === VIEW_TYPE_MINDMAP ? true : this.isMindMapFile(file.path);
+    const isMap =
+      shownType === "markdown"
+        ? false
+        : shownType === VIEW_TYPE_MINDMAP
+          ? true
+          : this.isMindMapFile(file.path);
     menu.addItem((item) =>
       item
         .setTitle(isMap ? t("menu.openAsMarkdown") : t("menu.openAsMindMap"))
@@ -2140,11 +2986,30 @@ export default class MindMapPlugin extends Plugin {
         .onClick(() => void this.openSideBySide(file, shown ?? undefined)),
     );
     // 间隔复习：脑图笔记才有。加入了的给「复习这张图」「移出」，没加入的给「加入」
-    if (!isMap) return;
+    if (!isMap) {
+      return;
+    }
     if (this.review.isDeck(file.path)) {
-      menu.addItem((item) => item.setTitle(t("menu.fileReviewStudy")).setIcon("layers").onClick(() => void this.openReview({ file, branch: null })));
-      menu.addItem((item) => item.setTitle(t("menu.fileReviewRemove")).setIcon("x").onClick(() => void this.setReviewFor(file, false)));
-    } else menu.addItem((item) => item.setTitle(t("menu.fileReviewAdd")).setIcon("layers").onClick(() => void this.setReviewFor(file, true)));
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewStudy"))
+          .setIcon("layers")
+          .onClick(() => void this.openReview({ file, branch: null })),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewRemove"))
+          .setIcon("x")
+          .onClick(() => void this.setReviewFor(file, false)),
+      );
+    } else {
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewAdd"))
+          .setIcon("layers")
+          .onClick(() => void this.setReviewFor(file, true)),
+      );
+    }
   }
 
   /** 不传文件夹就按 Obsidian 的新建笔记位置设置来 */
@@ -2152,7 +3017,11 @@ export default class MindMapPlugin extends Plugin {
     const active = this.app.workspace.getActiveFile();
     const folder: TFolder = target ?? this.app.fileManager.getNewFileParent(active?.path ?? "");
     const base = t("newFile.baseName");
-    const { path, title } = newMindmapPath(folder.path, base, path => !!this.app.vault.getAbstractFileByPath(path));
+    const { path, title } = newMindmapPath(
+      folder.path,
+      base,
+      (path) => !!this.app.vault.getAbstractFileByPath(path),
+    );
     const content = (await this.templateContent(title)) ?? this.defaultContent(title);
     const file = await this.app.vault.create(path, content);
     const leaf = this.app.workspace.getLeaf(false);
@@ -2165,21 +3034,32 @@ export default class MindMapPlugin extends Plugin {
    * 库里已有同名笔记（比如用户复制过 examples 文件夹）就直接打开那篇，绝不覆盖；链接到的示例同理，有就不再建一份
    */
   private async openGuide(): Promise<void> {
-    const find = (name: string) => this.app.metadataCache.getFirstLinkpathDest(name.replace(/\.md$/, ""), "");
+    const find = (name: string) =>
+      this.app.metadataCache.getFirstLinkpathDest(name.replace(/\.md$/, ""), "");
     const [guide] = GUIDE_FILES;
     let file = find(guide.name);
     if (!file) {
       const folder = t("guide.folder");
       const taken = this.app.vault.getAbstractFileByPath(folder);
-      const dir = !taken ? (await this.app.vault.createFolder(folder), folder) : taken instanceof TFolder ? folder : "";
+      const dir = !taken
+        ? (await this.app.vault.createFolder(folder), folder)
+        : taken instanceof TFolder
+          ? folder
+          : "";
       for (const f of GUIDE_FILES) {
-        if (find(f.name)) continue;
+        if (find(f.name)) {
+          continue;
+        }
         const path = joinPath(dir, f.name);
-        if (this.app.vault.getAbstractFileByPath(path)) continue;
+        if (this.app.vault.getAbstractFileByPath(path)) {
+          continue;
+        }
         await this.app.vault.create(path, f.text);
       }
       file = this.app.vault.getFileByPath(joinPath(dir, guide.name));
-      if (!file) return;
+      if (!file) {
+        return;
+      }
       new Notice(t("notice.guideAdded", { folder: dir || "/" }));
     }
     const leaf = this.app.workspace.getLeaf(false);
@@ -2194,17 +3074,25 @@ export default class MindMapPlugin extends Plugin {
   /** 设置里指定了模板笔记就用它；没设返回 null，设了但找不到也提示一下再用内置内容 */
   private async templateContent(title: string): Promise<string | null> {
     const path = this.settings.newFileTemplate.trim();
-    if (!path) return null;
-    const file = this.app.vault.getAbstractFileByPath(path) ?? this.app.metadataCache.getFirstLinkpathDest(path.replace(/\.md$/, ""), "");
+    if (!path) {
+      return null;
+    }
+    const file =
+      this.app.vault.getAbstractFileByPath(path) ??
+      this.app.metadataCache.getFirstLinkpathDest(path.replace(/\.md$/, ""), "");
     if (!(file instanceof TFile)) {
       new Notice(t("notice.templateMissing", { path }));
       return null;
     }
     // obsidian 导出的 moment 在 esModuleInterop 下类型上不可调用，运行时就是 moment 函数本身
-    const text = fillTemplate(await this.app.vault.cachedRead(file), title, (p) => (moment as unknown as () => moment.Moment)().format(p));
+    const text = fillTemplate(await this.app.vault.cachedRead(file), title, (p) =>
+      (moment as unknown as () => moment.Moment)().format(p),
+    );
     // 模板里自己写了 icon 就听模板的；mindmap: true 一定要有，不然新建出来不会用脑图打开
     const values: [string, string][] = [[FRONTMATTER_KEY, "true"]];
-    if (this.settings.listIcon) values.push([ICON_KEY, this.settings.listIcon]);
+    if (this.settings.listIcon) {
+      values.push([ICON_KEY, this.settings.listIcon]);
+    }
     return withFrontmatter(text, values, [ICON_KEY]);
   }
 
@@ -2219,10 +3107,21 @@ export default class MindMapPlugin extends Plugin {
       const child = new MarkdownRenderChild(wrap);
       const info = ctx.getSectionInfo(el);
       const key = `${ctx.sourcePath}:${info?.lineStart ?? "?"}`;
-      const state: BlockState = this.blockStates.get(key) ?? { view: null, viewAuto: true, keepView: false, selected: null, editable: false, focused: false, history: new History() };
+      const state: BlockState = this.blockStates.get(key) ?? {
+        view: null,
+        viewAuto: true,
+        keepView: false,
+        selected: null,
+        editable: false,
+        focused: false,
+        history: new History(),
+      };
       this.blockStates.set(key, state);
 
-      const style = { maxHeadingLevel: this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) };
+      const style = {
+        maxHeadingLevel: this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      };
       const doc = parseMarkdown(source, { style });
       const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
       const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
@@ -2232,11 +3131,19 @@ export default class MindMapPlugin extends Plugin {
 
       // 代码块里没被这次编辑碰到的行保持原样，和脑图笔记一样
       const keepFormat = (next: string) =>
-        blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, "")));
+        blankBeforeNodeTables(
+          preserveFormat(current, next.replace(/\n$/, ""), (text) =>
+            serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, ""),
+          ),
+        );
       const writeBack = (next: string, pushHistory = true) => {
         next = next.replace(/\n$/, "");
-        if (next === current) return;
-        if (pushHistory) state.history.push(current);
+        if (next === current) {
+          return;
+        }
+        if (pushHistory) {
+          state.history.push(current);
+        }
         const prev = current;
         current = next;
         state.selected = canvas.getSelectedPath();
@@ -2274,30 +3181,53 @@ export default class MindMapPlugin extends Plugin {
         },
         onUndo: () => {
           const prev = state.history.undo(current);
-          if (prev !== null) writeBack(prev, false);
+          if (prev !== null) {
+            writeBack(prev, false);
+          }
         },
         onRedo: () => {
           const next = state.history.redo(current);
-          if (next !== null) writeBack(next, false);
+          if (next !== null) {
+            writeBack(next, false);
+          }
         },
         onStructureChange: (s) => {
           const d = canvas.getDoc();
-          if (!d) return;
-          d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-structure", s === this.settings.defaultStructure ? null : s);
+          if (!d) {
+            return;
+          }
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-structure",
+            s === this.settings.defaultStructure ? null : s,
+          );
           writeBack(keepFormat(serializeMarkdown(d)));
         },
         onEdgeChange: (e) => {
           const d = canvas.getDoc();
-          if (!d) return;
+          if (!d) {
+            return;
+          }
           d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge", e.shape ?? null);
-          d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge-dash", e.dashed === undefined ? null : String(e.dashed));
-          d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge-corner", e.sharp === undefined ? null : e.sharp ? "sharp" : "round");
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-edge-dash",
+            e.dashed === undefined ? null : String(e.dashed),
+          );
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-edge-corner",
+            e.sharp === undefined ? null : e.sharp ? "sharp" : "round",
+          );
           writeBack(keepFormat(serializeMarkdown(d)));
         },
         onLayout: (bounds) => {
           // 工具栏在上下边时多留出它的高度，最靠边的节点才不会被挡住
           const bar = canvas.toolbarInsets();
-          const h = Math.min(this.settings.codeBlockMaxHeight, Math.max(200, Math.round(bounds.h + 96 + bar.top + bar.bottom)));
+          const h = Math.min(
+            this.settings.codeBlockMaxHeight,
+            Math.max(200, Math.round(bounds.h + 96 + bar.top + bar.bottom)),
+          );
           if (h !== lastHeight) {
             lastHeight = h;
             // 布局回调可能处在 ResizeObserver 链路里，直接改高度会触发 "loop completed" 警告；推到下一帧
@@ -2318,18 +3248,25 @@ export default class MindMapPlugin extends Plugin {
       wrap.classList.toggle("is-editable", state.editable);
       // 自动适应出来的视口只在编辑写回后的重画里接着用；切阅读 / 实时预览、重新打开时框的大小不一样，重新适应（蝈蝈反馈）。
       // 手动拖过、缩放过的照旧恢复
-      if (state.view && (!state.viewAuto || state.keepView)) canvas.setViewState(state.view, state.viewAuto);
+      if (state.view && (!state.viewAuto || state.keepView)) {
+        canvas.setViewState(state.view, state.viewAuto);
+      }
       state.keepView = false;
       canvas.setDoc(doc);
-      if (state.selected) canvas.selectPath(state.selected);
+      if (state.selected) {
+        canvas.selectPath(state.selected);
+      }
       if (state.focused) {
         // 写回后 Obsidian 会把整个代码块重新渲染成新元素，旧画布上的焦点跟着没了；
         // 新元素挂进页面之后再把焦点给它（处理器跑的时候它可能还没进 DOM）
         state.focused = false;
         let tries = 0;
         const refocus = () => {
-          if (wrap.isConnected) canvas.focus();
-          else if (++tries < 10) wrap.win.requestAnimationFrame(refocus);
+          if (wrap.isConnected) {
+            canvas.focus();
+          } else if (++tries < 10) {
+            wrap.win.requestAnimationFrame(refocus);
+          }
         };
         wrap.win.requestAnimationFrame(refocus);
       }
@@ -2337,7 +3274,9 @@ export default class MindMapPlugin extends Plugin {
         state.selected = canvas.getSelectedPath();
         state.view = canvas.getViewState();
         state.viewAuto = !canvas.hasUserView();
-        if (wrap.contains(wrap.ownerDocument.activeElement)) state.focused = true;
+        if (wrap.contains(wrap.ownerDocument.activeElement)) {
+          state.focused = true;
+        }
         canvas.destroy();
       });
       ctx.addChild(child);
@@ -2345,12 +3284,16 @@ export default class MindMapPlugin extends Plugin {
     // gogoga-mindmap 是专属名字，总能用；mindmap 和 Markmind 撞名，设置里可以让给它（改了重新加载插件生效）
     this.registerMarkdownCodeBlockProcessor("gogoga-mindmap", processor);
     // mindmap 已经被别的插件（Markmind 等）登记了：让给它，不然整个插件加载失败（#34）
-    if (this.settings.claimMindmapBlock)
+    if (this.settings.claimMindmapBlock) {
       try {
         this.registerMarkdownCodeBlockProcessor("mindmap", processor);
       } catch (e) {
-        console.warn("gogoga Mind Map: the mindmap code block is taken by another plugin; use gogoga-mindmap", e);
+        console.warn(
+          "gogoga Mind Map: the mindmap code block is taken by another plugin; use gogoga-mindmap",
+          e,
+        );
       }
+    }
   }
 
   /** 选中文字时浮出的格式栏（Markdown 笔记里、脑图备注编辑框里）：颜色跟着设置 */
@@ -2389,7 +3332,8 @@ export default class MindMapPlugin extends Plugin {
       autoSplitMixedLinks: () => this.settings.autoSplitMixedLinks,
       copyPlain: () => this.settings.copyPlain,
       showNodebar: () => this.settings.showNodebar,
-      nodebarLayout: () => mergeLayout(this.settings.nodebarLayout, nodebarDefault(Platform.isMobile)),
+      nodebarLayout: () =>
+        mergeLayout(this.settings.nodebarLayout, nodebarDefault(Platform.isMobile)),
       nodeColors: () => parseNodeColors(this.settings.nodeColors),
       textColors: () => parseColorList(this.settings.textColors),
       highlightColors: () => parseColorList(this.settings.highlightColors, true),
@@ -2410,12 +3354,21 @@ export default class MindMapPlugin extends Plugin {
    * 代码块的「大窗口编辑」（#41）：铺满窗口的编辑框里放一张完整的脑图，改动照样实时写回代码块，
    * 撤销记录和嵌入的图共用；关掉框就回到笔记，嵌入的图已经是改好的样子
    */
-  private openBlockEditor(ctx: MarkdownPostProcessorContext, el: HTMLElement, state: BlockState, source: string): void {
+  private openBlockEditor(
+    ctx: MarkdownPostProcessorContext,
+    el: HTMLElement,
+    state: BlockState,
+    source: string,
+  ): void {
     const target = this.blockTarget(ctx, el);
-    const style = { maxHeadingLevel: this.settings.maxHeadingLevel, indent: indentString(this.settings.indent) };
+    const style = {
+      maxHeadingLevel: this.settings.maxHeadingLevel,
+      indent: indentString(this.settings.indent),
+    };
     let current = source.replace(/\n$/, "");
     let writing = Promise.resolve();
-    const name = this.app.vault.getAbstractFileByPath(ctx.sourcePath)?.name.replace(/\.md$/, "") ?? "";
+    const name =
+      this.app.vault.getAbstractFileByPath(ctx.sourcePath)?.name.replace(/\.md$/, "") ?? "";
     const modal = new BlockEditorModal(
       this.app,
       t("blockEditor.title", { name }),
@@ -2424,18 +3377,31 @@ export default class MindMapPlugin extends Plugin {
         const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
         const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
         const keepFormat = (next: string) =>
-          blankBeforeNodeTables(preserveFormat(current, next.replace(/\n$/, ""), (text) => serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, "")));
+          blankBeforeNodeTables(
+            preserveFormat(current, next.replace(/\n$/, ""), (text) =>
+              serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, ""),
+            ),
+          );
         const writeBack = (next: string, pushHistory = true) => {
           next = next.replace(/\n$/, "");
-          if (next === current) return;
-          if (pushHistory) state.history.push(current);
+          if (next === current) {
+            return;
+          }
+          if (pushHistory) {
+            state.history.push(current);
+          }
           const prev = current;
           current = next;
           writing = writing.then(async () => {
             try {
               await this.replaceBlockAt(target, prev, next);
               // 块变长变短了：闭围栏跟着挪，下次写回先按新的行号找
-              if (target.hint) target.hint = { lineStart: target.hint.lineStart, lineEnd: target.hint.lineStart + 1 + (next === "" ? 0 : next.split("\n").length) };
+              if (target.hint) {
+                target.hint = {
+                  lineStart: target.hint.lineStart,
+                  lineEnd: target.hint.lineStart + 1 + (next === "" ? 0 : next.split("\n").length),
+                };
+              }
             } catch (e) {
               new Notice(t("notice.writeBackFailed", { error: (e as Error).message }));
             }
@@ -2468,21 +3434,39 @@ export default class MindMapPlugin extends Plugin {
           },
           onStructureChange: (s) => {
             const d = canvas.getDoc();
-            if (!d) return;
-            d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-structure", s === this.settings.defaultStructure ? null : s);
+            if (!d) {
+              return;
+            }
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-structure",
+              s === this.settings.defaultStructure ? null : s,
+            );
             writeBack(keepFormat(serializeMarkdown(d)));
           },
           onEdgeChange: (e) => {
             const d = canvas.getDoc();
-            if (!d) return;
+            if (!d) {
+              return;
+            }
             d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge", e.shape ?? null);
-            d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge-dash", e.dashed === undefined ? null : String(e.dashed));
-            d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge-corner", e.sharp === undefined ? null : e.sharp ? "sharp" : "round");
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-edge-dash",
+              e.dashed === undefined ? null : String(e.dashed),
+            );
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-edge-corner",
+              e.sharp === undefined ? null : e.sharp ? "sharp" : "round",
+            );
             writeBack(keepFormat(serializeMarkdown(d)));
           },
         });
         canvas.setDoc(doc);
-        if (state.selected) canvas.selectPath(state.selected);
+        if (state.selected) {
+          canvas.selectPath(state.selected);
+        }
         host.win.requestAnimationFrame(() => canvas.focus());
         return () => {
           state.selected = canvas.getSelectedPath();
@@ -2494,7 +3478,12 @@ export default class MindMapPlugin extends Plugin {
     modal.open();
   }
 
-  private async replaceCodeBlock(ctx: MarkdownPostProcessorContext, el: HTMLElement, expectedInner: string, nextInner: string): Promise<void> {
+  private async replaceCodeBlock(
+    ctx: MarkdownPostProcessorContext,
+    el: HTMLElement,
+    expectedInner: string,
+    nextInner: string,
+  ): Promise<void> {
     await this.replaceBlockAt(this.blockTarget(ctx, el), expectedInner, nextInner);
   }
 
@@ -2514,17 +3503,25 @@ export default class MindMapPlugin extends Plugin {
     };
   }
 
-  private async replaceBlockAt(target: BlockTarget, expectedInner: string, nextInner: string): Promise<void> {
+  private async replaceBlockAt(
+    target: BlockTarget,
+    expectedInner: string,
+    nextInner: string,
+  ): Promise<void> {
     const { hint, card } = target;
     if (card) {
       const range = locateBlock(card.node.text, hint, expectedInner);
-      if (!range) throw new Error(t("error.blockNotFound"));
+      if (!range) {
+        throw new Error(t("error.blockNotFound"));
+      }
       card.node.setText(replaceBlock(card.node.text, range, nextInner));
       card.canvas.requestSave();
       return;
     }
     const file = this.app.vault.getAbstractFileByPath(target.sourcePath);
-    if (!(file instanceof TFile)) throw new Error(t("error.fileNotFound", { path: target.sourcePath }));
+    if (!(file instanceof TFile)) {
+      throw new Error(t("error.fileNotFound", { path: target.sourcePath }));
+    }
 
     // 记下的视图可能已经关掉或换了笔记，换一个还开着这篇的
     const views = this.app.workspace
@@ -2536,9 +3533,17 @@ export default class MindMapPlugin extends Plugin {
       const editor = editorView.editor;
       const before = editor.getValue();
       const range = locateBlock(before, hint, expectedInner);
-      if (!range) throw new Error(t("error.blockNotFound"));
+      if (!range) {
+        throw new Error(t("error.blockNotFound"));
+      }
       const patch = textChange(before, replaceBlock(before, range, nextInner));
-      if (patch) editor.replaceRange(patch.insert, editor.offsetToPos(patch.from), editor.offsetToPos(patch.to));
+      if (patch) {
+        editor.replaceRange(
+          patch.insert,
+          editor.offsetToPos(patch.from),
+          editor.offsetToPos(patch.to),
+        );
+      }
       return;
     }
     let failed = false;
@@ -2550,23 +3555,36 @@ export default class MindMapPlugin extends Plugin {
       }
       return replaceBlock(data, range, nextInner);
     });
-    if (failed) throw new Error(t("error.blockNotFound"));
+    if (failed) {
+      throw new Error(t("error.blockNotFound"));
+    }
   }
 
   /**
    * 代码块所在的白板文本卡片。白板没有公开 API：从打开着的白板视图里找 nodeEl 包含它、带 text 的卡片；
    * 文件卡片（嵌入的笔记）有自己的宿主笔记，不在这里处理
    */
-  private canvasTextCard(el: HTMLElement): { canvas: { requestSave(): void }; node: { text: string; setText(text: string): void } } | null {
-    if (!el.closest(".canvas-node")) return null;
+  private canvasTextCard(el: HTMLElement): {
+    canvas: { requestSave(): void };
+    node: { text: string; setText(text: string): void };
+  } | null {
+    if (!el.closest(".canvas-node")) {
+      return null;
+    }
     type CanvasNode = { nodeEl?: HTMLElement; text?: unknown; setText?: (text: string) => void };
     type Canvas = { nodes?: Map<string, CanvasNode>; requestSave?: () => void };
     for (const leaf of this.app.workspace.getLeavesOfType("canvas")) {
       const canvas = (leaf.view as unknown as { canvas?: Canvas }).canvas;
-      if (!canvas?.nodes || typeof canvas.requestSave !== "function") continue;
+      if (!canvas?.nodes || typeof canvas.requestSave !== "function") {
+        continue;
+      }
       for (const node of canvas.nodes.values()) {
-        if (!node.nodeEl?.contains(el)) continue;
-        if (typeof node.text !== "string" || typeof node.setText !== "function") return null;
+        if (!node.nodeEl?.contains(el)) {
+          continue;
+        }
+        if (typeof node.text !== "string" || typeof node.setText !== "function") {
+          return null;
+        }
         const setText = node.setText.bind(node);
         const requestSave = canvas.requestSave.bind(canvas);
         return {
@@ -2602,18 +3620,36 @@ export default class MindMapPlugin extends Plugin {
 
   /** 按键命中的本插件命令 id（用户在快捷键设置里绑的），没有返回 null */
   ownHotkeyCommand(ev: KeyboardEvent): string | null {
-    const hm = (this.app as unknown as { hotkeyManager?: { bakedIds?: string[]; bakedHotkeys?: { modifiers: string; key: string }[] } }).hotkeyManager;
+    const hm = (
+      this.app as unknown as {
+        hotkeyManager?: {
+          bakedIds?: string[];
+          bakedHotkeys?: { modifiers: string; key: string }[];
+        };
+      }
+    ).hotkeyManager;
     const ids = hm?.bakedIds;
     const keys = hm?.bakedHotkeys;
-    if (!ids || !keys) return null;
-    const mods = [ev.altKey && "Alt", ev.ctrlKey && "Ctrl", ev.metaKey && "Meta", ev.shiftKey && "Shift"].filter(Boolean).join(",");
+    if (!ids || !keys) {
+      return null;
+    }
+    const mods = [
+      ev.altKey && "Alt",
+      ev.ctrlKey && "Ctrl",
+      ev.metaKey && "Meta",
+      ev.shiftKey && "Shift",
+    ]
+      .filter(Boolean)
+      .join(",");
     const key = ev.key.toLowerCase();
     // Alt 组合在 macOS 上 ev.key 是变形字符，再按物理键比一次
     const code = ev.code.replace(/^(Key|Digit)/, "").toLowerCase();
     const prefix = `${this.manifest.id}:`;
     const i = ids.findIndex((id, i) => {
       const hk = keys[i];
-      if (!id.startsWith(prefix) || !hk || hk.modifiers !== mods) return false;
+      if (!id.startsWith(prefix) || !hk || hk.modifiers !== mods) {
+        return false;
+      }
       const k = hk.key.toLowerCase();
       return k === key || k === code;
     });
@@ -2628,18 +3664,31 @@ export default class MindMapPlugin extends Plugin {
     const hash = href.indexOf("#");
     const path = hash < 0 ? href : href.slice(0, hash);
     const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
-    if (!file || file.extension !== "pdf") return false;
+    if (!file || file.extension !== "pdf") {
+      return false;
+    }
     let target: WorkspaceLeaf | null = null;
     this.app.workspace.iterateAllLeaves((l) => {
-      if (!target && l.view.getViewType() === "pdf" && (l.view as unknown as { file?: TFile }).file?.path === file.path) target = l;
+      if (
+        !target &&
+        l.view.getViewType() === "pdf" &&
+        (l.view as unknown as { file?: TFile }).file?.path === file.path
+      ) {
+        target = l;
+      }
     });
-    if (!target) return false;
+    if (!target) {
+      return false;
+    }
     const leaf: WorkspaceLeaf = target;
     void leaf.openFile(file, { eState: { subpath: hash < 0 ? "" : href.slice(hash) } }).then(() => {
       void this.app.workspace.revealLeaf(leaf);
       // Obsidian 自己的 PDF 阅读器在文件已经打开时只滚动、不画选区高亮（高亮要等页面重新渲染）；
       // 内部接口在就补画一次，没有就算了。PDF++ 自己会画
-      type Child = { subpathHighlight?: { type: string; page: number; range: unknown } | null; highlightText?: (page: number, range: unknown) => void };
+      type Child = {
+        subpathHighlight?: { type: string; page: number; range: unknown } | null;
+        highlightText?: (page: number, range: unknown) => void;
+      };
       const child = (leaf.view as unknown as { viewer?: { child?: Child } }).viewer?.child;
       const h = child?.subpathHighlight;
       if (h?.type === "text" && typeof child?.highlightText === "function") {
@@ -2657,9 +3706,13 @@ export default class MindMapPlugin extends Plugin {
   private async fetchPageTitle(url: string): Promise<string | null> {
     const fetch = (async () => {
       const res = await requestUrl({ url, method: "GET", throw: false });
-      if (res.status >= 400) return null;
+      if (res.status >= 400) {
+        return null;
+      }
       const type = res.headers["content-type"] ?? res.headers["Content-Type"];
-      if (type && !/html/i.test(type)) return null;
+      if (type && !/html/i.test(type)) {
+        return null;
+      }
       const bytes = res.arrayBuffer;
       // 先按 latin1 看一眼开头找 <meta charset>，再用声明的编码解（GBK 的中文网页不少）
       const head = new TextDecoder("latin1").decode(bytes.slice(0, 4096));
@@ -2679,7 +3732,12 @@ export default class MindMapPlugin extends Plugin {
     }
   }
 
-  canvasHost(sourcePath: () => string, component: Component, hoverParent?: HoverParent, opts: { mapPreview?: boolean } = {}): CanvasHost {
+  canvasHost(
+    sourcePath: () => string,
+    component: Component,
+    hoverParent?: HoverParent,
+    opts: { mapPreview?: boolean } = {},
+  ): CanvasHost {
     const content = new ContentRenderer(this.app, component, sourcePath);
     return {
       prepareContent: () => content.prepare(),
@@ -2692,9 +3750,22 @@ export default class MindMapPlugin extends Plugin {
               const hash = link.indexOf("#");
               const path = hash < 0 ? link : link.slice(0, hash);
               const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath());
-              if (!file || file.path === sourcePath()) return null;
-              if (file.extension !== "xmind" && !(file.extension === "md" && this.isMindMapFile(file.path))) return null;
-              const embed = new MindMapEmbed(this, { app: this.app, containerEl: el, sourcePath: sourcePath() }, file, hash < 0 ? "" : link.slice(hash + 1), true);
+              if (!file || file.path === sourcePath()) {
+                return null;
+              }
+              if (
+                file.extension !== "xmind" &&
+                !(file.extension === "md" && this.isMindMapFile(file.path))
+              ) {
+                return null;
+              }
+              const embed = new MindMapEmbed(
+                this,
+                { app: this.app, containerEl: el, sourcePath: sourcePath() },
+                file,
+                hash < 0 ? "" : link.slice(hash + 1),
+                true,
+              );
               component.addChild(embed);
               void embed.loadFile();
               return { dispose: () => component.removeChild(embed), fit: () => embed.fitView() };
@@ -2717,17 +3788,23 @@ export default class MindMapPlugin extends Plugin {
         }
         let pushed = false;
         const pop = () => {
-          if (!pushed) return;
+          if (!pushed) {
+            return;
+          }
           this.app.keymap.popScope(scope);
           pushed = false;
         };
         const onIn = () => {
-          if (pushed) return;
+          if (pushed) {
+            return;
+          }
           this.app.keymap.pushScope(scope);
           pushed = true;
         };
         const onOut = (ev: FocusEvent) => {
-          if (!el.contains(ev.relatedTarget as Node | null)) pop();
+          if (!el.contains(ev.relatedTarget as Node | null)) {
+            pop();
+          }
         };
         el.addEventListener("focusin", onIn);
         el.addEventListener("focusout", onOut);
@@ -2740,8 +3817,14 @@ export default class MindMapPlugin extends Plugin {
       createNoteEditor: (parent, o) => {
         const f = this.app.vault.getAbstractFileByPath(sourcePath());
         // 选中文字浮出格式栏：备注里一律有，不看「选中文字时显示格式栏」这些设置
-        if (/^\s*\|.*\|\s*$/m.test(o.text)) this.warnOldTablePlugin();
-        return createLiveNoteEditor(this.app, parent, { ...o, file: f instanceof TFile ? f : null, extensions: [noteFormatBarExtension({ bar: () => this.noteBarOptions() })] });
+        if (/^\s*\|.*\|\s*$/m.test(o.text)) {
+          this.warnOldTablePlugin();
+        }
+        return createLiveNoteEditor(this.app, parent, {
+          ...o,
+          file: f instanceof TFile ? f : null,
+          extensions: [noteFormatBarExtension({ bar: () => this.noteBarOptions() })],
+        });
       },
       notePreviewScope: () => {
         const scope = new Component();
@@ -2749,7 +3832,9 @@ export default class MindMapPlugin extends Plugin {
         let child: Component | null = null;
         return {
           render: (el, markdown) => {
-            if (child) scope.removeChild(child);
+            if (child) {
+              scope.removeChild(child);
+            }
             child = scope.addChild(new Component());
             el.empty();
             void MarkdownRenderer.render(this.app, markdown, el, sourcePath(), child);
@@ -2757,9 +3842,12 @@ export default class MindMapPlugin extends Plugin {
           dispose: () => scope.unload(),
         };
       },
-      renderNote: (el, markdown, target, presentation) => content.render(el, markdown, target, presentation),
+      renderNote: (el, markdown, target, presentation) =>
+        content.render(el, markdown, target, presentation),
       renderMath: (tex) => {
-        if (!this.mathReady) return null;
+        if (!this.mathReady) {
+          return null;
+        }
         try {
           return renderMath(tex, false);
         } catch {
@@ -2767,15 +3855,22 @@ export default class MindMapPlugin extends Plugin {
         }
       },
       afterRender: () => {
-        if (this.mathReady) void finishRenderMath();
+        if (this.mathReady) {
+          void finishRenderMath();
+        }
       },
       renderPdfCrop: (link, el, onImage) => {
         // 截区是 PDF++ 的写法，Obsidian 自己只会显示整页，没装就退回成链接
-        const plugins = (this.app as unknown as { plugins?: { enabledPlugins?: Set<string> } }).plugins;
-        if (!plugins?.enabledPlugins?.has("pdf-plus")) return false;
+        const plugins = (this.app as unknown as { plugins?: { enabledPlugins?: Set<string> } })
+          .plugins;
+        if (!plugins?.enabledPlugins?.has("pdf-plus")) {
+          return false;
+        }
         let done = false;
         const settle = (img: HTMLImageElement) => {
-          if (done) return;
+          if (done) {
+            return;
+          }
           done = true;
           observer.disconnect();
           onImage(img);
@@ -2783,22 +3878,31 @@ export default class MindMapPlugin extends Plugin {
         // PDF++ 先放一个占位、渲染好了才换成 <img>（data URL），等图片真正加载完再交回去量尺寸
         const observer = new MutationObserver(() => {
           const img = el.querySelector("img");
-          if (!img) return;
-          if (img.complete && img.naturalWidth) settle(img);
-          else img.addEventListener("load", () => settle(img), { once: true });
+          if (!img) {
+            return;
+          }
+          if (img.complete && img.naturalWidth) {
+            settle(img);
+          } else {
+            img.addEventListener("load", () => settle(img), { once: true });
+          }
         });
         observer.observe(el, { childList: true, subtree: true });
         void MarkdownRenderer.render(this.app, `![[${link}]]`, el, sourcePath(), component);
         return true;
       },
       resolveImage: (link) => {
-        if (/^(https?:|data:|app:|blob:)/.test(link)) return link;
+        if (/^(https?:|data:|app:|blob:)/.test(link)) {
+          return link;
+        }
         const file = this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0], sourcePath());
         return file ? this.app.vault.getResourcePath(file) : null;
       },
       showMenu: (entries, ev, onClose) => {
         const menu = new Menu();
-        if (onClose) menu.onHide(onClose);
+        if (onClose) {
+          menu.onHide(onClose);
+        }
         // 二级菜单用的是 Obsidian 自己也在用的 MenuItem.setSubmenu()（不在公开 API 里）；
         // 没有这个方法时把子项平铺开，功能一样
         let canSub = false;
@@ -2814,8 +3918,12 @@ export default class MindMapPlugin extends Plugin {
             }
             m.addItem((item) => {
               item.setTitle(e.title ?? "");
-              if (e.icon) item.setIcon(e.icon);
-              if (e.checked) item.setChecked(true);
+              if (e.icon) {
+                item.setIcon(e.icon);
+              }
+              if (e.checked) {
+                item.setChecked(true);
+              }
               item.setDisabled(!!e.disabled);
               if (e.submenu) {
                 const sub = (item as unknown as { setSubmenu: () => Menu }).setSubmenu();
@@ -2831,13 +3939,28 @@ export default class MindMapPlugin extends Plugin {
         menu.showAtMouseEvent(ev);
       },
       openTag: (tag) => {
-        const search = (this.app as unknown as { internalPlugins: { getPluginById(id: string): { instance?: { openGlobalSearch?: (q: string) => void } } | null } }).internalPlugins.getPluginById("global-search");
+        const search = (
+          this.app as unknown as {
+            internalPlugins: {
+              getPluginById(
+                id: string,
+              ): { instance?: { openGlobalSearch?: (q: string) => void } } | null;
+            };
+          }
+        ).internalPlugins.getPluginById("global-search");
         search?.instance?.openGlobalSearch?.(`tag:${tag}`);
       },
       getDraggedFiles: () => {
-        const d = (this.app as unknown as { dragManager?: { draggable?: { type?: string; file?: TFile; files?: TFile[] } | null } }).dragManager?.draggable;
-        if (!d) return null;
-        const files = d.type === "file" && d.file ? [d.file] : d.type === "files" && d.files ? d.files : [];
+        const d = (
+          this.app as unknown as {
+            dragManager?: { draggable?: { type?: string; file?: TFile; files?: TFile[] } | null };
+          }
+        ).dragManager?.draggable;
+        if (!d) {
+          return null;
+        }
+        const files =
+          d.type === "file" && d.file ? [d.file] : d.type === "files" && d.files ? d.files : [];
         return files
           .filter((f): f is TFile => f instanceof TFile)
           .map((f) => ({
@@ -2856,7 +3979,7 @@ export default class MindMapPlugin extends Plugin {
       fileBasename: () => {
         const p = sourcePath();
         const f = this.app.vault.getAbstractFileByPath(p);
-        return f instanceof TFile ? f.basename : p.replace(/\.md$/, "").split("/").pop() ?? p;
+        return f instanceof TFile ? f.basename : (p.replace(/\.md$/, "").split("/").pop() ?? p);
       },
       notice: (m) => new Notice(m),
       linkTitle: (url) => (this.settings.pasteLinkTitle ? this.fetchPageTitle(url) : null),
@@ -2865,9 +3988,19 @@ export default class MindMapPlugin extends Plugin {
       setIcon: (el, name) => setIcon(el, name),
       dailyNote: () => dailyNote(this.app),
       // 节点表格的加密格子：用 gogoga Table 的主密码会话（两边共用主密码、一起锁定）；没装、没开就只能看到 ••••••
-      tableSecrets: () => (this.app as unknown as { plugins?: { plugins?: Record<string, { secrets?: SecretBox | null } | undefined> } }).plugins?.plugins?.["gogoga-table"]?.secrets ?? null,
+      tableSecrets: () =>
+        (
+          this.app as unknown as {
+            plugins?: { plugins?: Record<string, { secrets?: SecretBox | null } | undefined> };
+          }
+        ).plugins?.plugins?.["gogoga-table"]?.secrets ?? null,
       confirm: (message, ok) => confirmBox(this.app, message, ok, t("customTheme.cancel")),
-      listTags: () => Object.keys((this.app.metadataCache as unknown as { getTags?: () => Record<string, number> }).getTags?.() ?? {}).map((x) => x.replace(/^#/, "")),
+      listTags: () =>
+        Object.keys(
+          (
+            this.app.metadataCache as unknown as { getTags?: () => Record<string, number> }
+          ).getTags?.() ?? {},
+        ).map((x) => x.replace(/^#/, "")),
       openLink: (href, internal, ev) => {
         if (!internal) {
           window.open(href, "_blank");
@@ -2876,29 +4009,47 @@ export default class MindMapPlugin extends Plugin {
         // ⌘ 点新标签页、⌘⌥ 点右侧分屏……照 Obsidian 的习惯；不按修饰键时按设置
         const mod = Keymap.isModEvent(ev);
         const sp = sourcePath();
-        if (!mod && this.revealInOpenPdf(href, sp)) return;
-        if (!mod && this.settings.linkReuseOpen && this.revealInOpenLeaf(href, sp)) return;
+        if (!mod && this.revealInOpenPdf(href, sp)) {
+          return;
+        }
+        if (!mod && this.settings.linkReuseOpen && this.revealInOpenLeaf(href, sp)) {
+          return;
+        }
         void (async () => {
           // 链到还不存在的笔记：按设置「从脑图新建的笔记放在」先建好，再照常打开
           await this.ensureLinkTarget(href, sp);
-          if (mod === "split" || (!mod && this.settings.linkOpen === "split")) await this.openInLinkSplit(href, sp);
-          else await this.app.workspace.openLinkText(href, sp, mod || (this.settings.linkOpen === "tab" ? "tab" : false));
+          if (mod === "split" || (!mod && this.settings.linkOpen === "split")) {
+            await this.openInLinkSplit(href, sp);
+          } else {
+            await this.app.workspace.openLinkText(
+              href,
+              sp,
+              mod || (this.settings.linkOpen === "tab" ? "tab" : false),
+            );
+          }
         })();
       },
       linkContextMenu: (ev, linktext, extra) => {
         const menu = new Menu();
-        for (const x of extra)
+        for (const x of extra) {
           menu.addItem((item) => {
             item
               .setSection(x.warning ? "danger" : "action")
               .setTitle(x.title)
               .setIcon(x.icon)
               .onClick(() => x.run());
-            if (x.warning) item.setWarning(true);
+            if (x.warning) {
+              item.setWarning(true);
+            }
           });
+        }
         // Obsidian 给链接右键用的内部方法：菜单和笔记里一模一样，别的插件加的项也在；没有就只放 extra
-        const ws = this.app.workspace as unknown as { handleLinkContextMenu?: (menu: Menu, linktext: string, sourcePath: string) => boolean };
-        if (linktext) ws.handleLinkContextMenu?.(menu, linktext, sourcePath());
+        const ws = this.app.workspace as unknown as {
+          handleLinkContextMenu?: (menu: Menu, linktext: string, sourcePath: string) => boolean;
+        };
+        if (linktext) {
+          ws.handleLinkContextMenu?.(menu, linktext, sourcePath());
+        }
         menu.showAtMouseEvent(ev);
       },
       deleteLinkedFile: async (linktext) => {
@@ -2907,7 +4058,14 @@ export default class MindMapPlugin extends Plugin {
       },
       hoverLink: hoverParent
         ? (event, linktext, targetEl) => {
-            this.app.workspace.trigger("hover-link", { event, source: HOVER_SOURCE, hoverParent, targetEl, linktext, sourcePath: sourcePath() });
+            this.app.workspace.trigger("hover-link", {
+              event,
+              source: HOVER_SOURCE,
+              hoverParent,
+              targetEl,
+              linktext,
+              sourcePath: sourcePath(),
+            });
           }
         : undefined,
       listLinkTargets: () =>
@@ -2923,9 +4081,15 @@ export default class MindMapPlugin extends Plugin {
       pickNote: (suggested) =>
         new Promise<string | null>((resolve) => {
           new NotePickerModal(this.app, suggested, (item) => {
-            if (!item) return resolve(null);
-            if (item.kind === "file") return resolve(item.file.basename);
-            void this.createLinkedNote(item.name, sourcePath()).then((f) => resolve(f ? f.basename : null));
+            if (!item) {
+              return resolve(null);
+            }
+            if (item.kind === "file") {
+              return resolve(item.file.basename);
+            }
+            void this.createLinkedNote(item.name, sourcePath()).then((f) =>
+              resolve(f ? f.basename : null),
+            );
           }).open();
         }),
     };
@@ -2935,18 +4099,32 @@ export default class MindMapPlugin extends Plugin {
   private async newNoteFolder(sourcePath: string): Promise<TFolder> {
     const fallback = this.app.fileManager.getNewFileParent(sourcePath);
     const mode = this.settings.newNoteFolder;
-    if (mode === "default") return fallback;
+    if (mode === "default") {
+      return fallback;
+    }
     const map = this.app.vault.getAbstractFileByPath(sourcePath);
     const parent = map instanceof TFile ? map.parent : null;
     let path = "";
-    if (mode === "map") path = parent?.path ?? "/";
-    else if (mode === "mapSub") path = map instanceof TFile ? joinPath(parent?.path ?? "", map.basename) : "";
-    else path = normalizePath(this.settings.newNoteFolderPath.trim() || "/");
-    if (!path) return fallback;
-    if (path === "/") return this.app.vault.getRoot();
+    if (mode === "map") {
+      path = parent?.path ?? "/";
+    } else if (mode === "mapSub") {
+      path = map instanceof TFile ? joinPath(parent?.path ?? "", map.basename) : "";
+    } else {
+      path = normalizePath(this.settings.newNoteFolderPath.trim() || "/");
+    }
+    if (!path) {
+      return fallback;
+    }
+    if (path === "/") {
+      return this.app.vault.getRoot();
+    }
     const hit = this.app.vault.getAbstractFileByPath(path);
-    if (hit instanceof TFolder) return hit;
-    if (hit) return fallback;
+    if (hit instanceof TFolder) {
+      return hit;
+    }
+    if (hit) {
+      return fallback;
+    }
     try {
       return await this.app.vault.createFolder(path);
     } catch {
@@ -2959,15 +4137,27 @@ export default class MindMapPlugin extends Plugin {
    * 跟随 Obsidian 时不管（交给 Obsidian 照常新建）；链接写了文件夹路径、或者链的不是 Markdown 时也不管
    */
   private async ensureLinkTarget(href: string, sourcePath: string): Promise<void> {
-    if (this.settings.newNoteFolder === "default") return;
+    if (this.settings.newNoteFolder === "default") {
+      return;
+    }
     const { path } = parseLinktext(href);
-    if (!path || path.includes("/") || this.app.metadataCache.getFirstLinkpathDest(path, sourcePath)) return;
+    if (
+      !path ||
+      path.includes("/") ||
+      this.app.metadataCache.getFirstLinkpathDest(path, sourcePath)
+    ) {
+      return;
+    }
     const ext = /\.([^./]+)$/.exec(path)?.[1];
-    if (ext && ext.toLowerCase() !== "md") return;
+    if (ext && ext.toLowerCase() !== "md") {
+      return;
+    }
     const name = path.replace(/\.md$/i, "");
     const folder = await this.newNoteFolder(sourcePath);
     const file = joinPath(folder.path, `${name}.md`);
-    if (this.app.vault.getAbstractFileByPath(file)) return;
+    if (this.app.vault.getAbstractFileByPath(file)) {
+      return;
+    }
     try {
       await this.app.vault.create(file, "");
     } catch (e) {
@@ -2981,29 +4171,47 @@ export default class MindMapPlugin extends Plugin {
    */
   private revealInOpenLeaf(href: string, sourcePath: string): boolean {
     const { path, subpath } = parseLinktext(href);
-    if (!path) return false;
+    if (!path) {
+      return false;
+    }
     const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
-    if (!file) return false;
+    if (!file) {
+      return false;
+    }
     const origin = this.app.workspace.getActiveViewOfType(ItemView)?.leaf;
     // 链到自己这篇（[[本篇#标题]]）：留在原地，照常滚过去
-    if ((origin?.view as { file?: TFile } | undefined)?.file?.path === file.path) return false;
+    if ((origin?.view as { file?: TFile } | undefined)?.file?.path === file.path) {
+      return false;
+    }
     const open: WorkspaceLeaf[] = [];
     this.app.workspace.iterateAllLeaves((l) => {
-      if (l !== origin && (l.view as { file?: TFile }).file?.path === file.path) open.push(l);
+      if (l !== origin && (l.view as { file?: TFile }).file?.path === file.path) {
+        open.push(l);
+      }
     });
     const leaf = open.find((l) => l.view.getViewType() === VIEW_TYPE_MINDMAP) ?? open[0];
-    if (!leaf) return false;
+    if (!leaf) {
+      return false;
+    }
     void this.app.workspace.revealLeaf(leaf);
-    if (subpath) leaf.view.setEphemeralState({ subpath });
-    if (origin && leaf.parent !== origin.parent) this.focusAfterLinkSplit(origin, leaf);
-    else this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    if (subpath) {
+      leaf.view.setEphemeralState({ subpath });
+    }
+    if (origin && leaf.parent !== origin.parent) {
+      this.focusAfterLinkSplit(origin, leaf);
+    } else {
+      this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    }
     return true;
   }
 
   /** 在右侧分屏打开链接以后，焦点放哪：设置打开时给笔记，否则回到脑图（方便接着加节点） */
   private focusAfterLinkSplit(origin: WorkspaceLeaf | undefined, leaf: WorkspaceLeaf): void {
-    if (this.settings.linkFocusNote) this.app.workspace.setActiveLeaf(leaf, { focus: true });
-    else if (origin) this.app.workspace.setActiveLeaf(origin, { focus: true });
+    if (this.settings.linkFocusNote) {
+      this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    } else if (origin) {
+      this.app.workspace.setActiveLeaf(origin, { focus: true });
+    }
   }
 
   /** 从节点新建笔记：按设置放在对应的文件夹，已存在就直接复用，并在右侧分栏打开 */
@@ -3019,7 +4227,9 @@ export default class MindMapPlugin extends Plugin {
         return null;
       }
     }
-    if (!(file instanceof TFile)) return null;
+    if (!(file instanceof TFile)) {
+      return null;
+    }
     const origin = this.app.workspace.getActiveViewOfType(ItemView)?.leaf;
     const leaf = this.linkSplit(origin);
     await leaf.openFile(file, { active: false });
@@ -3034,8 +4244,12 @@ export default class MindMapPlugin extends Plugin {
   private linkSplit(origin?: WorkspaceLeaf): WorkspaceLeaf {
     let alive = false;
     const prev = this.linkLeaf;
-    if (prev && prev !== origin) this.app.workspace.iterateAllLeaves((l) => (alive ||= l === prev));
-    if (alive && prev) return prev;
+    if (prev && prev !== origin) {
+      this.app.workspace.iterateAllLeaves((l) => (alive ||= l === prev));
+    }
+    if (alive && prev) {
+      return prev;
+    }
     const leaf = this.app.workspace.getLeaf("split", "vertical");
     this.linkLeaf = leaf;
     return leaf;
@@ -3060,7 +4274,10 @@ export default class MindMapPlugin extends Plugin {
 interface BlockTarget {
   sourcePath: string;
   hint: { lineStart: number; lineEnd: number } | null;
-  card: { canvas: { requestSave(): void }; node: { text: string; setText(text: string): void } } | null;
+  card: {
+    canvas: { requestSave(): void };
+    node: { text: string; setText(text: string): void };
+  } | null;
   view: MarkdownView | null;
 }
 
@@ -3091,12 +4308,25 @@ function joinPath(folder: string, name: string): string {
 function fixNestedSubmenu(menu: Menu): void {
   type Item = { submenu?: Menu; disabled?: boolean };
   type Soon = ((item: Item) => void) & { cancel: () => void };
-  const m = menu as unknown as { openSubmenu?: (item: Item) => void; openSubmenuSoon?: Soon; closeSubmenu?: () => void; currentSubmenu?: Menu | null };
+  const m = menu as unknown as {
+    openSubmenu?: (item: Item) => void;
+    openSubmenuSoon?: Soon;
+    closeSubmenu?: () => void;
+    currentSubmenu?: Menu | null;
+  };
   const open = m.openSubmenu;
   const close = m.closeSubmenu;
-  if (typeof open !== "function" || typeof close !== "function" || typeof m.openSubmenuSoon?.cancel !== "function") return;
+  if (
+    typeof open !== "function" ||
+    typeof close !== "function" ||
+    typeof m.openSubmenuSoon?.cancel !== "function"
+  ) {
+    return;
+  }
   const fixed = (item: Item) => {
-    if (m.currentSubmenu && item.submenu && m.currentSubmenu !== item.submenu && !item.disabled) close.call(menu);
+    if (m.currentSubmenu && item.submenu && m.currentSubmenu !== item.submenu && !item.disabled) {
+      close.call(menu);
+    }
     open.call(menu, item);
   };
   let timer = 0;

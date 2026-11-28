@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { preserveFormat } from "@/src/markdown/merge";
 
-const parse = (t: string) => parseMarkdown(t, {  });
+const parse = (t: string) => parseMarkdown(t, {});
 
 // Linter 这类插件会在标题后面自动加一个空行：标题和它的标记行之间隔了空行
 const LINTED = "# T\n\n## 甲\n\n%%color:#f9a3a3,rel:r1%%\n\n备注文字\n\n## 乙\n\n%%id:r1%%\n";
@@ -20,11 +20,17 @@ test("标题和标记行之间隔了空行：标记照样认（关联线、颜�
 
 test("隔了空行的标记行写回时照样空行，文件一个字不变", () => {
   assert.equal(serializeMarkdown(parse(LINTED)), LINTED);
-  assert.equal(preserveFormat(LINTED, serializeMarkdown(parse(LINTED)), (t) => serializeMarkdown(parse(t))), LINTED);
+  assert.equal(
+    preserveFormat(LINTED, serializeMarkdown(parse(LINTED)), (t) => serializeMarkdown(parse(t))),
+    LINTED,
+  );
   // 改了别处（乙改名）：甲那段空行照样保留
   const d = parse(LINTED);
   d.root.children[1].text = "乙二";
-  assert.equal(preserveFormat(LINTED, serializeMarkdown(d), (t) => serializeMarkdown(parse(t))), LINTED.replace("## 乙", "## 乙二"));
+  assert.equal(
+    preserveFormat(LINTED, serializeMarkdown(d), (t) => serializeMarkdown(parse(t))),
+    LINTED.replace("## 乙", "## 乙二"),
+  );
 });
 
 test("未知注释保留在 source 指令尾，不产生属性", () => {

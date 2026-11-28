@@ -1,5 +1,35 @@
 /** themes 能力的具名入口。 */
-export { CUSTOM_PREFIX, PREVIEW_ID, SPACING_LAYOUT, setCustomThemes, getCustomThemes, setPreviewTheme, getCustomTheme, normalizeCustomTheme, alignedTiers, newCustomThemeId, toHex, darkVariant, customThemeCss, tierOf } from "./custom-theme";
+export {
+  CUSTOM_PREFIX,
+  PREVIEW_ID,
+  SPACING_LAYOUT,
+  setCustomThemes,
+  getCustomThemes,
+  setPreviewTheme,
+  getCustomTheme,
+  normalizeCustomTheme,
+  alignedTiers,
+  newCustomThemeId,
+  toHex,
+  darkVariant,
+  customThemeCss,
+  tierOf,
+} from "./custom-theme";
 export type { Spacing, TierStyle, CustomTheme } from "./custom-theme";
-export { EDGE_STYLES, isEdgeStyle, edgeFromFrontmatter, isUnderlineAt, THEMES, THEME_LIST, resolveTheme, baseThemeOf, isThemeId, themeIds, themeShortLabel, themeLabel, isThemeName, BRANCH_COLOR_COUNT } from "./theme";
+export {
+  EDGE_STYLES,
+  isEdgeStyle,
+  edgeFromFrontmatter,
+  isUnderlineAt,
+  THEMES,
+  THEME_LIST,
+  resolveTheme,
+  baseThemeOf,
+  isThemeId,
+  themeIds,
+  themeShortLabel,
+  themeLabel,
+  isThemeName,
+  BRANCH_COLOR_COUNT,
+} from "./theme";
 export type { ThemeName, EdgeStyle, EdgeOptions, Theme, ThemeId } from "./theme";

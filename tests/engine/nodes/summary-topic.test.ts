@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lineOfPath, parseClipboard, parseMarkdown, pathAtLine, serializeMarkdown, subtreeToList } from "@/src/markdown";
+import {
+  lineOfPath,
+  parseClipboard,
+  parseMarkdown,
+  pathAtLine,
+  serializeMarkdown,
+  subtreeToList,
+} from "@/src/markdown";
 import {
   addSibling,
   cloneTree,
@@ -182,7 +189,10 @@ test("删概要主题：只去掉这个概要，括住的兄弟不动", () => {
   const pad = doc.root.children[0].children[0];
   removeNode(pad.children[0].summary!.topic!);
   assert.equal(pad.children[0].summary, undefined);
-  assert.equal(serializeMarkdown(doc), LIST.replace(/\t- 注意事项[^\n]*\n\t\t- 钱注意安全\n\t\t- 人注意安全\n/, ""));
+  assert.equal(
+    serializeMarkdown(doc),
+    LIST.replace(/\t- 注意事项[^\n]*\n\t\t- 钱注意安全\n\t\t- 人注意安全\n/, ""),
+  );
 });
 
 test("删起始节点：概要交给下一个兄弟；括住的全删了，概要主题留下当普通节点", () => {
@@ -195,7 +205,10 @@ test("删起始节点：概要交给下一个兄弟；括住的全删了，概�
   removeNode(pad.children[0]);
   assert.deepEqual(kids(pad), ["注意事项"]);
   assert.ok(!isSummaryTopic(pad.children[0]));
-  assert.equal(serializeMarkdown(doc), LIST.replace("\t- 垫1\n\t- 垫2\n", "").replace(" %%summaryTopic:2%%", ""));
+  assert.equal(
+    serializeMarkdown(doc),
+    LIST.replace("\t- 垫1\n\t- 垫2\n", "").replace(" %%summaryTopic:2%%", ""),
+  );
 });
 
 test("只删起始节点本身：概要交给接上来的第一个子节点，范围跟着变大", () => {
@@ -221,7 +234,10 @@ test("隐藏起始节点：概要交给下一个兄弟，概要主题不丢", ()
 	- 子
 `);
   hideNode(doc.root.children[0]);
-  assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n\t%%hidden:1%%\n- b\n- 主题\n\t%%summaryTopic:1%%\n\t- 子\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# 根\n\n- a\n\t%%hidden:1%%\n- b\n- 主题\n\t%%summaryTopic:1%%\n\t- 子\n",
+  );
 });
 
 test("概要主题不能当兄弟用：不能挪、不能加兄弟", () => {
@@ -237,7 +253,10 @@ test("往概要主题下面挪节点、在下面加子节点都照常", () => {
   const t = doc.root.children[0].children[0].children[0].summary!.topic!;
   const lamp = doc.root.children[0].children[1];
   assert.ok(moveNode(lamp, t, 2, doc.style));
-  assert.equal(serializeMarkdown(doc), LIST.replace("- 头灯\n", "").replace("\t\t- 人注意安全\n", "\t\t- 人注意安全\n\t\t- 头灯\n"));
+  assert.equal(
+    serializeMarkdown(doc),
+    LIST.replace("- 头灯\n", "").replace("\t\t- 人注意安全\n", "\t\t- 人注意安全\n\t\t- 头灯\n"),
+  );
 });
 
 test("改概要范围：概要主题跟着挪到新范围后面", () => {
@@ -263,14 +282,20 @@ test("插入父节点：括住的被收进去，概要主题跟着范围走", ()
 `);
   insertParents([doc.root.children[0], doc.root.children[1]], doc.style);
   doc.root.children[0].text = "新";
-  assert.equal(serializeMarkdown(doc), "# 根\n\n- 新\n\t- a\n\t- b\n- 主题\n\t%%summaryTopic:1%%\n- c\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# 根\n\n- 新\n\t- a\n\t- b\n- 主题\n\t%%summaryTopic:1%%\n- c\n",
+  );
 });
 
 test("复制：父节点带着概要主题；单独复制概要主题是普通节点", () => {
   const doc = parseMarkdown(LIST);
   const pad = doc.root.children[0].children[0];
   const copied = subtreeToList(pad);
-  assert.equal(copied, "- 防潮垫\n\t- 垫1\n\t- 垫2\n\t- 注意事项 %%summaryTopic:2%%\n\t\t- 钱注意安全\n\t\t- 人注意安全\n");
+  assert.equal(
+    copied,
+    "- 防潮垫\n\t- 垫1\n\t- 垫2\n\t- 注意事项 %%summaryTopic:2%%\n\t\t- 钱注意安全\n\t\t- 人注意安全\n",
+  );
   const pasted = parseClipboard(copied);
   assert.equal(pasted[0].children[0].summary?.topic?.text, "注意事项");
   assert.equal(subtreeToList(pasted[0]), copied);

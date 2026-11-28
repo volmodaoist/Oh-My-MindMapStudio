@@ -63,9 +63,12 @@ export class StrokeHits {
   readonly ids = new Set<string>();
   private cells = new Map<string, StrokeTarget[]>();
 
-  constructor(targets: StrokeTarget[], private cellSize = 128) {
+  constructor(
+    targets: StrokeTarget[],
+    private cellSize = 128,
+  ) {
     for (const rect of targets) {
-      this.visit(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h, key => {
+      this.visit(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h, (key) => {
         const cell = this.cells.get(key) ?? [];
         cell.push(rect);
         this.cells.set(key, cell);
@@ -77,18 +80,24 @@ export class StrokeHits {
   add(a: StrokePoint, b: StrokePoint): string[] {
     const added: string[] = [];
     const checked = new Set<string>();
-    this.visit(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y), key => {
-      for (const rect of this.cells.get(key) ?? []) {
-        if (checked.has(rect.id) || this.ids.has(rect.id)) {
-          continue;
+    this.visit(
+      Math.min(a.x, b.x),
+      Math.min(a.y, b.y),
+      Math.max(a.x, b.x),
+      Math.max(a.y, b.y),
+      (key) => {
+        for (const rect of this.cells.get(key) ?? []) {
+          if (checked.has(rect.id) || this.ids.has(rect.id)) {
+            continue;
+          }
+          checked.add(rect.id);
+          if (crossesRect(a, b, rect)) {
+            this.ids.add(rect.id);
+            added.push(rect.id);
+          }
         }
-        checked.add(rect.id);
-        if (crossesRect(a, b, rect)) {
-          this.ids.add(rect.id);
-          added.push(rect.id);
-        }
-      }
-    });
+      },
+    );
     return added;
   }
 
@@ -111,7 +120,10 @@ export class StrokeTrail {
   private frame = 0;
   private origin: DOMRect;
 
-  constructor(private host: HTMLElement, action: StrokeAction) {
+  constructor(
+    private host: HTMLElement,
+    action: StrokeAction,
+  ) {
     const ns = "http://www.w3.org/2000/svg";
     const doc = host.ownerDocument;
     this.origin = host.getBoundingClientRect();
@@ -153,7 +165,9 @@ export class StrokeTrail {
   }
 
   private paint(): void {
-    const d = this.points.map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`).join(" ");
+    const d = this.points
+      .map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`)
+      .join(" ");
     this.path.setAttribute("d", d);
     this.core.setAttribute("d", d);
     const last = this.points.at(-1);

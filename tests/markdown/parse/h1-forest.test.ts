@@ -5,9 +5,14 @@ import { documentFromCanvas, documentToCanvas } from "@/src/engine/nodes";
 import { parseDocument, serializeDocument } from "@/src/markdown";
 
 test("每个 H1 是真实根，双链原文、显示文本和属性同次解析", () => {
-  const doc = parseDocument("# 学习 [[React笔记|React]]\n%%id:r1,side:left,fold:1%%\n\n## Hooks\n\n# Vue\n%%pos:700,150%%\n\n- 组件\n");
+  const doc = parseDocument(
+    "# 学习 [[React笔记|React]]\n%%id:r1,side:left,fold:1%%\n\n## Hooks\n\n# Vue\n%%pos:700,150%%\n\n- 组件\n",
+  );
   const roots = documentRoots(doc);
-  assert.deepEqual(roots.map(n => n.data.text), ["学习 React", "Vue"]);
+  assert.deepEqual(
+    roots.map((n) => n.data.text),
+    ["学习 React", "Vue"],
+  );
   assert.equal(roots[0].data.source.raw, "学习 [[React笔记|React]]\n%%id:r1,side:left,fold:1%%");
   assert.deepEqual(roots[0].data.attrs, { id: "r1", side: "left", fold: true });
   assert.deepEqual(roots[1].data.attrs.pos, { x: 700, y: 150 });
@@ -16,14 +21,19 @@ test("每个 H1 是真实根，双链原文、显示文本和属性同次解析"
 });
 
 test("无 H1 保持正文，代码、公式和注释中的伪标题不会创建树", () => {
-  const src = "## 原有子标题\n- 项目\n\n````tab\n# 代码主题\n```sh\n# shell\n```\n````\n\n$$\n# math\n$$\n\n%%\n# hidden\n%%\n";
+  const src =
+    "## 原有子标题\n- 项目\n\n````tab\n# 代码主题\n```sh\n# shell\n```\n````\n\n$$\n# math\n$$\n\n%%\n# hidden\n%%\n";
   const doc = parseDocument(src);
   assert.deepEqual(documentRoots(doc), []);
   assert.equal(serializeDocument(doc), src);
 });
 
 test("未编辑的单树和多树逐字往返，包括 CRLF、空白和无末尾换行", () => {
-  for (const src of ["# A  \n\n\n## B  \n", "引言\r\n\r\n# A\r\n## B\r\n\r\n# C\r\n", "---\nMindmap: Mindmap\n---\n\n# A\n%%side:auto,fold:0%%\n\n# B"]) {
+  for (const src of [
+    "# A  \n\n\n## B  \n",
+    "引言\r\n\r\n# A\r\n## B\r\n\r\n# C\r\n",
+    "---\nMindmap: Mindmap\n---\n\n# A\n%%side:auto,fold:0%%\n\n# B",
+  ]) {
     assert.equal(serializeDocument(parseDocument(src)), src);
   }
 });

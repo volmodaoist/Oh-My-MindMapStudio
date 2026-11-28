@@ -8,9 +8,13 @@ export function headingTexts(src: string): string[] {
   let start = 0;
   if (lines[0] === "---") {
     const end = lines.findIndex((l, i) => i > 0 && /^---[ \t]*$/.test(l));
-    if (end > 0) start = end + 1;
+    if (end > 0) {
+      start = end + 1;
+    }
   }
-  return tokenize(lines.slice(start)).flatMap((t) => (t.t === "heading" ? [t.text.replace(/[ \t]+#+[ \t]*$/, "").trim()] : []));
+  return tokenize(lines.slice(start)).flatMap((t) =>
+    t.t === "heading" ? [t.text.replace(/[ \t]+#+[ \t]*$/, "").trim()] : [],
+  );
 }
 
 /**
@@ -22,9 +26,13 @@ export function strippedMarkerRenames(before: string, after: string): Map<string
   const now = new Set(headingTexts(after));
   const out = new Map<string, string>();
   for (const h of old) {
-    if (!h.includes("%%") || now.has(h)) continue;
+    if (!h.includes("%%") || now.has(h)) {
+      continue;
+    }
     const clean = h.replace(/[ \t]*%%(?:[^%]|%(?!%))*?%%[ \t]*$/, "").trim();
-    if (clean && clean !== h && now.has(clean)) out.set(h, clean);
+    if (clean && clean !== h && now.has(clean)) {
+      out.set(h, clean);
+    }
   }
   return out;
 }
@@ -34,10 +42,16 @@ export function lineOfPath(src: string, path: string, rule: RootRule = {}): numb
   const lines = new Map<MindNode, number>();
   const doc = parseMarkdown(src, { lines, ...rule });
   const node = findByPath(doc.root, path);
-  if (!node || node.virtual) return null;
+  if (!node || node.virtual) {
+    return null;
+  }
   const line = lines.get(node);
-  if (line !== undefined) return line;
-  if (node === doc.root) return doc.frontmatter ? doc.frontmatter.split("\n").length : 0;
+  if (line !== undefined) {
+    return line;
+  }
+  if (node === doc.root) {
+    return doc.frontmatter ? doc.frontmatter.split("\n").length : 0;
+  }
   return null;
 }
 
@@ -64,7 +78,12 @@ export function pathAtLine(src: string, line: number, rule: RootRule = {}): stri
 export function foldPlan(
   src: string,
   rule: RootRule = {},
-): { nodeLines: Set<number>; lineOf: Map<string, number>; folds: { from: number; to: number }[]; paths: string[] } {
+): {
+  nodeLines: Set<number>;
+  lineOf: Map<string, number>;
+  folds: { from: number; to: number }[];
+  paths: string[];
+} {
   const lines = new Map<MindNode, number>();
   parseMarkdown(src, { lines, ...rule });
   const text = src.split("\n");
@@ -72,28 +91,42 @@ export function foldPlan(
   const folds: { from: number; to: number }[] = [];
   const paths: string[] = [];
   for (const [node, from] of sorted) {
-    if (!node.folded || !node.parent || !node.children.length) continue;
+    if (!node.folded || !node.parent || !node.children.length) {
+      continue;
+    }
     // 分支到下一个不在它下面的节点为止；后面没有了就到文末
     const next = sorted.find(([n, l]) => l > from && n !== node && !isAncestor(node, n));
     let to = (next ? next[1] : text.length) - 1;
-    while (to > from && !text[to].trim()) to--;
-    if (to <= from) continue;
+    while (to > from && !text[to].trim()) {
+      to--;
+    }
+    if (to <= from) {
+      continue;
+    }
     folds.push({ from, to });
     paths.push(pathOf(node));
   }
   const lineOf = new Map<string, number>();
-  for (const [node, l] of sorted) lineOf.set(pathOf(node), l);
+  for (const [node, l] of sorted) {
+    lineOf.set(pathOf(node), l);
+  }
   return { nodeLines: new Set(lines.values()), lineOf, folds, paths };
 }
 
 /** 全局搜索打开文件时传的 { match: { content, matches: [[起, 止], …] } }：第一处匹配在第几行（从 0 数） */
 export function matchLine(state: unknown): number | null {
   const m = (state as { match?: { content?: unknown; matches?: unknown } } | null)?.match;
-  if (!m || typeof m.content !== "string" || !Array.isArray(m.matches)) return null;
+  if (!m || typeof m.content !== "string" || !Array.isArray(m.matches)) {
+    return null;
+  }
   const first = m.matches[0] as unknown;
   const from: unknown = Array.isArray(first) ? (first as unknown[])[0] : null;
-  if (typeof from !== "number" || from < 0 || from > m.content.length) return null;
+  if (typeof from !== "number" || from < 0 || from > m.content.length) {
+    return null;
+  }
   let line = 0;
-  for (let i = m.content.indexOf("\n"); i >= 0 && i < from; i = m.content.indexOf("\n", i + 1)) line++;
+  for (let i = m.content.indexOf("\n"); i >= 0 && i < from; i = m.content.indexOf("\n", i + 1)) {
+    line++;
+  }
   return line;
 }

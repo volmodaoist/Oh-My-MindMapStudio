@@ -16,8 +16,12 @@ function outlinerListEnd(text: string): number {
   let end = 0;
   for (let l = 0; l < lines.length; l++) {
     const line = lines[l];
-    if (!LIST_ITEM.test(line) && !INDENTED.test(line)) break;
-    if (line.length) end = l;
+    if (!LIST_ITEM.test(line) && !INDENTED.test(line)) {
+      break;
+    }
+    if (line.length) {
+      end = l;
+    }
   }
   let itemIndent = "";
   let notesIndent: string | null = null;
@@ -29,8 +33,16 @@ function outlinerListEnd(text: string): number {
       notesIndent = null;
     } else if (INDENTED.test(line)) {
       const indent = line.match(/^[ \t]+/)![0];
-      if (/^\s+$/.test(line) && (!line.startsWith(notesIndent ?? itemIndent) || (notesIndent === null && indent.length <= itemIndent.length))) return l - 1;
-      if (notesIndent === null) notesIndent = indent;
+      if (
+        /^\s+$/.test(line) &&
+        (!line.startsWith(notesIndent ?? itemIndent) ||
+          (notesIndent === null && indent.length <= itemIndent.length))
+      ) {
+        return l - 1;
+      }
+      if (notesIndent === null) {
+        notesIndent = indent;
+      }
     }
   }
   return end;
@@ -58,7 +70,10 @@ test("引用块备注、标注块备注、节点表格之后，整个列表在 O
   // 读回来结构和备注都不变，再写一遍一字不差
   const back = parseMarkdown(md, on);
   assert.equal(back.root.children[0].children[0].body, "备注一些内容");
-  assert.deepEqual(back.root.children[0].children.map((n) => n.text), ["子项1", "子项2", "子项3"]);
+  assert.deepEqual(
+    back.root.children[0].children.map((n) => n.text),
+    ["子项1", "子项2", "子项3"],
+  );
   assert.equal(serializeMarkdown(back), md);
 });
 
@@ -75,7 +90,7 @@ test("文件末尾的引用块备注后面不留空白行", () => {
 });
 
 test("复制节点：剪贴板里的标注块备注后面也是空白行，粘进别的列表不断开", () => {
-  const doc = parseMarkdown("- A\n\t- B\n", {  });
+  const doc = parseMarkdown("- A\n\t- B\n", {});
   doc.root.children[0].body = "- x";
   const md = subtreeToList(doc.root.children[0]);
   assert.equal(outlinerListEnd(md), lastLine(md), md);
@@ -87,5 +102,8 @@ test("旧文件里已经有的真正空行：没碰过的地方合并写回时�
   const doc = parseMarkdown(original, on);
   assert.equal(doc.root.children[0].body, "旧备注");
   doc.root.children[1].text = "乙改了";
-  assert.equal(preserveFormat(original, serializeMarkdown(doc), ser), "- 甲\n\t> 旧备注\n\n- 乙改了\n");
+  assert.equal(
+    preserveFormat(original, serializeMarkdown(doc), ser),
+    "- 甲\n\t> 旧备注\n\n- 乙改了\n",
+  );
 });

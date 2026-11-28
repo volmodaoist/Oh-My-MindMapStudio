@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lineOfPath, parseMarkdown, ParseOptions, pathAtLine, serializeMarkdown } from "@/src/markdown";
+import {
+  lineOfPath,
+  parseMarkdown,
+  ParseOptions,
+  pathAtLine,
+  serializeMarkdown,
+} from "@/src/markdown";
 import { preserveFormat } from "@/src/markdown/merge";
 import { countHidden, hideNode, MindNode, moveNode, removeNode, walk } from "@/src/engine/nodes";
 
@@ -8,7 +14,9 @@ const texts = (n: MindNode): string[] => n.children.map((c) => c.text);
 const find = (root: MindNode, text: string): MindNode => {
   let hit: MindNode | null = null;
   walk(root, (n) => {
-    if (!hit && n.text === text) hit = n;
+    if (!hit && n.text === text) {
+      hit = n;
+    }
   });
   assert.ok(hit, text);
   return hit;
@@ -141,5 +149,8 @@ test("编辑后保存只动改了的那一行：只认标题时改标题名、�
   // 显示隐藏节点时取消隐藏：只去掉那一处标记
   const doc3 = parseMarkdown(DOC, { showHidden: true });
   find(doc3.root, "秘密").hidden = false;
-  assert.equal(save(DOC, doc3, { showHidden: true }), DOC.replace("- 秘密 %%hidden:1%%\n", "- 秘密\n"));
+  assert.equal(
+    save(DOC, doc3, { showHidden: true }),
+    DOC.replace("- 秘密 %%hidden:1%%\n", "- 秘密\n"),
+  );
 });

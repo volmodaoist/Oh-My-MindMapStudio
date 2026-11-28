@@ -52,7 +52,10 @@ export interface CustomTheme {
 export const CUSTOM_PREFIX = "custom-";
 export const PREVIEW_ID = "custom-preview";
 
-export const SPACING_LAYOUT: Record<Spacing, { gapRoot: number; gapLevel: number; gapSibling: number; gapMain: number }> = {
+export const SPACING_LAYOUT: Record<
+  Spacing,
+  { gapRoot: number; gapLevel: number; gapSibling: number; gapMain: number }
+> = {
   compact: { gapRoot: 72, gapLevel: 26, gapSibling: 8, gapMain: 26 },
   normal: { gapRoot: 96, gapLevel: 36, gapSibling: 12, gapMain: 40 },
   loose: { gapRoot: 120, gapLevel: 50, gapSibling: 18, gapMain: 56 },
@@ -75,7 +78,9 @@ export function setPreviewTheme(theme: CustomTheme | null): void {
 }
 
 export function getCustomTheme(id: string): CustomTheme | undefined {
-  if (id === PREVIEW_ID) return preview ?? undefined;
+  if (id === PREVIEW_ID) {
+    return preview ?? undefined;
+  }
   return registry.find((t) => t.id === id);
 }
 
@@ -99,7 +104,9 @@ export function normalizeCustomTheme(theme: CustomTheme): CustomTheme {
 /** 哪几档开了同层对齐；不是自定义主题就没有 */
 export function alignedTiers(themeId: string): boolean[] | null {
   const th = getCustomTheme(themeId);
-  if (!th || !th.tiers.some((t) => t.align)) return null;
+  if (!th || !th.tiers.some((t) => t.align)) {
+    return null;
+  }
   return th.tiers.map((t) => t.align);
 }
 
@@ -131,10 +138,13 @@ function rgbToHsl([r, g, b]: [number, number, number]): [number, number, number]
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
+  if (max === min) {
+    return [0, 0, l];
+  }
   const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h =
+    max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h * 60, s, l];
 }
 
@@ -148,37 +158,60 @@ function hsl(h: number, s: number, l: number): string {
  */
 export function darkVariant(c: string, role: "fill" | "text" | "stroke"): string {
   const v = parseColor(c);
-  if (!v) return c;
+  if (!v) {
+    return c;
+  }
   const [h, s, l] = rgbToHsl(v);
-  if (role === "fill") return l > 0.55 ? hsl(h, s * 0.45, 0.16 + (1 - l) * 0.35) : c;
-  if (role === "text") return l < 0.5 ? hsl(h, Math.min(s, 0.25), 0.88) : c;
+  if (role === "fill") {
+    return l > 0.55 ? hsl(h, s * 0.45, 0.16 + (1 - l) * 0.35) : c;
+  }
+  if (role === "text") {
+    return l < 0.5 ? hsl(h, Math.min(s, 0.25), 0.88) : c;
+  }
   return l < 0.45 ? hsl(h, s * 0.7, 0.68) : c;
 }
 
 // ---------- 样式表 ----------
 
-function tierRules(sel: string, t: TierStyle, depth: number, theme: CustomTheme, dark: boolean): string {
+function tierRules(
+  sel: string,
+  t: TierStyle,
+  depth: number,
+  theme: CustomTheme,
+  dark: boolean,
+): string {
   const col = (c: string, role: "fill" | "text" | "stroke") => (dark ? darkVariant(c, role) : c);
   const node = `${sel} .gg-mm-node[data-depth="${depth}"]`;
   const out: string[] = [];
   if (!dark) {
-    const border = t.borderStyle === "none" || t.underline ? "none" : `${t.borderWidth}px ${t.borderStyle} ${t.borderColor}`;
+    const border =
+      t.borderStyle === "none" || t.underline
+        ? "none"
+        : `${t.borderWidth}px ${t.borderStyle} ${t.borderColor}`;
     out.push(
       `${node} { font-size: calc(${t.fontSize}px * var(--mm-font-scale, 1)); font-weight: ${t.bold ? 600 : 400}; font-style: ${t.italic ? "italic" : "normal"}; }`,
       `${node}:not(.is-underline) { border-radius: ${t.radius}px; border: ${border}; }`,
     );
     // 最大宽度管的是文字在哪儿换行；节点里的表格有自己的「节点里表格的最大宽度」设置，不受它限制（群友反馈：表格大时被卡在这里）
-    if (t.maxWidth) out.push(`${node}:not(.has-width):not(.has-table) { max-width: ${t.maxWidth}px; }`);
+    if (t.maxWidth) {
+      out.push(`${node}:not(.has-width):not(.has-table) { max-width: ${t.maxWidth}px; }`);
+    }
   } else if (t.borderStyle !== "none" && !t.underline) {
     out.push(`${node}:not(.is-underline) { border-color: ${col(t.borderColor, "stroke")}; }`);
   }
   // 彩虹分支打开时主主题用分支色填充，这里不抢
   const branchFill = theme.branchColors && depth === 1;
   if (!branchFill) {
-    out.push(`${node}:not(.has-color):not(.is-underline) { background: ${t.fill ? col(t.fill, "fill") : "transparent"}; color: ${col(t.color, "text")}; }`);
+    out.push(
+      `${node}:not(.has-color):not(.is-underline) { background: ${t.fill ? col(t.fill, "fill") : "transparent"}; color: ${col(t.color, "text")}; }`,
+    );
   }
   out.push(`${node}.is-underline:not(.has-color) { color: ${col(t.color, "text")}; }`);
-  if (depth > 0) out.push(`${sel} .mm-edge[data-depth="${depth}"] { stroke: ${col(t.lineColor, "stroke")}; stroke-width: ${t.lineWidth}px; }`);
+  if (depth > 0) {
+    out.push(
+      `${sel} .mm-edge[data-depth="${depth}"] { stroke: ${col(t.lineColor, "stroke")}; stroke-width: ${t.lineWidth}px; }`,
+    );
+  }
   return out.join("\n");
 }
 

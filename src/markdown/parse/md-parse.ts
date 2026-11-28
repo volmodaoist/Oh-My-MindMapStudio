@@ -1,15 +1,37 @@
 import { splitTrailingFootnotes, parseNodeSource } from "@/src/markdown/syntax";
 import { readSource, splitDocumentSource } from "./source-record";
-import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, nodeToCanvas, nodeFromCanvas, type MindNode } from "@/src/engine/nodes";
+import {
+  attachSummaryTopics,
+  orderedBullet,
+  walkAll,
+  fixTopics,
+  createNode,
+  stripHidden,
+  type DocStyle,
+  type MindDoc,
+  nodeToCanvas,
+  nodeFromCanvas,
+  type MindNode,
+} from "@/src/engine/nodes";
 import type { ParseOptions } from "./options";
 import { DEFAULT_STYLE, splitBlockId } from "@/src/markdown/syntax";
 import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax";
 import { unquoteListNote } from "@/src/markdown/syntax";
-import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax";
+import {
+  indentWidth,
+  leadingWs,
+  joinNote,
+  dedent,
+  trimBlankLines,
+  detectIndent,
+  mostCommon,
+} from "@/src/markdown/syntax";
 export function parseOutline(src: string, opts: ParseOptions = {}, fragment = false): MindDoc {
   const { content, footnotes } = splitTrailingFootnotes(src);
   const lines = content.replace(/\r\n?/g, "\n").split("\n");
-  if (lines.length && lines[lines.length - 1] === "") lines.pop();
+  if (lines.length && lines[lines.length - 1] === "") {
+    lines.pop();
+  }
 
   let frontmatter = "";
   let start = 0;
@@ -27,7 +49,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   const root = createNode({ parent: null, kind: "heading", level: 0 });
   const h1Count = tokens.filter((t) => t.t === "heading" && t.level === 1).length;
   const rootFromHeading = h1Count === 1;
-  const firstRoot = tokens.findIndex(t => t.t === "heading" && t.level === 1);
+  const firstRoot = tokens.findIndex((t) => t.t === "heading" && t.level === 1);
 
   const preamble: string[] = [];
   const headingStack: MindNode[] = [root];
@@ -59,7 +81,10 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   let headingTight = 0;
 
   for (let ti = 0; ti < tokens.length; ti++) {
-    if (!fragment && (firstRoot < 0 || ti < firstRoot)) { preamble.push(lines[start + ti]); continue; }
+    if (!fragment && (firstRoot < 0 || ti < firstRoot)) {
+      preamble.push(lines[start + ti]);
+      continue;
+    }
     let tok = tokens[ti];
     // CommonMark：不从 1 开始的有序列表、空的列表项不能打断段落，新开列表时紧跟在一行文字后面就只是那段文字的续行。
     // 不照这条认，删掉「1.」之后剩下的「2. 3.」挨着上面的文字写回，渲染出来列表就没了，我们却以为还是列表。
@@ -69,17 +94,29 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       tok = tokens[ti] = { t: "line", raw: tok.raw };
     }
     // 只把标题当节点：列表项就是普通的一行，跟着段落进标题的备注
-    if (tok.t === "list" && opts.headingsOnly) tok = tokens[ti] = { t: "line", raw: tok.raw };
+    if (tok.t === "list" && opts.headingsOnly) {
+      tok = tokens[ti] = { t: "line", raw: tok.raw };
+    }
     // tokenize 一行出一个 token，所以 token 序号加上 frontmatter 的行数就是源文本行号
     const lineNo = start + ti;
     if (tok.t === "heading") {
       if (afterNode) {
-        if (blankSinceNode) headingGaps++;
-        else headingTight++;
+        if (blankSinceNode) {
+          headingGaps++;
+        } else {
+          headingTight++;
+        }
       }
       const record = readSource(tok.text, ti, tokens);
       ti = record.end;
-      const parsed = nodeToCanvas({ data: parseNodeSource(record.raw, { kind: "heading", level: tok.level, bullet: "" }, root.id), children: [] });
+      const parsed = nodeToCanvas({
+        data: parseNodeSource(
+          record.raw,
+          { kind: "heading", level: tok.level, bullet: "" },
+          root.id,
+        ),
+        children: [],
+      });
       const { text } = parsed;
       const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
       const markerGap = record.gap;
@@ -113,11 +150,43 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         target = { node: root, buf: noteBuf };
         afterNode = false;
       } else {
-        while (headingStack.length > 1 && headingStack[headingStack.length - 1].level >= tok.level) headingStack.pop();
+        while (
+          headingStack.length > 1 &&
+          headingStack[headingStack.length - 1].level >= tok.level
+        ) {
+          headingStack.pop();
+        }
         const parent = headingStack[headingStack.length - 1];
-        const node = createNode({ parent, documentData: parsed.documentData, kind: "heading", level: tok.level, text, annotation: parsed.annotation, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic });
+        const node = createNode({
+          parent,
+          documentData: parsed.documentData,
+          kind: "heading",
+          level: tok.level,
+          text,
+          annotation: parsed.annotation,
+          color: marker.color,
+          folded: marker.folded,
+          box: marker.box,
+          summary: marker.summary,
+          width: marker.width,
+          side: marker.side,
+          layout: marker.layout,
+          review: marker.review,
+          reviewId: marker.reviewId,
+          float: marker.float,
+          callout: marker.callout,
+          calloutColor: marker.calloutColor,
+          hidden: marker.hidden,
+          table: marker.table,
+          numbered: marker.num,
+          anchor: marker.anchor,
+          rels: marker.rels,
+          topicSpan: marker.summaryTopic,
+        });
         node.documentData = { ...parsed.documentData!, uid: node.id };
-        if (markerGap) node.markerGap = markerGap;
+        if (markerGap) {
+          node.markerGap = markerGap;
+        }
         parent.children.push(node);
         headingStack.push(node);
         opts.lines?.set(node, lineNo);
@@ -135,17 +204,56 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
 
     if (tok.t === "list") {
       const indent = indentWidth(tok.ws);
-      while (listStack.length && listStack[listStack.length - 1].indent >= indent) listStack.pop();
-      const parent = listStack.length ? listStack[listStack.length - 1].node : headingStack[headingStack.length - 1];
+      while (listStack.length && listStack[listStack.length - 1].indent >= indent) {
+        listStack.pop();
+      }
+      const parent = listStack.length
+        ? listStack[listStack.length - 1].node
+        : headingStack[headingStack.length - 1];
       const { text: withoutId, blockId } = splitBlockId(tok.text);
       const record = readSource(withoutId, ti, tokens);
       ti = record.end;
-      const parsed = nodeToCanvas({ data: parseNodeSource(record.raw, { kind: "list", level: 0, bullet: tok.bullet }, "pending"), children: [] });
+      const parsed = nodeToCanvas({
+        data: parseNodeSource(
+          record.raw,
+          { kind: "list", level: 0, bullet: tok.bullet },
+          "pending",
+        ),
+        children: [],
+      });
       const { text } = parsed;
       const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
-      const node = createNode({ parent, kind: "list", level: 0, text, annotation: parsed.annotation, color: marker.color, folded: marker.folded, box: marker.box, summary: marker.summary, width: marker.width, side: marker.side, layout: marker.layout, review: marker.review, reviewId: marker.reviewId, float: marker.float, callout: marker.callout, calloutColor: marker.calloutColor, hidden: marker.hidden, table: marker.table, numbered: marker.num, anchor: marker.anchor, rels: marker.rels, topicSpan: marker.summaryTopic, bullet: tok.bullet, blockId });
+      const node = createNode({
+        parent,
+        kind: "list",
+        level: 0,
+        text,
+        annotation: parsed.annotation,
+        color: marker.color,
+        folded: marker.folded,
+        box: marker.box,
+        summary: marker.summary,
+        width: marker.width,
+        side: marker.side,
+        layout: marker.layout,
+        review: marker.review,
+        reviewId: marker.reviewId,
+        float: marker.float,
+        callout: marker.callout,
+        calloutColor: marker.calloutColor,
+        hidden: marker.hidden,
+        table: marker.table,
+        numbered: marker.num,
+        anchor: marker.anchor,
+        rels: marker.rels,
+        topicSpan: marker.summaryTopic,
+        bullet: tok.bullet,
+        blockId,
+      });
       node.documentData = { ...parsed.documentData!, uid: node.id };
-      if (/\S {2,}$/.test(tok.text)) node.hardBreak = true;
+      if (/\S {2,}$/.test(tok.text)) {
+        node.hardBreak = true;
+      }
       // 父节点的子节点后面先来了一段文字、接着又来列表项：那段文字夹在两个列表项之间，是这一项的前置段落
       const pending = tailBuf.get(parent);
       if (pending?.some((l) => l.trim() !== "")) {
@@ -157,9 +265,13 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       opts.lines?.set(node, lineNo);
       target = { node, buf: noteBuf };
       lastListItem = node;
-      if (tok.ws) indents.push(tok.ws);
+      if (tok.ws) {
+        indents.push(tok.ws);
+      }
       bullets.push(tok.bullet);
-      if (prevTokenWasHeading && blankBeforeList === null) blankBeforeList = blankSinceHeading;
+      if (prevTokenWasHeading && blankBeforeList === null) {
+        blankBeforeList = blankSinceHeading;
+      }
       prevWasBlank = false;
       prevTokenWasHeading = false;
       afterNode = true;
@@ -172,8 +284,12 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
     if (blank) {
       push(target, "");
       prevWasBlank = true;
-      if (prevTokenWasHeading) blankSinceHeading = true;
-      if (afterNode) blankSinceNode = true;
+      if (prevTokenWasHeading) {
+        blankSinceHeading = true;
+      }
+      if (afterNode) {
+        blankSinceNode = true;
+      }
       continue;
     }
     prevTokenWasHeading = false;
@@ -184,7 +300,9 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         // 紧跟在列表项后面的非空行：懒延续，归该项（能打断段落的块不算，见 interruptsParagraph）
         push({ node: lastListItem, buf: noteBuf }, raw);
       } else {
-        while (listStack.length && listStack[listStack.length - 1].indent >= indent) listStack.pop();
+        while (listStack.length && listStack[listStack.length - 1].indent >= indent) {
+          listStack.pop();
+        }
         if (listStack.length) {
           const item = listStack[listStack.length - 1].node;
           lastListItem = item;
@@ -206,21 +324,37 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   // 把缓冲区落到节点上
   const finalize = (node: MindNode) => {
     const n = noteBuf.get(node);
-    if (n) node.body = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
-    if (node.body && node.kind === "list" && opts.quoteListNotes) node.body = unquoteListNote(node.body);
+    if (n) {
+      node.body = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
+    }
+    if (node.body && node.kind === "list" && opts.quoteListNotes) {
+      node.body = unquoteListNote(node.body);
+    }
     // 列表项的 tail / lead 带着所在层的缩进，去掉；标题下的不缩进
-    const plain = (lines: string[], inList: boolean) => joinNote(inList ? dedent(trimBlankLines(lines)) : lines);
+    const plain = (lines: string[], inList: boolean) =>
+      joinNote(inList ? dedent(trimBlankLines(lines)) : lines);
     const t = tailBuf.get(node);
-    if (t) node.tail = plain(t, node.kind === "list");
+    if (t) {
+      node.tail = plain(t, node.kind === "list");
+    }
     const l = leadBuf.get(node);
-    if (l) node.lead = plain(l, node.parent?.kind === "list");
-    for (const c of node.children) finalize(c);
-    if (node.documentData) node.documentData = nodeFromCanvas(node).data;
+    if (l) {
+      node.lead = plain(l, node.parent?.kind === "list");
+    }
+    for (const c of node.children) {
+      finalize(c);
+    }
+    if (node.documentData) {
+      node.documentData = nodeFromCanvas(node).data;
+    }
   };
   finalize(root);
 
   if (!rootFromHeading) {
-    const minLevel = root.children.reduce((m, c) => (c.kind === "heading" ? Math.min(m, c.level) : m), 7);
+    const minLevel = root.children.reduce(
+      (m, c) => (c.kind === "heading" ? Math.min(m, c.level) : m),
+      7,
+    );
     root.level = minLevel === 7 ? 1 : minLevel - 1;
   }
   // 隐藏的节点摘出去（中心主题不算）；它们的行号也去掉，那几行算前面的节点。
@@ -230,20 +364,33 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   fixTopics(root);
   // 列表子节点全是有序列表（1. 2. 3.）的一组：这组带编号
   walkAll(root, (n) => {
-    if (n.numbered) return;
+    if (n.numbered) {
+      return;
+    }
     const lists = n.children.filter((c) => c.kind === "list");
-    if (lists.length && lists.every((c) => orderedBullet(c.bullet))) n.numbered = true;
+    if (lists.length && lists.every((c) => orderedBullet(c.bullet))) {
+      n.numbered = true;
+    }
   });
-  if (!opts.showHidden) stripHidden(root, (n) => opts.lines?.delete(n));
+  if (!opts.showHidden) {
+    stripHidden(root, (n) => opts.lines?.delete(n));
+  }
 
   const style: DocStyle = {
     ...DEFAULT_STYLE,
     ...opts.style,
     indent: detectIndent(indents) ?? opts.style?.indent ?? DEFAULT_STYLE.indent,
-    bullet: mostCommon(bullets.filter((b) => /^[-*+]$/.test(b))) ?? opts.style?.bullet ?? DEFAULT_STYLE.bullet,
-    blankBeforeList: blankBeforeList ?? opts.style?.blankBeforeList ?? DEFAULT_STYLE.blankBeforeList,
+    bullet:
+      mostCommon(bullets.filter((b) => /^[-*+]$/.test(b))) ??
+      opts.style?.bullet ??
+      DEFAULT_STYLE.bullet,
+    blankBeforeList:
+      blankBeforeList ?? opts.style?.blankBeforeList ?? DEFAULT_STYLE.blankBeforeList,
     // 一样多（或没有可比的）时保持插件原来的写法：空一行
-    blankBeforeHeading: headingGaps + headingTight ? headingGaps >= headingTight : (opts.style?.blankBeforeHeading ?? DEFAULT_STYLE.blankBeforeHeading),
+    blankBeforeHeading:
+      headingGaps + headingTight
+        ? headingGaps >= headingTight
+        : (opts.style?.blankBeforeHeading ?? DEFAULT_STYLE.blankBeforeHeading),
     headingsOnly: opts.headingsOnly || undefined,
     quoteListNotes: opts.quoteListNotes || undefined,
   };
@@ -254,5 +401,18 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   const rootOffset = originalLines.slice(0, start + firstRoot).join("").length;
   const bodyOffset = src.length - source.body.length;
   const rawPreamble = firstRoot > 0 ? src.slice(bodyOffset, rootOffset) : "";
-  return { root, source, ...(footnotes ? { footnotes } : {}), frontmatter, preamble: !fragment && firstRoot < 0 ? splitDocumentSource(content).body : !fragment ? rawPreamble : joinNote(preamble), rootFromHeading, style };
+  return {
+    root,
+    source,
+    ...(footnotes ? { footnotes } : {}),
+    frontmatter,
+    preamble:
+      !fragment && firstRoot < 0
+        ? splitDocumentSource(content).body
+        : !fragment
+          ? rawPreamble
+          : joinNote(preamble),
+    rootFromHeading,
+    style,
+  };
 }

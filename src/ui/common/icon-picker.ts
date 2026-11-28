@@ -12,13 +12,24 @@ export function storedValue(pick: PickedIcon): string {
   return pick.kind === "emoji" ? pick.value : `lucide:${bareId(pick.id)}`;
 }
 
-const RECOMMENDED = ["mindmap-tree", "lucide-network", "lucide-waypoints", "lucide-workflow", "lucide-list-tree", "lucide-git-fork", "lucide-brain"];
+const RECOMMENDED = [
+  "mindmap-tree",
+  "lucide-network",
+  "lucide-waypoints",
+  "lucide-workflow",
+  "lucide-list-tree",
+  "lucide-git-fork",
+  "lucide-brain",
+];
 
 /** 带搜索和预览的图标选择器；输入 emoji 时第一项直接用这个 emoji */
 export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
   private picked = false;
 
-  constructor(app: App, private onPick: (pick: PickedIcon | null) => void) {
+  constructor(
+    app: App,
+    private onPick: (pick: PickedIcon | null) => void,
+  ) {
     super(app);
     this.setPlaceholder(t("iconPicker.placeholder"));
     this.setInstructions([
@@ -73,7 +84,9 @@ export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
     }
     setIcon(preview, match.item.id);
     el.createSpan({ text: bareId(match.item.id), cls: "mm-icon-label" });
-    if (match.item.id === MINDMAP_ICON) el.createSpan({ text: t("iconPicker.builtIn"), cls: "mm-icon-tag" });
+    if (match.item.id === MINDMAP_ICON) {
+      el.createSpan({ text: t("iconPicker.builtIn"), cls: "mm-icon-tag" });
+    }
   }
 
   onChooseItem(item: PickedIcon): void {
@@ -85,7 +98,9 @@ export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
     super.onClose();
     // 选中建议时 Obsidian 先 close 再回调，等一拍再判定取消
     window.setTimeout(() => {
-      if (!this.picked) this.onPick(null);
+      if (!this.picked) {
+        this.onPick(null);
+      }
     }, 0);
   }
 }

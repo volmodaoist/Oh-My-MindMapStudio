@@ -62,7 +62,9 @@ export class InlineEditor {
       root: host.ownerDocument,
       state: EditorState.create({
         doc: text,
-        selection: opts.selectAll ? EditorSelection.single(0, text.length) : EditorSelection.cursor(text.length),
+        selection: opts.selectAll
+          ? EditorSelection.single(0, text.length)
+          : EditorSelection.cursor(text.length),
         extensions: [
           // 宿主的按键（回车提交、Esc、Tab、链接补全的上下键……）排在编辑器自己的按键前面
           Prec.highest(
@@ -77,17 +79,27 @@ export class InlineEditor {
               },
             }),
           ),
-          EditorView.inputHandler.of((_view, from, to, insert) => !!opts.onInput?.(from, to, insert)),
+          EditorView.inputHandler.of(
+            (_view, from, to, insert) => !!opts.onInput?.(from, to, insert),
+          ),
           history(),
           // 回车归宿主（提交）；能换行的用 Shift+Enter
-          keymap.of([...(opts.multiline ? [{ key: "Shift-Enter", run: insertFormatBreak }] : []), ...historyKeymap, ...defaultKeymap.filter((b) => b.key !== "Enter")]),
+          keymap.of([
+            ...(opts.multiline ? [{ key: "Shift-Enter", run: insertFormatBreak }] : []),
+            ...historyKeymap,
+            ...defaultKeymap.filter((b) => b.key !== "Enter"),
+          ]),
           EditorView.lineWrapping,
           scrollInsideEditor(),
           ...formatPreview("mm-ed", !!opts.hideSyntax),
           ...(opts.placeholder ? [placeholder(opts.placeholder)] : []),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) later(opts.onChange);
-            if (update.docChanged || update.selectionSet) later(opts.onSelect);
+            if (update.docChanged) {
+              later(opts.onChange);
+            }
+            if (update.docChanged || update.selectionSet) {
+              later(opts.onSelect);
+            }
           }),
           EditorView.domEventHandlers({
             // 组字中途不处理（Windows 输入法打「【」也走组字，中途把【【换成 [[ 会被输入法再补一个【），结束时补一次
@@ -99,8 +111,12 @@ export class InlineEditor {
               // 焦点挪到编辑框里的别处（CodeMirror 自己的元素）不算；挪到外面或者整个窗口失焦才算
               queueMicrotask(() => {
                 const doc = host.ownerDocument;
-                if (this.destroyed) return;
-                if (!doc.hasFocus() || !host.contains(doc.activeElement)) opts.onBlur?.();
+                if (this.destroyed) {
+                  return;
+                }
+                if (!doc.hasFocus() || !host.contains(doc.activeElement)) {
+                  opts.onBlur?.();
+                }
               });
               return false;
             },
@@ -116,12 +132,16 @@ export class InlineEditor {
       this.view.dom.addEventListener(
         "keydown",
         (ev) => {
-          if (ev.key !== "Enter" || !ev.shiftKey || ev.isComposing || ev.keyCode === 229) return;
+          if (ev.key !== "Enter" || !ev.shiftKey || ev.isComposing || ev.keyCode === 229) {
+            return;
+          }
           ev.stopPropagation();
           // 先问宿主（它看 defaultPrevented 判断处理没处理），再拦下浏览器和 CodeMirror 自己的处理
           const handled = !!opts.onKey?.(ev);
           ev.preventDefault();
-          if (!handled) insertFormatBreak(this.view);
+          if (!handled) {
+            insertFormatBreak(this.view);
+          }
         },
         true,
       );
@@ -140,21 +160,39 @@ export class InlineEditor {
     const { from, to } = view.state.selection.main;
     if (from !== to) {
       const link = pastedLink(view.state.sliceDoc(from, to), clip);
-      if (!link) return false;
-      view.dispatch({ changes: { from, to, insert: link }, selection: { anchor: from + link.length }, userEvent: "input.paste" });
+      if (!link) {
+        return false;
+      }
+      view.dispatch({
+        changes: { from, to, insert: link },
+        selection: { anchor: from + link.length },
+        userEvent: "input.paste",
+      });
       return true;
     }
-    if (!isWebUrl(clip)) return false;
+    if (!isWebUrl(clip)) {
+      return false;
+    }
     const url = clip.trim();
     const pending = this.linkTitle?.(url);
-    if (!pending) return false;
-    view.dispatch({ changes: { from, insert: url }, selection: { anchor: from + url.length }, userEvent: "input.paste" });
+    if (!pending) {
+      return false;
+    }
+    view.dispatch({
+      changes: { from, insert: url },
+      selection: { anchor: from + url.length },
+      userEvent: "input.paste",
+    });
     void pending.then((title) => {
-      if (!title || this.destroyed) return;
+      if (!title || this.destroyed) {
+        return;
+      }
       // 等标题的这一会儿可能又打了字：地址还在原处就换原处，否则找文字里唯一的那一处
       const doc = this.view.state.doc.toString();
       const at = doc.slice(from, from + url.length) === url ? from : doc.indexOf(url);
-      if (at < 0 || (at !== from && doc.indexOf(url, at + 1) >= 0)) return;
+      if (at < 0 || (at !== from && doc.indexOf(url, at + 1) >= 0)) {
+        return;
+      }
       const link = `[${title}](${linkDestination(url) ?? url})`;
       const sel = this.view.state.selection.main;
       const end = at + url.length;
@@ -212,9 +250,17 @@ export class InlineEditor {
   setText(next: string, selFrom: number, selTo = selFrom): void {
     const cur = this.text;
     let start = 0;
-    while (start < cur.length && start < next.length && cur[start] === next[start]) start++;
+    while (start < cur.length && start < next.length && cur[start] === next[start]) {
+      start++;
+    }
     let end = 0;
-    while (end < cur.length - start && end < next.length - start && cur[cur.length - 1 - end] === next[next.length - 1 - end]) end++;
+    while (
+      end < cur.length - start &&
+      end < next.length - start &&
+      cur[cur.length - 1 - end] === next[next.length - 1 - end]
+    ) {
+      end++;
+    }
     this.replace(start, cur.length - end, next.slice(start, next.length - end), selFrom, selTo);
   }
 
@@ -224,15 +270,31 @@ export class InlineEditor {
   }
 
   /** 选中文字在屏幕上的范围；没选或编辑框没焦点时为 null */
-  selectionRect(): { left: number; right: number; top: number; bottom: number; width: number } | null {
+  selectionRect(): {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width: number;
+  } | null {
     const { from, to, empty } = this.view.state.selection.main;
-    if (empty || !this.view.hasFocus) return null;
+    if (empty || !this.view.hasFocus) {
+      return null;
+    }
     const a = this.view.coordsAtPos(from, 1);
     const b = this.view.coordsAtPos(to, -1);
-    if (!a || !b) return null;
+    if (!a || !b) {
+      return null;
+    }
     const left = Math.min(a.left, b.left);
     const right = Math.max(a.right, b.right);
-    return { left, right, top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom), width: right - left };
+    return {
+      left,
+      right,
+      top: Math.min(a.top, b.top),
+      bottom: Math.max(a.bottom, b.bottom),
+      width: right - left,
+    };
   }
 
   /**
@@ -243,11 +305,17 @@ export class InlineEditor {
     const sel = this.view.state.selection.main;
     const len = this.view.state.doc.length;
     // 整段全选着（双击、F2 进来默认全选）也算：这时按上下本来也只是把全选收起来
-    if (sel.from === 0 && sel.to === len) return true;
-    if (!sel.empty) return false;
+    if (sel.from === 0 && sel.to === len) {
+      return true;
+    }
+    if (!sel.empty) {
+      return false;
+    }
     const head = this.view.coordsAtPos(sel.head, dir === "up" ? 1 : -1);
     const edge = this.view.coordsAtPos(dir === "up" ? 0 : len, dir === "up" ? 1 : -1);
-    if (!head || !edge) return true;
+    if (!head || !edge) {
+      return true;
+    }
     return Math.abs(head.top - edge.top) < 2;
   }
 
@@ -256,7 +324,9 @@ export class InlineEditor {
   }
 
   destroy(): void {
-    if (this.destroyed) return;
+    if (this.destroyed) {
+      return;
+    }
     this.destroyed = true;
     this.view.destroy();
     this.host.classList.remove("mm-has-editor");

@@ -14,12 +14,20 @@ export function tokenize(lines: string[]): Token[] {
   for (const raw of lines) {
     if (block) {
       out.push({ t: "line", raw });
-      if ((block === "math" && /^\s*\$\$\s*$/.test(raw)) || (block === "comment" && raw.includes("%%")) || (block === "html-comment" && raw.includes("-->"))) block = null;
+      if (
+        (block === "math" && /^\s*\$\$\s*$/.test(raw)) ||
+        (block === "comment" && raw.includes("%%")) ||
+        (block === "html-comment" && raw.includes("-->"))
+      ) {
+        block = null;
+      }
       continue;
     }
     const f = openCodeFence(raw);
     if (fence) {
-      if (closesCodeFence(raw, fence)) fence = null;
+      if (closesCodeFence(raw, fence)) {
+        fence = null;
+      }
       out.push({ t: "line", raw });
       continue;
     }
@@ -28,11 +36,19 @@ export function tokenize(lines: string[]): Token[] {
       out.push({ t: "line", raw });
       continue;
     }
-    if (/^\s*\$\$/.test(raw) || /^\s*%%/.test(raw) && !/%%.*%%/.test(raw) || /^\s*<!--/.test(raw)) {
+    if (
+      /^\s*\$\$/.test(raw) ||
+      (/^\s*%%/.test(raw) && !/%%.*%%/.test(raw)) ||
+      /^\s*<!--/.test(raw)
+    ) {
       out.push({ t: "line", raw });
-      if (/^\s*\$\$/.test(raw) && !/^\s*\$\$.*\S.*\$\$\s*$/.test(raw)) block = "math";
-      else if (/^\s*%%/.test(raw)) block = "comment";
-      else if (!raw.includes("-->")) block = "html-comment";
+      if (/^\s*\$\$/.test(raw) && !/^\s*\$\$.*\S.*\$\$\s*$/.test(raw)) {
+        block = "math";
+      } else if (/^\s*%%/.test(raw)) {
+        block = "comment";
+      } else if (!raw.includes("-->")) {
+        block = "html-comment";
+      }
       continue;
     }
     const h = HEADING_RE.exec(raw);
@@ -73,7 +89,13 @@ export function interruptsParagraph(line: string): boolean {
   return INTERRUPT_RE.test(line);
 }
 
-export function cannotInterrupt(tok: { bullet: string; text: string }, prev: Token | undefined): boolean {
+export function cannotInterrupt(
+  tok: { bullet: string; text: string },
+  prev: Token | undefined,
+): boolean {
   const afterText = prev?.t === "line" && prev.raw.trim() !== "" && !FENCE_RE.test(prev.raw);
-  return afterText && ((/^\d/.test(tok.bullet) && parseInt(tok.bullet, 10) !== 1) || tok.text.trim() === "");
+  return (
+    afterText &&
+    ((/^\d/.test(tok.bullet) && parseInt(tok.bullet, 10) !== 1) || tok.text.trim() === "")
+  );
 }

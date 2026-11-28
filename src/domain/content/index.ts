@@ -1,15 +1,38 @@
 /** content 能力的具名入口。 */
 export { applyFormat, clearFormat } from "./format-apply";
-export { HIGHLIGHT_COLORS, highlightColor, COLOR_OPEN_SRC, BG_OPEN_SRC, parseColorList, highlightOf, openTag, dropEmptyColors, applyInlineFormat } from "./format";
+export {
+  HIGHLIGHT_COLORS,
+  highlightColor,
+  COLOR_OPEN_SRC,
+  BG_OPEN_SRC,
+  parseColorList,
+  highlightOf,
+  openTag,
+  dropEmptyColors,
+  applyInlineFormat,
+} from "./format";
 export type { InlineFormat, FormatResult, HighlightColor } from "./format";
 export { bareId, iconIdOf, isEmojiValue, displayEmoji } from "./icon-value";
-export { formatSpans, revealed, guardHiddenMarks, balancedSlice, breakInsideFormats } from "./live-preview";
+export {
+  formatSpans,
+  revealed,
+  guardHiddenMarks,
+  balancedSlice,
+  breakInsideFormats,
+} from "./live-preview";
 export type { SpanKind, FormatSpan, TextEdit } from "./live-preview";
 export { NODE_COLORS, persistentColor } from "./node-colors";
 export { noteCardParts } from "./note-filter";
 export type { NoteCardFilter } from "./note-filter";
 export { formatLines } from "./note-lines";
-export { linkDestination, linkableLabel, pastedLink, isWebUrl, titleFromHtml, htmlCharset } from "./paste-link";
+export {
+  linkDestination,
+  linkableLabel,
+  pastedLink,
+  isWebUrl,
+  titleFromHtml,
+  htmlCharset,
+} from "./paste-link";
 export { plainText } from "./plain-text";
 export { parseCustomSplits, splitText, splitByPunctuation } from "./split";
 export type { SplitRule, SplitResult, CustomSplit } from "./split";

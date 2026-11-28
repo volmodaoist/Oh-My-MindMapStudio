@@ -19,23 +19,28 @@ test("多树的标题/列表正文与 JSON 批注分别解析，打开保持原�
 
 test("批注编辑只写指令，正文编辑只改正文，删除彼此独立", () => {
   const source = '# R\n%%note:"Initial"%%\n\nBody\n';
-  const doc = parseDocument(source), node = documentRoots(doc)[0];
+  const doc = parseDocument(source);
+  const node = documentRoots(doc)[0];
   node.data.attrs.note = "Updated\n**annotation**";
   const next = serializeDocument(doc);
   assert(next.includes('%%note:"Updated\\n**annotation**"%%'));
   assert.equal(documentRoots(parseDocument(next))[0].data.source.body, "Body");
   node.data.source.body = "New body";
-  const edited = serializeDocument(doc), parsed = documentRoots(parseDocument(edited))[0];
+  const edited = serializeDocument(doc);
+  const parsed = documentRoots(parseDocument(edited))[0];
   assert.equal(parsed.data.source.body, "New body");
   assert.equal(parsed.data.attrs.note, node.data.attrs.note);
   delete node.data.attrs.note;
   const deleted = serializeDocument(doc);
-  assert(!deleted.includes("%%note:")); assert(deleted.includes("New body"));
+  assert(!deleted.includes("%%note:"));
+  assert(deleted.includes("New body"));
 });
 
 test("空批注与非法 JSON 不清空正文，围栏内伪指令仍是代码", () => {
-  const source = '# R\n%%note:""%%\n\n```text\n%%note:"Code only"%%\n```\n\n# Second\n%%note:"unterminated%%\n\nKeep\n';
-  const doc = parseDocument(source), roots = documentRoots(doc);
+  const source =
+    '# R\n%%note:""%%\n\n```text\n%%note:"Code only"%%\n```\n\n# Second\n%%note:"unterminated%%\n\nKeep\n';
+  const doc = parseDocument(source);
+  const roots = documentRoots(doc);
   assert.equal(roots[0].data.attrs.note, undefined);
   assert(roots[0].data.source.body?.includes('%%note:"Code only"%%'));
   assert.equal(roots[1].data.attrs.note, undefined);

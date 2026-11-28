@@ -4,7 +4,7 @@ import { parseMarkdown, quoteListNote, serializeMarkdown, unquoteListNote } from
 
 // 设置「列表项下的备注写成引用块」：列表项的备注每行前加 > 写回，读的时候去掉一层
 const on = { quoteListNotes: true };
-const off = {  };
+const off = {};
 
 test("设置关着：读写和以前一样，> 原样算进备注", () => {
   const src = "# T\n\n- 甲\n\t> 引用一\n\t> 引用二\n- 乙\n\t普通备注\n";
@@ -17,14 +17,20 @@ test("设置关着：读写和以前一样，> 原样算进备注", () => {
 test("设置打开：写回时列表项备注每行前加 >，空行写成 >，后面空一行", () => {
   const doc = parseMarkdown("# T\n\n- 甲\n\t- 子\n- 乙\n", on);
   doc.root.children[0].body = "第一段\n第二行\n\n第二段";
-  assert.equal(serializeMarkdown(doc), "# T\n\n- 甲\n\t> 第一段\n\t> 第二行\n\t>\n\t> 第二段\n\t\n\t- 子\n- 乙\n");
+  assert.equal(
+    serializeMarkdown(doc),
+    "# T\n\n- 甲\n\t> 第一段\n\t> 第二行\n\t>\n\t> 第二段\n\t\n\t- 子\n- 乙\n",
+  );
 });
 
 test("设置打开：读进来去掉一层 >，再写一遍一字不差", () => {
   const src = "# T\n\n- 甲\n\t> 第一段\n\t> 第二行\n\t>\n\t> 第二段\n\t\n\t- 子\n- 乙\n";
   const doc = parseMarkdown(src, on);
   assert.equal(doc.root.children[0].body, "第一段\n第二行\n\n第二段");
-  assert.deepEqual(doc.root.children[0].children.map((n) => n.text), ["子"]);
+  assert.deepEqual(
+    doc.root.children[0].children.map((n) => n.text),
+    ["子"],
+  );
   assert.equal(serializeMarkdown(doc), src);
 });
 
@@ -63,9 +69,15 @@ test("合并写回后补空行：只补改过的引用块，没碰过的旧引�
   const { blankAfterQuotedNotes } = await import("@/src/markdown");
   const original = "- 甲\n\t旧备注\n- 乙\n\t> 手写的引用\n\t- 乙子\n";
   const merged = "- 甲\n\t> 旧备注，改了\n- 乙\n\t> 手写的引用\n\t- 乙子\n";
-  assert.equal(blankAfterQuotedNotes(merged, original), "- 甲\n\t> 旧备注，改了\n\t\n- 乙\n\t> 手写的引用\n\t- 乙子\n");
+  assert.equal(
+    blankAfterQuotedNotes(merged, original),
+    "- 甲\n\t> 旧备注，改了\n\t\n- 乙\n\t> 手写的引用\n\t- 乙子\n",
+  );
   // 后面紧跟的是新加的列表项也补
-  assert.equal(blankAfterQuotedNotes("- 甲\n\t> 引用\n- 新加的\n", "- 甲\n\t> 引用\n"), "- 甲\n\t> 引用\n\t\n- 新加的\n");
+  assert.equal(
+    blankAfterQuotedNotes("- 甲\n\t> 引用\n- 新加的\n", "- 甲\n\t> 引用\n"),
+    "- 甲\n\t> 引用\n\t\n- 新加的\n",
+  );
   // 代码块里不管
   assert.equal(blankAfterQuotedNotes("```\n\t> x\n- y\n```\n", ""), "```\n\t> x\n- y\n```\n");
 });
