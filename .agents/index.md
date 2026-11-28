@@ -586,6 +586,9 @@
 - **docs/**
   - [plugin-content-rendering.md](../docs/plugin-content-rendering.md)：插件渲染、宿主协议与验证入口（K219）
   - [markdown-mindmap-standard.md](../docs/markdown-mindmap-standard.md)：Markdown ↔ 思维导图映射规则（权威标准）
+  - **plans/**（设计草稿，不代表当前实现）
+    - [mindmap-editor-redesign.md](../docs/plans/mindmap-editor-redesign.md)：编辑器功能与架构演进方向
+    - [h1-forest.md](../docs/plans/h1-forest.md)：H1 中心、同文件多树及文件名解耦方案
 - **.agents/**
   - [index.md](index.md)：文件、测试、文档清单与规模豁免的唯一登记处
   - [decisions.md](decisions.md)：实现决策，按场景定位
