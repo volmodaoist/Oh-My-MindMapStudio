@@ -1,3 +1,5 @@
+import type { MindNode } from "@/src/engine/nodes";
+
 /** 屏幕坐标中的采样点；命中检测和光效共用同一坐标系。 */
 export interface StrokePoint {
   x: number;
@@ -6,7 +8,10 @@ export interface StrokePoint {
 
 /** 手势开始时记录的可操作节点矩形，不随轨迹预览修改布局。 */
 export interface StrokeTarget {
+  /** 被轨迹划过的矩形身份，用于去重跨网格的候选。 */
   id: string;
+  /** 实际操作的节点；叶子节点的折叠目标是父节点。省略时与 id 相同。 */
+  targetId?: string;
   x: number;
   y: number;
   w: number;
@@ -22,6 +27,18 @@ export enum StrokeAction {
 /** Cmd/Ctrl 选择删除，其余右键手势选择折叠。 */
 export function strokeAction(event: { metaKey: boolean; ctrlKey: boolean }): StrokeAction {
   return event.metaKey || event.ctrlKey ? StrokeAction.Delete : StrokeAction.Fold;
+}
+
+/**
+ * 普通分支折叠自身，叶子节点折叠直接父节点。
+ * 已折叠的分支不继续向上折叠；虚拟森林容器也不是可操作节点。
+ */
+export function strokeFoldTarget(node: MindNode): MindNode | null {
+  const target = node.children.length > 0 ? node : node.parent;
+  if (!target || target.virtual || target.folded || target.children.length === 0) {
+    return null;
+  }
+  return target;
 }
 
 /**
@@ -60,6 +77,7 @@ export function crossesRect(a: StrokePoint, b: StrokePoint, rect: StrokeTarget):
 
 /** 每次手势建立一次网格；每段轨迹只检查经过区域中的候选矩形。 */
 export class StrokeHits {
+  /** 已命中的实际操作目标；多个叶子可以共用一个父节点目标。 */
   readonly ids = new Set<string>();
   private cells = new Map<string, StrokeTarget[]>();
 
@@ -76,7 +94,7 @@ export class StrokeHits {
     }
   }
 
-  /** 返回本段新增的命中；同一矩形跨网格或被反复划过时只记录一次。 */
+  /** 返回本段新增的操作目标；矩形跨网格或多个叶子命中同一父节点时只触发一次。 */
   add(a: StrokePoint, b: StrokePoint): string[] {
     const added: string[] = [];
     const checked = new Set<string>();
@@ -87,13 +105,14 @@ export class StrokeHits {
       Math.max(a.y, b.y),
       (key) => {
         for (const rect of this.cells.get(key) ?? []) {
-          if (checked.has(rect.id) || this.ids.has(rect.id)) {
+          const targetId = rect.targetId ?? rect.id;
+          if (checked.has(rect.id) || this.ids.has(targetId)) {
             continue;
           }
           checked.add(rect.id);
           if (crossesRect(a, b, rect)) {
-            this.ids.add(rect.id);
-            added.push(rect.id);
+            this.ids.add(targetId);
+            added.push(targetId);
           }
         }
       },
