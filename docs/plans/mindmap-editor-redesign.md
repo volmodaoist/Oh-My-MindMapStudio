@@ -1,5 +1,7 @@
 # Oh-My-Mindmap-Studio：下一阶段编辑器改造设计
 
+> 历史设计记录：保留 `ee682e7` 的文档补充。本文描述重构前的方案与源码路径；当前实现以 [Markdown 契约](../markdown-mindmap-standard.md) 和 [改造进度](gogoga-foundation.md) 为准。
+
 > 状态：设计草稿，等待讨论；不是当前实现或 Markdown 格式标准。
 > 日期：2026-11-23。
 > 当前代码基线：`cef8e71`，插件版本 `0.3.3`；工作区已有文档草稿与 Agent 文档目录迁移，独立保留。
@@ -377,7 +379,7 @@ src/
 
 ## 源码依据
 
-- 本项目：[节点 data 边界](../../src/core/node-data.ts)、[Markdown 文档模型](../../src/domain/document/model.ts)、[共享会话](../../src/services/document/document-session.ts)、[会话注册表](../../src/services/document/document-session-registry.ts)。
-- 本项目：[共同输入接口](../../src/core/editor-input.ts)、[编辑组件](../../src/ui/node-editor/node-editor.ts)、[内容写回](../../src/features/content/node-content-write.ts)、[第三方渲染桥](../../src/platform/rendering/plugins/bridge.ts)。
+- 本项目：[节点 data 边界](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/core/node-data.ts)、[Markdown 文档模型](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/domain/document/model.ts)、[共享会话](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/services/document/document-session.ts)、[会话注册表](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/services/document/document-session-registry.ts)。
+- 本项目：[共同输入接口](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/core/editor-input.ts)、[编辑组件](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/ui/node-editor/node-editor.ts)、[内容写回](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/features/content/node-content-write.ts)、[第三方渲染桥](https://github.com/volmodaoist/Obsidian-Mindmap-Studio/blob/ee682e799177df70f00415e0cde12c70063e09b0/src/platform/rendering/plugins/bridge.ts)。
 - gogoga 固定快照：[主题模型](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/model.ts)、[根与标记解析](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/markdown.ts)、[布局](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/layout.ts)。
 - gogoga 固定快照：[短文本编辑器](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/inline-editor.ts)、[原生备注编辑器](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/live-note-editor.ts)、[视图写回](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/view.ts)、[状态](https://github.com/JackWeiGogoga/gogoga-mindmap/blob/9364cea/src/state.ts)。

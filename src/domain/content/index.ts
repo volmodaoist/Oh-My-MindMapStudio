@@ -1,29 +1,18 @@
-/** 领域能力公共入口；仅具名转出，无初始化副作用。 */
-export {
-	CALLOUT_CSS_VARS,
-	calloutVisualOf,
-	isCalloutHeaderLine,
-	parseCalloutHeader,
-	stripQuotePrefix,
-} from './callout';
-export type {
-	CalloutHeader,
-	CalloutVisual,
-} from './callout';
-export {
-	parseTaskPrefix,
-	setTaskTokenInRaw,
-	stripTaskPrefix,
-	toggleTaskToken,
-	withTaskPrefix,
-} from './md-task';
-export type {
-	TaskState,
-} from './md-task';
-export {
-	matchPipeTable,
-} from './pipe-table';
-export type {
-	PipeTable,
-	PipeTableAlign,
-} from './pipe-table';
+/** content 能力的具名入口。 */
+export { applyFormat, clearFormat } from "./format-apply";
+export { HIGHLIGHT_COLORS, highlightColor, COLOR_OPEN_SRC, BG_OPEN_SRC, parseColorList, highlightOf, openTag, dropEmptyColors, applyInlineFormat } from "./format";
+export type { InlineFormat, FormatResult, HighlightColor } from "./format";
+export { bareId, iconIdOf, isEmojiValue, displayEmoji } from "./icon-value";
+export { formatSpans, revealed, guardHiddenMarks, balancedSlice, breakInsideFormats } from "./live-preview";
+export type { SpanKind, FormatSpan, TextEdit } from "./live-preview";
+export { NODE_COLORS, persistentColor } from "./node-colors";
+export { noteCardParts } from "./note-filter";
+export type { NoteCardFilter } from "./note-filter";
+export { formatLines } from "./note-lines";
+export { linkDestination, linkableLabel, pastedLink, isWebUrl, titleFromHtml, htmlCharset } from "./paste-link";
+export { plainText } from "./plain-text";
+export { parseCustomSplits, splitText, splitByPunctuation } from "./split";
+export type { SplitRule, SplitResult, CustomSplit } from "./split";
+export { TOKEN_RE } from "./tokens";
+export { splitMixedWikiLinks } from "./split";
+export { isImageTarget } from "./paste-link";
