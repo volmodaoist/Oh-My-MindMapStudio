@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)), artifact = '/tmp/gog
 await mkdir(artifact, { recursive: true });
 await copyFile(join(root, 'dist/main.js'), join(artifact, 'main.js'));
 for (const name of ['manifest.json', 'styles.css']) await copyFile(join(root, name), join(artifact, name));
-const source = '# Topic\n%%note:"**Independent annotation**"%%\n\nBody content[^b]\n\n# Definitions\n\n[^b]: **Footnote body**\n';
+const source = '# Topic[^b]\n%%note:"**Independent annotation**"%%\n\nBody content[^b]\n\n# Definitions\n\n[^b]: **Footnote body**\n';
 const pluginId = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8')).id;
 const host = await launchObsidianHost(source, [{ id: pluginId, path: artifact }]);
 const errors = []; host.page.on('pageerror', error => errors.push(String(error)));
@@ -19,9 +19,8 @@ try {
     window.__annotationView = leaf.view;
  }, pluginId);
   await host.page.waitForFunction(() => __annotationView.canvas?.layout?.placed.size === 2);
-  const badge = host.page.locator('.mm-annotation-icon').first();
-  await badge.hover();
-  await host.page.waitForFunction(() => document.querySelector('.mm-annotation-preview strong')?.textContent === 'Independent annotation');
+  const badge = host.page.locator('.mm-annotation-text').first();
+  if(await badge.innerText()!=='Independent annotation')throw Error('Explicit annotation is not visible');
   if (await host.page.locator('.mm-note-card').count()) throw Error('Annotation hover expanded body');
   const before = await host.page.evaluate(async () => { await __annotationView.save(); return app.vault.read(__annotationView.file); });
   if (before !== source) throw Error('Hover wrote Markdown');
@@ -30,10 +29,9 @@ try {
   const footnote = host.page.locator('.mm-note-card-body .mm-footnote').first();
   await footnote.hover();
   await host.page.waitForFunction(() => document.querySelector('.mm-footnote-preview strong')?.textContent === 'Footnote body');
-  await badge.hover();
-  await host.page.waitForFunction(() => document.querySelector('.mm-annotation-preview strong')?.textContent === 'Independent annotation');
+  if(await badge.innerText()!=='Independent annotation')throw Error('Explicit annotation is not visible');
   await host.page.screenshot({ path: '/tmp/gogoga-annotations-ui.png' });
-  await badge.click();
+  await badge.dblclick();
   const editor = host.page.locator('.mm-annotation-editor textarea');
   await editor.fill('Updated\n**annotation**');
   await host.page.locator('.mm-annotation-actions button').last().click();
@@ -60,15 +58,14 @@ try {
   if (await host.page.evaluate(() => __annotationView.canvas.doc.root.children[0].annotation) !== 'Peer annotation') throw Error('Stale annotation overwrote peer');
   await host.page.locator('.mm-annotation-actions button').first().click();
   await host.page.evaluate(() => __annotationView.canvas.setLocked(true));
-  await badge.hover();
-  await host.page.waitForFunction(() => document.querySelector('.mm-annotation-preview')?.textContent.includes('Peer annotation'));
-  await badge.click();
+  if(await badge.innerText()!=='Peer annotation')throw Error('Locked annotation is not visible');
+  await badge.dblclick();
   if (await host.page.locator('.mm-annotation-editor').count()) throw Error('Locked annotation opened editor');
   if (errors.length) throw Error(errors.join('\n'));
   await writeFile('/tmp/gogoga-annotations-ui.json', JSON.stringify({ ...report, staleProtected: true, lockedReadOnly: true, errors, directory: host.directory }, null, 2));
   console.log(JSON.stringify({ ...report, staleProtected: true, lockedReadOnly: true, errors }));
 } catch (error) {
   await host.page.screenshot({ path: '/tmp/gogoga-annotations-failure.png' }).catch(() => {});
-  console.error(await host.page.evaluate(() => ({ data: __annotationView?.data, html: document.querySelector('.mm-annotation-preview')?.innerHTML, cards: document.querySelectorAll('.mm-note-card').length, status: document.querySelector('[role="status"]')?.textContent })).catch(() => null));
+  console.error(await host.page.evaluate(() => ({ data: __annotationView?.data, html: document.querySelector('.mm-annotation-text')?.innerHTML, cards: document.querySelectorAll('.mm-note-card').length, status: document.querySelector('[role="status"]')?.textContent })).catch(() => null));
   throw error;
 } finally { await host.close(); }

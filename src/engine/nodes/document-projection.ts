@@ -88,7 +88,7 @@ export function documentFromCanvas(doc: MindDoc): MarkdownDocument {
   const roots = doc.rootFromHeading ? [doc.root] : allChildren(doc.root).filter(node => node.kind === "heading" && node.level === 1);
   const source = doc.source ?? { frontmatter: doc.frontmatter || null, gap: "\n", body: "" };
   const raw = doc.preamble || (!doc.rootFromHeading ? doc.root.body : "");
-  return { source, frontmatter: doc.frontmatter || null, style: { ...doc.style }, blocks: [
+  return { source, ...(doc.footnotes ? { footnotes: doc.footnotes } : {}), frontmatter: doc.frontmatter || null, style: { ...doc.style }, blocks: [
     ...(raw ? [{ kind: "raw" as const, raw }] : []), ...roots.map(root => ({ kind: "tree" as const, root: nodeFromCanvas(root) })),
   ] };
 }
@@ -98,7 +98,7 @@ export function documentToCanvas(document: MarkdownDocument, showHidden = false)
   const root = single ? nodeToCanvas(roots[0]) : createNode({ parent: null, kind: "heading", level: 0, virtual: true });
   if (!single) root.children = roots.map(node => nodeToCanvas(node, root));
   if (!showHidden) stripHidden(root);
-  return { root, rootFromHeading: single, source: document.source,
+  return { root, rootFromHeading: single, source: document.source, ...(document.footnotes ? { footnotes: document.footnotes } : {}),
     frontmatter: document.frontmatter !== undefined ? document.frontmatter ?? "" : document.source.frontmatter ?? "", preamble: document.blocks.filter(block => block.kind === "raw").map(block => block.raw).join("\n"),
     style: { ...document.style } };
 }

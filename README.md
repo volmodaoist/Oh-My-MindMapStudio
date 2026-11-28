@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Markdown contract](docs/markdown-mindmap-standard.md) · [Development plan](docs/plans/gogoga-foundation.md)
 
-A local-first mind map editor for Obsidian. Edit Markdown directly on the canvas, with XMind-style layouts, keyboard editing, links, notes and relationship lines.
+A local-first mind map editor for Obsidian. Edit Markdown directly on the canvas, with XMind-style layouts, keyboard editing, links, body content, annotations and relationship lines.
 
 This development branch adopts the UI and interaction engine of [gogoga Mind Map](https://github.com/JackWeiGogoga/gogoga-mindmap), then adds source-preserving document sessions and an H1 forest model. It is under development; the upstream community-plugin listing distributes gogoga, not this fork.
 
@@ -11,7 +11,7 @@ This development branch adopts the UI and interaction engine of [gogoga Mind Map
 - Left/right branches, folding and root positions live in Markdown directives. Canvas viewport and minimap visibility stay on the device.
 - Multiple views share one document, undo timeline and save queue. External conflicts retain an undoable draft.
 - The bottom toolbar toggles the minimap. The right sidebar uses the native Outline area for the editable tree outline and restores it on leaving the map.
-- Notes use Obsidian Markdown rendering. Beyond-CodeTab uses its OpenAPI for live tabs and guarded edits; TikZJax renders SVG when installed.
+- Explicit annotations (`%%note:"…"%%`) stay visible beneath the title. Native footnote references (`[^id]`) show shared explanations on node hover; numbers do not navigate. Body content uses Obsidian Markdown rendering. Beyond-CodeTab uses its OpenAPI for live tabs and guarded edits; TikZJax renders SVG when installed.
 
 ```markdown
 # React

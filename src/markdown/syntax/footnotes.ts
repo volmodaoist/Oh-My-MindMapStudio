@@ -29,3 +29,19 @@ export function footnoteReferences(source: string, frontmatter = true): string[]
   for (const definition of footnoteDefinitions(source, frontmatter)) for (let i = definition.lineStart; i <= definition.lineEnd; i++) fenced[i] = true;
   return lines.flatMap((line, i) => fenced[i] || /^(?: {4}|\t)/.test(line) ? [] : [...line.matchAll(INLINE)].flatMap(match => match[1] ? [match[1]] : []));
 }
+
+/** Only trailing definitions move to document scope; fenced examples and interleaved body stay in place. */
+export function splitTrailingFootnotes(source: string): { content: string; footnotes?: string } {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const definitions = footnoteDefinitions(lines.join("\n"));
+  let end = lines.length, start = end;
+  for (const definition of [...definitions].reverse()) {
+    if (lines.slice(definition.lineEnd + 1, end).some(line => line.trim())) break;
+    start = definition.lineStart; end = start;
+  }
+  if (start === lines.length) return { content: source };
+  // Offsets are found in the original text so CRLF and source baselines retain their exact bytes.
+  const original = source.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g) ?? [];
+  const offset = original.slice(0, start).join("").length;
+  return { content: source.slice(0, offset), footnotes: source.slice(offset) };
+}
