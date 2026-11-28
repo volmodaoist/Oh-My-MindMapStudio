@@ -1,5 +1,5 @@
 import { orderedBullet, fileChildren, fixTopics, normalizeBoxes, nodeFromCanvas, type MindDoc, type MindNode } from "@/src/engine/nodes";
-import { normalizeNote, quoteListNote, isEscapedNote } from "@/src/markdown/syntax/notes";
+import { normalizeNote, quoteListNote, isEscapedNote } from "@/src/markdown/syntax";
 import { normalizeKinds } from "@/src/markdown/structure/structure";
 export function serializeMarkdown(doc: MindDoc): string {
   if (doc.root.virtual && !fileChildren(doc.root).length) return (doc.frontmatter ? doc.frontmatter + (doc.source?.gap ?? "\n\n") : "") + doc.preamble;

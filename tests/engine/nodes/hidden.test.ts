@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { lineOfPath, parseMarkdown, ParseOptions, pathAtLine, serializeMarkdown } from "@/src/markdown";
-import { preserveFormat } from "@/src/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 import { countHidden, hideNode, MindNode, moveNode, removeNode, walk } from "@/src/engine/nodes";
 
 const texts = (n: MindNode): string[] => n.children.map((c) => c.text);

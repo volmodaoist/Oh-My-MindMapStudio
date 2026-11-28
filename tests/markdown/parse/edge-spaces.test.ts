@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { edgeNbspToSpaces, edgeSpacesToNbsp, fromEditableText, plainText, toEditableText } from "@/src/inline";
+import { plainText } from "@/src/domain/content";
+import { edgeNbspToSpaces, edgeSpacesToNbsp, fromEditableText, toEditableText } from "@/src/ui/rendering";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 
 test("编辑框里的首尾空格 → 文件里的 &nbsp;，中间的空格不动", () => {

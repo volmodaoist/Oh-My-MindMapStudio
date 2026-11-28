@@ -268,21 +268,21 @@ pnpm gen-bench 3000  # 生成压测用的大脑图笔记到 vault 的 inbox
 |---|---|
 | `src/markdown.ts` | Markdown ⇄ 树，往返无损 |
 | `src/engine/nodes/canvas-model.ts` | 树模型与增删移操作 |
-| `src/layout.ts` | 布局引擎（逻辑图 / 左右分布）与连线几何 |
-| `src/canvas.ts` | 渲染、平移缩放、选择、内联编辑、键盘 |
-| `src/view.ts` | Obsidian 的 TextFileView，负责读写文件与撤销栈 |
+| `src/engine/layout/layout.ts` | 布局引擎（逻辑图 / 左右分布）与连线几何 |
+| `src/features/canvas/canvas.ts` | 渲染、平移缩放、选择、内联编辑、键盘 |
+| `src/features/view/view.ts` | Obsidian 的 TextFileView，负责读写文件与撤销栈 |
 | `src/main.ts` | 视图注册与重定向、命令、代码块（含写回）、菜单 |
-| `src/codeblock.ts` | 在宿主笔记里定位并替换 mindmap 代码块 |
-| `src/export.ts` | SVG / PNG 导出，内嵌字体 |
-| `src/xmind.ts` | .xmind 读取（自带 zip 与 XML 解析）→ Markdown |
-| `src/xmind-view.ts` | .xmind 只读视图与转换 |
-| `src/outline.ts` | 大纲面板 |
-| `src/note-picker.ts` | 链接笔记的选择器弹窗 |
-| `src/theme.ts` | 主题注册表：连线形状、分支色、下划线层级、间距 |
-| `src/icon.ts` | 插件自带的脑图图标（Phosphor tree-structure） |
-| `src/icon-picker.ts` | 设置里的图标选择器，可搜索、可用 emoji |
-| `src/icon-value.ts` | 图标取值的纯逻辑（前缀、emoji 判定） |
-| `src/property-icon.ts` | 属性面板里 icon 一行的预览，点它可选图标 |
+| `src/markdown/blocks/codeblock.ts` | 在宿主笔记里定位并替换 mindmap 代码块 |
+| `src/features/export/export.ts` | SVG / PNG 导出，内嵌字体 |
+| `src/features/xmind/xmind.ts` | .xmind 读取（自带 zip 与 XML 解析）→ Markdown |
+| `src/features/xmind/xmind-view.ts` | .xmind 只读视图与转换 |
+| `src/ui/outline/outline.ts` | 大纲面板 |
+| `src/ui/note-editor/note-picker.ts` | 链接笔记的选择器弹窗 |
+| `src/ui/themes/theme.ts` | 主题注册表：连线形状、分支色、下划线层级、间距 |
+| `src/ui/common/icon.ts` | 插件自带的脑图图标（Phosphor tree-structure） |
+| `src/ui/common/icon-picker.ts` | 设置里的图标选择器，可搜索、可用 emoji |
+| `src/domain/content/icon-value.ts` | 图标取值的纯逻辑（前缀、emoji 判定） |
+| `src/ui/markdown-editor/property-icon.ts` | 属性面板里 icon 一行的预览，点它可选图标 |
 | `styles.css` | 主题变量与各主题的 `[data-theme]` 配色块，跟随 Obsidian 明暗模式 |
 
 ## 发布

@@ -1,6 +1,6 @@
 import type { MarkdownDocument } from "@/src/domain/document";
 import { documentToCanvas } from "@/src/engine/nodes";
-import { preserveFormat } from "@/src/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 import { parseDocument } from "@/src/markdown/parse/document-parse";
 import { serializeMarkdown } from "./md-serialize";
 /** Normalized form is used only for semantic comparison; it is never written merely by opening a file. */

@@ -1,7 +1,7 @@
 import { findByPath, isAncestor, pathOf, type MindNode } from "@/src/engine/nodes";
 import { parseMarkdown } from "@/src/markdown/parse/document-parse";
 import type { RootRule } from "@/src/markdown/parse/options";
-import { tokenize } from "@/src/markdown/syntax/tokens";
+import { tokenize } from "@/src/markdown/syntax";
 /** 文本里的标题文字（Obsidian 链接 [[笔记#标题]] 用的那个），代码围栏里的不算 */
 export function headingTexts(src: string): string[] {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");

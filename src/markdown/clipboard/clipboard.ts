@@ -1,7 +1,7 @@
 import { parseOutline } from "@/src/markdown/parse/md-parse";
 import { isSummaryTopic, withTopics, createNode, type MindNode } from "@/src/engine/nodes";
-import { formatMarker } from "@/src/markdown/syntax/markers";
-import { normalizeNote, isEscapedNote } from "@/src/markdown/syntax/notes";
+import { formatMarker } from "@/src/markdown/syntax";
+import { normalizeNote, isEscapedNote } from "@/src/markdown/syntax";
 /** 把子树写成缩进列表：复制节点时放进剪贴板，任何地方都能粘贴成 Markdown */
 /** plain：不带 %%…%% 标记（宽度、折叠、标注这些只有脑图用得上），复制到别处用 */
 export function subtreeToList(node: MindNode, indent = "\t", plain = false): string {

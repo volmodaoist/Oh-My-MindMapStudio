@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseDocument, serializeDocument } from "@/src/markdown";
 import { documentRoots } from "@/src/domain/document";
 import { addTree, documentFromCanvas, documentToCanvas, ensureForest, moveNode, removeNode, sceneRoots } from "@/src/engine/nodes";
-import { DEFAULT_LAYOUT, layoutMap } from "@/src/layout";
+import { DEFAULT_LAYOUT, layoutMap } from "@/src/engine/layout";
 
 const scene = (text: string) => documentToCanvas(parseDocument(text), true);
 const layout = (text: string) => { const doc = scene(text); return { doc, result: layoutMap(doc.root, () => ({ w: 100, h: 40 }), { ...DEFAULT_LAYOUT, structure: "mindmap" }) }; };

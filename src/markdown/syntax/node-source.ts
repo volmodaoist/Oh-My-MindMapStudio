@@ -1,6 +1,6 @@
 import type { MarkdownNodeData, NodeSource } from "@/src/domain/document";
 import { nodeMarkdown } from "@/src/domain/document";
-import { plainText } from "@/src/domain/content/plain-text";
+import { plainText } from "@/src/domain/content";
 import { parseNodeAttributes } from "./node-attributes";
 
 export function isDirectiveLine(line: string): boolean { return /^\s*%%.*%%\s*$/.test(line); }

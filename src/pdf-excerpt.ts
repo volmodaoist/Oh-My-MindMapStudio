@@ -8,7 +8,7 @@
  */
 
 import { Notice, type App } from "obsidian";
-import { t } from "./i18n";
+import { t } from "@/src/core/i18n";
 
 interface CopyLink {
   autoFocusOrAutoPaste: (text: string, ...rest: unknown[]) => Promise<void>;

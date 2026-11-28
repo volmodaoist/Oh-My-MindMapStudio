@@ -2,7 +2,7 @@
  * 把 gogoga-table 的表格核心和编辑器复制进脑图（脑图节点里的表格用它，不依赖表格插件是否安装）。
  * 源头在 ../gogoga-table：src/core、src/editor 原样复制到 src/table/ 下，styles.css 换掉本文件里
  * 「gogoga-table 同步开始 / 结束」两行注释之间的部分。改表格功能去 gogoga-table 改，改完在这里跑
- * `node scripts/sync-table.mjs`；scripts/tests/table-sync.test.ts 在两个仓库都在时检查是否同步了。
+ * `node scripts/sync-table.mjs`；tests/table/table-sync.test.ts 在两个仓库都在时检查是否同步了。
  */
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +11,16 @@ export const TABLE_SRC = path.resolve("../gogoga-table");
 export const PARTS = ["core", "editor"];
 /** 两个插件共用、源头在脑图的文件：先从脑图 src/ 复制到表格的 src/core/，再随表格同步回 src/table/core/ */
 export const SHARED = ["format.ts", "format-apply.ts", "tokens.ts", "live-preview.ts", "cm-format.ts", "color-palette.ts"];
+export const SHARED_SOURCES = {
+  "format.ts": "src/domain/content/format.ts", "format-apply.ts": "src/domain/content/format-apply.ts",
+  "tokens.ts": "src/domain/content/tokens.ts", "live-preview.ts": "src/domain/content/live-preview.ts",
+  "cm-format.ts": "src/ui/node-editor/cm-format.ts", "color-palette.ts": "src/ui/common/color-palette.ts",
+};
+/** Standalone table copies use local imports; this project uses its capability entry points. */
+export function portableSharedSource(name, source) {
+  const target = name === "cm-format.ts" ? "./live-preview" : name === "color-palette.ts" ? "./format" : null;
+  return target ? source.replace(/from ["']@\/src\/domain\/content["']/g, `from "${target}"`) : source;
+}
 export const CSS_BEGIN = "/* ==== gogoga-table 同步开始（scripts/sync-table.mjs 生成，别直接改） ==== */";
 export const CSS_END = "/* ==== gogoga-table 同步结束 ==== */";
 
@@ -28,7 +38,7 @@ export function withTableCss(styles, css) {
 }
 
 function main() {
-  for (const f of SHARED) copyFileSync(path.join("src", f), path.join(TABLE_SRC, "src", "core", f));
+  for (const f of SHARED) writeFileSync(path.join(TABLE_SRC, "src", "core", f), portableSharedSource(f, readFileSync(SHARED_SOURCES[f], "utf8")));
   for (const part of PARTS) {
     const from = path.join(TABLE_SRC, "src", part);
     const to = path.join("src/table", part);

@@ -6,13 +6,13 @@
  * 卡片内容每次从笔记现读，按脑图的样子渲染（Obsidian 的 Markdown 渲染）；填空的高亮遮成横线。
  */
 import { ItemView, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, setTooltip, TFile, type WorkspaceLeaf } from "obsidian";
-import { t } from "../i18n";
-import { subtreeToList } from "../markdown";
+import { t } from "@/src/core/i18n";
+import { subtreeToList } from "@/src/markdown";
 import { type MindNode, pathOf } from "@/src/engine/nodes";
-import { taskState } from "../inline";
-import { dayNumber, formatInterval, type Grade, Rating, State } from "./core/schedule";
-import { Session } from "./core/session";
-import { todayCounts } from "./core/store";
+import { taskState } from "@/src/core/content";
+import { dayNumber, formatInterval, type Grade, Rating, State } from "@/src/review/core";
+import { Session } from "@/src/review/core";
+import { todayCounts } from "@/src/review/core";
 import { crumbOf, displayText, isMultiChoice, type MapCard } from "./mindmap-cards";
 import type { ReviewService, Scope as ReviewScope } from "./service";
 

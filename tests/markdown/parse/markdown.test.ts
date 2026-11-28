@@ -477,7 +477,7 @@ test("概要标记：summary / summary=N / 带文字，与外框、颜色共存�
 });
 
 test("概要文字的引号、百分号、双链和管道符完整保存", async () => {
-  const { parseDocument, serializeDocument } = await import('@/src/markdown'); const { documentRoots } = await import('@/src/domain/document'); const { writeNodeAttributes } = await import('@/src/markdown/syntax/attributes-write'); const text = '看 [[链接|别名]]、他说"好"，100%%，a|b,color:red'; const raw = '# R\n' + writeNodeAttributes({ sum: [{ count: 1, text, width: 240 }] }) + '\n\n## A\n'; const doc = parseDocument(raw); assert.deepEqual(documentRoots(doc)[0].data.attrs.sum, [{ count: 1, text, width: 240 }]); assert.equal(serializeDocument(doc), raw);
+  const { parseDocument, serializeDocument } = await import('@/src/markdown'); const { documentRoots } = await import('@/src/domain/document'); const { writeNodeAttributes } = await import('@/src/markdown/syntax'); const text = '看 [[链接|别名]]、他说"好"，100%%，a|b,color:red'; const raw = '# R\n' + writeNodeAttributes({ sum: [{ count: 1, text, width: 240 }] }) + '\n\n## A\n'; const doc = parseDocument(raw); assert.deepEqual(documentRoots(doc)[0].data.attrs.sum, [{ count: 1, text, width: 240 }]); assert.equal(serializeDocument(doc), raw);
 });
 
 test("仅删除节点：子节点按顺序接到原位置，标题降成的列表跟随兄弟，外框跨度跟着变", () => {
@@ -644,7 +644,7 @@ test("自由主题：给它插入父节点，新节点接替它当自由主题�
 });
 
 test("菜单平铺：二级菜单展开在原位置，前后加分隔线，不出现连续或首尾多余的分隔线；禁用的组整组跳过", async () => {
-  const { flattenMenu } = await import("@/src/canvas");
+  const { flattenMenu } = await import("@/src/features/canvas");
   const out = flattenMenu([
     { title: "A" },
     { title: "组", submenu: [{ title: "x" }, { separator: true }, { title: "y" }] },
@@ -656,7 +656,7 @@ test("菜单平铺：二级菜单展开在原位置，前后加分隔线，不�
 });
 
 test("callout 使用 JSON 保存多行和特殊字符，不改变原文字义", async () => {
-  const { parseNodeAttributes } = await import('@/src/markdown/syntax/node-attributes'); const { writeNodeAttributes } = await import('@/src/markdown/syntax/attributes-write'); const callout = '第一行\n他说"好"，100%%，[[笔记|别名]]'; const tail = writeNodeAttributes({ callout, fold: true, color: '#aabbcc' }); assert.deepEqual(parseNodeAttributes(tail), { callout, fold: true, color: '#aabbcc' }); const doc = parseMarkdown('# R\n\n## A\n' + tail + '\n'); assert.equal(doc.root.children[0].callout, callout); assert.equal(doc.root.children[0].folded, true); assert.equal(doc.root.children[0].color, '#aabbcc'); assert.equal(parseMarkdown(serializeMarkdown(doc)).root.children[0].callout, callout);
+  const { parseNodeAttributes } = await import('@/src/markdown/syntax'); const { writeNodeAttributes } = await import('@/src/markdown/syntax'); const callout = '第一行\n他说"好"，100%%，[[笔记|别名]]'; const tail = writeNodeAttributes({ callout, fold: true, color: '#aabbcc' }); assert.deepEqual(parseNodeAttributes(tail), { callout, fold: true, color: '#aabbcc' }); const doc = parseMarkdown('# R\n\n## A\n' + tail + '\n'); assert.equal(doc.root.children[0].callout, callout); assert.equal(doc.root.children[0].folded, true); assert.equal(doc.root.children[0].color, '#aabbcc'); assert.equal(parseMarkdown(serializeMarkdown(doc)).root.children[0].callout, callout);
 });
 
 test("标注颜色：cc=颜色名或 hex 跟着 callout 读写，往返不变；没有标注时不写", () => {
@@ -748,7 +748,7 @@ test("列表中间夹着的文字：节点删掉、挪走、只删本身、粘�
 });
 
 test("行内和独立指令都能解析，实际编辑只更新变化字段", async () => {
-  const { preserveFormat } = await import('@/src/merge'); const src = '# 根\n\n## 甲 %%fold:1,color:#f9a3a3%%\n- a\n\n## 乙\n%%future:keep%%\n- b\n'; const canon = (text: string) => serializeMarkdown(parseMarkdown(text)); const doc = parseMarkdown(src); assert.equal(canon(src), src); doc.root.children[0].folded = false; const next = preserveFormat(src, serializeMarkdown(doc), canon); assert.equal(parseMarkdown(next).root.children[0].folded, false); assert.match(next, /## 甲\n%%color:#f9a3a3%%/); assert.match(next, /## 乙\n%%future:keep%%\n- b/); assert.equal(doc.root.children[1].documentData?.source.directiveTail, '%%future:keep%%');
+  const { preserveFormat } = await import('@/src/markdown/merge'); const src = '# 根\n\n## 甲 %%fold:1,color:#f9a3a3%%\n- a\n\n## 乙\n%%future:keep%%\n- b\n'; const canon = (text: string) => serializeMarkdown(parseMarkdown(text)); const doc = parseMarkdown(src); assert.equal(canon(src), src); doc.root.children[0].folded = false; const next = preserveFormat(src, serializeMarkdown(doc), canon); assert.equal(parseMarkdown(next).root.children[0].folded, false); assert.match(next, /## 甲\n%%color:#f9a3a3%%/); assert.match(next, /## 乙\n%%future:keep%%\n- b/); assert.equal(doc.root.children[1].documentData?.source.directiveTail, '%%future:keep%%');
 });
 
 test("标题迁到新写法时，找出要跟着改链接的旧标题", async () => {
@@ -769,7 +769,7 @@ test("节点颜色设置：颜色名和色值都认，认不出的忽略，空�
 });
 
 test("标注里的 HTML 样式与引号完整往返", async () => {
-  const { writeNodeAttributes } = await import('@/src/markdown/syntax/attributes-write'); const raw = '<span style="color:#e03e3e">红字</span>和<mark style="background:#ffd43b">荧光</mark>，他说"好"'; const doc = parseMarkdown('# R\n' + writeNodeAttributes({ callout: raw }) + '\n'); assert.equal(doc.root.callout, raw); assert.equal(parseMarkdown(serializeMarkdown(doc)).root.callout, raw);
+  const { writeNodeAttributes } = await import('@/src/markdown/syntax'); const raw = '<span style="color:#e03e3e">红字</span>和<mark style="background:#ffd43b">荧光</mark>，他说"好"'; const doc = parseMarkdown('# R\n' + writeNodeAttributes({ callout: raw }) + '\n'); assert.equal(doc.root.callout, raw); assert.equal(parseMarkdown(serializeMarkdown(doc)).root.callout, raw);
 });
 
 test("frontmatter 的值后面跟 # 注释：按 YAML 去掉注释（README 的示例照抄也能用）", async () => {

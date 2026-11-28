@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
-import { preserveFormat } from "@/src/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 import { isAncestor, moveNode, removeNode, walk, type MindNode } from "@/src/engine/nodes";
 
 const md = new MarkdownIt({ html: true });

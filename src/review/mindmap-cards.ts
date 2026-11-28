@@ -6,8 +6,8 @@
  * 卡片按节点上的 %%rv=…%% 认（改字、挪位置都跟着）；还没有的由 assignReviewIds 补上。
  * 整张图加入复习写 frontmatter mindmap-review；只加入分支的在分支节点写 %%review%%。
  */
-import { isAnswer, splitMarkers, taskState } from "../inline";
-import { frontmatterValue } from "../markdown";
+import { isAnswer, splitMarkers, taskState } from "@/src/core/content";
+import { frontmatterValue } from "@/src/markdown";
 import type { MindDoc, MindNode } from "@/src/engine/nodes";
 
 export const REVIEW_KEY = "mindmap-review";

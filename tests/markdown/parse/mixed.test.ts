@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
-import { allSpines, Bounds, DEFAULT_LAYOUT, layoutMap, Structure } from "@/src/layout";
+import { allSpines, Bounds, DEFAULT_LAYOUT, layoutMap, Structure } from "@/src/engine/layout";
 import { BRANCH_LAYOUTS, visibleChildren, walk, type BranchLayout, type MindNode } from "@/src/engine/nodes";
 
 test("标记读写：%%layout=…%%", () => {

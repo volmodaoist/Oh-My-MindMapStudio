@@ -1,11 +1,11 @@
-import { parseNodeSource } from "@/src/markdown/syntax/node-source";
+import { parseNodeSource } from "@/src/markdown/syntax";
 import { readSource, splitDocumentSource } from "./source-record";
 import { attachSummaryTopics, orderedBullet, walkAll, fixTopics, createNode, stripHidden, type DocStyle, type MindDoc, nodeToCanvas, nodeFromCanvas, type MindNode } from "@/src/engine/nodes";
 import type { ParseOptions } from "./options";
-import { DEFAULT_STYLE, splitBlockId } from "@/src/markdown/syntax/markers";
-import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax/tokens";
-import { unquoteListNote } from "@/src/markdown/syntax/notes";
-import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax/whitespace";
+import { DEFAULT_STYLE, splitBlockId } from "@/src/markdown/syntax";
+import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax";
+import { unquoteListNote } from "@/src/markdown/syntax";
+import { indentWidth, leadingWs, joinNote, dedent, trimBlankLines, detectIndent, mostCommon } from "@/src/markdown/syntax";
 export function parseOutline(src: string, opts: ParseOptions = {}, fragment = false): MindDoc {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();

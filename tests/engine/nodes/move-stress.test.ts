@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
-import { preserveFormat } from "@/src/merge";
+import { preserveFormat } from "@/src/markdown/merge";
 import { moveNode, walk, type MindNode } from "@/src/engine/nodes";
 
 /** 种子固定的伪随机数：每次生成一样的笔记，失败了能复现 */
