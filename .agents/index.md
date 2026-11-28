@@ -360,7 +360,7 @@
 | `src/features/embed/embed.ts` | 307 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 1349 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 937 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 940 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 611 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 3148 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 336 | 上游导入存量；分期收敛 |

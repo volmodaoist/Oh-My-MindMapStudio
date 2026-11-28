@@ -2,7 +2,7 @@ import { MiniMap } from "@/src/ui/minimap";
 import type { SidebarOutlineSource } from "@/src/platform/workspace";
 import { DocumentSession, type DocumentChange } from "@/src/services/document";
 import { HoverPopover, Menu, Notice, Platform, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
-import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
+import { mergeLayout, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
 import { buildSvg, svgToPdf, svgToPng } from "@/src/features/export";
 import { preserveFormat } from "@/src/markdown/merge";
 import { under } from "@/src/review/service";
@@ -12,11 +12,11 @@ import { formatInterval, type Grade } from "@/src/review/core";
 import { Session } from "@/src/review/core";
 import { deckIdOf, extractCards } from "@/src/review";
 import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
-import { parseColorList, type InlineFormat } from "@/src/domain/content";
+import { type InlineFormat } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";
 import { OutlinePanel } from "@/src/ui/outline";
 import { isStructure, Structure } from "@/src/engine/layout";
-import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, parseNodeColors, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "@/src/markdown";
+import { blankAfterQuotedNotes, frontmatterValue, parseMarkdown, matchLine, pathAtLine, serializeMarkdown, setFrontmatterValue, strippedMarkerRenames } from "@/src/markdown";
 import { pathOf, walk, type MindDoc, documentToCanvas, documentFromCanvas } from "@/src/engine/nodes";
 import type { EdgeOptions, ThemeId } from "@/src/ui/themes";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
@@ -408,13 +408,16 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       }, splitSync: {
         on: () => this.plugin.settings.syncSplit,
         toggle: () => void this.plugin.setSyncSplit(!this.plugin.settings.syncSplit),
-      }, toolbarPosition: this.plugin.settings.toolbarPosition, wheelZoom: () => this.plugin.settings.wheelAction === "zoom", notePreview: () => this.plugin.settings.notePreview, noteLiveEdit: () => this.plugin.settings.noteLiveEdit, formatBar: () => this.plugin.settings.formatBar, split: () => this.plugin.splitPrefs(), keepBlankLines: () => this.plugin.settings.keepBlankLines, keepEdgeSpaces: () => this.plugin.settings.keepEdgeSpaces, quickSettings: () => this.plugin.quickSettings(), centerOnSelect: () => this.plugin.settings.centerOnSelect, hideSyntax: () => this.plugin.settings.hideSyntax, widthHandleOnHover: () => this.plugin.settings.widthHandleOnHover, newNodeName: () => this.plugin.settings.newNodeName, autoNumber: () => this.plugin.settings.numberByTyping, copyPlain: () => this.plugin.settings.copyPlain, showNodebar: () => this.plugin.settings.showNodebar, nodebarLayout: () => mergeLayout(this.plugin.settings.nodebarLayout, nodebarDefault(Platform.isMobile)), toolbarLayout: () => mergeLayout(this.plugin.settings.toolbarLayout, TOOLBAR_DEFAULT), nodeColors: () => parseNodeColors(this.plugin.settings.nodeColors), textColors: () => parseColorList(this.plugin.settings.textColors), highlightColors: () => parseColorList(this.plugin.settings.highlightColors, true), colorMemory: this.plugin.colorMemory, marqueeDrag: () => this.plugin.settings.leftDrag === "select", caretAtEnd: () => this.plugin.settings.editCaret === "end", dragToFloat: () => this.plugin.settings.dragToFloat, calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""), onCalloutsHiddenChange: (hidden) => {
+      }, ...this.plugin.canvasPreferences(),
+      quickSettings: () => this.plugin.quickSettings(),
+      toolbarLayout: () => mergeLayout(this.plugin.settings.toolbarLayout, TOOLBAR_DEFAULT),
+      calloutsHidden: () => this.plugin.isCalloutsHidden(this.file?.path ?? ""), onCalloutsHiddenChange: (hidden) => {
         if (this.file) this.plugin.setCalloutsHidden(this.file.path, hidden);
-      }, notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""), noteCardFilter: () => this.plugin.settings.noteCardShow, taskProgress: () => this.plugin.settings.taskProgress, taskProgressPos: () => this.plugin.settings.taskProgressPos, relShape: () => this.plugin.settings.relShape, onNotesExpandedChange: (expanded) => {
+      }, notesExpanded: () => this.plugin.isNotesExpanded(this.file?.path ?? ""), onNotesExpandedChange: (expanded) => {
         if (this.file) this.plugin.setNotesExpanded(this.file.path, expanded);
       }, onNoteCardsChange: (cards) => {
         if (this.file) this.plugin.setNoteCards(this.file.path, cards);
-      }, notePopoverSize: this.plugin.notePopoverSize, ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev), onToolbarPositionChange: (pos) => {
+      }, ownsHotkey: (ev) => this.plugin.isOwnHotkey(ev), onToolbarPositionChange: (pos) => {
         this.plugin.settings.toolbarPosition = pos;
         void this.plugin.saveSettings();
         this.plugin.applyToolbarPosition(this);

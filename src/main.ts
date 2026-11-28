@@ -2302,7 +2302,7 @@ export default class MindMapPlugin extends Plugin {
         embedded: true,
         autoRefit: true,
         embedWheelLock: () => this.settings.embedWheel !== "always",
-        ...this.blockCanvasOptions(),
+        ...this.canvasPreferences(),
         toolbarLayout: () => embedToolbarLayout(this.settings),
         host: this.canvasHost(() => ctx.sourcePath, child),
         onBigEdit: () => {
@@ -2411,7 +2411,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** 把新的块内容写回宿主笔记：文件在编辑器里打开就走编辑器，否则直接改文件 */
   /** 代码块嵌入和大窗口编辑共用的画布设置 */
-  private blockCanvasOptions(): Partial<CanvasOptions> {
+  canvasPreferences(): Partial<CanvasOptions> {
     return {
       toolbarPosition: this.settings.toolbarPosition,
       wheelZoom: () => this.settings.wheelAction === "zoom",
@@ -2481,7 +2481,7 @@ export default class MindMapPlugin extends Plugin {
           });
         };
         const canvas = new MindMapCanvas(host, {
-          ...this.blockCanvasOptions(),
+          ...this.canvasPreferences(),
           structure: isStructure(structure) ? structure : this.settings.defaultStructure,
           theme: isThemeId(theme) ? theme : this.settings.defaultTheme,
           edge: edgeFromFrontmatter((k) => frontmatterValue(doc.frontmatter, k)),
