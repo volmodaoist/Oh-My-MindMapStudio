@@ -1,5 +1,5 @@
-import { toolIcon } from "@/src/ui/toolbar";
-import { colorLabel } from "@/src/ui/common";
+import { toolIcon } from "@/src/ui/icons";
+import { colorLabel } from "@/src/ui/formatting";
 import {
   AbstractInputSuggest,
   App,
@@ -15,19 +15,19 @@ import type { TaskProgressMode } from "@/src/engine/content";
 import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "@/src/domain/review";
 import { STRUCTURES, Structure } from "@/src/engine/layout";
 import { COLOR_NAMES, parseNodeColors } from "@/src/markdown";
-import { MINDMAP_LIST_ICON } from "@/src/ui/common";
-import { IconPickerModal, storedValue } from "@/src/ui/common/icon-picker";
+import { MINDMAP_LIST_ICON } from "@/src/ui/icons";
+import { IconPickerModal, storedValue } from "@/src/ui/icons/icon-picker";
 import { displayEmoji, iconIdOf, isEmojiValue } from "@/src/domain/content";
 import { paletteText, t } from "@/src/core/i18n";
 import { themeIds, themeLabel, type ThemeId } from "@/src/ui/themes";
 import { newCustomThemeId, type CustomTheme } from "@/src/ui/themes";
-import { ConfirmModal, CustomThemeModal, themeFromBase } from "@/src/ui/themes/custom-theme-modal";
+import { DeleteThemeModal, CustomThemeModal, themeFromBase } from "@/src/features/settings/themes";
 import { THEME_LIST, themeShortLabel, type ThemeName } from "@/src/ui/themes";
-import type MindMapPlugin from "@/src/main";
+import type { SettingsHost } from "./host";
 import type { RelShape } from "@/src/engine/nodes";
 import { redrawAllCanvases, refreshAllBars, syncNotesExpandedAll } from "@/src/features/canvas";
-import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/common";
-import { colorTitle } from "@/src/ui/common";
+import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/formatting";
+import { colorTitle } from "@/src/ui/formatting";
 import {
   type BarItem,
   EMBED_TOOLBAR_DEFAULT,
@@ -244,20 +244,7 @@ export interface MindMapSettings {
 }
 
 export type ToolbarPosition = "bottom" | "top" | "left" | "right";
-export interface SavedViewport {
-  /** 本设备、此文件的缩略图显示偏好，不写 Markdown。 */
-  minimap?: boolean;
-  tx: number;
-  ty: number;
-  k: number;
-  /** 记下时画布的宽高（旧数据没有） */
-  cw?: number;
-  ch?: number;
-  /** 选中节点的路径 */
-  sel: string | null;
-  /** 最后一次记录的时间，超出 50 个时淘汰最旧的 */
-  at: number;
-}
+
 /** label 用 getter：设置页打开时才查字典，跟随界面语言 */
 export const TOOLBAR_POSITIONS: { id: ToolbarPosition; readonly label: string }[] = [
   {
@@ -405,7 +392,7 @@ const NUMBER_DROPDOWNS = new Set<string>(["maxHeadingLevel"]);
 export class MindMapSettingTab extends PluginSettingTab {
   constructor(
     app: App,
-    private plugin: MindMapPlugin,
+    private plugin: SettingsHost,
   ) {
     super(app, plugin);
   }
@@ -1817,7 +1804,7 @@ export class MindMapSettingTab extends PluginSettingTab {
               .setIcon("trash")
               .setTooltip(t("customTheme.delete"))
               .onClick(() =>
-                new ConfirmModal(
+                new DeleteThemeModal(
                   this.app,
                   t("customTheme.deleteConfirm", { name: theme.name }),
                   () => {

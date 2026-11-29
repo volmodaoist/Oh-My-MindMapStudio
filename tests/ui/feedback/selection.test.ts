@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paintSelection } from "@/src/ui/common";
+import { paintSelection } from "@/src/ui/feedback";
 
 test("全选和框选每个元素只同步一次，取消选择清除旧高亮", () => {
   const result = new Map<string, boolean>();

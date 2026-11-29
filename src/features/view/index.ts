@@ -5,3 +5,4 @@ export {
   useFallbackViewType,
   MindMapView,
 } from "./view";
+export type { MindmapViewHost } from "./host";

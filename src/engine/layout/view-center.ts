@@ -1,5 +1,5 @@
 import { sceneRoots, type MindDoc, type MindNode } from "@/src/engine/nodes";
-import type { LayoutResult } from "@/src/engine/layout";
+import type { LayoutResult } from "./layout";
 import type { Position } from "@/src/domain/document";
 
 /** 返回实际布局中的 H1 中心；选中分支取所属 H1，否则每棵可见树等权平均。 */

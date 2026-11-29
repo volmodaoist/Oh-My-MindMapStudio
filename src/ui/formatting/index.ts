@@ -1,4 +1,4 @@
-/** common 能力的具名入口。 */
+/** 可复用文字格式控件：呈现颜色与高亮并报告选择；不持有画布或直接保存文档。 */
 export {
   THEME_HIGHLIGHT,
   highlightFormat,
@@ -22,9 +22,6 @@ export type {
 } from "./color-palette";
 export { colorTitle, createFormatBar } from "./format-bar";
 export type { FormatBarOptions } from "./format-bar";
-export { MINDMAP_ICON, MINDMAP_LIST_ICON, MARKDOWN_ICON } from "./icon";
-export { paintSelection } from "./selection";
-export { HoverPreview } from "./hover-preview";
 export { colorLabel } from "./color-label";
 export { markerGroups } from "./marker-groups";
 export { TextStyleChannel, createTextStyleControl, createTextStylePalette } from "./text-style";

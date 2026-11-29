@@ -3,3 +3,6 @@ declare module "*.md" {
   const text: string;
   export default text;
 }
+
+// Component styles are bundled for watch dependencies and assembled into the plugin styles.css.
+declare module "*.css" {}

@@ -1,12 +1,15 @@
+import "@/src/ui/node-editor/annotation.css";
+import "@/src/ui/formatting/text-style.css";
 import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";
 import { registerStudioCommands } from "@/src/features/commands/commands";
 import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/features/creation";
 import { ContentRenderer } from "@/src/platform/rendering";
 import { OutlineSidebar } from "@/src/platform/workspace";
+
 import { DocumentRegistry } from "@/src/services/document";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
 import { dailyNote } from "@/src/platform/files/daily-note";
-import { confirmBox } from "@/src/ui/common/confirm";
+import { confirmBox } from "@/src/ui/feedback/confirm";
 import type { SecretBox } from "@/src/table/core/secret-box";
 import { createLiveNoteEditor } from "@/src/ui/note-editor";
 import type { QuickSetting } from "@/src/features/canvas";
@@ -52,7 +55,7 @@ import {
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
 import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
-import { type ColorMemory, pushRecent } from "@/src/ui/common";
+import { type ColorMemory, pushRecent } from "@/src/ui/formatting";
 import { locateBlock, replaceBlock } from "@/src/markdown/blocks";
 import { blankBeforeNodeTables, toggleTableMarkerAt } from "@/src/features/table";
 import { preserveFormat } from "@/src/markdown/merge";
@@ -61,12 +64,12 @@ import { htmlCharset, titleFromHtml } from "@/src/domain/content";
 import { PdfExcerpt } from "@/src/features/pdf-excerpt";
 import { Key, setLocale, t } from "@/src/core/i18n";
 import { setLanguage as setTableLanguage } from "@/src/table/editor/i18n";
-import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
-import { registerMindMapIcon } from "@/src/ui/common/register-icons";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/icons";
+import { registerMindMapIcon } from "@/src/ui/icons/register-icons";
 import { PropertyIconDecorator } from "@/src/ui/markdown-editor/property-icon";
-import { MenuLike, registerNotebookNavigatorMenus } from "@/src/platform/workspace";
+import { MenuLike, registerNotebookNavigatorMenus } from "@/src/integrations/notebook-navigator";
 import { NotePickerModal } from "@/src/ui/note-editor/note-picker";
-import { BlockEditorModal } from "@/src/ui/common/block-editor";
+import { BlockEditorModal } from "@/src/ui/markdown-editor/block-editor";
 import { isStructure } from "@/src/engine/layout";
 import { History } from "@/src/core/history";
 import {
@@ -102,8 +105,8 @@ import {
   indentString,
   MindMapSettings,
   MindMapSettingTab,
-  SavedViewport,
 } from "@/src/features/settings";
+import type { SavedViewport } from "@/src/platform/state";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
 import {
   customThemeCss,
@@ -134,7 +137,7 @@ import {
   isTableCellEditor,
   noteFormatBarExtension,
 } from "@/src/ui/markdown-editor/note-format-bar";
-import type { FormatBarOptions } from "@/src/ui/common";
+import type { FormatBarOptions } from "@/src/ui/formatting";
 import { noteColorsExtension, paintNoteColors } from "@/src/ui/markdown-editor";
 import { textIsMindMap } from "@/src/ui/markdown-editor";
 import { VIEW_TYPE_XMIND, XmindView } from "@/src/features/xmind/xmind-view";

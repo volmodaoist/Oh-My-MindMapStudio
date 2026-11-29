@@ -8,6 +8,7 @@ const index = join(root, ".agents/index.md");
 const lines = [
   "# 开发索引",
   "",
+  "- [模块职责与扩展](../docs/plans/module-architecture.md)：目录、依赖边界与 OpenAPI。",
   "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",
   "- [性能说明](../docs/plans/performance.md)：5000 节点实测、复杂度估算和适用边界。",
   "- [Markdown 契约](../docs/markdown-mindmap-standard.md)：H1、原文来源与指令字段。",
@@ -32,7 +33,11 @@ function list(directory, depth) {
     if (entry.isDirectory()) {
       lines.push(`${"  ".repeat(depth)}- \`${entry.name}/\``);
       list(path, depth + 1);
-    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".json")) {
+    } else if (
+      entry.name.endsWith(".ts") ||
+      entry.name.endsWith(".json") ||
+      entry.name.endsWith(".css")
+    ) {
       lines.push(`${"  ".repeat(depth)}- [${entry.name}](../${path})`);
       if (directory.startsWith("src")) {
         sources.push(path);

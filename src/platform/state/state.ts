@@ -1,5 +1,5 @@
 import type { App, DataAdapter } from "obsidian";
-import type { SavedViewport } from "@/src/features/settings";
+import type { SavedViewport } from "./model";
 
 /**
  * 按文件记的视图状态，和插件设置（data.json）分开存：

@@ -1,4 +1,4 @@
-/** layout 能力的具名入口。 */
+/** 运行时树的布局与连线几何；返回布局结果，视口与 DOM 更新由调用者负责。 */
 export { layoutForest } from "./forest-layout";
 export {
   STRUCTURES,
@@ -50,3 +50,6 @@ export type {
   Pt,
   RelGeometry,
 } from "./layout";
+
+/** 查询布局中心，不持有选中态，也不改变视口。 */
+export { centerTarget } from "./view-center";

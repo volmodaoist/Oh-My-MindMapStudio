@@ -1,9 +1,11 @@
-import { StrokeAction, StrokeHits, type StrokeTarget, type StrokePoint } from "./stroke";
+import { StrokeAction } from "./stroke";
+import { SegmentHits, type HitTarget } from "@/src/engine/geometry";
+import type { Position } from "@/src/domain/document";
 
 /** 可替换的视觉端口；命中与取消逻辑不依赖 DOM，也不写文档。 */
 export interface StrokeFeedback {
   createTrail(action: StrokeAction): {
-    add(point: StrokePoint): void;
+    add(point: Position): void;
     destroy(fade: boolean): void;
   };
   preview(id: string, action: StrokeAction, active: boolean): void;
@@ -19,9 +21,9 @@ export interface StrokeResult {
 export class StrokeGesture {
   private state: {
     action: StrokeAction;
-    hits: StrokeHits;
+    hits: SegmentHits;
     trail: ReturnType<StrokeFeedback["createTrail"]>;
-    last: StrokePoint;
+    last: Position;
   } | null = null;
 
   constructor(private feedback: StrokeFeedback) {}
@@ -31,15 +33,15 @@ export class StrokeGesture {
   }
 
   /** 按下时快照屏幕坐标矩形；更换手势会取消上一条，避免预览遗留。 */
-  begin(action: StrokeAction, targets: StrokeTarget[], point: StrokePoint): void {
+  begin(action: StrokeAction, targets: HitTarget[], point: Position): void {
     this.end(false);
     const trail = this.feedback.createTrail(action);
     trail.add(point);
-    this.state = { action, hits: new StrokeHits(targets), trail, last: point };
+    this.state = { action, hits: new SegmentHits(targets), trail, last: point };
   }
 
   /** 用连续采样之间的线段命中，快速划过也能检测；重复命中不重复反馈。 */
-  update(point: StrokePoint): void {
+  update(point: Position): void {
     const state = this.state;
     if (!state) {
       return;

@@ -24,7 +24,7 @@ export const SHARED_SOURCES = {
   "tokens.ts": "src/domain/content/tokens.ts",
   "live-preview.ts": "src/domain/content/live-preview.ts",
   "cm-format.ts": "src/ui/node-editor/cm-format.ts",
-  "color-palette.ts": "src/ui/common/color-palette.ts",
+  "color-palette.ts": "src/ui/formatting/color-palette.ts",
 };
 /** Standalone table copies use local imports; this project uses its capability entry points. */
 export function portableSharedSource(name, source) {

@@ -1,5 +1,6 @@
 import esbuild from "esbuild";
 import { builtinModules } from "node:module";
+import { buildStyles } from "./scripts/build-styles.mjs";
 
 const production = process.argv.includes("production");
 
@@ -24,6 +25,18 @@ const context = await esbuild.context({
   outfile: "dist/main.js",
   // 「打开使用指南」命令带的示例笔记（src/guide.ts）
   loader: { ".md": "text" },
+  plugins: [
+    {
+      name: "component-styles",
+      setup(build) {
+        build.onEnd(async (result) => {
+          if (!result.errors.length) {
+            await buildStyles();
+          }
+        });
+      },
+    },
+  ],
 });
 
 if (production) {

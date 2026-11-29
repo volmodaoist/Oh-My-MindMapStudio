@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { contentParts, hasCodeTabs } from "@/src/features/canvas/content-source";
+import { contentParts, hasCodeTabs } from "@/src/markdown/blocks";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 const tab = "````tab\ntab: 标准流\n```shell\necho hello\n```\n\ntab: 缓冲区\n内容\n````";
 test("四反引号 CodeTab 保留尾部独立写入来源，即使只显示列表", () => {

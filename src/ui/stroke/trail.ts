@@ -1,11 +1,12 @@
-import { bladePath, type StrokePoint } from "./path";
+import { bladePath } from "./path";
+import type { Position } from "@/src/domain/document";
 
 /** 光效位于未缩放的覆盖层；轨迹绘制不参与节点测量与布局。 */
 export class StrokeTrail {
   private svg: SVGSVGElement;
   private path: SVGPathElement;
   private core: SVGPathElement;
-  private points: (StrokePoint & { time: number })[] = [];
+  private points: (Position & { time: number })[] = [];
   private frame = 0;
   private origin: DOMRect;
 
@@ -27,7 +28,7 @@ export class StrokeTrail {
     host.append(this.svg);
   }
 
-  add(point: StrokePoint): void {
+  add(point: Position): void {
     this.points.push({
       x: point.x - this.origin.left,
       y: point.y - this.origin.top,

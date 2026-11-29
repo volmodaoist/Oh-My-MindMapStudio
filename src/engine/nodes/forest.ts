@@ -36,3 +36,9 @@ export function addTree(doc: MindDoc, text = "", near?: MindNode, after = true):
   );
   return node;
 }
+
+/** 按文档中的实际根树数量判断，虚拟容器或聚焦视图不改变单树拖拽语义。 */
+export function isOnlyTreeRoot(node: MindNode, doc: MindDoc): boolean {
+  const roots = sceneRoots(doc);
+  return roots.length === 1 && roots[0] === node;
+}
