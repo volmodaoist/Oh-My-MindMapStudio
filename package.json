@@ -21,7 +21,8 @@
     "verify:entry": "node scripts/verify-entry.mjs",
     "bench:canvas": "node scripts/bench-canvas.mjs",
     "lint:fix": "node scripts/format-code.mjs",
-    "lint:check": "node scripts/format-code.mjs --check && eslint ."
+    "lint:check": "node scripts/format-code.mjs --check && eslint .",
+    "verify:openapi": "node scripts/verify-openapi.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",

@@ -1,5 +1,6 @@
 # 开发索引
 
+- [OpenAPI 接入](../src/openapi/api-doc.md)：发现、文档更新和渲染扩展契约。
 - [模块职责与扩展](../docs/plans/module-architecture.md)：目录、依赖边界与 OpenAPI。
 - [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。
 - [性能说明](../docs/plans/performance.md)：5000 节点实测、复杂度估算和适用边界。
@@ -182,11 +183,26 @@
       - [tokens.ts](../src/markdown/syntax/tokens.ts)
       - [whitespace.ts](../src/markdown/syntax/whitespace.ts)
   - [markdown-text.d.ts](../src/markdown-text.d.ts)
+  - `openapi/`
+    - [api.ts](../src/openapi/api.ts)
+    - `documents/`
+      - [index.ts](../src/openapi/documents/index.ts)
+      - [model.ts](../src/openapi/documents/model.ts)
+    - [errors.ts](../src/openapi/errors.ts)
+    - [index.ts](../src/openapi/index.ts)
+    - `renderers/`
+      - [index.ts](../src/openapi/renderers/index.ts)
+      - [model.ts](../src/openapi/renderers/model.ts)
+      - [registry.ts](../src/openapi/renderers/registry.ts)
   - `platform/`
     - `files/`
       - [attachment-cleanup.ts](../src/platform/files/attachment-cleanup.ts)
       - [daily-note.ts](../src/platform/files/daily-note.ts)
       - [index.ts](../src/platform/files/index.ts)
+    - `openapi/`
+      - [discovery.ts](../src/platform/openapi/discovery.ts)
+      - [documents.ts](../src/platform/openapi/documents.ts)
+      - [index.ts](../src/platform/openapi/index.ts)
     - `rendering/`
       - [content-renderer.ts](../src/platform/rendering/content-renderer.ts)
       - [index.ts](../src/platform/rendering/index.ts)
@@ -396,6 +412,10 @@
       - [footnotes.test.ts](../tests/markdown/syntax/footnotes.test.ts)
       - [node-attributes.test.ts](../tests/markdown/syntax/node-attributes.test.ts)
       - [quote-notes.test.ts](../tests/markdown/syntax/quote-notes.test.ts)
+  - `openapi/`
+    - [api.test.ts](../tests/openapi/api.test.ts)
+    - `renderers/`
+      - [registry.test.ts](../tests/openapi/renderers/registry.test.ts)
   - `platform/`
     - `files/`
       - [attachment-cleanup.test.ts](../tests/platform/files/attachment-cleanup.test.ts)
@@ -452,7 +472,7 @@
 | `src/features/settings/themes/theme-editor.ts` | 553 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 1341 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4344 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4366 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 411 | 上游导入存量；分期收敛 |
 | `src/platform/rendering/content-renderer.ts` | 365 | 上游导入存量；分期收敛 |

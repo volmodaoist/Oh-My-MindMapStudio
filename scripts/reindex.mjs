@@ -8,6 +8,7 @@ const index = join(root, ".agents/index.md");
 const lines = [
   "# 开发索引",
   "",
+  "- [OpenAPI 接入](../src/openapi/api-doc.md)：发现、文档更新和渲染扩展契约。",
   "- [模块职责与扩展](../docs/plans/module-architecture.md)：目录、依赖边界与 OpenAPI。",
   "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",
   "- [性能说明](../docs/plans/performance.md)：5000 节点实测、复杂度估算和适用边界。",

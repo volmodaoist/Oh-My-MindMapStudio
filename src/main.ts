@@ -7,6 +7,9 @@ import { ContentRenderer } from "@/src/platform/rendering";
 import { OutlineSidebar } from "@/src/platform/workspace";
 
 import { DocumentRegistry } from "@/src/services/document";
+import { createMindmapApi, type MindmapApi } from "@/src/openapi";
+import { RendererRegistry } from "@/src/openapi/renderers";
+import { ObsidianDocumentBackend, registerMindmapApi } from "@/src/platform/openapi";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
 import { dailyNote } from "@/src/platform/files/daily-note";
 import { confirmBox } from "@/src/ui/feedback/confirm";
@@ -365,13 +368,10 @@ export function versionBefore(a: string, b: string): boolean {
 
 export default class MindMapPlugin extends Plugin {
   outlineSidebar: OutlineSidebar | null = null;
-  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => ({
-    ...this.rootRule(),
-    style: {
-      maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
-      indent: indentString(this.settings.indent),
-    },
-  }));
+  /** 公开契约在设置加载后初始化；接入方不需要访问 Canvas 或插件内部状态。 */
+  api!: MindmapApi;
+  private readonly renderers = new RendererRegistry();
+  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => this.documentOptions());
 
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
@@ -528,6 +528,17 @@ export default class MindMapPlugin extends Plugin {
     setTableLanguage(getLanguage());
     registerMindMapIcon();
     await this.loadSettings();
+    const extension = createMindmapApi(
+      new ObsidianDocumentBackend(this.app, this.documents, {
+        open: (file) => this.openAsMindMap(file, this.app.workspace.getLeaf(true)),
+        isLocked: (path) => this.isLocked(path),
+        options: () => this.documentOptions(),
+      }),
+      this.renderers,
+    );
+    this.api = extension.api;
+    this.register(() => extension.dispose());
+    registerMindmapApi(this, this.api);
     this.createReviewService();
     this.register(() => this.pdfExcerpt.stop());
     this.applyCustomThemes();
@@ -878,6 +889,17 @@ export default class MindMapPlugin extends Plugin {
   }
 
   /** 所有文件和会话使用相同的标题、列表和隐藏节点规则。 */
+  /** 会话与 API 解析共用同一配置来源，避免生成不同层级或缩进。 */
+  private documentOptions() {
+    return {
+      ...this.rootRule(),
+      style: {
+        maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      },
+    };
+  }
+
   rootRule(): RootRule {
     return {
       headingsOnly: this.settings.headingsOnly,
