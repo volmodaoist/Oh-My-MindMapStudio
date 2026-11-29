@@ -1,3 +1,10 @@
+import { LayoutKind } from "./layout-kind";
+/** 节点外框与概要的分组类型。 */
+export enum GroupKind {
+  Box = "box",
+  Summary = "summary",
+}
+
 /** 画布运行时投影和树操作。parent/depth/临时 ID 不属于 Markdown 文档数据。 */
 import type { MarkdownNodeData, MarkdownSource, RelationGeometry } from "@/src/domain/document";
 /**
@@ -12,25 +19,25 @@ export { NodeKind, RelationLine as RelShape } from "@/src/domain/document";
  * 分支能单独设的结构（混合结构）。左右分布的脑图只给中心主题；鱼骨图不分鱼头朝向，排版时让鱼头朝着父节点
  */
 export type BranchLayout =
-  | "logic-right"
-  | "org-down"
-  | "tree-right"
-  | "timeline-h"
-  | "timeline-h-alt"
-  | "timeline-v-right"
-  | "timeline-v-left"
-  | "timeline-v-alt"
-  | "fishbone";
+  | LayoutKind.LogicRight
+  | LayoutKind.OrgDown
+  | LayoutKind.TreeRight
+  | LayoutKind.TimelineH
+  | LayoutKind.TimelineHAlt
+  | LayoutKind.TimelineVRight
+  | LayoutKind.TimelineVLeft
+  | LayoutKind.TimelineVAlt
+  | LayoutKind.Fishbone;
 export const BRANCH_LAYOUTS: readonly BranchLayout[] = [
-  "logic-right",
-  "org-down",
-  "tree-right",
-  "timeline-h",
-  "timeline-h-alt",
-  "timeline-v-right",
-  "timeline-v-left",
-  "timeline-v-alt",
-  "fishbone",
+  LayoutKind.LogicRight,
+  LayoutKind.OrgDown,
+  LayoutKind.TreeRight,
+  LayoutKind.TimelineH,
+  LayoutKind.TimelineHAlt,
+  LayoutKind.TimelineVRight,
+  LayoutKind.TimelineVLeft,
+  LayoutKind.TimelineVAlt,
+  LayoutKind.Fishbone,
 ];
 export function isBranchLayout(s: unknown): s is BranchLayout {
   return (BRANCH_LAYOUTS as readonly unknown[]).includes(s);
@@ -478,8 +485,6 @@ export function boxGroups(siblings: MindNode[]): Map<string, MindNode> {
   return out;
 }
 
-export type GroupKind = "box" | "summary";
-
 /** 节点要离开这一排兄弟（比如变成自由主题）之前：前面兄弟上罩着它的外框 / 概要少括一个，免得范围顺延到别人身上 */
 export function shrinkGroupsAround(node: MindNode): void {
   const sibs = node.parent?.children;
@@ -564,7 +569,7 @@ export function setGroupRange(
   }
   const next = sibs[a];
   const span = b - a + 1;
-  if (kind === "box") {
+  if (kind === GroupKind.Box) {
     const g = start.box!;
     start.box = undefined;
     next.box = { ...g, span };
@@ -600,7 +605,7 @@ export function insertParents(nodes: MindNode[], style: DocStyle): MindNode[] {
     // 先摘下这一层的外框 / 概要，记住各自罩着哪些节点，挪完再按新位置放回去
     const saved: { kind: GroupKind; start: MindNode; covered: MindNode[] }[] = [];
     sibs.forEach((s, i) => {
-      for (const kind of ["box", "summary"] as const) {
+      for (const kind of [GroupKind.Box, GroupKind.Summary] as const) {
         const g = s[kind];
         if (g) {
           saved.push({ kind, start: s, covered: sibs.slice(i, i + Math.max(1, g.span)) });
@@ -645,7 +650,7 @@ export function insertParents(nodes: MindNode[], style: DocStyle): MindNode[] {
       const start = sibs[lo];
       const prev = start[g.kind];
       const span = Math.max(hi - lo + 1, prev?.span ?? 0);
-      if (g.kind === "box") {
+      if (g.kind === GroupKind.Box) {
         start.box = { ...(data.get(g) as Boundary), ...(prev as Boundary | undefined), span };
       } else {
         start.summary = { ...(data.get(g) as Summary), ...(prev as Summary | undefined), span };

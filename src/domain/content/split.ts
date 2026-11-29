@@ -1,3 +1,21 @@
+/** 节点文本拆分规则的判别标签。 */
+export enum SplitKind {
+  Comma = "comma",
+  Period = "period",
+  Semicolon = "semicolon",
+  Number = "number",
+  Chars = "chars",
+}
+
+/** 拆分识别使用的编号体系。 */
+export enum NumberFamily {
+  Arabic = "arabic",
+  Circled = "circled",
+  Chinese = "chinese",
+  Roman = "roman",
+  RomanUpper = "ROMAN",
+}
+
 import { isImageTarget } from "./paste-link";
 /**
  * 「拆成子节点」：把一段文字按某种方式拆成几段。
@@ -11,11 +29,11 @@ import { isImageTarget } from "./paste-link";
  */
 
 export type SplitRule =
-  | { kind: "comma" }
-  | { kind: "period" }
-  | { kind: "semicolon" }
-  | { kind: "number" }
-  | { kind: "chars"; chars: string };
+  | { kind: SplitKind.Comma }
+  | { kind: SplitKind.Period }
+  | { kind: SplitKind.Semicolon }
+  | { kind: SplitKind.Number }
+  | { kind: SplitKind.Chars; chars: string };
 
 export interface SplitResult {
   /** 序号拆分时第一个序号前面的文字（比如「水果：1. 苹果 2. 梨」的「水果：」）；没有是空串 */
@@ -104,7 +122,7 @@ function splitChars(text: string, chars: string, keepDelims: boolean): string[] 
 
 // ---------- 序号 ----------
 
-type Family = "arabic" | "circled" | "chinese" | "roman" | "ROMAN";
+type Family = NumberFamily;
 interface Mark {
   at: number;
   /** 序号连同后面的标点、空格到哪儿（不留拆分符号时去掉 [at, end)） */
@@ -167,16 +185,16 @@ function findMarks(text: string): Mark[] {
     let value: number | null = null;
     let family: Family;
     if (m[1] || m[2]) {
-      family = "arabic";
+      family = NumberFamily.Arabic;
       value = Number(m[1] ?? m[2]);
     } else if (m[3]) {
-      family = "circled";
+      family = NumberFamily.Circled;
       value = m[3].charCodeAt(0) - 0x2460 + 1;
     } else if (m[4] || m[5]) {
-      family = "chinese";
+      family = NumberFamily.Chinese;
       value = chineseValue(m[4] ?? m[5]);
     } else {
-      family = m[6] === m[6].toUpperCase() ? "ROMAN" : "roman";
+      family = m[6] === m[6].toUpperCase() ? NumberFamily.RomanUpper : NumberFamily.Roman;
       value = romanValue(m[6]);
     }
     if (value === null) {
@@ -231,10 +249,10 @@ function splitNumbers(text: string, keepDelims: boolean): SplitResult | null {
 
 /** 按 rule 拆 text；拆不出两段以上返回 null */
 export function splitText(text: string, rule: SplitRule, keepDelims = false): SplitResult | null {
-  if (rule.kind === "number") {
+  if (rule.kind === SplitKind.Number) {
     return splitNumbers(text, keepDelims);
   }
-  const chars = rule.kind === "chars" ? rule.chars : RULE_CHARS[rule.kind];
+  const chars = rule.kind === SplitKind.Chars ? rule.chars : RULE_CHARS[rule.kind];
   if (!chars) {
     return null;
   }
@@ -244,7 +262,7 @@ export function splitText(text: string, rule: SplitRule, keepDelims = false): Sp
 
 /** 原来的「按标点拆成子节点」（逗号、顿号、分号，去掉符号） */
 export function splitByPunctuation(text: string): string[] | null {
-  return splitText(text, { kind: "comma" })?.parts ?? null;
+  return splitText(text, { kind: SplitKind.Comma })?.parts ?? null;
 }
 /** Mixed wiki links become child labels; pure links, images, inline code and formulas retain their syntax. */
 export function splitMixedWikiLinks(text: string): { text: string; links: string[] } | null {

@@ -30,6 +30,9 @@
     - `i18n/`
       - [i18n.ts](../src/core/i18n/i18n.ts)
       - [index.ts](../src/core/i18n/index.ts)
+    - `input/`
+      - [direction.ts](../src/core/input/direction.ts)
+      - [index.ts](../src/core/input/index.ts)
   - `domain/`
     - `content/`
       - [format-apply.ts](../src/domain/content/format-apply.ts)
@@ -54,6 +57,7 @@
     - `review/`
       - [deck.ts](../src/domain/review/deck.ts)
       - [index.ts](../src/domain/review/index.ts)
+      - [kinds.ts](../src/domain/review/kinds.ts)
       - [schedule.ts](../src/domain/review/schedule.ts)
       - [session.ts](../src/domain/review/session.ts)
   - `engine/`
@@ -73,6 +77,7 @@
       - [folding.ts](../src/engine/nodes/folding.ts)
       - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
+      - [layout-kind.ts](../src/engine/nodes/layout-kind.ts)
       - [selection.ts](../src/engine/nodes/selection.ts)
       - [split-links.ts](../src/engine/nodes/split-links.ts)
   - `features/`
@@ -221,6 +226,7 @@
     - `workspace/`
       - [editor-document-sync.ts](../src/platform/workspace/editor-document-sync.ts)
       - [index.ts](../src/platform/workspace/index.ts)
+      - [markdown-mode.ts](../src/platform/workspace/markdown-mode.ts)
       - [outline-sidebar.ts](../src/platform/workspace/outline-sidebar.ts)
   - `services/`
     - `document/`
@@ -318,11 +324,13 @@
     - `toolbar/`
       - [bar-layout.ts](../src/ui/toolbar/bar-layout.ts)
       - [index.ts](../src/ui/toolbar/index.ts)
+      - [position.ts](../src/ui/toolbar/position.ts)
 
 - `tests/`
   - `contracts/`
     - [api-types.test.ts](../tests/contracts/api-types.test.ts)
     - [component-styles.test.ts](../tests/contracts/component-styles.test.ts)
+    - [enum-classification.test.ts](../tests/contracts/enum-classification.test.ts)
     - [format-code.test.ts](../tests/contracts/format-code.test.ts)
     - [module-boundaries.test.ts](../tests/contracts/module-boundaries.test.ts)
     - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
@@ -475,35 +483,38 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2149 | 上游导入存量；分期收敛 |
-| `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
-| `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
-| `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
-| `src/engine/layout/layout.ts` | 2317 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15658 | 上游导入存量；分期收敛 |
-| `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2155 | 上游导入存量；分期收敛 |
+| `src/domain/content/format.ts` | 556 | 上游导入存量；分期收敛 |
+| `src/domain/content/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
+| `src/domain/content/split.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
+| `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
+| `src/engine/nodes/canvas-model.ts` | 1269 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15807 | 上游导入存量；分期收敛 |
+| `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
-| `src/features/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |
+| `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
 | `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/features/review/view.ts` | 824 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 2080 | 上游导入存量；分期收敛 |
-| `src/features/settings/themes/theme-editor.ts` | 553 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 1341 | 上游导入存量；分期收敛 |
-| `src/features/xmind/xmind.ts` | 862 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4368 | 上游导入存量；分期收敛 |
+| `src/features/review/view.ts` | 845 | 上游导入存量；分期收敛 |
+| `src/features/settings/settings.ts` | 2167 | 上游导入存量；分期收敛 |
+| `src/features/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 1348 | 上游导入存量；分期收敛 |
+| `src/features/xmind/xmind.ts` | 863 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4382 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
-| `src/markdown/parse/md-parse.ts` | 416 | 上游导入存量；分期收敛 |
+| `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
-| `src/table/core/color-palette.ts` | 398 | 上游导入存量；分期收敛 |
-| `src/table/core/format.ts` | 524 | 上游导入存量；分期收敛 |
-| `src/table/core/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
+| `src/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/table/core/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/table/core/format.ts` | 556 | 上游导入存量；分期收敛 |
+| `src/table/core/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
 | `src/table/core/ops.ts` | 1304 | 上游导入存量；分期收敛 |
 | `src/table/core/table.ts` | 479 | 上游导入存量；分期收敛 |
 | `src/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
-| `src/table/editor/editor.ts` | 4900 | 上游导入存量；分期收敛 |
+| `src/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
 | `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
-| `src/ui/formatting/color-palette.ts` | 398 | 上游导入存量；分期收敛 |
-| `src/ui/markdown-editor/note-tags.ts` | 346 | 上游导入存量；分期收敛 |
-| `src/ui/node-editor/inline-editor.ts` | 334 | 上游导入存量；分期收敛 |
-| `src/ui/rendering/inline.ts` | 675 | 上游导入存量；分期收敛 |
+| `src/ui/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/ui/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
+| `src/ui/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/ui/node-editor/inline-editor.ts` | 344 | 上游导入存量；分期收敛 |
+| `src/ui/rendering/inline.ts` | 682 | 上游导入存量；分期收敛 |

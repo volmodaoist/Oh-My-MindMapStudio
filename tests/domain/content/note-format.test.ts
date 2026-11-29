@@ -1,3 +1,4 @@
+import { InlineFormatKind } from "@/src/domain/content/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formatLines } from "@/src/domain/content";
@@ -12,49 +13,49 @@ const sel = (text: string, part: string) => {
 test("一行里选一段：只包这一段，选区跟着", () => {
   const text = "前面要记的内容后面";
   const [a, b] = sel(text, "要记的内容");
-  const r = formatLines(text, a, b, { kind: "highlight" })!;
+  const r = formatLines(text, a, b, { kind: InlineFormatKind.Highlight })!;
   assert.equal(r.text, "前面==要记的内容==后面");
   assert.equal(r.text.slice(r.start, r.end), "要记的内容");
 });
 
 test("跨行选中：每行各包一层，不跨行", () => {
   const text = "第一行文字\n第二行文字";
-  const r = formatLines(text, 2, text.length - 1, { kind: "bold" })!;
+  const r = formatLines(text, 2, text.length - 1, { kind: InlineFormatKind.Bold })!;
   assert.equal(r.text, "第一**行文字**\n**第二行文**字");
 });
 
 test("行首的列表、任务框、编号、引用、标题记号不包进去", () => {
   const text = "- 甲\n- [ ] 乙\n1. 丙\n> 丁\n## 戊";
-  const r = formatLines(text, 0, text.length, { kind: "highlight" })!;
+  const r = formatLines(text, 0, text.length, { kind: InlineFormatKind.Highlight })!;
   assert.equal(r.text, "- ==甲==\n- [ ] ==乙==\n1. ==丙==\n> ==丁==\n## ==戊==");
 });
 
 test("空行、只有记号的行跳过", () => {
   const text = "甲\n\n- \n乙";
-  const r = formatLines(text, 0, text.length, { kind: "bold" })!;
+  const r = formatLines(text, 0, text.length, { kind: InlineFormatKind.Bold })!;
   assert.equal(r.text, "**甲**\n\n- \n**乙**");
 });
 
 test("文字颜色、荧光笔颜色写成和节点一样的标签", () => {
   const text = "重点";
   assert.equal(
-    formatLines(text, 0, 2, { kind: "color", color: "#e03e3e" })!.text,
+    formatLines(text, 0, 2, { kind: InlineFormatKind.Color, color: "#e03e3e" })!.text,
     '<span style="color:#e03e3e">重点</span>',
   );
   assert.equal(
-    formatLines(text, 0, 2, { kind: "bg", color: "#ffd43b99" })!.text,
+    formatLines(text, 0, 2, { kind: InlineFormatKind.Bg, color: "#ffd43b99" })!.text,
     '<mark style="background:#ffd43b99">重点</mark>',
   );
 });
 
 test("没选字：不动（不给整段备注上格式）", () => {
-  assert.equal(formatLines("一段备注\n两行", 3, 3, { kind: "bold" }), null);
+  assert.equal(formatLines("一段备注\n两行", 3, 3, { kind: InlineFormatKind.Bold }), null);
 });
 
 test("再按一次：去掉格式", () => {
   const text = "前==重点==后";
   const [a, b] = sel(text, "重点");
-  assert.equal(formatLines(text, a, b, { kind: "highlight" })!.text, "前重点后");
+  assert.equal(formatLines(text, a, b, { kind: InlineFormatKind.Highlight })!.text, "前重点后");
 });
 
 // 备注里的表格：顶格的单独画（和节点表格一个样子，合并单元格也显示得出来），列表里的留给 Obsidian

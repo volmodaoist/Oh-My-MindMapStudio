@@ -1,3 +1,4 @@
+import { TokenKind } from "@/src/markdown/syntax";
 import { NodeKind } from "@/src/domain/document";
 import { splitTrailingFootnotes, parseNodeSource } from "@/src/markdown/syntax";
 import { splitDocumentSource } from "./source-record";
@@ -47,9 +48,9 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
 
   // 单树直接投影中心；多树以不可见容器提供统一遍历入口。
   const root = createNode({ parent: null, kind: NodeKind.Heading, level: 0 });
-  const h1Count = tokens.filter((t) => t.t === "heading" && t.level === 1).length;
+  const h1Count = tokens.filter((t) => t.t === TokenKind.Heading && t.level === 1).length;
   const rootFromHeading = h1Count === 1;
-  const firstRoot = tokens.findIndex((t) => t.t === "heading" && t.level === 1);
+  const firstRoot = tokens.findIndex((t) => t.t === TokenKind.Heading && t.level === 1);
 
   const preamble: string[] = [];
   const headingStack: MindNode[] = [root];
@@ -89,17 +90,17 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
     // CommonMark：不从 1 开始的有序列表、空的列表项不能打断段落，新开列表时紧跟在一行文字后面就只是那段文字的续行。
     // 不照这条认，删掉「1.」之后剩下的「2. 3.」挨着上面的文字写回，渲染出来列表就没了，我们却以为还是列表。
     // 已经在列表里（同一个列表的下一项、备注后面的下一项）不受这条限制
-    if (tok.t === "list" && !listStack.length && cannotInterrupt(tok, tokens[ti - 1])) {
+    if (tok.t === TokenKind.List && !listStack.length && cannotInterrupt(tok, tokens[ti - 1])) {
       // 改写回 tokens：下一行的「3.」看到的前一行就是文字，同样算续行
-      tok = tokens[ti] = { t: "line", raw: tok.raw };
+      tok = tokens[ti] = { t: TokenKind.Line, raw: tok.raw };
     }
     // 只把标题当节点：列表项就是普通的一行，跟着段落进标题的备注
-    if (tok.t === "list" && opts.headingsOnly) {
-      tok = tokens[ti] = { t: "line", raw: tok.raw };
+    if (tok.t === TokenKind.List && opts.headingsOnly) {
+      tok = tokens[ti] = { t: TokenKind.Line, raw: tok.raw };
     }
     // tokenize 一行出一个 token，所以 token 序号加上 frontmatter 的行数就是源文本行号
     const lineNo = start + ti;
-    if (tok.t === "heading") {
+    if (tok.t === TokenKind.Heading) {
       if (afterNode) {
         if (blankSinceNode) {
           headingGaps++;
@@ -202,7 +203,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       continue;
     }
 
-    if (tok.t === "list") {
+    if (tok.t === TokenKind.List) {
       const indent = indentWidth(tok.ws);
       while (listStack.length && listStack[listStack.length - 1].indent >= indent) {
         listStack.pop();

@@ -6,4 +6,4 @@ export type { FencedBlock } from "./fenced-blocks";
 
 /** 按原文写入位置拆分正文，不挂载组件、不保存文件。 */
 export { contentParts, hasCodeTabs } from "./content-source";
-export type { BodySlot, BodyPart } from "./content-source";
+export { BodySlot, type BodyPart } from "./content-source";

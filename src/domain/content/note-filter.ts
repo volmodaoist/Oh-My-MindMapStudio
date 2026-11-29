@@ -1,10 +1,16 @@
+/** 正文卡片的内容过滤范围。 */
+export enum NoteCardFilter {
+  All = "all",
+  List = "list",
+  Ordered = "ordered",
+  Unordered = "unordered",
+}
+
 /**
  * 展开的备注卡片只显示列表项（#31）：开着「只把标题当节点」时，标题下的大段解释和列表结论都进了备注，
  * 有人只想在脑图里看结论。这里从备注原文里挑出列表项（连同它下面缩进的子项、续行），其余不显示。
  * 只管显示：文件、弹窗、编辑框里都还是完整备注。
  */
-
-export type NoteCardFilter = "all" | "list" | "ordered" | "unordered";
 
 const ITEM_RE = /^([ \t]*)(?:([-*+])|(\d{1,9})[.)])(?:[ \t]+|$)/;
 const FENCE_RE = /^[ \t]*(`{3,}|~{3,})/;
@@ -39,7 +45,7 @@ function dedent(line: string, n: number): string {
  * mode 为 all 时原样返回整条备注
  */
 export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
-  if (mode === "all") {
+  if (mode === NoteCardFilter.All) {
     return note.trim() ? [note] : [];
   }
   const lines = note.split("\n");
@@ -75,7 +81,8 @@ export function noteCardParts(note: string, mode: NoteCardFilter): string[] {
     }
     const m = ITEM_RE.exec(line);
     const ordered = !!m?.[3];
-    const hit = m && (mode === "list" || (mode === "ordered" ? ordered : !ordered));
+    const hit =
+      m && (mode === NoteCardFilter.List || (mode === NoteCardFilter.Ordered ? ordered : !ordered));
     // 「---」「***」是分隔线，不是列表项
     if (!hit || /^[ \t]*([-*_])([ \t]*\1){2,}[ \t]*$/.test(line)) {
       i++;

@@ -1,3 +1,10 @@
+import { InlineFormatKind } from "@/src/domain/content";
+import { MarkdownMode } from "@/src/platform/workspace";
+import { FocusMode } from "@/src/features/canvas";
+import { CardKind } from "@/src/domain/review";
+import { ReviewStage } from "@/src/domain/review";
+import { AsideAction } from "@/src/domain/review";
+
 import { MiniMap } from "@/src/ui/minimap";
 import type { SidebarOutlineSource } from "@/src/platform/workspace";
 import { DocumentSession, type DocumentChange } from "@/src/services/document";
@@ -121,8 +128,8 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // ⌘B / ⌘I 是 Obsidian 编辑器「加粗 / 斜体」的默认热键，在脑图里也会被它截走（然后因为没有编辑器什么都不做），
     // 得在这里截下来自己处理；用户把这两个键绑给了本插件的命令就执行那个
     for (const [k, kind] of [
-      ["b", "bold"],
-      ["i", "italic"],
+      ["b", InlineFormatKind.Bold],
+      ["i", InlineFormatKind.Italic],
     ] as const) {
       this.scope.register(["Mod"], k, (ev) => {
         const own = this.plugin.ownHotkeyCommand(ev);
@@ -426,7 +433,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.canvas?.formatText(fmt);
   }
 
-  formatColor(kind: "color" | "bg", index: number): void {
+  formatColor(kind: InlineFormatKind.Color | InlineFormatKind.Bg, index: number): void {
     this.canvas?.formatColor(kind, index);
   }
 
@@ -483,7 +490,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // 先加的在右边：📖 先加（切到 Markdown 的阅读模式），切换按钮在它左边
     this.addAction("book-open", t("menu.openAsReading"), () => {
       if (this.file) {
-        void this.plugin.openAsMarkdown(this.file, this.leaf, "preview");
+        void this.plugin.openAsMarkdown(this.file, this.leaf, MarkdownMode.Preview);
       }
     }).addClass("mm-reading-action");
     this.addAction(MARKDOWN_ICON, t("menu.openAsMarkdown"), () => {
@@ -736,7 +743,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   async refreshReview(): Promise<void> {
     const file = this.file;
     const seq = ++this.reviewSeq;
-    const on = !!file && file.extension === "md" && this.canvas?.reviewState() !== "none";
+    const on = !!file && file.extension === "md" && this.canvas?.reviewState() !== FocusMode.None;
     const due = on && file ? await this.plugin.review.dueNodes(file).catch(() => null) : null;
     if (seq !== this.reviewSeq) {
       return;
@@ -752,7 +759,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   async startMapReview(branch: string | null): Promise<void> {
     const file = this.file;
     const canvas = this.canvas;
-    if (!file || !canvas || !this.doc || canvas.reviewState() === "none") {
+    if (!file || !canvas || !this.doc || canvas.reviewState() === FocusMode.None) {
       return;
     }
     canvas.ensureReviewIds();
@@ -802,9 +809,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         const k = session.currentKind();
         return {
           reviewId: ref.id.split(":")[0],
-          kind: kindOf.get(ref.id) ?? "cloze",
+          kind: kindOf.get(ref.id) ?? CardKind.Cloze,
           counts: [c.new, c.learn, c.review],
-          current: k === "new" ? 0 : k === "learn" ? 1 : 2,
+          current: k === ReviewStage.New ? 0 : k === ReviewStage.Learn ? 1 : 2,
         };
       },
       intervals: () => {
@@ -833,7 +840,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
         return true;
       },
       skip: async () => {
-        session.setAside("bury", Date.now());
+        session.setAside(AsideAction.Bury, Date.now());
         await svc.store.save(deckId);
       },
       openTab: () => void this.plugin.openReview({ file, branch }),

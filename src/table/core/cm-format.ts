@@ -1,3 +1,5 @@
+import { SpanKind } from "./live-preview";
+
 /**
  * （和 gogoga-table 的 src/core/cm-format.ts 是同一份，表格插件那份由脑图同步过去）
  * CodeMirror 编辑框里的「所见即所得」：加粗、斜体、高亮、颜色、下划线……直接显示效果，
@@ -98,7 +100,13 @@ const HIDE = Decoration.replace({});
 const prefixFacet = Facet.define<string, string>({ combine: (v) => v[0] ?? "mm-ed" });
 const marksCache = new Map<
   string,
-  { syntax: Decoration; kinds: Record<"strong" | "em" | "mark" | "del" | "code" | "u", Decoration> }
+  {
+    syntax: Decoration;
+    kinds: Record<
+      SpanKind.Strong | SpanKind.Em | SpanKind.Mark | SpanKind.Del | SpanKind.Code | SpanKind.U,
+      Decoration
+    >;
+  }
 >();
 function marksFor(prefix: string) {
   let m = marksCache.get(prefix);
@@ -122,7 +130,7 @@ function marksFor(prefix: string) {
 
 /** 颜色值来自 COLOR_OPEN_SRC 的匹配（十六进制、颜色名、rgba(数字)），放进 style 是安全的 */
 function contentMark(span: FormatSpan, prefix: string): Decoration {
-  if (span.kind === "color") {
+  if (span.kind === SpanKind.Color) {
     return Decoration.mark({ attributes: { style: `color: ${span.color}` } });
   }
   if (span.highlight) {
@@ -131,7 +139,7 @@ function contentMark(span: FormatSpan, prefix: string): Decoration {
       attributes: { "data-highlight": span.highlight },
     });
   }
-  if (span.kind === "bg") {
+  if (span.kind === SpanKind.Bg) {
     return Decoration.mark({
       class: `${prefix}-mark`,
       attributes: { style: `background: ${span.color}` },

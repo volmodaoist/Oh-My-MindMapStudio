@@ -1,3 +1,5 @@
+import { InlineFormatKind } from "./format";
+import { SpanKind } from "./live-preview";
 /**
  * （和 gogoga-table 的 src/core/format-apply.ts 是同一份，表格插件那份由脑图同步过去）
  * 格式栏按钮的入口：清除格式走这里的 clearFormat，其余交给 format.ts 的 applyInlineFormat。
@@ -13,7 +15,7 @@ export function applyFormat(
   end: number,
   fmt: InlineFormat,
 ): FormatResult {
-  return fmt.kind === "clear"
+  return fmt.kind === InlineFormatKind.Clear
     ? clearFormat(text, start, end)
     : applyInlineFormat(text, start, end, fmt);
 }
@@ -40,7 +42,7 @@ export function clearFormat(text: string, start: number, end: number): FormatRes
 
 function clearOnce(text: string, start: number, end: number): FormatResult {
   let [s, e] = start === end ? [0, text.length] : [Math.min(start, end), Math.max(start, end)];
-  const spans = formatSpans(text).filter((x) => x.kind !== "code");
+  const spans = formatSpans(text).filter((x) => x.kind !== SpanKind.Code);
   // 选区两头切在标记符中间：挪到整个标记符外面（选了半个 ** 也当整个选中）
   for (const x of spans) {
     if (s > x.from && s < x.innerFrom) {

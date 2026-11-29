@@ -11,18 +11,20 @@ export {
   findSubpathNode,
   MindMapCanvas,
 } from "./canvas";
-export type {
-  CanvasHost,
+export {
+  type CanvasHost,
   TooltipPlacement,
-  LinkTarget,
-  MenuEntry,
-  ReviewHooks,
-  MapReviewDriver,
-  QuickSetting,
-  DroppedFile,
-  CanvasOptions,
+  type LinkTarget,
+  type MenuEntry,
+  type ReviewHooks,
+  type MapReviewDriver,
+  type QuickSetting,
+  type DroppedFile,
+  type CanvasOptions,
   ToolbarPosition,
-  PopoverSize,
+  type PopoverSize,
   NodeCommand,
-  ViewState,
+  type ViewState,
 } from "./canvas";
+
+export { FocusMode } from "./canvas";

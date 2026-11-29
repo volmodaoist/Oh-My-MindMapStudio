@@ -1,3 +1,4 @@
+import { TokenKind } from "@/src/markdown/syntax";
 import { findByPath, isAncestor, pathOf, type MindNode } from "@/src/engine/nodes";
 import { parseMarkdown } from "@/src/markdown/parse/document-parse";
 import type { RootRule } from "@/src/markdown/parse/options";
@@ -13,7 +14,7 @@ export function headingTexts(src: string): string[] {
     }
   }
   return tokenize(lines.slice(start)).flatMap((t) =>
-    t.t === "heading" ? [t.text.replace(/[ \t]+#+[ \t]*$/, "").trim()] : [],
+    t.t === TokenKind.Heading ? [t.text.replace(/[ \t]+#+[ \t]*$/, "").trim()] : [],
   );
 }
 

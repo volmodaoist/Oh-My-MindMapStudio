@@ -12,7 +12,7 @@ document.dispatchEvent(
   new CustomEvent("oh-my-mindmap-studio:api", { detail: request }),
 );
 const api = request.api;
-if (!api || api.version !== "1.0.0") {
+if (!api || api.version !== api.enums.ApiVersion.V1) {
   return;
 }
 ```

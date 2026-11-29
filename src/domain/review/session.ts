@@ -1,3 +1,16 @@
+/** 临时搁置或暂停卡片。 */
+export enum AsideAction {
+  Bury = "bury",
+  Suspend = "suspend",
+}
+
+/** 复习队列中卡片所处阶段。 */
+export enum ReviewStage {
+  New = "new",
+  Learn = "learn",
+  Review = "review",
+}
+
 /**
  * 一次复习：按 Anki 的规则排出今天要出的卡，一张张给，评分后重新排。不依赖脑图，单测直接跑。
  * - 学习中的卡到点了先出；然后待复习和新卡按比例穿插；只剩学习中、20 分钟内到点的也提前出（Anki 的 learn ahead）
@@ -33,7 +46,7 @@ export interface ScopeDeck {
 /** 学习中的卡离到点还差这么多以内，没别的卡时提前出 */
 export const LEARN_AHEAD = 20 * 60_000;
 
-type Kind = "new" | "learn" | "review";
+type Kind = ReviewStage;
 interface Item {
   ref: CardRef;
   kind: Kind;
@@ -60,13 +73,13 @@ export function classify(
     return null;
   }
   if (!rec || rec.st === State.New) {
-    return { kind: "new", due: 0 };
+    return { kind: ReviewStage.New, due: 0 };
   }
   const end = dayEnd(today, prefs.dayStartHour);
   if (rec.st === State.Learning || rec.st === State.Relearning) {
-    return rec.due < end ? { kind: "learn", due: rec.due } : null;
+    return rec.due < end ? { kind: ReviewStage.Learn, due: rec.due } : null;
   }
-  return rec.due < end ? { kind: "review", due: rec.due } : null;
+  return rec.due < end ? { kind: ReviewStage.Review, due: rec.due } : null;
 }
 
 /** 几个牌组今天要出的卡，按上限截好：状态栏、牌组列表的数字和复习队列都用它 */
@@ -94,9 +107,9 @@ export function plan(
         continue;
       }
       const item = { ref, kind: c.kind, due: c.due };
-      if (c.kind === "learn") {
+      if (c.kind === ReviewStage.Learn) {
         learn.push(item);
-      } else if (c.kind === "review") {
+      } else if (c.kind === ReviewStage.Review) {
         rv.push(item);
       } else {
         nw.push(item);
@@ -173,8 +186,13 @@ export class Session {
   counts(): Counts {
     const c = { new: this.fresh.length, learn: this.learn.length, review: this.review.length };
     if (this.current) {
-      c[this.current.kind === "new" ? "new" : this.current.kind === "learn" ? "learn" : "review"] +=
-        1;
+      c[
+        this.current.kind === ReviewStage.New
+          ? "new"
+          : this.current.kind === ReviewStage.Learn
+            ? "learn"
+            : "review"
+      ] += 1;
     }
     return c;
   }
@@ -257,7 +275,7 @@ export class Session {
       (next.st === State.Learning || next.st === State.Relearning) &&
       next.due < dayEnd(dayNumber(now, this.prefs.dayStartHour), this.prefs.dayStartHour)
     ) {
-      const it = { ref: item.ref, kind: "learn" as Kind, due: next.due };
+      const it = { ref: item.ref, kind: ReviewStage.Learn as Kind, due: next.due };
       const at = this.learn.findIndex((x) => x.due > it.due);
       if (at < 0) {
         this.learn.push(it);
@@ -274,7 +292,7 @@ export class Session {
   }
 
   /** 今天先不出（bury）/ 暂停（suspend）：这张拿掉，不算复习 */
-  setAside(how: "bury" | "suspend", now: number): string | null {
+  setAside(how: AsideAction, now: number): string | null {
     const item = this.current;
     if (!item) {
       return null;
@@ -288,7 +306,7 @@ export class Session {
     const rec: CardRecord = prev
       ? { ...prev }
       : { due: now, s: 0, d: 0, ed: 0, sd: 0, ls: 0, reps: 0, lapses: 0, st: State.New };
-    if (how === "bury") {
+    if (how === AsideAction.Bury) {
       rec.bury = dayNumber(now, this.prefs.dayStartHour);
     } else {
       rec.susp = 1;

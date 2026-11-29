@@ -53,3 +53,5 @@ export type {
 
 /** 查询布局中心，不持有选中态，也不改变视口。 */
 export { centerTarget } from "./view-center";
+
+export { LayoutSide } from "./layout";

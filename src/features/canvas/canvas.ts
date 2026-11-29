@@ -1,3 +1,96 @@
+import { LayoutSide } from "@/src/engine/layout";
+import { BarItemKind } from "@/src/ui/toolbar";
+import { TaskState } from "@/src/domain/content";
+import { LayoutKind } from "@/src/engine/nodes";
+import { TaskToggleMode } from "@/src/domain/content";
+import { SplitKind } from "@/src/domain/content";
+import { CardKind } from "@/src/domain/review/kinds";
+import { OpenView } from "@/src/engine/layout/view-center";
+import { TaskProgressPosition } from "@/src/engine/content/task-progress";
+import { ToolbarPosition } from "@/src/ui/toolbar/position";
+import { Direction } from "@/src/core/input";
+import { EditCaret } from "@/src/ui/node-editor/inline-editor";
+import { ColorKind } from "@/src/ui/formatting/color-palette";
+import { InlineFormatKind } from "@/src/domain/content/format";
+/** 选中节点的结构移动操作。 */
+export enum MoveOperation {
+  Up = "up",
+  Down = "down",
+  Indent = "indent",
+  Outdent = "outdent",
+}
+
+/** 选中集合的更新方式。 */
+export enum SelectionMode {
+  Replace = "replace",
+  Add = "add",
+  Toggle = "toggle",
+}
+
+/** 批量展开或折叠范围。 */
+export enum FoldCommand {
+  AllIn = "all-in",
+  BranchIn = "branch-in",
+  AllOut = "all-out",
+  BranchOut = "branch-out",
+}
+
+/** 画布专注显示范围。 */
+export enum FocusMode {
+  None = "none",
+  Whole = "whole",
+  Branch = "branch",
+}
+
+/** 联系线操作的端点。 */
+export enum RelationEnd {
+  Start = "start",
+  End = "end",
+}
+
+/** 按钮所属的可定制区域。 */
+export enum ToolbarZone {
+  Toolbar = "toolbar",
+  Fixed = "fixed",
+}
+
+/** 结构拖拽落点的判别标签。 */
+export enum DropKind {
+  Node = "node",
+  Gap = "gap",
+  Summary = "summary",
+}
+
+/** 节点工具栏与快捷键共用的命令。 */
+export enum NodeCommand {
+  AddChild = "add-child",
+  AddSibling = "add-sibling",
+  InsertBefore = "insert-before",
+  InsertParent = "insert-parent",
+  Edit = "edit",
+  Delete = "delete",
+  DeleteOnly = "delete-only",
+  AddRel = "add-rel",
+  MoveUp = "move-up",
+  MoveDown = "move-down",
+  Outdent = "outdent",
+  Indent = "indent",
+  ExpandBranch = "expand-branch",
+  CollapseBranch = "collapse-branch",
+  ExpandLevel = "expand-level",
+  CollapseLevel = "collapse-level",
+  Callout = "callout",
+  Note = "note",
+}
+
+/** 提示气泡相对目标的位置。 */
+export enum TooltipPlacement {
+  Top = "top",
+  Right = "right",
+  Bottom = "bottom",
+  Left = "left",
+}
+
 import { BranchSide } from "@/src/domain/document";
 import { NodeKind } from "@/src/domain/document";
 import { createTextStyleControl, createTextStylePalette } from "@/src/ui/formatting";
@@ -13,7 +106,7 @@ import {
   isOnlyTreeRoot,
   visibleSubtreeOrigins,
 } from "@/src/engine/nodes";
-import { contentParts, hasCodeTabs, type BodySlot } from "@/src/markdown/blocks";
+import { contentParts, hasCodeTabs, BodySlot } from "@/src/markdown/blocks";
 import { selectionDrag } from "./input/drag-mode";
 import { centerTarget } from "@/src/engine/layout";
 import { findById } from "@/src/engine/nodes";
@@ -29,8 +122,8 @@ import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src
  * 内联编辑、备注编辑、键盘操作。不依赖 obsidian 模块，浏览器调试页和代码块渲染器共用。
  */
 
-import { progressLabel, taskProgress, type TaskProgressMode } from "@/src/engine/content";
-import { type NoteCardFilter } from "@/src/domain/content";
+import { progressLabel, taskProgress, TaskProgressMode } from "@/src/engine/content";
+import { NoteCardFilter } from "@/src/domain/content";
 import {
   addChild,
   addSibling,
@@ -104,7 +197,6 @@ import { applyFormat } from "@/src/domain/content";
 import { formatLines } from "@/src/domain/content";
 import type { LiveNoteEditor, LiveNoteEditorOptions } from "@/src/ui/note-editor";
 import {
-  type ColorKind,
   type ColorMemory,
   createPalette,
   paintColor,
@@ -295,8 +387,6 @@ export interface CanvasHost {
   confirm?: (message: string, ok: string) => Promise<boolean>;
 }
 
-export type TooltipPlacement = "top" | "right" | "bottom" | "left";
-
 export interface LinkTarget {
   /** 列表里显示的名字 */
   name: string;
@@ -346,7 +436,7 @@ export interface MapReviewDriver {
   next():
     | {
         reviewId: string;
-        kind: "cloze" | "choice" | "answer";
+        kind: CardKind;
         counts: [number, number, number];
         current: 0 | 1 | 2;
       }
@@ -489,7 +579,7 @@ export interface CanvasOptions {
   /** 返回 true 时把节点拖到空白处会变成自由主题（XMind 的习惯）；否则拖到空白处是取消 */
   dragToFloat?: () => boolean;
   /** 首次显示（没有恢复视口时）：fit 适应画布（默认），center 中心主题 100% */
-  initialView?: () => "fit" | "center";
+  initialView?: () => OpenView;
   /** 打开时标注是否隐藏（按文件记住）；不给就默认显示 */
   calloutsHidden?: () => boolean;
   /** 用户切换了标注的显示 / 隐藏 */
@@ -503,7 +593,7 @@ export interface CanvasOptions {
   /** 清单上一级的节点显示任务完成度：关、百分比、完成数/总数、两者都显示；不给就是关 */
   taskProgress?: () => TaskProgressMode;
   /** 完成度放在哪：文字后面（默认），或者文字下面单独一行 */
-  taskProgressPos?: () => "end" | "below";
+  taskProgressPos?: () => TaskProgressPosition;
   /** 没单独设线形的关联线用哪种（#53），默认曲线 */
   relShape?: () => RelShape;
   /**
@@ -540,55 +630,36 @@ export interface CanvasOptions {
   autoRefit?: boolean;
 }
 
-export type ToolbarPosition = "bottom" | "top" | "left" | "right";
+export { ToolbarPosition } from "@/src/ui/toolbar/position";
 export interface PopoverSize {
   w: number;
   h: number;
 }
 
 /** 画布里按键能做的节点操作，另外注册成命令，用户可以在快捷键设置里换成自己的习惯 */
-export type NodeCommand =
-  | "add-child"
-  | "add-sibling"
-  | "insert-before"
-  | "insert-parent"
-  | "edit"
-  | "delete"
-  | "delete-only"
-  | "add-rel"
-  | "move-up"
-  | "move-down"
-  | "outdent"
-  | "indent"
-  | "expand-branch"
-  | "collapse-branch"
-  | "expand-level"
-  | "collapse-level"
-  | "callout"
-  | "note";
 
 /** label 用 getter：模块加载时界面语言还没定，用到时再查字典 */
 const TOOLBAR_POSITION_LABELS: { id: ToolbarPosition; readonly label: string }[] = [
   {
-    id: "bottom",
+    id: ToolbarPosition.Bottom,
     get label() {
       return t("toolbarPos.bottom");
     },
   },
   {
-    id: "top",
+    id: ToolbarPosition.Top,
     get label() {
       return t("toolbarPos.top");
     },
   },
   {
-    id: "left",
+    id: ToolbarPosition.Left,
     get label() {
       return t("toolbarPos.left");
     },
   },
   {
-    id: "right",
+    id: ToolbarPosition.Right,
     get label() {
       return t("toolbarPos.right");
     },
@@ -721,7 +792,7 @@ interface DropTarget {
   parent: MindNode;
   index: number;
   /** 落在节点上（成为末尾子节点）、落在子节点列之间（插入到指定位置），还是落在概要文字上（先变成概要主题，再挂到它下面） */
-  kind: "node" | "gap" | "summary";
+  kind: DropKind;
   /** 思维导图结构里拖到中心主题的左边还是右边 */
   side?: BranchSide.Left | BranchSide.Right;
   /** 有 side 时：插在那一侧从上往下第几个位置（画指示线用） */
@@ -788,11 +859,11 @@ export class MindMapCanvas {
   private overlay: HTMLElement;
   private zoomLabel!: HTMLButtonElement;
   private toolbar!: HTMLElement;
-  private toolbarPos: ToolbarPosition = "bottom";
+  private toolbarPos: ToolbarPosition = ToolbarPosition.Bottom;
   /** 记住每个按钮的提示文案；节点上的图标会随渲染反复重建，用 WeakMap 免得越积越多 */
   private tips = new WeakMap<
     HTMLElement,
-    { text: string; zone: "toolbar" | "fixed"; placement?: TooltipPlacement }
+    { text: string; zone: ToolbarZone; placement?: TooltipPlacement }
   >();
   /** 工具栏按钮单独留一份引用，换位置时要重新按新方向应用 */
   private toolbarTips: HTMLElement[] = [];
@@ -865,7 +936,7 @@ export class MindMapCanvas {
   private rangeHandles: HTMLElement[] = [];
   private rangeHandleInfo = new WeakMap<
     HTMLElement,
-    { kind: GroupKind; start: MindNode; end: "start" | "end" }
+    { kind: GroupKind; start: MindNode; end: RelationEnd }
   >();
   /** 鼠标停在哪个概要文字上：它的范围手柄跟着显示 */
   private hoverGroup: MindNode | null = null;
@@ -888,7 +959,7 @@ export class MindMapCanvas {
   private mapReview: {
     driver: MapReviewDriver;
     node: MindNode | null;
-    kind: "cloze" | "choice" | "answer" | null;
+    kind: CardKind | null;
     shown: boolean;
     prevRecite: boolean;
     unfolded: MindNode[];
@@ -1087,7 +1158,7 @@ export class MindMapCanvas {
     // Obsidian 移动端的边缘滑动手势会和单指平移抢事件，把侧边栏划出来。
     // 它的手势识别器见到祖先带 data-ignore-swipe 就整个跳过，这是官方留的退出口。
     this.el.dataset.ignoreSwipe = "true";
-    this.toolbarPos = opts.toolbarPosition ?? "bottom";
+    this.toolbarPos = opts.toolbarPosition ?? ToolbarPosition.Bottom;
     this.el.dataset.toolbar = this.toolbarPos;
 
     this.viewport = createDiv();
@@ -1251,7 +1322,7 @@ export class MindMapCanvas {
     this.opts.structure = structure;
     this.el.dataset.structure = structure;
     if (this.structureButton) {
-      this.tip(this.structureButton, this.structureTipText(), "toolbar");
+      this.tip(this.structureButton, this.structureTipText(), ToolbarZone.Toolbar);
     }
     this.render();
   }
@@ -1278,7 +1349,7 @@ export class MindMapCanvas {
     this.opts.theme = theme;
     this.applyThemeAttrs();
     if (this.themeButton) {
-      this.tip(this.themeButton, this.themeTipText(), "toolbar");
+      this.tip(this.themeButton, this.themeTipText(), ToolbarZone.Toolbar);
     }
     this.render();
   }
@@ -1287,7 +1358,7 @@ export class MindMapCanvas {
     this.opts.edge = { ...edge };
     this.svg.classList.toggle("is-dashed", edge.dashed ?? !!resolveTheme(this.opts.theme).dashed);
     if (this.edgeButton) {
-      this.tip(this.edgeButton, this.edgeTipText(), "toolbar");
+      this.tip(this.edgeButton, this.edgeTipText(), ToolbarZone.Toolbar);
     }
     if (this.doc) {
       this.reflow();
@@ -1820,7 +1891,7 @@ export class MindMapCanvas {
     b.dataset.tool = tool;
     b.replaceChildren(this.icon(tool));
     b.classList.toggle("is-active", on);
-    this.tip(b, on ? t("canvas.splitSyncOn") : t("canvas.splitSyncOff"), "toolbar");
+    this.tip(b, on ? t("canvas.splitSyncOn") : t("canvas.splitSyncOff"), ToolbarZone.Toolbar);
   }
 
   private updateLockButton(): void {
@@ -1831,7 +1902,11 @@ export class MindMapCanvas {
     b.dataset.tool = this.locked ? "lock" : "unlock";
     b.replaceChildren(this.icon(this.locked ? "lock" : "unlock"));
     b.classList.toggle("is-active", this.locked);
-    this.tip(b, this.locked ? t("canvas.unlockEditing") : t("canvas.lockEditing"), "toolbar");
+    this.tip(
+      b,
+      this.locked ? t("canvas.unlockEditing") : t("canvas.lockEditing"),
+      ToolbarZone.Toolbar,
+    );
   }
 
   setEditable(editable: boolean): void {
@@ -1852,7 +1927,7 @@ export class MindMapCanvas {
       this.tip(
         this.editToggle,
         editable ? t("canvas.doneEditing") : t("canvas.editEmbedded"),
-        "toolbar",
+        ToolbarZone.Toolbar,
       );
       this.editToggle.classList.toggle("is-active", editable);
     }
@@ -2021,7 +2096,7 @@ export class MindMapCanvas {
   /** 返回是否真的适应了：容器还没量出尺寸时会失败，调用方得再试一次 */
   /** 第一次显示时的视口：按设置适应画布或回到中心；容器还没尺寸时返回 false，等下次再来 */
   private initialFit(): boolean {
-    if (this.refitOnly || this.opts.initialView?.() !== "center") {
+    if (this.refitOnly || this.opts.initialView?.() !== OpenView.Center) {
       const ok = this.fit();
       if (ok) {
         this.refitOnly = false;
@@ -2089,11 +2164,11 @@ export class MindMapCanvas {
     const e = this.el.getBoundingClientRect();
     const clip = (v: number) => Math.max(0, Math.round(v));
     switch (bar.dataset.pos as ToolbarPosition) {
-      case "top":
+      case ToolbarPosition.Top:
         return { ...none, top: clip(b.bottom - e.top) };
-      case "left":
+      case ToolbarPosition.Left:
         return { ...none, left: clip(b.right - e.left) };
-      case "right":
+      case ToolbarPosition.Right:
         return { ...none, right: clip(e.right - b.left) };
       default:
         return { ...none, bottom: clip(e.bottom - b.top) };
@@ -2303,10 +2378,12 @@ export class MindMapCanvas {
       const num = numberLabel(node);
       // 背诵模式下带 [x] / [ ] 子节点的是选择题：显示「2/4」等于把正确选项有几个说出来了，不显示
       // 加入了间隔复习的选择题：[x] 是答案不是待办，也不显示
-      const progMode = this.recite ? "off" : (this.opts.taskProgress?.() ?? "off");
-      const prog = progMode === "off" || inReview(node) ? null : taskProgress(node);
+      const progMode = this.recite
+        ? TaskProgressMode.Off
+        : (this.opts.taskProgress?.() ?? TaskProgressMode.Off);
+      const prog = progMode === TaskProgressMode.Off || inReview(node) ? null : taskProgress(node);
       const progText = prog ? progressLabel(prog, progMode) : "";
-      const progBelow = !!prog && this.opts.taskProgressPos?.() === "below";
+      const progBelow = !!prog && this.opts.taskProgressPos?.() === TaskProgressPosition.Below;
       const contentSig = [
         node.text,
         node.annotation ?? "",
@@ -2476,7 +2553,7 @@ export class MindMapCanvas {
         }
         const shield = label.querySelector<HTMLElement>(".mm-frame-shield");
         if (shield) {
-          this.tip(shield, t("canvas.frameShield"), "fixed", "top");
+          this.tip(shield, t("canvas.frameShield"), ToolbarZone.Fixed, TooltipPlacement.Top);
           const activate = shield.querySelector<HTMLElement>(".mm-frame-activate");
           if (activate) {
             // 按钮上不要触发选中/拖拽，点完直接放开挡板
@@ -2977,7 +3054,9 @@ export class MindMapCanvas {
       }
       const toggle =
         p.toggle ??
-        (p.side === BranchSide.Left || p.side === "down" || p.side === "up" ? p.side : "right");
+        (p.side === BranchSide.Left || p.side === LayoutSide.Down || p.side === LayoutSide.Up
+          ? p.side
+          : BranchSide.Right);
       if (el.dataset.toggle !== toggle) {
         el.dataset.toggle = toggle;
       }
@@ -3009,7 +3088,7 @@ export class MindMapCanvas {
         }
       }
       let g = edgeGeometry(parent, child);
-      if (child.side === "rib") {
+      if (child.side === LayoutSide.Rib) {
         // 鱼骨图的小骨：下划线式的主题从文字底下接进来，小骨和下划线连成一条
         if (anchorBottom(child)) {
           g = ribGeometry(parent, child, child.y + child.h);
@@ -3021,7 +3100,10 @@ export class MindMapCanvas {
         if (anchorBottom(child)) {
           g.y2 = child.y + child.h;
         }
-      } else if ((child.side === "tree" || child.side === "tree-up") && anchorBottom(child)) {
+      } else if (
+        (child.side === LayoutSide.Tree || child.side === LayoutSide.TreeUp) &&
+        anchorBottom(child)
+      ) {
         // 树形分支（树形图、横向时间轴主题下面那一列）也从文字底下接进来，下划线才不会从字中间穿过去
         g.y2 = child.y + child.h;
       }
@@ -3038,12 +3120,12 @@ export class MindMapCanvas {
       // 下划线式节点：文字底下那条线由本条连线一路画过去，而不是再用 CSS 的 border-bottom 另画一条，
       // 否则两者的粗细和 y 坐标对不齐，接缝处会断开
       // 上下方向（组织结构图）的连线接在节点上沿或下沿中间，接不成下划线：下划线单独在文字底下画一段
-      const vertical = child.side === "down" || child.side === "up";
+      const vertical = child.side === LayoutSide.Down || child.side === LayoutSide.Up;
       const tail = !anchorBottom(child)
         ? ""
         : vertical
           ? ` M${round2(child.x)},${round2(child.y + child.h)} L${round2(child.x + child.w)},${round2(child.y + child.h)}`
-          : child.side === "rib"
+          : child.side === LayoutSide.Rib
             ? ` L${round2(g.x2 === child.x ? child.x + child.w : child.x)},${round2(g.y2)}`
             : ` L${round2(child.side === BranchSide.Left ? child.x : child.x + child.w)},${round2(g.y2)}`;
       // 设了自己结构的分支：连线先弯到整块朝父节点的那条边，再直着接进根节点（不从分支里穿过去）
@@ -3054,7 +3136,7 @@ export class MindMapCanvas {
       ) {
         straight = ` L${round2(g.x2)},${round2(g.y2)}`;
         g.x2 = child.entry;
-      } else if (child.entry !== undefined && child.side === "down") {
+      } else if (child.entry !== undefined && child.side === LayoutSide.Down) {
         straight = ` L${round2(g.x2)},${round2(g.y2)}`;
         g.y2 = child.entry;
       }
@@ -3374,7 +3456,7 @@ export class MindMapCanvas {
 
   private activateRel(rel: Relation | null): void {
     if (rel) {
-      this.select(null, "replace");
+      this.select(null, SelectionMode.Replace);
       this.activeGroup = null;
       this.syncRangeHandles();
     }
@@ -3946,7 +4028,7 @@ export class MindMapCanvas {
     to.anchor ??= this.newRelId();
     const rel: Relation = { to: to.anchor, label: "" };
     (from.rels ??= []).push(rel);
-    this.select(null, "replace");
+    this.select(null, SelectionMode.Replace);
     this.activeRel = rel;
     this.render();
     this.notify();
@@ -4096,7 +4178,7 @@ export class MindMapCanvas {
     const members = this.boxMembers(start);
     this.select(members[0]);
     for (const m of members.slice(1)) {
-      this.select(m, "add");
+      this.select(m, SelectionMode.Add);
     }
     this.positionNodebar();
   }
@@ -4108,7 +4190,7 @@ export class MindMapCanvas {
         icon: "type",
         run: () => this.editBoxTitle(start),
       },
-      ...this.rangeMenuEntries(start, "box"),
+      ...this.rangeMenuEntries(start, GroupKind.Box),
       { title: t("menu.removeBox"), icon: "square-dashed", run: () => this.removeBox(start) },
     ];
   }
@@ -4154,7 +4236,7 @@ export class MindMapCanvas {
     const place = (
       kind: GroupKind,
       start: MindNode,
-      end: "start" | "end",
+      end: RelationEnd,
       x: number,
       y: number,
       horizontal: boolean,
@@ -4189,10 +4271,10 @@ export class MindMapCanvas {
         g.segs.push({ rect, side, members });
       };
       for (const b of layout.boxes) {
-        add("box", b.start, b, b.side, b.members);
+        add(GroupKind.Box, b.start, b, b.side, b.members);
       }
       for (const sm of layout.summaries) {
-        add("summary", sm.start, sm.brace, sm.side, sm.members);
+        add(GroupKind.Summary, sm.start, sm.brace, sm.side, sm.members);
       }
       for (const g of groups) {
         const sibs = g.start.parent?.children ?? [];
@@ -4229,8 +4311,8 @@ export class MindMapCanvas {
         } else {
           pEnd = near(last, ee);
         }
-        place(g.kind, g.start, "start", pStart.x, pStart.y, es.horizontal);
-        place(g.kind, g.start, "end", pEnd.x, pEnd.y, ee.horizontal);
+        place(g.kind, g.start, RelationEnd.Start, pStart.x, pStart.y, es.horizontal);
+        place(g.kind, g.start, RelationEnd.End, pEnd.x, pEnd.y, ee.horizontal);
       }
     }
     for (let i = n; i < this.rangeHandles.length; i++) {
@@ -4274,7 +4356,7 @@ export class MindMapCanvas {
 
   private activateGroup(start: MindNode | null): void {
     if (start) {
-      this.select(null, "replace");
+      this.select(null, SelectionMode.Replace);
     }
     this.activeGroup = start;
     this.activateRel(null);
@@ -4328,7 +4410,7 @@ export class MindMapCanvas {
    * 拖的时候实时重排，松手才写回；渲染会换掉手柄元素，所以监听挂在 document 上
    */
   private dragGroupRange(
-    info: { kind: GroupKind; start: MindNode; end: "start" | "end" },
+    info: { kind: GroupKind; start: MindNode; end: RelationEnd },
     horizontal: boolean,
   ): void {
     if (this.editing) {
@@ -4341,7 +4423,7 @@ export class MindMapCanvas {
       return;
     }
     const [from0, to0] = groupRange(start, kind);
-    const fixed = info.end === "start" ? to0 : from0;
+    const fixed = info.end === RelationEnd.Start ? to0 : from0;
     const { lo, hi } = groupLimits(start, kind);
     const doc = this.el.ownerDocument;
     let changed = false;
@@ -4761,7 +4843,7 @@ export class MindMapCanvas {
     p: Placed,
   ): string {
     const r = (v: number) => round2(v);
-    if (c.dir === "right") {
+    if (c.dir === BranchSide.Right) {
       const y = c.y + Math.min(c.h, p.h) / 2;
       const bx = c.x + 1;
       return `M${r(bx)},${r(y - 5)} L${r(bx)},${r(y + 5)} L${r(p.x + p.w + 2)},${r(y)} Z`;
@@ -4797,7 +4879,7 @@ export class MindMapCanvas {
           y: p.y - CALLOUT_GAP - el.offsetHeight,
           w: el.offsetWidth,
           h: el.offsetHeight,
-          dir: "up",
+          dir: LayoutSide.Up,
         });
       }
     }
@@ -4888,11 +4970,11 @@ export class MindMapCanvas {
   // ---------- 间隔复习 ----------
 
   /** 这张图在不在复习里：没加入、整张图、只有几个分支 */
-  reviewState(): "none" | "whole" | "branch" {
+  reviewState(): FocusMode {
     if (!this.doc || deckIdOf(this.doc.frontmatter) === null) {
-      return "none";
+      return FocusMode.None;
     }
-    return reviewBranches(this.doc) ? "branch" : "whole";
+    return reviewBranches(this.doc) ? FocusMode.Branch : FocusMode.Whole;
   }
 
   /** 宿主算好了今天的到期数（复习了、换天了）：刷新工具栏的数字和小绿点 */
@@ -4906,14 +4988,14 @@ export class MindMapCanvas {
     if (!b) {
       return;
     }
-    const on = this.reviewState() !== "none";
+    const on = this.reviewState() !== FocusMode.None;
     const n = on ? (this.opts.review?.due()?.count ?? 0) : 0;
     b.classList.toggle("is-hidden", !on);
     const c = b.querySelector<HTMLElement>(".mm-tool-count");
     if (c) {
       c.textContent = n ? String(n) : "";
     }
-    this.tip(b, t("canvas.review", { n }), "toolbar");
+    this.tip(b, t("canvas.review", { n }), ToolbarZone.Toolbar);
   }
 
   /** 今天有卡片到期的节点：右上角一个小绿点（设置里可以关） */
@@ -4923,7 +5005,9 @@ export class MindMapCanvas {
     }
     const hooks = this.opts.review;
     const ids =
-      hooks && hooks.dots() && this.reviewState() !== "none" ? (hooks.due()?.ids ?? null) : null;
+      hooks && hooks.dots() && this.reviewState() !== FocusMode.None
+        ? (hooks.due()?.ids ?? null)
+        : null;
     walkMap(this.doc.root, (n) => {
       const el = this.els.get(n.id);
       if (!el) {
@@ -4952,7 +5036,7 @@ export class MindMapCanvas {
         inBranch = true;
       }
     }
-    const studyable = state === "whole" || (state === "branch" && inBranch);
+    const studyable = state === FocusMode.Whole || (state === FocusMode.Branch && inBranch);
     if (studyable) {
       out.push({
         title: t("menu.reviewStudyBranch", { n: hooks.dueIn(pathOf(node)) }),
@@ -4961,48 +5045,48 @@ export class MindMapCanvas {
       });
     }
     if (editable) {
-      if (state === "none") {
+      if (state === FocusMode.None) {
         out.push({
           title: t("menu.reviewJoinAll"),
           icon: "layers",
-          run: () => this.setReview("all-in", node),
+          run: () => this.setReview(FoldCommand.AllIn, node),
         });
         if (!isRoot) {
           out.push({
             title: t("menu.reviewJoinBranch"),
             icon: "git-branch",
-            run: () => this.setReview("branch-in", node),
+            run: () => this.setReview(FoldCommand.BranchIn, node),
           });
         }
-      } else if (state === "whole") {
+      } else if (state === FocusMode.Whole) {
         out.push({
           title: t("menu.reviewLeaveAll"),
           icon: "x",
-          run: () => this.setReview("all-out", node),
+          run: () => this.setReview(FoldCommand.AllOut, node),
         });
       } else {
         if (node.review) {
           out.push({
             title: t("menu.reviewLeaveBranch"),
             icon: "x",
-            run: () => this.setReview("branch-out", node),
+            run: () => this.setReview(FoldCommand.BranchOut, node),
           });
         } else if (!inBranch && !isRoot) {
           out.push({
             title: t("menu.reviewAddBranch"),
             icon: "git-branch",
-            run: () => this.setReview("branch-in", node),
+            run: () => this.setReview(FoldCommand.BranchIn, node),
           });
         }
         out.push({
           title: t("menu.reviewJoinAll"),
           icon: "layers",
-          run: () => this.setReview("all-in", node),
+          run: () => this.setReview(FoldCommand.AllIn, node),
         });
         out.push({
           title: t("menu.reviewLeaveAll"),
           icon: "x",
-          run: () => this.setReview("all-out", node),
+          run: () => this.setReview(FoldCommand.AllOut, node),
         });
       }
       if (node.reviewId && hooks.suspended(node.reviewId)) {
@@ -5023,7 +5107,7 @@ export class MindMapCanvas {
    * 加入 / 移出复习：整张图写 frontmatter 的 mindmap-review（牌组 id），只加入分支的再在分支节点写 %%review%%。
    * 移出时卡片的 rv 留着，再加回来排期接着用
    */
-  private setReview(how: "all-in" | "branch-in" | "all-out" | "branch-out", node: MindNode): void {
+  private setReview(how: FoldCommand, node: MindNode): void {
     const doc = this.doc;
     if (!doc || !this.opts.editable) {
       return;
@@ -5044,11 +5128,11 @@ export class MindMapCanvas {
         );
       }
     };
-    if (how === "all-in") {
+    if (how === FoldCommand.AllIn) {
       ensureDeck();
       clearFlags(doc.root);
-    } else if (how === "branch-in") {
-      const whole = this.reviewState() === "whole";
+    } else if (how === FoldCommand.BranchIn) {
+      const whole = this.reviewState() === FocusMode.Whole;
       ensureDeck();
       if (whole) {
         clearFlags(doc.root);
@@ -5056,7 +5140,7 @@ export class MindMapCanvas {
       // 下面已经单独加入的分支并进来
       clearFlags(node);
       node.review = true;
-    } else if (how === "all-out") {
+    } else if (how === FoldCommand.AllOut) {
       doc.frontmatter = setFrontmatterValue(doc.frontmatter, REVIEW_KEY, null);
       clearFlags(doc.root);
     } else {
@@ -5090,7 +5174,7 @@ export class MindMapCanvas {
     if (!this.doc) {
       return;
     }
-    this.setReview(on ? "all-in" : "all-out", this.doc.root);
+    this.setReview(on ? FoldCommand.AllIn : FoldCommand.AllOut, this.doc.root);
   }
 
   /** 复习时按「编辑」跳回来：按卡片的 rv 找节点（找不到按路径），展开、选中、移到中间 */
@@ -5134,7 +5218,7 @@ export class MindMapCanvas {
     const any = countHidden(this.doc.root) > 0;
     b.classList.toggle("is-hidden", !any && !shown);
     b.classList.toggle("is-active", shown);
-    this.tip(b, shown ? t("canvas.hideHidden") : t("canvas.showHidden"), "toolbar");
+    this.tip(b, shown ? t("canvas.hideHidden") : t("canvas.showHidden"), ToolbarZone.Toolbar);
   }
 
   /** 右键「在脑图中隐藏」：打上 %%hide%%；没开「显示隐藏的节点」时直接从图里摘掉 */
@@ -5195,7 +5279,7 @@ export class MindMapCanvas {
     this.tip(
       b,
       this.calloutsHidden ? t("canvas.showCallouts") : t("canvas.hideCallouts"),
-      "toolbar",
+      ToolbarZone.Toolbar,
     );
   }
 
@@ -5277,7 +5361,7 @@ export class MindMapCanvas {
   private static bracePath(s: PlacedSummary): string {
     const { x, y, w, h } = s.brace;
     const r = (v: number) => round2(v);
-    if (s.side === "down") {
+    if (s.side === LayoutSide.Down) {
       const q = Math.min(h / 2, w / 4);
       const ym = y + h / 2;
       const mid = x + w / 2;
@@ -5358,7 +5442,7 @@ export class MindMapCanvas {
           icon: "clipboard-paste",
           run: () => this.pasteIntoSummary(start),
         },
-        ...this.rangeMenuEntries(start, "summary"),
+        ...this.rangeMenuEntries(start, GroupKind.Summary),
         {
           title: t("menu.summaryToText"),
           icon: "text",
@@ -5380,7 +5464,7 @@ export class MindMapCanvas {
         icon: "clipboard-paste",
         run: () => this.pasteIntoSummary(start),
       },
-      ...this.rangeMenuEntries(start, "summary"),
+      ...this.rangeMenuEntries(start, GroupKind.Summary),
       { title: t("menu.removeSummary"), icon: "x", run: () => this.removeSummary(start) },
     ];
   }
@@ -5809,7 +5893,14 @@ export class MindMapCanvas {
         ) {
           ev.preventDefault();
           const k = ev.key.toLowerCase();
-          this.formatText({ kind: k === "b" ? "bold" : k === "i" ? "italic" : "underline" });
+          this.formatText({
+            kind:
+              k === "b"
+                ? InlineFormatKind.Bold
+                : k === "i"
+                  ? InlineFormatKind.Italic
+                  : InlineFormatKind.Underline,
+          });
           return true;
         }
         return false;
@@ -5936,19 +6027,19 @@ export class MindMapCanvas {
   }
 
   /** 供外部面板（大纲）复用同一套提示 */
-  tipFor(el: HTMLElement, text: string, placement: TooltipPlacement = "top"): void {
-    this.tip(el, text, "fixed", placement);
+  tipFor(el: HTMLElement, text: string, placement: TooltipPlacement = TooltipPlacement.Top): void {
+    this.tip(el, text, ToolbarZone.Fixed, placement);
   }
 
   /** 给按钮加提示。zone 为 toolbar 的会跟随工具栏位置改变弹出方向 */
   private tip(
     el: HTMLElement,
     text: string,
-    zone: "toolbar" | "fixed" = "fixed",
+    zone: ToolbarZone = ToolbarZone.Fixed,
     placement?: TooltipPlacement,
   ): void {
     this.tips.set(el, { text, zone, placement });
-    if (zone === "toolbar" && !this.toolbarTips.includes(el)) {
+    if (zone === ToolbarZone.Toolbar && !this.toolbarTips.includes(el)) {
       this.toolbarTips.push(el);
     }
     this.applyTip(el);
@@ -5959,7 +6050,10 @@ export class MindMapCanvas {
     if (!t) {
       return;
     }
-    const placement = t.zone === "toolbar" ? this.toolbarTipPlacement() : (t.placement ?? "top");
+    const placement =
+      t.zone === ToolbarZone.Toolbar
+        ? this.toolbarTipPlacement()
+        : (t.placement ?? TooltipPlacement.Top);
     if (this.opts.host?.setTooltip) {
       el.removeAttribute("title");
       this.opts.host.setTooltip(el, t.text, placement);
@@ -5971,14 +6065,14 @@ export class MindMapCanvas {
   /** 工具栏贴着哪条边，提示就往画布里侧弹 */
   private toolbarTipPlacement(): TooltipPlacement {
     switch (this.toolbarPos) {
-      case "top":
-        return "bottom";
-      case "left":
-        return "right";
-      case "right":
-        return "left";
+      case ToolbarPosition.Top:
+        return TooltipPlacement.Bottom;
+      case ToolbarPosition.Left:
+        return TooltipPlacement.Right;
+      case ToolbarPosition.Right:
+        return TooltipPlacement.Left;
       default:
-        return "top";
+        return TooltipPlacement.Top;
     }
   }
 
@@ -5988,7 +6082,7 @@ export class MindMapCanvas {
     bar.dataset.pos = this.toolbarPos;
     this.toolbar = bar;
     if (this.opts.onToolbarPositionChange) {
-      this.tip(bar, t("canvas.toolbarContextTip"), "toolbar");
+      this.tip(bar, t("canvas.toolbarContextTip"), ToolbarZone.Toolbar);
       bar.addEventListener("contextmenu", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -6030,7 +6124,7 @@ export class MindMapCanvas {
       b.type = "button";
       b.className = "mm-tool";
       b.dataset.tool = name;
-      this.tip(b, title, "toolbar");
+      this.tip(b, title, ToolbarZone.Toolbar);
       b.append(this.icon(name));
       b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       b.addEventListener("click", (ev) => {
@@ -6082,15 +6176,15 @@ export class MindMapCanvas {
     }
     if (this.opts.editable || this.opts.embedded) {
       const sb = btn("structure", "", () => this.toggleStructureMenu(sb));
-      this.tip(sb, this.structureTipText(), "toolbar");
+      this.tip(sb, this.structureTipText(), ToolbarZone.Toolbar);
       sb.classList.toggle("is-hidden", !this.opts.editable);
       this.structureButton = sb;
       const tb = btn("palette", "", () => this.toggleThemeMenu(tb));
-      this.tip(tb, this.themeTipText(), "toolbar");
+      this.tip(tb, this.themeTipText(), ToolbarZone.Toolbar);
       tb.classList.toggle("is-hidden", !this.opts.editable);
       this.themeButton = tb;
       const eb = btn("edge", "", () => this.toggleEdgeMenu(eb));
-      this.tip(eb, this.edgeTipText(), "toolbar");
+      this.tip(eb, this.edgeTipText(), ToolbarZone.Toolbar);
       eb.classList.toggle("is-hidden", !this.opts.editable);
       this.edgeButton = eb;
     }
@@ -6099,7 +6193,7 @@ export class MindMapCanvas {
     this.zoomLabel.type = "button";
     this.zoomLabel.className = "mm-tool mm-zoom-label";
     this.zoomLabel.dataset.tool = "zoom";
-    this.tip(this.zoomLabel, t("canvas.zoomLevel"), "toolbar");
+    this.tip(this.zoomLabel, t("canvas.zoomLevel"), ToolbarZone.Toolbar);
     this.zoomLabel.addEventListener("pointerdown", (ev) => ev.stopPropagation());
     this.zoomLabel.addEventListener("click", () => this.userZoomBy(1 / this.k));
     pool.set("zoom", this.zoomLabel);
@@ -6175,10 +6269,10 @@ export class MindMapCanvas {
       const show = visibleSeps(
         kids.map((k) =>
           k.classList.contains("mm-tool-sep")
-            ? "sep"
+            ? BarItemKind.Sep
             : k.classList.contains("is-hidden")
-              ? "gone"
-              : "tool",
+              ? BarItemKind.Gone
+              : BarItemKind.Tool,
         ),
       );
       kids.forEach((k, i) => {
@@ -6252,7 +6346,7 @@ export class MindMapCanvas {
         let tag = qEl.querySelector<HTMLElement>(":scope > .mm-quiz-tag");
         if (options.length) {
           tag ??= qEl.createSpan({ cls: "mm-quiz-tag" });
-          const multi = options.filter((o) => o.state === "done").length > 1;
+          const multi = options.filter((o) => o.state === TaskState.Done).length > 1;
           tag.textContent = t(multi ? "canvas.multiChoice" : "canvas.singleChoice");
           tag.classList.toggle("is-shown", this.revealedQuestions.has(q.id));
         } else {
@@ -6266,7 +6360,7 @@ export class MindMapCanvas {
           continue;
         }
         el.classList.add("is-option");
-        el.classList.toggle("is-correct", state === "done");
+        el.classList.toggle("is-correct", state === TaskState.Done);
         el.classList.toggle("is-option-shown", shown);
       }
     });
@@ -6323,12 +6417,14 @@ export class MindMapCanvas {
       const nodeEl = target.closest<HTMLElement>(".gg-mm-node");
       const hitNode = nodeEl ? this.nodeFromEl(nodeEl) : null;
       const onCurrent =
-        (r.kind === "cloze" &&
+        (r.kind === CardKind.Cloze &&
           !!curEl &&
           !!target.closest(".mm-label mark") &&
           curEl.contains(target)) ||
-        (r.kind === "answer" && !!hitNode && (hitNode === r.node || isAncestor(r.node, hitNode))) ||
-        (r.kind === "choice" && !!target.closest(".mm-quiz-tag") && hitNode === r.node);
+        (r.kind === CardKind.Answer &&
+          !!hitNode &&
+          (hitNode === r.node || isAncestor(r.node, hitNode))) ||
+        (r.kind === CardKind.Choice && !!target.closest(".mm-quiz-tag") && hitNode === r.node);
       if (onCurrent) {
         this.revealReviewCard();
         return;
@@ -6418,10 +6514,10 @@ export class MindMapCanvas {
         return s;
       }
       if (isTimelineH(s) || isFishbone(s)) {
-        return "tree-right";
+        return LayoutKind.TreeRight;
       }
       if (isTimeline(s)) {
-        return "logic-right";
+        return LayoutKind.LogicRight;
       }
       return s;
     }
@@ -6466,7 +6562,9 @@ export class MindMapCanvas {
     // 挂在父节点左边的分支：横向时间轴的主轴会和连向父节点的线叠在一起，不提供
     const leftward = this.layout?.placed.get(node.id)?.side === BranchSide.Left;
     const label = (l: BranchLayout) =>
-      l === "fishbone" ? t("structure.fishbone") : (STRUCTURES.find((s) => s.id === l)?.label ?? l);
+      l === LayoutKind.Fishbone
+        ? t("structure.fishbone")
+        : (STRUCTURES.find((s) => s.id === l)?.label ?? l);
     return [
       {
         title: t("menu.branchLayoutInherit"),
@@ -6590,13 +6688,15 @@ export class MindMapCanvas {
     const clampX = (x: number) => Math.max(4, Math.min(x, host.width - menu.offsetWidth - 4));
     const clampY = (y: number) => Math.max(4, Math.min(y, host.height - menu.offsetHeight - 4));
     const r = anchor.getBoundingClientRect();
-    const pos: ToolbarPosition = anchor.closest(".mm-toolbar") ? this.toolbarPos : "bottom";
-    if (pos === "left" || pos === "right") {
-      menu.style.left = `${clampX(pos === "left" ? r.right - host.left + 8 : r.left - host.left - menu.offsetWidth - 8)}px`;
+    const pos: ToolbarPosition = anchor.closest(".mm-toolbar")
+      ? this.toolbarPos
+      : ToolbarPosition.Bottom;
+    if (pos === ToolbarPosition.Left || pos === ToolbarPosition.Right) {
+      menu.style.left = `${clampX(pos === ToolbarPosition.Left ? r.right - host.left + 8 : r.left - host.left - menu.offsetWidth - 8)}px`;
       menu.style.top = `${clampY(r.top - host.top + r.height / 2 - menu.offsetHeight / 2)}px`;
     } else {
       menu.style.left = `${clampX(r.left - host.left + r.width / 2 - menu.offsetWidth / 2)}px`;
-      menu.style.top = `${clampY(pos === "top" ? r.bottom - host.top + 6 : r.top - host.top - menu.offsetHeight - 6)}px`;
+      menu.style.top = `${clampY(pos === ToolbarPosition.Top ? r.bottom - host.top + 6 : r.top - host.top - menu.offsetHeight - 6)}px`;
     }
   }
 
@@ -6640,7 +6740,7 @@ export class MindMapCanvas {
     this.tip(more, t("palette.nodeMore"));
     more.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      this.toggleColorPalette("node", more);
+      this.toggleColorPalette(ColorKind.Node, more);
     });
     colors.append(more);
     const tools = new Map<string, HTMLElement>();
@@ -6666,9 +6766,9 @@ export class MindMapCanvas {
       current: (channel) => this.currentColor(channel),
       tip: (button, text) => this.tip(button, text),
       onApply: () => {
-        const color = this.currentColor("text");
+        const color = this.currentColor(ColorKind.Text);
         if (color) {
-          this.formatText(colorFormat("text", color));
+          this.formatText(colorFormat(ColorKind.Text, color));
         }
       },
       onOpen: (anchor) => this.toggleTextStylePalette(anchor),
@@ -6682,7 +6782,7 @@ export class MindMapCanvas {
       this.addSiblingToSelected(false),
     );
     tool("parent", "parent", `${t("bar.parent")}  ${sc("Mod", "Enter")}`, () =>
-      this.runNodeCommand("insert-parent"),
+      this.runNodeCommand(NodeCommand.InsertParent),
     );
     tool("marker", "marker", t("canvas.markersTip"), () => this.toggleMarkerPicker());
     tool("note", "note", t("canvas.noteTip", { key: sc("Mod", "Shift", "M") }), () => {
@@ -6731,10 +6831,10 @@ export class MindMapCanvas {
       }
     });
     tool("moveUp", "up", t("canvas.moveUpTip", { key: sc("Alt", "↑") }), () =>
-      this.moveSelection("up"),
+      this.moveSelection(MoveOperation.Up),
     );
     tool("moveDown", "down", t("canvas.moveDownTip", { key: sc("Alt", "↓") }), () =>
-      this.moveSelection("down"),
+      this.moveSelection(MoveOperation.Down),
     );
     // 按设置里的顺序摆：颜色自成一组，相邻的按钮合成一组，组和组之间一条分隔线
     const layout = this.opts.nodebarLayout?.() ?? mergeLayout(undefined, NODEBAR_DEFAULT);
@@ -7048,8 +7148,8 @@ export class MindMapCanvas {
       this.tip(
         s,
         i === current ? `${tips[i]}\n${t("review.tipCurrent")}` : tips[i],
-        "fixed",
-        "bottom",
+        ToolbarZone.Fixed,
+        TooltipPlacement.Bottom,
       );
     });
     const tab = r.bar.createEl("button", {
@@ -7142,11 +7242,11 @@ export class MindMapCanvas {
     }
     r.shown = true;
     const n = r.node;
-    if (r.kind === "cloze") {
+    if (r.kind === CardKind.Cloze) {
       for (const m of this.els.get(n.id)?.querySelectorAll(".mm-label mark") ?? []) {
         m.classList.add("is-revealed");
       }
-    } else if (r.kind === "answer") {
+    } else if (r.kind === CardKind.Answer) {
       this.revealedAnswers.add(n.id);
     } else {
       this.revealedQuestions.add(n.id);
@@ -7304,7 +7404,7 @@ export class MindMapCanvas {
     }
     // 横向时间轴里朝上长的主主题：折叠按钮在节点上面，工具栏放到按钮上方，不然盖住按钮点不到
     const toggle =
-      this.layout?.placed.get(this.primary!.id)?.side === "up"
+      this.layout?.placed.get(this.primary!.id)?.side === LayoutSide.Up
         ? this.els.get(this.primary!.id)?.querySelector(".mm-toggle")
         : null;
     if (toggle) {
@@ -7470,13 +7570,13 @@ export class MindMapCanvas {
         this.el.focus({ preventScroll: true });
         if (ev.shiftKey) {
           if (!this.selectRange(node)) {
-            this.select(node, "add");
+            this.select(node, SelectionMode.Add);
           }
         } else if (ev.metaKey || ev.ctrlKey) {
-          this.select(node, "toggle");
+          this.select(node, SelectionMode.Toggle);
           this.rangeAnchor = node.id;
         } else if (!this.selected.has(node)) {
-          this.select(node, "replace");
+          this.select(node, SelectionMode.Replace);
           this.rangeAnchor = node.id;
         } else {
           this.rangeAnchor = node.id;
@@ -7708,7 +7808,7 @@ export class MindMapCanvas {
             this.pendingMenuNode = menuNode ?? null;
           }
         } else if (!moved && !onNode) {
-          this.select(null, "replace");
+          this.select(null, SelectionMode.Replace);
           // 点在外框里的空白处：选中这个外框，两端出现范围手柄
           this.activateGroup(
             this.opts.editable && ev.type === "pointerup"
@@ -8247,7 +8347,7 @@ export class MindMapCanvas {
         !ev.shiftKey &&
         !ev.altKey &&
         this.nodeEditor?.view.dom.contains(ev.target as Node) &&
-        this.nodeEditor.atEdge(ev.key === "ArrowUp" ? "up" : "down")
+        this.nodeEditor.atEdge(ev.key === "ArrowUp" ? Direction.Up : Direction.Down)
       ) {
         // 光标已经在第一行 / 最后一行：跳到上一个 / 下一个节点接着编辑，光标放在末尾（B站反馈：用脑图连续改字更快）。
         // 往哪走和没在编辑时按方向键一样；那边没有节点就留在原地，光标挪到开头 / 末尾
@@ -8256,7 +8356,11 @@ export class MindMapCanvas {
         this.commitEdit();
         this.navigate(from, ev.key);
         const next = this.primary ?? from;
-        this.startEdit(next, false, next !== from ? "end" : ev.key === "ArrowUp" ? "start" : "end");
+        this.startEdit(
+          next,
+          false,
+          next !== from ? EditCaret.End : ev.key === "ArrowUp" ? EditCaret.Start : EditCaret.End,
+        );
       } else if (ev.key === "Tab") {
         ev.preventDefault();
         this.commitEdit();
@@ -8280,7 +8384,14 @@ export class MindMapCanvas {
         // 编辑中 ⌘B / ⌘I / ⌘U 作用于选中的那段文字
         ev.preventDefault();
         const k = ev.key.toLowerCase();
-        this.formatText({ kind: k === "b" ? "bold" : k === "i" ? "italic" : "underline" });
+        this.formatText({
+          kind:
+            k === "b"
+              ? InlineFormatKind.Bold
+              : k === "i"
+                ? InlineFormatKind.Italic
+                : InlineFormatKind.Underline,
+        });
       }
       return;
     }
@@ -8346,7 +8457,14 @@ export class MindMapCanvas {
       if (this.opts.editable && this.selected.size) {
         ev.preventDefault();
         const k = ev.key.toLowerCase();
-        this.formatText({ kind: k === "b" ? "bold" : k === "i" ? "italic" : "underline" });
+        this.formatText({
+          kind:
+            k === "b"
+              ? InlineFormatKind.Bold
+              : k === "i"
+                ? InlineFormatKind.Italic
+                : InlineFormatKind.Underline,
+        });
       }
       return;
     }
@@ -8403,7 +8521,7 @@ export class MindMapCanvas {
         this.setZen(false);
         return;
       }
-      this.select(null, "replace");
+      this.select(null, SelectionMode.Replace);
       this.activateGroup(null);
       return;
     }
@@ -8442,12 +8560,12 @@ export class MindMapCanvas {
       ev.preventDefault();
       this.moveSelection(
         ev.key === "ArrowUp"
-          ? "up"
+          ? MoveOperation.Up
           : ev.key === "ArrowDown"
-            ? "down"
+            ? MoveOperation.Down
             : ev.key === "ArrowLeft"
-              ? "outdent"
-              : "indent",
+              ? MoveOperation.Outdent
+              : MoveOperation.Indent,
       );
       this.ensureVisible(this.primary);
       return;
@@ -8564,12 +8682,12 @@ export class MindMapCanvas {
     this.positionNodebar();
   }
 
-  select(node: MindNode | null, mode: "replace" | "add" | "toggle" = "replace"): void {
+  select(node: MindNode | null, mode: SelectionMode = SelectionMode.Replace): void {
     this.quietSel = false;
     if (node && this.focusRoot && node !== this.focusRoot && !isAncestor(this.focusRoot, node)) {
       this.exitFocus(false);
     }
-    if (mode === "replace") {
+    if (mode === SelectionMode.Replace) {
       this.selected.clear();
       this.primary = null;
     }
@@ -8580,7 +8698,7 @@ export class MindMapCanvas {
       this.setLiveFrame(null);
     }
     if (node) {
-      if (mode === "toggle" && this.selected.has(node)) {
+      if (mode === SelectionMode.Toggle && this.selected.has(node)) {
         this.selected.delete(node);
         if (this.primary === node) {
           this.primary = [...this.selected].pop() ?? null;
@@ -8746,15 +8864,15 @@ export class MindMapCanvas {
     // （时间轴、鱼骨图沿主轴进到主主题，上面已经处理过了）
     if (root && own !== structure && !isTimeline(own) && !isFishbone(own)) {
       const into =
-        own === "org-down"
+        own === LayoutKind.OrgDown
           ? "ArrowDown"
-          : own === "logic-right" &&
+          : own === LayoutKind.LogicRight &&
               this.layout.placed.get(visibleChildren(node)[0]?.id ?? "")?.side === BranchSide.Left
             ? "ArrowLeft"
             : "ArrowRight";
       if (key === into) {
         const kids = visibleChildren(node);
-        if (kids.length && own === "tree-right") {
+        if (kids.length && own === LayoutKind.TreeRight) {
           this.select(kids[0]);
         } else {
           forward(kids);
@@ -8762,7 +8880,7 @@ export class MindMapCanvas {
         return;
       }
     }
-    if (structure === "org-down") {
+    if (structure === LayoutKind.OrgDown) {
       // 向下结构：上下是父子，左右在兄弟间找最近的
       if (key === "ArrowDown") {
         forward(visibleChildren(node));
@@ -8772,11 +8890,11 @@ export class MindMapCanvas {
         back(node);
         return;
       }
-      this.selectNearest(p, key === "ArrowLeft" ? "left" : "right");
+      this.selectNearest(p, key === "ArrowLeft" ? Direction.Left : Direction.Right);
       return;
     }
     // 鱼骨图的分支里面是树形图（二级主题往下缩进挂三级），按树形图走
-    if (structure === "tree-right" || isTimelineH(structure) || isFishbone(structure)) {
+    if (structure === LayoutKind.TreeRight || isTimelineH(structure) || isFishbone(structure)) {
       if (key === "ArrowRight") {
         const kids = visibleChildren(node);
         if (kids.length) {
@@ -8790,7 +8908,7 @@ export class MindMapCanvas {
         back(node);
         return;
       }
-      this.selectNearest(p, key === "ArrowUp" ? "up" : "down");
+      this.selectNearest(p, key === "ArrowUp" ? Direction.Up : Direction.Down);
       return;
     }
     const towardChildren =
@@ -8872,14 +8990,14 @@ export class MindMapCanvas {
     }
     // 朝分支长的方向：进到子节点（横向朝上的分支，离主轴最近的是最后一个）
     const toward =
-      (key === "ArrowDown" && p.side === "down") ||
-      (key === "ArrowUp" && p.side === "up") ||
+      (key === "ArrowDown" && p.side === LayoutSide.Down) ||
+      (key === "ArrowUp" && p.side === LayoutSide.Up) ||
       (key === "ArrowRight" && p.side === BranchSide.Right) ||
       (key === "ArrowLeft" && p.side === BranchSide.Left);
     if (toward) {
       const kids = visibleChildren(node);
       if (horiz && kids.length) {
-        this.select(p.side === "up" ? kids[kids.length - 1] : kids[0]);
+        this.select(p.side === LayoutSide.Up ? kids[kids.length - 1] : kids[0]);
       } else {
         forward(kids);
       }
@@ -8905,7 +9023,7 @@ export class MindMapCanvas {
     const mains = visibleChildren(base).filter(
       (c) => !this.isFloating(c) && this.layout!.placed.has(c.id),
     );
-    const towardTail = structure === "fishbone-right" ? "ArrowLeft" : "ArrowRight";
+    const towardTail = structure === LayoutKind.FishboneRight ? "ArrowLeft" : "ArrowRight";
     const towardHead = towardTail === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
     const along = key === towardTail ? 1 : key === towardHead ? -1 : 0;
     if (node === base) {
@@ -8928,13 +9046,13 @@ export class MindMapCanvas {
     }
     // 主骨上方的主主题，分支在它下面（离主题最近的是第一个）；下方的分支在它上面（最近的是最后一个）
     const kids = visibleChildren(node);
-    if (key === "ArrowDown" && p.side === "up") {
+    if (key === "ArrowDown" && p.side === LayoutSide.Up) {
       if (kids.length) {
         this.select(kids[0]);
       } else {
         forward(kids);
       }
-    } else if (key === "ArrowUp" && p.side === "down") {
+    } else if (key === "ArrowUp" && p.side === LayoutSide.Down) {
       if (kids.length) {
         this.select(kids[kids.length - 1]);
       } else {
@@ -9000,7 +9118,7 @@ export class MindMapCanvas {
   }
 
   /** 朝某个方向找最近的节点（主轴距离为主，侧向偏移加权） */
-  private selectNearest(p: Placed, dir: "up" | "down" | "left" | "right"): void {
+  private selectNearest(p: Placed, dir: Direction): void {
     if (!this.layout) {
       return;
     }
@@ -9015,18 +9133,20 @@ export class MindMapCanvas {
       const qx = q.x + q.w / 2;
       const qy = q.y + q.h / 2;
       const ahead =
-        dir === "up"
+        dir === Direction.Up
           ? qy < cy - 1
-          : dir === "down"
+          : dir === Direction.Down
             ? qy > cy + 1
-            : dir === "left"
+            : dir === Direction.Left
               ? qx < cx - 1
               : qx > cx + 1;
       if (!ahead) {
         continue;
       }
-      const main = dir === "up" || dir === "down" ? Math.abs(qy - cy) : Math.abs(qx - cx);
-      const cross = dir === "up" || dir === "down" ? Math.abs(qx - cx) : Math.abs(qy - cy);
+      const main =
+        dir === Direction.Up || dir === Direction.Down ? Math.abs(qy - cy) : Math.abs(qx - cx);
+      const cross =
+        dir === Direction.Up || dir === Direction.Down ? Math.abs(qx - cx) : Math.abs(qy - cy);
       const score = main + cross * 2;
       if (score < bestScore) {
         bestScore = score;
@@ -9043,7 +9163,7 @@ export class MindMapCanvas {
   /** additive：在已有选中上追加（Shift 拖动）；否则从空选开始，点一下空白处等于取消选中 */
   private startMarquee(ev: PointerEvent, additive = true): void {
     if (!additive) {
-      this.select(null, "replace");
+      this.select(null, SelectionMode.Replace);
     }
     const host = this.el.getBoundingClientRect();
     const box = createDiv();
@@ -9181,11 +9301,11 @@ export class MindMapCanvas {
     if (!target || !this.layout) {
       return;
     }
-    if (target.kind === "summary") {
+    if (target.kind === DropKind.Summary) {
       this.summaryLabels.get(target.parent.id)?.classList.add("is-drop-target");
       return;
     }
-    if (target.kind === "node") {
+    if (target.kind === DropKind.Node) {
       this.els.get(target.parent.id)?.classList.add("is-drop-target");
       return;
     }
@@ -9214,7 +9334,7 @@ export class MindMapCanvas {
           ? -1
           : target.slot
         : kids.findIndex((k) => target.parent.children.indexOf(k.node) >= target.index);
-    const across = side === "down" || side === "up";
+    const across = side === LayoutSide.Down || side === LayoutSide.Up;
     ind.classList.toggle("is-vertical", across);
     if (across) {
       let x: number;
@@ -9268,7 +9388,7 @@ export class MindMapCanvas {
         continue;
       }
       if (wx >= b.x - 4 && wx <= b.x + b.w + 4 && wy >= b.y - 4 && wy <= b.y + b.h + 4) {
-        return { parent: s.start, index: 0, kind: "summary" };
+        return { parent: s.start, index: 0, kind: DropKind.Summary };
       }
     }
     let hit: Placed | null = null;
@@ -9284,7 +9404,7 @@ export class MindMapCanvas {
       }
     }
     if (hit) {
-      return { parent: hit.node, index: hit.node.children.length, kind: "node" };
+      return { parent: hit.node, index: hit.node.children.length, kind: DropKind.Node };
     }
     // 鱼骨图的主骨上：先于「节点屁股后面」判断，二级主题下面挂子节点的那块空白一直延伸到主骨边上。
     // 混合结构里每个设成鱼骨图的分支都有自己的主骨
@@ -9310,7 +9430,7 @@ export class MindMapCanvas {
         .filter((k): k is Placed => !!k);
     const roots = this.focusRoot ? [this.focusRoot] : this.doc ? sceneRoots(this.doc) : [];
     for (const base of roots) {
-      if (this.kidsStructure(base) !== "mindmap") {
+      if (this.kidsStructure(base) !== LayoutKind.Mindmap) {
         continue;
       }
       const rp = this.layout.placed.get(base.id);
@@ -9338,7 +9458,8 @@ export class MindMapCanvas {
     for (const p of placed) {
       // 中心主题下的主主题：思维导图在上面按左右两列找过了，鱼骨图按主骨找过了
       if (
-        (this.kidsStructure(p.node) === "mindmap" && (p.node === base || isTreeRoot(p.node))) ||
+        (this.kidsStructure(p.node) === LayoutKind.Mindmap &&
+          (p.node === base || isTreeRoot(p.node))) ||
         fishRoots.includes(p)
       ) {
         continue;
@@ -9348,7 +9469,7 @@ export class MindMapCanvas {
         continue;
       }
       // 横向时间轴的主主题沿主轴从左往右排（分支朝下朝上都有）
-      const across = kids[0].side === "down" || kids[0].side === "up";
+      const across = kids[0].side === LayoutSide.Down || kids[0].side === LayoutSide.Up;
       // 沿堆叠方向排好：纵向排的按 y，横向排的（组织结构图）按 x
       kids.sort((a, b) => (across ? a.x - b.x : a.y - b.y));
       const edgeGap = p.node === base ? DEFAULT_LAYOUT.gapMain : 24;
@@ -9377,7 +9498,7 @@ export class MindMapCanvas {
           continue;
         }
         const index = b ? p.node.children.indexOf(b.node) : p.node.children.indexOf(a.node) + 1;
-        best = { t: { parent: p.node, index, kind: "gap" }, size };
+        best = { t: { parent: p.node, index, kind: DropKind.Gap }, size };
       }
     }
     return best?.t ?? null;
@@ -9414,7 +9535,7 @@ export class MindMapCanvas {
         if (d <= 4 || d > Math.min(96, kidEdge - 4)) {
           continue;
         }
-      } else if (p.side === "up") {
+      } else if (p.side === LayoutSide.Up) {
         // 横向时间轴里朝上长的分支：子节点在上面
         if (wx < p.x || wx > p.x + p.w) {
           continue;
@@ -9438,7 +9559,9 @@ export class MindMapCanvas {
         best = { p, d };
       }
     }
-    return best ? { parent: best.p.node, index: best.p.node.children.length, kind: "node" } : null;
+    return best
+      ? { parent: best.p.node, index: best.p.node.children.length, kind: DropKind.Node }
+      : null;
   }
 
   /**
@@ -9456,7 +9579,7 @@ export class MindMapCanvas {
     if (!rp || Math.abs(wy - (rp.y + rp.h / 2)) > 12) {
       return null;
     }
-    const right = structure === "fishbone-right";
+    const right = structure === LayoutKind.FishboneRight;
     const headX = right ? rp.x : rp.x + rp.w;
     if (right ? wx >= headX : wx <= headX) {
       return null;
@@ -9476,7 +9599,12 @@ export class MindMapCanvas {
           : children.length;
     const near = before > 0 ? xs[before - 1] : headX;
     const far = before < xs.length ? xs[before] : near + (right ? -1 : 1) * DEFAULT_LAYOUT.gapMain;
-    return { parent: base, index, kind: "gap", at: { x: (near + far) / 2, y: rp.y + rp.h / 2 } };
+    return {
+      parent: base,
+      index,
+      kind: DropKind.Gap,
+      at: { x: (near + far) / 2, y: rp.y + rp.h / 2 },
+    };
   }
 
   /**
@@ -9489,7 +9617,7 @@ export class MindMapCanvas {
     const list = kids.filter((k) => k.side === side).sort((a, b) => a.y - b.y);
     const children = p.node.children;
     if (!list.length) {
-      return { parent: p.node, index: children.length, kind: "gap", side, slot: 0 };
+      return { parent: p.node, index: children.length, kind: DropKind.Gap, side, slot: 0 };
     }
     const above = list.filter((k) => k.y + k.h / 2 < wy).length;
     let index: number;
@@ -9503,7 +9631,7 @@ export class MindMapCanvas {
       index =
         above > 0 ? children.indexOf(list[above - 1].node) : children.indexOf(list[0].node) + 1;
     }
-    return { parent: p.node, index, kind: "gap", side, slot: above };
+    return { parent: p.node, index, kind: DropKind.Gap, side, slot: above };
   }
 
   private endDrag(commit: boolean): void {
@@ -9522,9 +9650,9 @@ export class MindMapCanvas {
       el.classList.remove("is-drop-target");
     }
     // 落在概要文字上：普通概要先变成概要主题，再当作落在概要主题上（成为它的末尾子节点）
-    if (target?.kind === "summary") {
+    if (target?.kind === DropKind.Summary) {
       const topic = commit ? this.ensureSummaryTopic(target.parent) : null;
-      target = topic ? { parent: topic, index: topic.children.length, kind: "node" } : null;
+      target = topic ? { parent: topic, index: topic.children.length, kind: DropKind.Node } : null;
     }
     this.el.classList.remove("is-dragging-node");
     this.drag = null;
@@ -9667,7 +9795,7 @@ export class MindMapCanvas {
     }
     this.select(null);
     for (const m of movers) {
-      this.select(m, "add");
+      this.select(m, SelectionMode.Add);
     }
     this.setPrimary(primary);
     this.render();
@@ -9768,7 +9896,7 @@ export class MindMapCanvas {
     }
     this.select(null);
     for (const n of nodes) {
-      this.select(n, "add");
+      this.select(n, SelectionMode.Add);
     }
     this.setPrimary(primary);
     this.render();
@@ -9809,7 +9937,7 @@ export class MindMapCanvas {
    * 同一父节点下的选中节点一起动：上下移各挪一格，挪不动的（到顶 / 到底）连同挤着它的一起不动；
    * 降级挂到组里第一个前面那个没被选中的兄弟下；升级放到父节点之后
    */
-  private moveSelection(op: "up" | "down" | "indent" | "outdent"): void {
+  private moveSelection(op: MoveOperation): void {
     // 概要主题不在兄弟里，不能上下挪、升降级
     const movers = this.topLevelSelection().filter((m) => !isSummaryTopic(m));
     const primary = this.primary && !isSummaryTopic(this.primary) ? this.primary : null;
@@ -9818,11 +9946,11 @@ export class MindMapCanvas {
       if (!n) {
         return;
       }
-      if (op === "up") {
+      if (op === MoveOperation.Up) {
         this.moveSibling(n, -1);
-      } else if (op === "down") {
+      } else if (op === MoveOperation.Down) {
         this.moveSibling(n, 1);
-      } else if (op === "outdent") {
+      } else if (op === MoveOperation.Outdent) {
         this.outdentNode(n);
       } else {
         this.indentNode(n);
@@ -9838,9 +9966,9 @@ export class MindMapCanvas {
     for (const [parent, group] of groups) {
       const kids = parent.children;
       group.sort((a, b) => kids.indexOf(a) - kids.indexOf(b));
-      if (op === "up" || op === "down") {
-        const dir = op === "up" ? -1 : 1;
-        const order = op === "up" ? group : [...group].reverse();
+      if (op === MoveOperation.Up || op === MoveOperation.Down) {
+        const dir = op === MoveOperation.Up ? -1 : 1;
+        const order = op === MoveOperation.Up ? group : [...group].reverse();
         const stuck = new Set<MindNode>();
         for (const m of order) {
           const i = kids.indexOf(m);
@@ -9857,7 +9985,7 @@ export class MindMapCanvas {
           moveNode(m, parent, dir < 0 ? j : j + 1, style, this.promoted);
           changed = true;
         }
-      } else if (op === "indent") {
+      } else if (op === MoveOperation.Indent) {
         const first = kids.indexOf(group[0]);
         const prev = kids
           .slice(0, first)
@@ -9891,7 +10019,7 @@ export class MindMapCanvas {
     }
     this.select(null);
     for (const m of movers) {
-      this.select(m, "add");
+      this.select(m, SelectionMode.Add);
     }
     if (primary) {
       this.setPrimary(primary);
@@ -10156,7 +10284,7 @@ export class MindMapCanvas {
       this.el.focus({ preventScroll: true });
       return;
     }
-    this.runNodeCommand("insert-parent");
+    this.runNodeCommand(NodeCommand.InsertParent);
   }
 
   /** 命令入口：和画布里的按键做同一件事；正在编辑的文字先提交 */
@@ -10166,16 +10294,16 @@ export class MindMapCanvas {
       return;
     }
     // 折叠展开只是看：锁着也能用（不写文件，见 setFoldLevel）
-    if (cmd === "expand-branch") {
+    if (cmd === NodeCommand.ExpandBranch) {
       return this.setFoldLevel(null, sel);
     }
-    if (cmd === "collapse-branch") {
+    if (cmd === NodeCommand.CollapseBranch) {
       return this.collapseBranch(sel);
     }
-    if (cmd === "expand-level") {
+    if (cmd === NodeCommand.ExpandLevel) {
       return this.stepFoldLevel(sel, 1);
     }
-    if (cmd === "collapse-level") {
+    if (cmd === NodeCommand.CollapseLevel) {
       return this.stepFoldLevel(sel, -1);
     }
     if (!this.opts.editable) {
@@ -10185,40 +10313,40 @@ export class MindMapCanvas {
       this.commitEdit();
     }
     switch (cmd) {
-      case "add-child":
+      case NodeCommand.AddChild:
         return this.addChildToSelected();
-      case "add-sibling":
+      case NodeCommand.AddSibling:
         if (!sel.parent) {
           return this.addChildToSelected();
         }
         return this.addSiblingToSelected(false);
-      case "insert-before":
+      case NodeCommand.InsertBefore:
         return this.addSiblingToSelected(true);
-      case "insert-parent":
+      case NodeCommand.InsertParent:
         return this.insertParentForSelected();
-      case "edit":
+      case NodeCommand.Edit:
         return this.startEdit(sel);
-      case "callout":
+      case NodeCommand.Callout:
         return this.editCallout(sel);
-      case "note":
+      case NodeCommand.Note:
         return this.toggleNotePopover(sel, true);
-      case "delete":
+      case NodeCommand.Delete:
         return this.deleteSelected();
-      case "delete-only":
+      case NodeCommand.DeleteOnly:
         return this.deleteOnlySelected();
-      case "add-rel":
+      case NodeCommand.AddRel:
         return this.startRel(sel);
-      case "move-up":
-        this.moveSelection("up");
+      case NodeCommand.MoveUp:
+        this.moveSelection(MoveOperation.Up);
         break;
-      case "move-down":
-        this.moveSelection("down");
+      case NodeCommand.MoveDown:
+        this.moveSelection(MoveOperation.Down);
         break;
-      case "outdent":
-        this.moveSelection("outdent");
+      case NodeCommand.Outdent:
+        this.moveSelection(MoveOperation.Outdent);
         break;
-      case "indent":
-        this.moveSelection("indent");
+      case NodeCommand.Indent:
+        this.moveSelection(MoveOperation.Indent);
         break;
     }
     this.ensureVisible(this.primary);
@@ -10245,7 +10373,7 @@ export class MindMapCanvas {
     }
     this.select(made[0]);
     for (const n of made.slice(1)) {
-      this.select(n, "add");
+      this.select(n, SelectionMode.Add);
     }
     this.setPrimary(made[0]);
     this.render();
@@ -10293,7 +10421,7 @@ export class MindMapCanvas {
     this.notify();
   }
 
-  startEdit(node: MindNode, isNew = false, caret?: "start" | "end"): void {
+  startEdit(node: MindNode, isNew = false, caret?: EditCaret): void {
     if (!this.opts.editable) {
       return;
     }
@@ -10376,7 +10504,7 @@ export class MindMapCanvas {
       node.annotation ?? "",
     );
     if (caret && this.nodeEditor) {
-      this.nodeEditor.select(caret === "start" ? 0 : this.nodeEditor.text.length);
+      this.nodeEditor.select(caret === EditCaret.Start ? 0 : this.nodeEditor.text.length);
     }
     this.reflow();
     // 双击进入编辑时文字已经全选：选区是建编辑框时就给好的，不会触发 onSelect，格式栏要自己叫一次（等排好版、拿到焦点）。
@@ -10973,7 +11101,12 @@ export class MindMapCanvas {
       b.type = "button";
       b.className = "mm-tool";
       b.dataset.tool = name;
-      this.tip(b, title, "fixed", this.toolbarPos === "top" ? "top" : "bottom");
+      this.tip(
+        b,
+        title,
+        ToolbarZone.Fixed,
+        this.toolbarPos === ToolbarPosition.Top ? TooltipPlacement.Top : TooltipPlacement.Bottom,
+      );
       b.append(this.icon(name));
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -11491,7 +11624,7 @@ export class MindMapCanvas {
     }
     if (select) {
       this.select(null);
-      nodes.forEach((n, i) => this.select(n, i === 0 ? "replace" : "add"));
+      nodes.forEach((n, i) => this.select(n, i === 0 ? SelectionMode.Replace : SelectionMode.Add));
     }
     this.render();
     if (!select) {
@@ -11650,7 +11783,9 @@ export class MindMapCanvas {
 
   /** 选中的节点整段文字上色（color 为空串 = 去掉文字颜色），原来局部的文字颜色统一换掉 */
   setTextColorOnSelected(color: string): void {
-    this.formatText(color ? { kind: "color", color } : { kind: "nocolor" });
+    this.formatText(
+      color ? { kind: InlineFormatKind.Color, color } : { kind: InlineFormatKind.Nocolor },
+    );
   }
 
   private readonly localColors: Record<string, string> = {};
@@ -11672,10 +11807,12 @@ export class MindMapCanvas {
   }
 
   /** 颜色按钮色条上的颜色：上次用的，没有就是常用的第一个（荧光笔再没有就是主题高亮） */
-  private currentColor(kind: "text" | "bg"): string | null {
+  private currentColor(kind: ColorKind.Text | ColorKind.Bg): string | null {
     const common =
-      (kind === "text" ? this.opts.textColors?.() : this.opts.highlightColors?.()) ?? [];
-    return this.colorMemory().last(kind) ?? common[0] ?? (kind === "bg" ? THEME_HIGHLIGHT : null);
+      (kind === ColorKind.Text ? this.opts.textColors?.() : this.opts.highlightColors?.()) ?? [];
+    return (
+      this.colorMemory().last(kind) ?? common[0] ?? (kind === ColorKind.Bg ? THEME_HIGHLIGHT : null)
+    );
   }
 
   /** 选中节点时的色板：文字颜色、荧光笔作用于整个节点的文字，节点颜色改节点的颜色 */
@@ -11687,16 +11824,17 @@ export class MindMapCanvas {
     }
     const mem = this.colorMemory();
     const common =
-      kind === "node"
+      kind === ColorKind.Node
         ? this.nodeColors()
-        : ((kind === "text" ? this.opts.textColors?.() : this.opts.highlightColors?.()) ?? []);
+        : ((kind === ColorKind.Text ? this.opts.textColors?.() : this.opts.highlightColors?.()) ??
+          []);
     const close = () => this.closeColorPalette();
     const pick = (c: string | null) => {
       close();
       if (c !== null) {
         mem.remember(kind, c);
       }
-      if (kind === "node") {
+      if (kind === ColorKind.Node) {
         this.applyColor(c);
       } else {
         this.formatText(colorFormat(kind, c));
@@ -11707,23 +11845,24 @@ export class MindMapCanvas {
       text: paletteText(),
       common,
       recent: mem.recent(kind),
-      alpha: kind !== "node",
-      defaultAlpha: kind === "bg" ? 60 : 100,
+      alpha: kind !== ColorKind.Node,
+      defaultAlpha: kind === ColorKind.Bg ? 60 : 100,
       paint: (b, c) => paintColor(b, c, kind),
-      label: (c) => (kind === "node" && /^[a-z]+$/i.test(c) ? colorLabel(c) : colorTitle(c)),
+      label: (c) =>
+        kind === ColorKind.Node && /^[a-z]+$/i.test(c) ? colorLabel(c) : colorTitle(c),
       noneLabel:
-        kind === "text"
+        kind === ColorKind.Text
           ? t("palette.noText")
-          : kind === "bg"
+          : kind === ColorKind.Bg
             ? t("palette.noHighlight")
             : t("palette.noNodeColor"),
       extras:
-        kind === "bg" && !common.includes(THEME_HIGHLIGHT)
+        kind === ColorKind.Bg && !common.includes(THEME_HIGHLIGHT)
           ? [
               {
                 value: THEME_HIGHLIGHT,
                 label: t("palette.themeHighlight"),
-                paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg"),
+                paint: (b) => paintColor(b, THEME_HIGHLIGHT, ColorKind.Bg),
               },
             ]
           : [],
@@ -12521,7 +12660,7 @@ export class MindMapCanvas {
     for (const n of this.selected) {
       const has = /^\[( |x|X)\]\s/.test(splitMarkers(n.text).rest);
       if (has === primaryHas) {
-        n.text = toggleTask(n.text, "add-remove");
+        n.text = toggleTask(n.text, TaskToggleMode.AddRemove);
       }
     }
     this.render();
@@ -12574,10 +12713,10 @@ export class MindMapCanvas {
   }
 
   /** 用设置里第 index 个常用颜色上色；没有这一个就不动 */
-  formatColor(kind: "color" | "bg", index: number): void {
-    const color = (kind === "color" ? this.opts.textColors?.() : this.opts.highlightColors?.())?.[
-      index
-    ];
+  formatColor(kind: InlineFormatKind.Color | InlineFormatKind.Bg, index: number): void {
+    const color = (
+      kind === InlineFormatKind.Color ? this.opts.textColors?.() : this.opts.highlightColors?.()
+    )?.[index];
     if (color) {
       this.formatText(highlightFormat(kind, color));
     }
@@ -12930,8 +13069,8 @@ export class MindMapCanvas {
         this.tip(
           nb,
           to ? `${label} · ${plainText(to.text) || t("canvas.emptyNode")}` : label,
-          "fixed",
-          "bottom",
+          ToolbarZone.Fixed,
+          TooltipPlacement.Bottom,
         );
         nb.toggleClass("is-disabled", !to);
         // 按下不抢焦点：点完接着能用 PageUp / PageDown、方向键
@@ -13035,7 +13174,7 @@ export class MindMapCanvas {
       target.folded = false;
     }
     this.select(null);
-    created.forEach((n, i) => this.select(n, i === 0 ? "replace" : "add"));
+    created.forEach((n, i) => this.select(n, i === 0 ? SelectionMode.Replace : SelectionMode.Add));
     this.render();
     this.notify();
   }
@@ -13171,7 +13310,7 @@ export class MindMapCanvas {
       target.folded = false;
     }
     this.select(null);
-    created.forEach((n, i) => this.select(n, i === 0 ? "replace" : "add"));
+    created.forEach((n, i) => this.select(n, i === 0 ? SelectionMode.Replace : SelectionMode.Add));
     this.render();
     this.notify();
     // 存附件要等一会儿，期间点过的按钮、菜单可能已经没了，焦点落到 body 上，⌘Z 就到不了画布。
@@ -13284,7 +13423,12 @@ export class MindMapCanvas {
     const dir: 1 | -1 = el.dataset.side === "left" ? -1 : 1;
     const handle = createDiv();
     handle.className = "mm-width-handle" + (dir < 0 ? " is-left" : "") + (hover ? " is-hover" : "");
-    this.tip(handle, t("canvas.resizeWidth"), "fixed", dir < 0 ? "left" : "right");
+    this.tip(
+      handle,
+      t("canvas.resizeWidth"),
+      ToolbarZone.Fixed,
+      dir < 0 ? TooltipPlacement.Left : TooltipPlacement.Right,
+    );
     el.append(handle);
     handle.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0) {
@@ -13439,13 +13583,13 @@ export class MindMapCanvas {
   /** 拆分方式：内置的几种，加上设置里自定义的 */
   private splitRules(): { label: string; rule: SplitRule }[] {
     return [
-      { label: t("split.comma"), rule: { kind: "comma" } },
-      { label: t("split.period"), rule: { kind: "period" } },
-      { label: t("split.semicolon"), rule: { kind: "semicolon" } },
-      { label: t("split.number"), rule: { kind: "number" } },
+      { label: t("split.comma"), rule: { kind: SplitKind.Comma } },
+      { label: t("split.period"), rule: { kind: SplitKind.Period } },
+      { label: t("split.semicolon"), rule: { kind: SplitKind.Semicolon } },
+      { label: t("split.number"), rule: { kind: SplitKind.Number } },
       ...(this.opts.split?.().custom ?? []).map((c): { label: string; rule: SplitRule } => ({
         label: c.name,
-        rule: { kind: "chars", chars: c.chars },
+        rule: { kind: SplitKind.Chars, chars: c.chars },
       })),
     ];
   }
@@ -13458,7 +13602,7 @@ export class MindMapCanvas {
   /** 右键的是选中的节点之一时就是选中的这几个，否则只有它；只留下文字能拆出两段以上的 */
   private splittable(
     node: MindNode,
-    rule: SplitRule = { kind: "comma" },
+    rule: SplitRule = { kind: SplitKind.Comma },
   ): { node: MindNode; prefix: string; lead: string; parts: string[] }[] {
     const nodes = this.selected.has(node) ? [...this.selected] : [node];
     const { keepDelims } = this.splitPrefs();
@@ -13477,7 +13621,7 @@ export class MindMapCanvas {
    * 不保留：拆出来的几段代替这个节点、放在原来那一层（第一段就是这个节点，子节点、备注、颜色都留着），
    * 序号前面有文字（「水果：1. 苹果 2. 梨」）时节点留下那段文字、各项成为子节点；中心主题、概要没有同级，照旧加成子节点
    */
-  splitIntoChildren(node: MindNode, rule: SplitRule = { kind: "comma" }): void {
+  splitIntoChildren(node: MindNode, rule: SplitRule = { kind: SplitKind.Comma }): void {
     if (!this.opts.editable || !this.doc) {
       return;
     }
@@ -13664,8 +13808,8 @@ export class MindMapCanvas {
     this.tip(
       handle,
       frame ? t("canvas.resizeFrame") : video ? t("canvas.resizeVideo") : t("canvas.resizeImage"),
-      "fixed",
-      "right",
+      ToolbarZone.Fixed,
+      TooltipPlacement.Right,
     );
     el.append(handle);
     this.placeImageHandle(handle, box);
@@ -13761,7 +13905,7 @@ export class MindMapCanvas {
     const link = box.dataset.link ?? "";
     const handle = createDiv();
     handle.className = "mm-img-handle";
-    this.tip(handle, t("canvas.resizeMap"), "fixed", "right");
+    this.tip(handle, t("canvas.resizeMap"), ToolbarZone.Fixed, TooltipPlacement.Right);
     el.append(handle);
     this.placeImageHandle(handle, box);
     let drag: { x: number; y: number; w: number; h: number } | null = null;
@@ -13880,10 +14024,10 @@ export class MindMapCanvas {
   }
   private defaultBodySlot(node: MindNode): BodySlot {
     return hasCodeTabs(node.tail) && !hasCodeTabs(node.body)
-      ? "tail"
+      ? BodySlot.Tail
       : node.body || !node.tail
-        ? "body"
-        : "tail";
+        ? BodySlot.Body
+        : BodySlot.Tail;
   }
 
   /**
@@ -13904,7 +14048,12 @@ export class MindMapCanvas {
    */
   private cardText(node: MindNode): string {
     const body = this.nodeTable(node) ? noteRest(node.body) : node.body;
-    return contentParts(body, node.tail, this.opts.noteCardFilter?.() ?? "all", !this.notesExpanded)
+    return contentParts(
+      body,
+      node.tail,
+      this.opts.noteCardFilter?.() ?? NoteCardFilter.All,
+      !this.notesExpanded,
+    )
       .map((part) => part.markdown)
       .join("\n\n");
   }
@@ -13952,7 +14101,7 @@ export class MindMapCanvas {
         {
           const node = live();
           if (!(this.selected.size === 1 && this.selected.has(node))) {
-            this.select(node, "replace");
+            this.select(node, SelectionMode.Replace);
           }
         }
         this.positionNodebar();
@@ -13986,7 +14135,7 @@ export class MindMapCanvas {
         this.el.focus({ preventScroll: true });
         const node = live();
         if (!this.selected.has(node)) {
-          this.select(node, "replace");
+          this.select(node, SelectionMode.Replace);
         }
       },
       suggestLinks: host?.listLinkTargets
@@ -14394,9 +14543,9 @@ export class MindMapCanvas {
     const part = (ev.target as HTMLElement).closest<HTMLElement>("[data-content-slot]");
     const slot: BodySlot =
       part?.dataset.contentSlot === "tail"
-        ? "tail"
+        ? BodySlot.Tail
         : part?.dataset.contentSlot === "body"
-          ? "body"
+          ? BodySlot.Body
           : this.defaultBodySlot(node);
     const at = spotInSource(part ?? body, ev.clientX, ev.clientY, unescapeNote(node[slot]));
     return { at: at ?? 0, y: ev.clientY, slot };
@@ -14695,7 +14844,7 @@ export class MindMapCanvas {
     this.tip(
       b,
       this.notesExpanded ? t("canvas.collapseNotes") : t("canvas.expandNotes"),
-      "toolbar",
+      ToolbarZone.Toolbar,
     );
   }
 
@@ -14962,15 +15111,15 @@ export class MindMapCanvas {
         const k = ev.key.toLowerCase();
         const fmt: InlineFormat | null =
           !ev.shiftKey && k === "b"
-            ? { kind: "bold" }
+            ? { kind: InlineFormatKind.Bold }
             : !ev.shiftKey && k === "i"
-              ? { kind: "italic" }
+              ? { kind: InlineFormatKind.Italic }
               : !ev.shiftKey && k === "u"
-                ? { kind: "underline" }
+                ? { kind: InlineFormatKind.Underline }
                 : ev.shiftKey && k === "h"
-                  ? { kind: "highlight" }
+                  ? { kind: InlineFormatKind.Highlight }
                   : ev.shiftKey && k === "x"
-                    ? { kind: "strike" }
+                    ? { kind: InlineFormatKind.Strike }
                     : null;
         if (!fmt) {
           return;
@@ -15129,7 +15278,7 @@ export class MindMapCanvas {
     nodeEl: HTMLElement,
     keep: { left: string; top: string; w: number; h: number } | null,
     spot?: { at: number; y: number; slot?: BodySlot },
-    slot: BodySlot = "body",
+    slot: BodySlot = BodySlot.Body,
   ): boolean {
     const host = this.opts.host!;
     const initial = node[slot];
@@ -15254,15 +15403,15 @@ export class MindMapCanvas {
         const k = ev.key.toLowerCase();
         const fmt: InlineFormat | null =
           !ev.shiftKey && k === "b"
-            ? { kind: "bold" }
+            ? { kind: InlineFormatKind.Bold }
             : !ev.shiftKey && k === "i"
-              ? { kind: "italic" }
+              ? { kind: InlineFormatKind.Italic }
               : !ev.shiftKey && k === "u"
-                ? { kind: "underline" }
+                ? { kind: InlineFormatKind.Underline }
                 : ev.shiftKey && k === "h"
-                  ? { kind: "highlight" }
+                  ? { kind: InlineFormatKind.Highlight }
                   : ev.shiftKey && k === "x"
-                    ? { kind: "strike" }
+                    ? { kind: InlineFormatKind.Strike }
                     : null;
         if (!fmt) {
           return false;
@@ -15406,7 +15555,7 @@ export class MindMapCanvas {
     });
   }
 
-  private noteTarget(node: MindNode, slot: BodySlot = "body"): ContentTarget {
+  private noteTarget(node: MindNode, slot: BodySlot = BodySlot.Body): ContentTarget {
     const live = () => {
       const current = this.nodeById.get(node.id);
       if (!current) {
@@ -15500,7 +15649,7 @@ export class MindMapCanvas {
     const parts = contentParts(
       text,
       node.tail,
-      this.opts.noteCardFilter?.() ?? "all",
+      this.opts.noteCardFilter?.() ?? NoteCardFilter.All,
       !this.notesExpanded,
     );
     for (const child of [...body.children]) {
@@ -15526,7 +15675,7 @@ export class MindMapCanvas {
     body: HTMLElement,
     note: string,
     node?: MindNode,
-    slot: BodySlot = "body",
+    slot: BodySlot = BodySlot.Body,
   ): void {
     // 换掉了的卡片、关掉的窗口里的表格：销毁（表格编辑器在文档上挂着监听）
     this.releaseNoteTables(body);

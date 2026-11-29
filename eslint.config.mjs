@@ -1,6 +1,7 @@
 // Same rule set the Obsidian community directory runs on submission.
 import { defineConfig } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
+import { enumClassificationRule } from "./scripts/enum-classification.mjs";
 import { moduleBoundaryRule } from "./scripts/module-boundaries.mjs";
 
 export default defineConfig([
@@ -9,6 +10,12 @@ export default defineConfig([
     ignores: ["dist/", "node_modules/", ".venv-docs/", "scripts/", "tests/", "esbuild.config.mjs"],
   },
   ...obsidianmd.configs.recommended,
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/table/**", "**/*.d.ts"],
+    plugins: { mindmapStyle: { rules: { "enum-classification": enumClassificationRule } } },
+    rules: { "mindmapStyle/enum-classification": "error" },
+  },
   {
     plugins: { mindmap: { rules: { "module-boundaries": moduleBoundaryRule } } },
     rules: { "mindmap/module-boundaries": "error" },

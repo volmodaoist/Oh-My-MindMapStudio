@@ -1,3 +1,5 @@
+import { ColorKind } from "../core/color-palette";
+import { InlineFormatKind } from "../core/format";
 /**
  * 表格编辑器：给一个元素就挂出一张能编辑的表。不依赖 Obsidian，实时预览、阅读视图、脑图节点都用它，
  * 和宿主之间只通过 EditorHost 打交道（渲染格子里的 Markdown、把改好的表交回去、撤销……）。
@@ -2326,7 +2328,7 @@ export class TableEditor {
     const link = !ev.shiftKey && k === "k";
     // ⌘U 下划线：只在编辑时，给选中的字加 <u>
     if (!ev.shiftKey && k === "u" && this.editing) {
-      this.applyFormat({ kind: "underline" });
+      this.applyFormat({ kind: InlineFormatKind.Underline });
       return true;
     }
     if (!mark && !link) return false;
@@ -2334,7 +2336,7 @@ export class TableEditor {
   }
 
   /** 按 Obsidian 命令做格式（用户把加粗、斜体这些命令改成了别的快捷键时，keys.ts 按命令调这里） */
-  formatCommand(kind: "bold" | "italic" | "strike" | "highlight" | "link"): boolean {
+  formatCommand(kind: InlineFormatKind.Bold | "italic" | "strike" | "highlight" | "link"): boolean {
     if (!this.sel || this.host.readonly) return false;
     const marks = { bold: "**", italic: "*", strike: "~~", highlight: "==" } as const;
     return this.formatMark(kind === "link" ? null : marks[kind]);
@@ -2345,7 +2347,7 @@ export class TableEditor {
     if (!this.sel) return false;
     if (this.editing) {
       // 所见即所得的编辑框选了字：和格式栏一样按看得见的字加（标签藏着，不能直接在两头插记号）
-      const kinds: Record<string, InlineFormat> = { "**": { kind: "bold" }, "*": { kind: "italic" }, "~~": { kind: "strike" }, "==": { kind: "highlight" } };
+      const kinds: Record<string, InlineFormat> = { "**": { kind: InlineFormatKind.Bold }, "*": { kind: InlineFormatKind.Italic }, "~~": { kind: InlineFormatKind.Strike }, "==": { kind: InlineFormatKind.Highlight } };
       if (mark && this.input instanceof CodeMirrorInput && this.input.selectionStart !== this.input.selectionEnd) this.applyFormat(kinds[mark]);
       else if (mark) this.wrapSelection(mark);
       else this.insertLink();
@@ -2485,10 +2487,10 @@ export class TableEditor {
       if (this.host.setIcon) this.host.setIcon(b, name);
       else b.textContent = fallback;
     };
-    btn("is-bold", t("fmtBold"), { kind: "bold" }, (b) => (b.textContent = "B"));
-    btn("is-italic", t("fmtItalic"), { kind: "italic" }, (b) => (b.textContent = "I"));
-    btn("is-strike", t("fmtStrike"), { kind: "strike" }, (b) => (b.textContent = "S"));
-    btn("is-underline", t("fmtUnderline"), { kind: "underline" }, (b) => (b.textContent = "U"));
+    btn("is-bold", t("fmtBold"), { kind: InlineFormatKind.Bold }, (b) => (b.textContent = "B"));
+    btn("is-italic", t("fmtItalic"), { kind: InlineFormatKind.Italic }, (b) => (b.textContent = "I"));
+    btn("is-strike", t("fmtStrike"), { kind: InlineFormatKind.Strike }, (b) => (b.textContent = "S"));
+    btn("is-underline", t("fmtUnderline"), { kind: InlineFormatKind.Underline }, (b) => (b.textContent = "U"));
     sep();
     // 文字颜色、荧光笔：和 gogoga Mind Map 一样的「按钮 + 下拉」。左半边套用上次的颜色，▾ 打开色板（常用、色块网格、最近使用、透明度、自定义）
     const local: Record<string, string> = {};
@@ -2497,22 +2499,22 @@ export class TableEditor {
       recent: () => [],
       remember: (k, c) => (local[k] = c),
     };
-    const common = (kind: "text" | "bg") => (kind === "text" ? colors.text : colors.highlight);
-    const current = (kind: "text" | "bg") => mem.last(kind) ?? common(kind)[0] ?? (kind === "bg" ? THEME_HIGHLIGHT : null);
+    const common = (kind: ColorKind.Text | ColorKind.Bg) => (kind === ColorKind.Text ? colors.text : colors.highlight);
+    const current = (kind: ColorKind.Text | ColorKind.Bg) => mem.last(kind) ?? common(kind)[0] ?? (kind === ColorKind.Bg ? THEME_HIGHLIGHT : null);
     const tip = (el: HTMLElement, text: string) => (el.title = text);
-    let open: { kind: "text" | "bg"; el: HTMLElement } | null = null;
+    let open: { kind: ColorKind.Text | ColorKind.Bg; el: HTMLElement } | null = null;
     const closePalette = () => {
       open?.el.remove();
       open = null;
     };
-    const split = (kind: "text" | "bg") => {
+    const split = (kind: ColorKind.Text | ColorKind.Bg) => {
       const el = createColorSplit({
         doc,
-        cls: kind === "text" ? "is-text-color" : "is-highlighter",
-        title: kind === "text" ? t("fmtTextColor") : t("fmtHighlightColor"),
-        caretTitle: kind === "text" ? t("palTextMore") : t("palBgMore"),
+        cls: kind === ColorKind.Text ? "is-text-color" : "is-highlighter",
+        title: kind === ColorKind.Text ? t("fmtTextColor") : t("fmtHighlightColor"),
+        caretTitle: kind === ColorKind.Text ? t("palTextMore") : t("palBgMore"),
         face: (f) => {
-          if (kind === "text") f.textContent = "A";
+          if (kind === ColorKind.Text) f.textContent = "A";
           else iconBtn("highlighter", "H")(f as HTMLButtonElement);
         },
         current: () => current(kind),
@@ -2538,11 +2540,11 @@ export class TableEditor {
             common: common(kind),
             recent: mem.recent(kind),
             alpha: true,
-            defaultAlpha: kind === "text" ? 100 : 60,
+            defaultAlpha: kind === ColorKind.Text ? 100 : 60,
             paint: (b, c) => paintColor(b, c, kind),
             label: (c) => (c === THEME_HIGHLIGHT ? t("fmtHighlight") : c),
-            noneLabel: kind === "text" ? t("palNoText") : t("palNoHighlight"),
-            extras: kind === "bg" && !common("bg").includes(THEME_HIGHLIGHT) ? [{ value: THEME_HIGHLIGHT, label: t("fmtHighlight"), paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg") }] : [],
+            noneLabel: kind === ColorKind.Text ? t("palNoText") : t("palNoHighlight"),
+            extras: kind === ColorKind.Bg && !common(ColorKind.Bg).includes(THEME_HIGHLIGHT) ? [{ value: THEME_HIGHLIGHT, label: t("fmtHighlight"), paint: (b) => paintColor(b, THEME_HIGHLIGHT, ColorKind.Bg) }] : [],
             onPick: (c) => pick(c),
             onCustom: () => {
               const apply = this.customColorTarget();
@@ -2558,10 +2560,10 @@ export class TableEditor {
       });
       bar.append(el);
     };
-    split("text");
-    split("bg");
+    split(ColorKind.Text);
+    split(ColorKind.Bg);
     sep();
-    btn("is-clear", t("fmtClear"), { kind: "clear" }, iconBtn("eraser", "⌫"));
+    btn("is-clear", t("fmtClear"), { kind: InlineFormatKind.Clear }, iconBtn("eraser", "⌫"));
     doc.body.append(bar);
     return bar;
   }
@@ -2633,10 +2635,10 @@ export class TableEditor {
     btn("undo-2", "↶", t("mbUndo"), () => this.input.undo());
     btn("redo-2", "↷", t("mbRedo"), () => this.input.redo());
     sep();
-    btn("bold", "B", t("fmtBold"), () => this.formatOrInsert({ kind: "bold" }, "**", "**"));
-    btn("italic", "I", t("fmtItalic"), () => this.formatOrInsert({ kind: "italic" }, "*", "*"));
-    btn("strikethrough", "S", t("fmtStrike"), () => this.formatOrInsert({ kind: "strike" }, "~~", "~~"));
-    btn("highlighter", "H", t("fmtHighlight"), () => this.formatOrInsert({ kind: "highlight" }, "==", "=="));
+    btn("bold", "B", t("fmtBold"), () => this.formatOrInsert({ kind: InlineFormatKind.Bold }, "**", "**"));
+    btn("italic", "I", t("fmtItalic"), () => this.formatOrInsert({ kind: InlineFormatKind.Italic }, "*", "*"));
+    btn("strikethrough", "S", t("fmtStrike"), () => this.formatOrInsert({ kind: InlineFormatKind.Strike }, "~~", "~~"));
+    btn("highlighter", "H", t("fmtHighlight"), () => this.formatOrInsert({ kind: InlineFormatKind.Highlight }, "==", "=="));
     sep();
     btn("link-2", "[[", t("mbLink"), () => this.insertAround("[[", "]]"));
     btn("square-check", "☑", t("mbCheckbox"), () => this.toggleEditCheckbox());

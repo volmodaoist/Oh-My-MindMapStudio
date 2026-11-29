@@ -1,4 +1,18 @@
-import { createTextStyleControl, createTextStylePalette, TextStyleChannel } from "./text-style";
+import { InlineFormatKind } from "@/src/domain/content";
+import { ColorKind } from "./color-palette";
+/** 格式栏向宿主请求的图标名称。 */
+export enum FormatIcon {
+  Highlighter = "highlighter",
+  Eraser = "eraser",
+  Link = "link",
+  Split = "split",
+}
+
+import {
+  createTextStyleControl,
+  createTextStylePalette,
+  type TextStyleChannel,
+} from "./text-style";
 /**
  * 选中文字时浮出的格式栏（加粗、斜体、删除线、下划线、高亮、常用文字颜色、荧光笔颜色、清除）。
  * 脑图的节点编辑框和 Markdown 笔记的实时预览共用这一个，按钮、颜色、写进文件的格式都一样
@@ -31,7 +45,7 @@ export interface FormatBarOptions {
   highlightColors: string[];
   /** 下划线的快捷键说明，比如 ⌘U */
   underlineKey: string;
-  icon: (name: "highlighter" | "eraser" | "link" | "split") => HTMLElement;
+  icon: (name: FormatIcon) => HTMLElement;
   tip: (el: HTMLElement, text: string) => void;
   onFormat: (fmt: InlineFormat) => void;
   /** 上次用的颜色、最近使用（插件存在设置里）；不给就只记在这个格式栏里 */
@@ -78,13 +92,23 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     s.className = "mm-format-sep";
     bar.append(s);
   };
-  btn("is-bold", t("format.bold"), { kind: "bold" }, (b) => (b.textContent = "B"));
-  btn("is-italic", t("format.italic"), { kind: "italic" }, (b) => (b.textContent = "I"));
-  btn("is-strike", t("format.strike"), { kind: "strike" }, (b) => (b.textContent = "S"));
+  btn("is-bold", t("format.bold"), { kind: InlineFormatKind.Bold }, (b) => (b.textContent = "B"));
+  btn(
+    "is-italic",
+    t("format.italic"),
+    { kind: InlineFormatKind.Italic },
+    (b) => (b.textContent = "I"),
+  );
+  btn(
+    "is-strike",
+    t("format.strike"),
+    { kind: InlineFormatKind.Strike },
+    (b) => (b.textContent = "S"),
+  );
   btn(
     "is-underline",
     t("format.underline", { key: o.underlineKey }),
-    { kind: "underline" },
+    { kind: InlineFormatKind.Underline },
     (b) => (b.textContent = "U"),
   );
   sep();
@@ -96,11 +120,9 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     remember: (k, c) => (local[k] = c),
   };
   const common = (kind: TextStyleChannel) =>
-    kind === TextStyleChannel.Text ? o.textColors : o.highlightColors;
+    kind === ColorKind.Text ? o.textColors : o.highlightColors;
   const current = (kind: TextStyleChannel) =>
-    mem.last(kind) ??
-    common(kind)[0] ??
-    (kind === TextStyleChannel.Background ? THEME_HIGHLIGHT : null);
+    mem.last(kind) ?? common(kind)[0] ?? (kind === ColorKind.Bg ? THEME_HIGHLIGHT : null);
   let open: { kind: TextStyleChannel | FormatPopup; el: HTMLElement } | null = null;
   const closePalette = () => {
     open?.el.remove();
@@ -125,18 +147,17 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
       common: common(kind),
       recent: mem.recent(kind),
       alpha: true,
-      defaultAlpha: kind === TextStyleChannel.Text ? 100 : 60,
+      defaultAlpha: kind === ColorKind.Text ? 100 : 60,
       paint: (b, c) => paintColor(b, c, kind),
       label: colorTitle,
-      noneLabel: kind === TextStyleChannel.Text ? t("palette.noText") : t("palette.noHighlight"),
+      noneLabel: kind === ColorKind.Text ? t("palette.noText") : t("palette.noHighlight"),
       extras:
-        kind === TextStyleChannel.Background &&
-        !common(TextStyleChannel.Background).includes(THEME_HIGHLIGHT)
+        kind === ColorKind.Bg && !common(ColorKind.Bg).includes(THEME_HIGHLIGHT)
           ? [
               {
                 value: THEME_HIGHLIGHT,
                 label: t("palette.themeHighlight"),
-                paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg"),
+                paint: (b) => paintColor(b, THEME_HIGHLIGHT, ColorKind.Bg),
               },
             ]
           : [],
@@ -156,10 +177,10 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     current: (channel) => current(channel),
     tip: o.tip,
     onApply: () => {
-      const color = current(TextStyleChannel.Text);
+      const color = current(ColorKind.Text);
       if (color) {
         closePalette();
-        o.onFormat(colorFormat("text", color));
+        o.onFormat(colorFormat(ColorKind.Text, color));
       }
     },
     onOpen: (anchor) => {
@@ -199,14 +220,16 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     const title = t("format.link", { key: o.linkKey ?? "" });
     b.setAttribute("aria-label", title);
     o.tip(b, title);
-    b.append(o.icon("link"));
+    b.append(o.icon(FormatIcon.Link));
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       onLink();
     });
     bar.append(b);
   }
-  btn("is-clear", t("format.clear"), { kind: "clear" }, (b) => b.append(o.icon("eraser")));
+  btn("is-clear", t("format.clear"), { kind: InlineFormatKind.Clear }, (b) =>
+    b.append(o.icon(FormatIcon.Eraser)),
+  );
   // 拆分：点开是一列拆分方式（和右键「拆成子节点」的二级菜单一样），选一种就把选中的文字拆成子节点
   if (o.split?.items.length) {
     const split = o.split;
@@ -216,7 +239,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     b.type = "button";
     b.setAttribute("aria-label", split.title);
     o.tip(b, split.title);
-    b.append(o.icon("split"));
+    b.append(o.icon(FormatIcon.Split));
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (open?.kind === FormatPopup.Split) {

@@ -1,3 +1,7 @@
+import { BorderStyle } from "@/src/ui/themes/custom-theme";
+import { ThemeName } from "@/src/ui/themes/theme";
+import { Spacing } from "@/src/ui/themes/custom-theme";
+import { PaintRole } from "@/src/ui/themes/custom-theme";
 import { RelationLine } from "@/src/domain/document/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +21,7 @@ const tier = (o: Partial<TierStyle> = {}): TierStyle => ({
   fill: "#cecbf6",
   underline: false,
   radius: 6,
-  borderStyle: "solid",
+  borderStyle: BorderStyle.Solid,
   borderWidth: 1,
   borderColor: "#534ab7",
   maxWidth: null,
@@ -29,12 +33,12 @@ const tier = (o: Partial<TierStyle> = {}): TierStyle => ({
 const theme: CustomTheme = {
   id: "custom-abc",
   name: "t",
-  base: "snow",
+  base: ThemeName.Snow,
   edge: RelationLine.Elbow,
   sharp: false,
   dashed: false,
   branchColors: false,
-  spacing: "normal",
+  spacing: Spacing.Normal,
   tiers: [
     tier({ fill: "#3c3489", color: "#ffffff" }),
     tier({ maxWidth: 120 }),
@@ -74,11 +78,11 @@ test("自定义主题样式表：按层级出规则，颜色标记和手动宽�
 
 test("深色自动推算：浅底变深、深字变浅、暗线提亮；本来就合适的不动", () => {
   const l = (c: string) => Number(/(\d+)%\)$/.exec(c)?.[1]);
-  assert.ok(l(darkVariant("#cecbf6", "fill")) < 30);
-  assert.equal(darkVariant("#3c3489", "fill"), "#3c3489");
-  assert.ok(l(darkVariant("#26215c", "text")) > 80);
-  assert.equal(darkVariant("#ffffff", "text"), "#ffffff");
-  assert.ok(l(darkVariant("#2b2b2b", "stroke")) > 60);
+  assert.ok(l(darkVariant("#cecbf6", PaintRole.Fill)) < 30);
+  assert.equal(darkVariant("#3c3489", PaintRole.Fill), "#3c3489");
+  assert.ok(l(darkVariant("#26215c", PaintRole.Text)) > 80);
+  assert.equal(darkVariant("#ffffff", PaintRole.Text), "#ffffff");
+  assert.ok(l(darkVariant("#2b2b2b", PaintRole.Stroke)) > 60);
 });
 
 test("旧版固定宽度迁移成最大宽度 + 同层对齐；没设过的保持默认", () => {
@@ -108,7 +112,7 @@ test("画布背景（#51）：设了就写 --mm-bg，深色模式自动推一个
     /\.theme-dark \.gg-mm-root\[data-custom="custom-abc"\] \{ --mm-bg: (hsl\([^)]*\)); \}/.exec(
       css,
     );
-  assert.ok(dark && dark[1] === darkVariant("#f7f5ef", "fill"), css.slice(0, 300));
+  assert.ok(dark && dark[1] === darkVariant("#f7f5ef", PaintRole.Fill), css.slice(0, 300));
   assert.ok(!/--mm-bg/.test(customThemeCss([theme])));
   assert.ok(!/--mm-bg/.test(customThemeCss([{ ...theme, canvasBg: null }])));
 });

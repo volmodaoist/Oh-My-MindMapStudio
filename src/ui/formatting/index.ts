@@ -13,12 +13,12 @@ export {
   createColorSplit,
   refreshColorSplit,
 } from "./color-palette";
-export type {
+export {
   ColorKind,
-  ColorMemory,
-  PaletteText,
-  PaletteOptions,
-  ColorSplitOptions,
+  type ColorMemory,
+  type PaletteText,
+  type PaletteOptions,
+  type ColorSplitOptions,
 } from "./color-palette";
 export { colorTitle, createFormatBar } from "./format-bar";
 export type { FormatBarOptions } from "./format-bar";
@@ -26,7 +26,7 @@ export { colorLabel } from "./color-label";
 export { markerGroups } from "./marker-groups";
 export {
   BACKGROUND_PALETTE_ROWS,
-  TextStyleChannel,
+  type TextStyleChannel,
   createTextStyleControl,
   createTextStylePalette,
 } from "./text-style";

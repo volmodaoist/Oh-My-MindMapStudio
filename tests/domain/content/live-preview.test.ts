@@ -1,3 +1,4 @@
+import { SpanKind } from "@/src/domain/content/live-preview";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formatSpans, guardHiddenMarks, revealed, type TextEdit } from "@/src/domain/content";
@@ -255,7 +256,7 @@ test("选中段里的字整个打字替换：字留在原来的格式里", () =>
 
 test("下划线 <u>：认成 u，标签藏着，里面还能套格式", () => {
   const spans = formatSpans("前<u>**学校**</u>后");
-  const u = spans.find((s) => s.kind === "u")!;
+  const u = spans.find((s) => s.kind === SpanKind.U)!;
   assert.deepEqual([u.from, u.innerFrom, u.innerTo, u.to, u.html], [1, 4, 10, 14, true]);
-  assert.ok(spans.some((s) => s.kind === "strong" && s.innerFrom === 6 && s.innerTo === 8));
+  assert.ok(spans.some((s) => s.kind === SpanKind.Strong && s.innerFrom === 6 && s.innerTo === 8));
 });

@@ -14,3 +14,7 @@ export {
   visibleSeps,
 } from "./bar-layout";
 export type { BarItem } from "./bar-layout";
+
+export { ToolbarPosition } from "./position";
+
+export { BarItemKind } from "./bar-layout";

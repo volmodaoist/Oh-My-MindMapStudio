@@ -11,7 +11,7 @@ export {
   dropEmptyColors,
   applyInlineFormat,
 } from "./format";
-export type { InlineFormat, FormatResult, HighlightColor } from "./format";
+export { type InlineFormat, type FormatResult, HighlightColor } from "./format";
 export { bareId, iconIdOf, isEmojiValue, displayEmoji } from "./icon-value";
 export {
   formatSpans,
@@ -20,10 +20,10 @@ export {
   balancedSlice,
   breakInsideFormats,
 } from "./live-preview";
-export type { SpanKind, FormatSpan, TextEdit } from "./live-preview";
+export { SpanKind, type FormatSpan, type TextEdit } from "./live-preview";
 export { NODE_COLORS, persistentColor } from "./node-colors";
 export { noteCardParts } from "./note-filter";
-export type { NoteCardFilter } from "./note-filter";
+export { NoteCardFilter } from "./note-filter";
 export { formatLines } from "./note-lines";
 export {
   linkDestination,
@@ -60,3 +60,8 @@ export {
   unlinkText,
   carryAcrossBreaks,
 } from "./node-links";
+
+export { TaskState } from "./markers";
+export { InlineFormatKind } from "./format";
+export { TaskToggleMode } from "./markers";
+export { SplitKind } from "./split";

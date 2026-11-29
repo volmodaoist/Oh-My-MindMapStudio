@@ -1,3 +1,10 @@
+/** 阻止标题解析的跨行块种类。 */
+export enum ProtectedBlock {
+  Math = "math",
+  Comment = "comment",
+  HtmlComment = "html-comment",
+}
+
 export const FENCE_RE = /^[ \t]{0,3}(`{3,}|~{3,})/;
 export interface CodeFence {
   mark: string;
@@ -48,13 +55,13 @@ export function fencedLines(
       out[i] = true;
     }
   }
-  let fence: CodeFence | "math" | null = null;
+  let fence: ProtectedBlock.Math | CodeFence | null = null;
   for (; i < count; i++) {
     const raw = line(i);
     const opening = openCodeFence(raw);
     if (fence !== null) {
       out[i] = true;
-      if (fence === "math" ? /^\s*\$\$\s*$/.test(raw) : closesCodeFence(raw, fence)) {
+      if (fence === ProtectedBlock.Math ? /^\s*\$\$\s*$/.test(raw) : closesCodeFence(raw, fence)) {
         fence = null;
       }
     } else if (opening) {
@@ -63,7 +70,7 @@ export function fencedLines(
     } else if (/^\s*\$\$/.test(raw)) {
       out[i] = true;
       if (!/^\s*\$\$.*\S.*\$\$\s*$/.test(raw)) {
-        fence = "math";
+        fence = ProtectedBlock.Math;
       }
     }
   }

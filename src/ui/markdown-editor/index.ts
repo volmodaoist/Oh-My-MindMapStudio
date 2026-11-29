@@ -26,3 +26,6 @@ export {
   scrollEditorLineToCenter,
   scrollInsideEditor,
 } from "./scroll-inside";
+
+export { NoteMarkerMode } from "./note-markers";
+export { ScrollBlock } from "./scroll-inside";

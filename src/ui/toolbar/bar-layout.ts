@@ -1,3 +1,10 @@
+/** 工具栏项的可见类型。 */
+export enum BarItemKind {
+  Sep = "sep",
+  Tool = "tool",
+  Gone = "gone",
+}
+
 /**
  * 浮动工具栏、主工具栏的按钮：显示哪些、按什么顺序。设置里存成字符串数组，按顺序一项一个 id，
  * 前面带「!」的是藏起来的。读的时候和默认清单合并：认不得的 id 丢掉，新版本加的按钮插到默认位置（按它默认显示不显示）
@@ -147,19 +154,19 @@ export function moveTo(items: readonly BarItem[], from: number, to: number): Bar
 }
 
 /** 分隔线该不该显示：前面（到上一条显示的分隔线为止）和后面（到下一条分隔线为止）都得有看得见的按钮 */
-export function visibleSeps(kinds: readonly ("sep" | "tool" | "gone")[]): boolean[] {
+export function visibleSeps(kinds: readonly BarItemKind[]): boolean[] {
   const show = kinds.map(() => false);
   let toolBefore = false;
   for (let i = 0; i < kinds.length; i++) {
-    if (kinds[i] === "tool") {
+    if (kinds[i] === BarItemKind.Tool) {
       toolBefore = true;
     }
-    if (kinds[i] !== "sep") {
+    if (kinds[i] !== BarItemKind.Sep) {
       continue;
     }
     let toolAfter = false;
-    for (let j = i + 1; j < kinds.length && kinds[j] !== "sep"; j++) {
-      if (kinds[j] === "tool") {
+    for (let j = i + 1; j < kinds.length && kinds[j] !== BarItemKind.Sep; j++) {
+      if (kinds[j] === BarItemKind.Tool) {
         toolAfter = true;
       }
     }

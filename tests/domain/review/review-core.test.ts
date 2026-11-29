@@ -1,3 +1,4 @@
+import { AsideAction } from "@/src/domain/review/session";
 /**
  * 间隔复习的排期核心：FSRS 封装、间隔文字、换天、每天上限、出题顺序、学习阶段、撤销、搁置和暂停
  */
@@ -152,10 +153,10 @@ test("搁置和暂停：这张拿掉，能撤销", () => {
   const d = deck("a", 2);
   const s = new Session([d], P, F, NOW);
   s.next(NOW);
-  s.setAside("bury", NOW);
+  s.setAside(AsideAction.Bury, NOW);
   assert.equal(d.data.cards.c0.bury, dayNumber(NOW, 4));
   assert.equal(s.next(NOW)?.id, "c1");
-  s.setAside("suspend", NOW);
+  s.setAside(AsideAction.Suspend, NOW);
   assert.equal(d.data.cards.c1.susp, 1);
   assert.equal(countsOf([d], NOW, P).new, 0);
   s.undo();
@@ -173,7 +174,7 @@ test("新卡均匀穿插在待复习里", () => {
   for (let i = 0; i < 6; i++) {
     s.next(NOW);
     kinds.push(s.currentKind()!);
-    s.setAside("bury", NOW);
+    s.setAside(AsideAction.Bury, NOW);
   }
   assert.deepEqual(kinds, ["new", "review", "review", "new", "review", "review"]);
 });

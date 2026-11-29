@@ -1,3 +1,4 @@
+import { SplitKind } from "@/src/domain/content/split";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseCustomSplits, splitByPunctuation, splitText } from "@/src/domain/content";
@@ -35,30 +36,30 @@ const parts = (text: string, rule: Parameters<typeof splitText>[1], keep = false
 
 test("句号、分号拆分；小数点不拆；连着的符号算一处", () => {
   assert.deepEqual(
-    parts("今天下雨。明天放晴！后天呢？", { kind: "period" }),
+    parts("今天下雨。明天放晴！后天呢？", { kind: SplitKind.Period }),
     ["今天下雨", "明天放晴！", "后天呢？"].map((x) => x.replace(/[！？]$/, "")),
   );
-  assert.deepEqual(parts("版本 3.14 发布了. 很好用!!", { kind: "period" }), [
+  assert.deepEqual(parts("版本 3.14 发布了. 很好用!!", { kind: SplitKind.Period }), [
     "版本 3.14 发布了",
     "很好用",
   ]);
-  assert.deepEqual(parts("甲，乙；丙，丁", { kind: "semicolon" }), ["甲，乙", "丙，丁"]);
+  assert.deepEqual(parts("甲，乙；丙，丁", { kind: SplitKind.Semicolon }), ["甲，乙", "丙，丁"]);
 });
 
 test("保留拆分符号：标点留在每段末尾", () => {
-  assert.deepEqual(parts("苹果，香蕉，梨。", { kind: "comma" }, true), [
+  assert.deepEqual(parts("苹果，香蕉，梨。", { kind: SplitKind.Comma }, true), [
     "苹果，",
     "香蕉，",
     "梨。",
   ]);
-  assert.deepEqual(parts("今天下雨。明天放晴！", { kind: "period" }, true), [
+  assert.deepEqual(parts("今天下雨。明天放晴！", { kind: SplitKind.Period }, true), [
     "今天下雨。",
     "明天放晴！",
   ]);
 });
 
 test("自定义符号：句号分号拆，逗号顿号保留", () => {
-  assert.deepEqual(parts("甲，乙。丙、丁；戊", { kind: "chars", chars: "。；" }), [
+  assert.deepEqual(parts("甲，乙。丙、丁；戊", { kind: SplitKind.Chars, chars: "。；" }), [
     "甲，乙",
     "丙、丁",
     "戊",
@@ -71,32 +72,54 @@ test("自定义符号：句号分号拆，逗号顿号保留", () => {
 });
 
 test("序号拆分：阿拉伯数字、带圈数字、中文、罗马数字", () => {
-  assert.deepEqual(parts("1. 苹果 2. 香蕉 3. 梨", { kind: "number" }), ["苹果", "香蕉", "梨"]);
-  assert.deepEqual(parts("1、苹果；2、香蕉；3、梨。", { kind: "number" }), ["苹果", "香蕉", "梨"]);
-  assert.deepEqual(parts("(1)苹果(2)香蕉", { kind: "number" }), ["苹果", "香蕉"]);
-  assert.deepEqual(parts("①苹果②香蕉③梨", { kind: "number" }), ["苹果", "香蕉", "梨"]);
-  assert.deepEqual(parts("一、苹果 二、香蕉 三、梨", { kind: "number" }), ["苹果", "香蕉", "梨"]);
-  assert.deepEqual(parts("（一）苹果（二）香蕉", { kind: "number" }), ["苹果", "香蕉"]);
-  assert.deepEqual(parts("I. 苹果 II. 香蕉 III. 梨", { kind: "number" }), ["苹果", "香蕉", "梨"]);
-  assert.deepEqual(parts("i) 苹果 ii) 香蕉", { kind: "number" }), ["苹果", "香蕉"]);
+  assert.deepEqual(parts("1. 苹果 2. 香蕉 3. 梨", { kind: SplitKind.Number }), [
+    "苹果",
+    "香蕉",
+    "梨",
+  ]);
+  assert.deepEqual(parts("1、苹果；2、香蕉；3、梨。", { kind: SplitKind.Number }), [
+    "苹果",
+    "香蕉",
+    "梨",
+  ]);
+  assert.deepEqual(parts("(1)苹果(2)香蕉", { kind: SplitKind.Number }), ["苹果", "香蕉"]);
+  assert.deepEqual(parts("①苹果②香蕉③梨", { kind: SplitKind.Number }), ["苹果", "香蕉", "梨"]);
+  assert.deepEqual(parts("一、苹果 二、香蕉 三、梨", { kind: SplitKind.Number }), [
+    "苹果",
+    "香蕉",
+    "梨",
+  ]);
+  assert.deepEqual(parts("（一）苹果（二）香蕉", { kind: SplitKind.Number }), ["苹果", "香蕉"]);
+  assert.deepEqual(parts("I. 苹果 II. 香蕉 III. 梨", { kind: SplitKind.Number }), [
+    "苹果",
+    "香蕉",
+    "梨",
+  ]);
+  assert.deepEqual(parts("i) 苹果 ii) 香蕉", { kind: SplitKind.Number }), ["苹果", "香蕉"]);
 });
 
 test("序号拆分：保留序号；序号后面紧接文字时文字保留", () => {
-  assert.deepEqual(parts("一、苹果 二、香蕉", { kind: "number" }, true), ["一、苹果", "二、香蕉"]);
-  assert.deepEqual(parts("①苹果②香蕉", { kind: "number" }, false), ["苹果", "香蕉"]);
-  assert.deepEqual(parts("1.苹果 2.香蕉", { kind: "number" }), ["苹果", "香蕉"]);
+  assert.deepEqual(parts("一、苹果 二、香蕉", { kind: SplitKind.Number }, true), [
+    "一、苹果",
+    "二、香蕉",
+  ]);
+  assert.deepEqual(parts("①苹果②香蕉", { kind: SplitKind.Number }, false), ["苹果", "香蕉"]);
+  assert.deepEqual(parts("1.苹果 2.香蕉", { kind: SplitKind.Number }), ["苹果", "香蕉"]);
 });
 
 test("序号拆分：序号前面的文字单独给出；不按顺序、不在标点后的数字不算", () => {
-  assert.deepEqual(splitText("水果：1. 苹果 2. 梨", { kind: "number" }), {
+  assert.deepEqual(splitText("水果：1. 苹果 2. 梨", { kind: SplitKind.Number }), {
     lead: "水果：",
     parts: ["苹果", "梨"],
   });
-  assert.equal(parts("第1版和第2版", { kind: "number" }), null);
-  assert.equal(parts("3. 苹果 1. 梨", { kind: "number" }), null);
-  assert.equal(parts("I am here. You are there.", { kind: "number" }), null);
-  assert.deepEqual(parts("版本 2.0 的改动：1. 修复 2. 新增", { kind: "number" }), ["修复", "新增"]);
-  assert.deepEqual(parts("1. 见 [[笔记 2. 草稿]] 2. 完成", { kind: "number" }), [
+  assert.equal(parts("第1版和第2版", { kind: SplitKind.Number }), null);
+  assert.equal(parts("3. 苹果 1. 梨", { kind: SplitKind.Number }), null);
+  assert.equal(parts("I am here. You are there.", { kind: SplitKind.Number }), null);
+  assert.deepEqual(parts("版本 2.0 的改动：1. 修复 2. 新增", { kind: SplitKind.Number }), [
+    "修复",
+    "新增",
+  ]);
+  assert.deepEqual(parts("1. 见 [[笔记 2. 草稿]] 2. 完成", { kind: SplitKind.Number }), [
     "见 [[笔记 2. 草稿]]",
     "完成",
   ]);

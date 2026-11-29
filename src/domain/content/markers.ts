@@ -1,3 +1,15 @@
+/** 解析出的任务完成状态；非任务仍返回 null。 */
+export enum TaskState {
+  Done = "done",
+  Todo = "todo",
+}
+
+/** 任务复选框的切换操作。 */
+export enum TaskToggleMode {
+  Check = "check",
+  AddRemove = "add-remove",
+}
+
 /** 标记分组的业务身份，不包含语言或界面标签。 */
 export enum MarkerGroupKind {
   Priority = "priority",
@@ -150,12 +162,12 @@ const TASK_RE = /^\[( |x|X)\]\s+/;
  * 新加的任务框放在最前面、标记之前（「[ ] ⭐ 事项」）：放在标记后面 Obsidian 就不当它是任务了（#46）。
  * 已经有的（包括老写法「⭐ [ ] 事项」）在原地切换、去掉，不挪位置
  */
-export function toggleTask(text: string, mode: "check" | "add-remove" = "check"): string {
+export function toggleTask(text: string, mode: TaskToggleMode = TaskToggleMode.Check): string {
   const flip = (box: string) => (box === " " ? "[x]" : "[ ]");
   const lead = TASK_RE.exec(text);
   if (lead) {
     const after = text.slice(lead[0].length);
-    return mode === "add-remove" ? after : `${flip(lead[1])} ${after}`;
+    return mode === TaskToggleMode.AddRemove ? after : `${flip(lead[1])} ${after}`;
   }
   const { markers, rest } = splitMarkers(text);
   const m = TASK_RE.exec(rest);
@@ -163,7 +175,7 @@ export function toggleTask(text: string, mode: "check" | "add-remove" = "check")
     return `[ ] ${text}`;
   }
   const body = rest.slice(m[0].length);
-  if (mode === "add-remove") {
+  if (mode === TaskToggleMode.AddRemove) {
     // 老写法「⭐ [ ] 🌟事项」是 0.88 及以前从「⭐🌟事项」加出来的：任务框两边的空格都是当时插的。
     // 去掉时后面紧跟 emoji、符号就贴回标记（「⭐🌟事项」），跟着文字照旧空一格（「🙈 [ ] 事项」→「🙈 事项」，#46）
     const glue = /^[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(body);
@@ -173,7 +185,7 @@ export function toggleTask(text: string, mode: "check" | "add-remove" = "check")
 }
 
 /** 节点是不是一个选择题选项：[x] 是正确选项，[ ] 是错误选项，不是选项返回 null */
-export function taskState(text: string): "done" | "todo" | null {
+export function taskState(text: string): TaskState | null {
   const m = TASK_RE.exec(splitMarkers(text).rest);
-  return m ? (m[1] === " " ? "todo" : "done") : null;
+  return m ? (m[1] === " " ? TaskState.Todo : TaskState.Done) : null;
 }

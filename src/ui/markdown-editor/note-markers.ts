@@ -1,3 +1,10 @@
+/** 正文中的标记显示方式。 */
+export enum NoteMarkerMode {
+  Show = "show",
+  Dot = "dot",
+  Hide = "hide",
+}
+
 /** 「笔记里的脑图节点标记」的显示部分：藏着的标记画成一个小灰点（悬停看原文，点一下露出原文），或者什么都不画（规则见 note-markers-core） */
 
 import { type EditorState, type Extension, type Range, StateField } from "@codemirror/state";
@@ -49,7 +56,7 @@ const NOTHING = Decoration.replace({ widget: new HiddenMarker() });
 
 function build(
   state: EditorState,
-  mode: "dot" | "hide",
+  mode: NoteMarkerMode.Dot | NoteMarkerMode.Hide,
   active: (s: EditorState) => boolean,
 ): DecorationSet {
   if (!active(state)) {
@@ -59,7 +66,7 @@ function build(
   for (const r of allHidden(state)) {
     const raw = state.doc.sliceString(r.from, r.to).trim();
     deco.push(
-      (mode === "hide"
+      (mode === NoteMarkerMode.Hide
         ? NOTHING
         : Decoration.replace({ widget: new MarkerDot(raw, r.inner - r.from) })
       ).range(r.from, r.to),
@@ -71,7 +78,7 @@ function build(
 /** mode：dot 画成小圆点（点一下露出原文）；hide 什么都不画。两种都一样防改坏。
  * 行尾指令由 StateField 提供替换装饰，以便编辑事务与原子范围保持一致 */
 export function noteMarkersExtension(
-  mode: "dot" | "hide",
+  mode: NoteMarkerMode.Dot | NoteMarkerMode.Hide,
   active: (s: EditorState) => boolean,
 ): Extension {
   const field = StateField.define<DecorationSet>({

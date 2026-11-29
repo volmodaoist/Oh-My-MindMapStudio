@@ -1,3 +1,4 @@
+import { InlineFormatKind } from "@/src/domain/content/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyFormat, clearFormat } from "@/src/domain/content";
@@ -71,6 +72,6 @@ test("清除格式：选区为空时整段都清", () => {
 });
 
 test("applyFormat：clear 走清除格式，别的照旧", () => {
-  assert.equal(applyFormat("**甲**", 2, 3, { kind: "clear" }).text, "甲");
-  assert.equal(applyFormat("甲", 0, 1, { kind: "bold" }).text, "**甲**");
+  assert.equal(applyFormat("**甲**", 2, 3, { kind: InlineFormatKind.Clear }).text, "甲");
+  assert.equal(applyFormat("甲", 0, 1, { kind: InlineFormatKind.Bold }).text, "**甲**");
 });

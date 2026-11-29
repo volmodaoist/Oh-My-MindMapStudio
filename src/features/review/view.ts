@@ -1,3 +1,15 @@
+import { type Key } from "@/src/core/i18n";
+import { CardKind } from "@/src/domain/review";
+import { ReviewStage } from "@/src/domain/review";
+import { TaskState } from "@/src/domain/content";
+import { AsideAction } from "@/src/domain/review/session";
+/** 复习页面的状态标签。 */
+export enum ReviewScreen {
+  Home = "home",
+  Overview = "overview",
+  Study = "study",
+}
+
 /**
  * 复习标签页，界面和按键照 Anki：
  * - 复习主页：牌组列表（按文件夹分层），新卡蓝、学习中红、待复习绿
@@ -39,11 +51,11 @@ export interface ReviewViewHost {
 }
 
 type Screen =
-  | { kind: "home" }
-  | { kind: "overview"; scope: ReviewScope }
-  | { kind: "study"; scope: ReviewScope };
+  | { kind: ReviewScreen.Home }
+  | { kind: ReviewScreen.Overview; scope: ReviewScope }
+  | { kind: ReviewScreen.Study; scope: ReviewScope };
 
-const GRADE_KEYS: Record<Grade, "review.again" | "review.hard" | "review.good" | "review.easy"> = {
+const GRADE_KEYS: Record<Grade, Key> = {
   [Rating.Again]: "review.again",
   [Rating.Hard]: "review.hard",
   [Rating.Good]: "review.good",
@@ -59,7 +71,7 @@ const units = () => ({
 });
 
 export class ReviewView extends ItemView {
-  private screen: Screen = { kind: "home" };
+  private screen: Screen = { kind: ReviewScreen.Home };
   private session: Session | null = null;
   private byKey = new Map<string, { file: TFile; card: MapCard }>();
   private shown = false;
@@ -76,7 +88,11 @@ export class ReviewView extends ItemView {
   ) {
     super(leaf);
     this.scope = new Scope(this.app.scope);
-    const key = (k: string, fn: () => void, mods: ("Mod" | "Shift")[] = []) =>
+    const key = (
+      k: string,
+      fn: () => void,
+      mods: NonNullable<Parameters<Scope["register"]>[0]> = [],
+    ) =>
       this.scope!.register(mods, k, (ev) => {
         if (ev.isComposing) {
           return;
@@ -91,8 +107,8 @@ export class ReviewView extends ItemView {
     }
     key("e", () => void this.openCurrent());
     key("E", () => void this.openCurrent(), ["Shift"]);
-    key("-", () => void this.setAside("bury"));
-    key("@", () => void this.setAside("suspend"), ["Shift"]);
+    key("-", () => void this.setAside(AsideAction.Bury));
+    key("@", () => void this.setAside(AsideAction.Suspend), ["Shift"]);
     key("i", () => this.cardInfo());
     key("Escape", () => this.back());
     key("z", () => void this.undo(), ["Mod"]);
@@ -103,7 +119,7 @@ export class ReviewView extends ItemView {
   }
 
   getDisplayText(): string {
-    return this.screen.kind === "home"
+    return this.screen.kind === ReviewScreen.Home
       ? t("review.title")
       : `${t("review.title")} · ${this.screen.scope.title}`;
   }
@@ -119,7 +135,7 @@ export class ReviewView extends ItemView {
     ro.observe(this.contentEl);
     this.register(() => ro.disconnect());
     this.unsub = this.host.service.onChange(() => {
-      if (this.screen.kind !== "study") {
+      if (this.screen.kind !== ReviewScreen.Study) {
         void this.render();
       }
     });
@@ -141,9 +157,9 @@ export class ReviewView extends ItemView {
   }
 
   private onPrimary(): void {
-    if (this.screen.kind === "overview") {
+    if (this.screen.kind === ReviewScreen.Overview) {
       void this.startStudy(this.screen.scope);
-    } else if (this.screen.kind === "study") {
+    } else if (this.screen.kind === ReviewScreen.Study) {
       if (!this.session?.current) {
         return;
       }
@@ -156,10 +172,10 @@ export class ReviewView extends ItemView {
   }
 
   private back(): void {
-    if (this.screen.kind === "study") {
-      void this.show({ kind: "overview", scope: this.screen.scope });
-    } else if (this.screen.kind === "overview") {
-      void this.show({ kind: "home" });
+    if (this.screen.kind === ReviewScreen.Study) {
+      void this.show({ kind: ReviewScreen.Overview, scope: this.screen.scope });
+    } else if (this.screen.kind === ReviewScreen.Overview) {
+      void this.show({ kind: ReviewScreen.Home });
     }
   }
 
@@ -168,14 +184,14 @@ export class ReviewView extends ItemView {
     window.clearInterval(this.timer);
     window.clearTimeout(this.waitTimer);
     const el = this.contentEl;
-    if (this.screen.kind === "home") {
+    if (this.screen.kind === ReviewScreen.Home) {
       const body = createDiv({ cls: "ggmm-rv-home" });
       await this.renderHome(body);
       if (seq !== this.renderSeq) {
         return;
       }
       el.replaceChildren(body);
-    } else if (this.screen.kind === "overview") {
+    } else if (this.screen.kind === ReviewScreen.Overview) {
       const body = createDiv({ cls: "ggmm-rv-overview" });
       await this.renderOverview(body, this.screen.scope);
       if (seq !== this.renderSeq) {
@@ -254,7 +270,7 @@ export class ReviewView extends ItemView {
         td.createSpan({ cls: "ggmm-rv-fold" });
       }
       const link = td.createSpan({ cls: "ggmm-rv-name", text: name });
-      link.addEventListener("click", () => void this.show({ kind: "overview", scope }));
+      link.addEventListener("click", () => void this.show({ kind: ReviewScreen.Overview, scope }));
       for (const [n, cls] of [
         [c.new, "is-new"],
         [c.learn, "is-learn"],
@@ -302,7 +318,7 @@ export class ReviewView extends ItemView {
       "click",
       () =>
         void this.show({
-          kind: "overview",
+          kind: ReviewScreen.Overview,
           scope: { files, title: t("review.studyAll"), capTotal: false },
         }),
     );
@@ -343,7 +359,7 @@ export class ReviewView extends ItemView {
       );
     }
     const back = row.createEl("button", { cls: "mod-muted", text: t("review.backHome") });
-    back.addEventListener("click", () => void this.show({ kind: "home" }));
+    back.addEventListener("click", () => void this.show({ kind: ReviewScreen.Home }));
   }
 
   // ---------- 复习 ----------
@@ -364,7 +380,7 @@ export class ReviewView extends ItemView {
       Date.now(),
       scope.capTotal ?? decks.length > 1,
     );
-    this.screen = { kind: "study", scope };
+    this.screen = { kind: ReviewScreen.Study, scope };
     await this.render();
     this.contentEl.focus();
   }
@@ -391,7 +407,7 @@ export class ReviewView extends ItemView {
     if (!hit) {
       // 题删了或移出了复习：跳过
       new Notice(t("review.missing"));
-      s.setAside("bury", now);
+      s.setAside(AsideAction.Bury, now);
       return this.renderStudy();
     }
     this.cardStart = now;
@@ -401,7 +417,7 @@ export class ReviewView extends ItemView {
     if (this.host.settings().reviewCrumb) {
       // 中心主题 › … › 上级；问答卡的正面就是上级，路径到上级的上级
       const parts = crumbOf(hit.card.node);
-      if (hit.card.kind === "answer") {
+      if (hit.card.kind === CardKind.Answer) {
         parts.pop();
       }
       crumb.setText(parts.join(" › "));
@@ -475,11 +491,16 @@ export class ReviewView extends ItemView {
         setTooltip(sp, on ? `${tip}\n${t("review.tipCurrent")}` : tip, { placement: "top" });
         return sp;
       };
-      num(c.new, "is-new", kind === "new", t("review.tipNew", { n: c.new }));
+      num(c.new, "is-new", kind === ReviewStage.New, t("review.tipNew", { n: c.new }));
       counts.appendText(" + ");
-      num(c.learn, "is-learn", kind === "learn", t("review.tipLearn", { n: c.learn }));
+      num(c.learn, "is-learn", kind === ReviewStage.Learn, t("review.tipLearn", { n: c.learn }));
       counts.appendText(" + ");
-      num(c.review, "is-review", kind === "review", t("review.tipReview", { n: c.review }));
+      num(
+        c.review,
+        "is-review",
+        kind === ReviewStage.Review,
+        t("review.tipReview", { n: c.review }),
+      );
       const show = mid.createEl("button", { cls: "mod-cta ggmm-rv-show" });
       show.createSpan({ text: t("review.showAnswer") });
       if (!Platform.isMobile) {
@@ -537,23 +558,23 @@ export class ReviewView extends ItemView {
     await this.renderStudy();
   }
 
-  private async setAside(how: "bury" | "suspend"): Promise<void> {
+  private async setAside(how: AsideAction): Promise<void> {
     const s = this.session;
-    if (this.screen.kind !== "study" || !s?.current) {
+    if (this.screen.kind !== ReviewScreen.Study || !s?.current) {
       return;
     }
     const deckId = s.setAside(how, Date.now());
     if (deckId) {
       await this.host.service.store.save(deckId);
     }
-    new Notice(t(how === "bury" ? "review.buried" : "review.suspended"));
+    new Notice(t(how === AsideAction.Bury ? "review.buried" : "review.suspended"));
     this.host.service.changed();
     await this.renderStudy();
   }
 
   private async undo(): Promise<void> {
     const s = this.session;
-    if (this.screen.kind !== "study" || !s?.canUndo()) {
+    if (this.screen.kind !== ReviewScreen.Study || !s?.canUndo()) {
       return;
     }
     // 正在出的那张还没评分：撤销后它回到队列里（快照里有它），上一张重新出
@@ -601,13 +622,13 @@ export class ReviewView extends ItemView {
       i
         .setTitle(`${t("review.menuBury")}  -`)
         .setIcon("eye-off")
-        .onClick(() => void this.setAside("bury")),
+        .onClick(() => void this.setAside(AsideAction.Bury)),
     );
     m.addItem((i) =>
       i
         .setTitle(`${t("review.menuSuspend")}  @`)
         .setIcon("pause")
-        .onClick(() => void this.setAside("suspend")),
+        .onClick(() => void this.setAside(AsideAction.Suspend)),
     );
     m.addSeparator();
     m.addItem((i) =>
@@ -699,13 +720,13 @@ export class ReviewView extends ItemView {
       );
     }
     const back = box.createEl("button", { text: t("review.backHome") });
-    back.addEventListener("click", () => void this.show({ kind: "home" }));
+    back.addEventListener("click", () => void this.show({ kind: ReviewScreen.Home }));
     el.replaceChildren(box);
   }
 
   /** 学完后：范围里下一张什么时候到期 */
   private async nextDue(): Promise<string | null> {
-    if (this.screen.kind !== "study") {
+    if (this.screen.kind !== ReviewScreen.Study) {
       return null;
     }
     const { decks } = await this.host.service.scopeDecks(this.screen.scope);
@@ -747,7 +768,7 @@ export class ReviewView extends ItemView {
     const { card, file } = hit;
     const n = card.node;
     const body = createDiv({ cls: `ggmm-rv-body is-${card.kind}` });
-    if (card.kind === "cloze") {
+    if (card.kind === CardKind.Cloze) {
       const q = body.createDiv({ cls: "ggmm-rv-q" });
       await this.md(q, displayText(n.text), file.path);
       for (const m of q.querySelectorAll("mark")) {
@@ -756,7 +777,7 @@ export class ReviewView extends ItemView {
       if (back && n.body) {
         await this.extra(body, n.body, file.path);
       }
-    } else if (card.kind === "answer") {
+    } else if (card.kind === CardKind.Answer) {
       const parent = n.parent as MindNode;
       const q = body.createDiv({ cls: "ggmm-rv-q" });
       await this.md(q, displayText(parent.text), file.path);
@@ -781,10 +802,10 @@ export class ReviewView extends ItemView {
         }
         const opt = quiz.createDiv({ cls: "ggmm-rv-opt" });
         if (back) {
-          opt.addClass(state === "done" ? "is-ok" : "is-no");
+          opt.addClass(state === TaskState.Done ? "is-ok" : "is-no");
         }
         const box = opt.createSpan({ cls: "ggmm-rv-box" });
-        if (back && state === "done") {
+        if (back && state === TaskState.Done) {
           setIcon(box, "check");
         }
         const txt = opt.createDiv({ cls: "ggmm-rv-opttext" });

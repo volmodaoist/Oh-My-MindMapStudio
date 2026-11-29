@@ -1,3 +1,83 @@
+import { ColorKind } from "@/src/ui/formatting";
+import { LayoutKind } from "@/src/engine/nodes";
+import { NoteCardFilter } from "@/src/domain/content/note-filter";
+import { TaskProgressPosition } from "@/src/engine/content/task-progress";
+import { NoteMarkerMode } from "@/src/ui/markdown-editor/note-markers";
+import { OpenView } from "@/src/engine/layout/view-center";
+import { ToolbarPosition } from "@/src/ui/toolbar/position";
+/** 嵌入画布滚轮的激活方式。 */
+export enum EmbedWheel {
+  Click = "click",
+  Always = "always",
+}
+
+/** 嵌入画布的工具栏策略。 */
+export enum EmbedToolbar {
+  Full = "full",
+  Custom = "custom",
+  Autohide = "autohide",
+}
+
+/** 新建笔记的目录来源。 */
+export enum NewNoteFolder {
+  Default = "default",
+  Map = "map",
+  MapSub = "mapSub",
+  Custom = "custom",
+}
+
+/** 链接打开目标。 */
+export enum LinkOpen {
+  Current = "current",
+  Tab = "tab",
+  Split = "split",
+}
+
+/** 进入编辑时的选中或光标策略。 */
+export enum EditSelection {
+  Select = "select",
+  End = "end",
+}
+
+/** 左键拖拽的默认操作。 */
+export enum LeftDrag {
+  Pan = "pan",
+  Select = "select",
+}
+
+/** 滚轮控制画布的操作。 */
+export enum WheelAction {
+  Pan = "pan",
+  Zoom = "zoom",
+}
+
+/** 触摸折叠按钮的可见策略。 */
+export enum TouchToggles {
+  Always = "always",
+  Selected = "selected",
+}
+
+/** 画布字体来源。 */
+export enum MapFont {
+  Interface = "interface",
+  Text = "text",
+  Custom = "custom",
+}
+
+/** 节点层级配色方式。 */
+export enum LevelColors {
+  Off = "off",
+  Headings = "headings",
+  Custom = "custom",
+}
+
+/** 序列化列表的缩进选项。 */
+export enum IndentStyle {
+  Tab = "tab",
+  TwoSpaces = "2",
+  FourSpaces = "4",
+}
+
 import { BranchSide } from "@/src/domain/document";
 import { toolIcon } from "@/src/ui/icons";
 import { colorLabel } from "@/src/ui/formatting";
@@ -12,7 +92,7 @@ import {
   type SettingDefinition,
   type SettingDefinitionItem,
 } from "obsidian";
-import type { TaskProgressMode } from "@/src/engine/content";
+import { TaskProgressMode } from "@/src/engine/content";
 import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "@/src/domain/review";
 import { STRUCTURES, Structure } from "@/src/engine/layout";
 import { COLOR_NAMES, parseNodeColors } from "@/src/markdown";
@@ -23,11 +103,11 @@ import { paletteText, t } from "@/src/core/i18n";
 import { themeIds, themeLabel, type ThemeId } from "@/src/ui/themes";
 import { newCustomThemeId, type CustomTheme } from "@/src/ui/themes";
 import { DeleteThemeModal, CustomThemeModal, themeFromBase } from "@/src/features/settings/themes";
-import { THEME_LIST, themeShortLabel, type ThemeName } from "@/src/ui/themes";
+import { THEME_LIST, themeShortLabel, ThemeName } from "@/src/ui/themes";
 import type { SettingsHost } from "./host";
 import { RelShape } from "@/src/engine/nodes";
 import { redrawAllCanvases, refreshAllBars, syncNotesExpandedAll } from "@/src/features/canvas";
-import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/formatting";
+import { createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/formatting";
 import { colorTitle } from "@/src/ui/formatting";
 import {
   type BarItem,
@@ -44,7 +124,7 @@ import {
 
 /** 嵌入的脑图选了「自定义」就用自己那份按钮清单，否则和打开的脑图一样 */
 export function embedToolbarLayout(s: MindMapSettings): BarItem[] {
-  return s.embedToolbar === "custom"
+  return s.embedToolbar === EmbedToolbar.Custom
     ? mergeLayout(s.embedToolbarLayout, EMBED_TOOLBAR_DEFAULT)
     : mergeLayout(s.toolbarLayout, TOOLBAR_DEFAULT);
 }
@@ -58,7 +138,7 @@ export interface MindMapSettings {
   /** 深于此级别的标题节点，新建子节点时改用列表 */
   maxHeadingLevel: number;
   /** 新文件的列表缩进 */
-  indent: "tab" | "2" | "4";
+  indent: IndentStyle;
   /** 代码块嵌入的最大高度 */
   codeBlockMaxHeight: number;
   /** 是否接管 ```mindmap 代码块；关掉就只认 ```gogoga-mindmap，把 mindmap 让给 Markmind 等同名插件 */
@@ -70,15 +150,15 @@ export interface MindMapSettings {
   /** 备注默认展开显示在节点下面（默认关：点图标弹窗看） */
   notesExpanded: boolean;
   /** 展开的备注卡片里显示什么（#31）：全部 / 只显示列表项 / 有序列表 / 无序列表；只管显示，不改文件 */
-  noteCardShow: "all" | "list" | "ordered" | "unordered";
+  noteCardShow: NoteCardFilter;
   /** 清单上一级的节点显示任务完成度（默认关） */
   taskProgress: TaskProgressMode;
   /** 完成度放在文字后面还是下面单独一行 */
-  taskProgressPos: "end" | "below";
+  taskProgressPos: TaskProgressPosition;
   /** 没单独设线形的关联线画成什么样（#53） */
   relShape: RelShape;
   /** 按层级着色：关 / 跟随 Obsidian 的 H1～H6 标题颜色 / 自定义六色（中心主题对应第一个） */
-  levelColors: "off" | "headings" | "custom";
+  levelColors: LevelColors;
   /** 自定义的层级颜色（逗号隔开）；跟随标题颜色时，主题没给某级标题设颜色就用这里的 */
   levelPalette: string;
   /** 按 PDF++ 标注颜色给节点画外框 */
@@ -86,7 +166,7 @@ export interface MindMapSettings {
   /** PDF++ 外框的透明度（0 = 原色，越大越淡） */
   pdfBorderFade: number;
   /** 节点文字用的字体（#48）：跟随界面字体 / 跟随正文字体 / 自己填的字体名 */
-  mapFont: "interface" | "text" | "custom";
+  mapFont: MapFont;
   mapFontName: string;
   /** 编辑备注时旁边实时显示渲染效果（分栏预览，默认关） */
   notePreview: boolean;
@@ -105,11 +185,11 @@ export interface MindMapSettings {
   /** 脑图笔记的实时预览、阅读视图里，带颜色的节点文字铺一层同色淡底（默认关） */
   colorsInNotes: boolean;
   /** 脑图笔记的实时预览里，行尾的 %%…%% 节点标记怎么显示：原样、缩成小圆点、完全隐藏（默认原样） */
-  markersInNotes: "show" | "dot" | "hide";
+  markersInNotes: NoteMarkerMode;
   /** 悬停在节点右边缘就能调宽度（默认关） */
   widthHandleOnHover: boolean;
   /** 触屏上的折叠按钮：一直显示（默认）/ 只在选中和已折叠时显示 */
-  touchToggles: "always" | "selected";
+  touchToggles: TouchToggles;
   /** 新建的节点自带名字「主题1」，不写字也留着（默认关） */
   newNodeName: boolean;
   /** 编辑时开头打「1.」就给这组同级编号（默认开：关着时手打的「1.」写进文件是 `- 1. 文字`，Markdown 里显示不对） */
@@ -168,15 +248,15 @@ export interface MindMapSettings {
   nodeColors: string;
   /** 颜色下拉记住的：上次用的文字颜色、荧光笔（色条上那个），三种颜色各自最近使用的（color-palette.ts） */
   colorMemory: {
-    last: Partial<Record<"text" | "bg" | "node", string>>;
-    recent: Partial<Record<"text" | "bg" | "node", string[]>>;
+    last: Partial<Record<ColorKind, string>>;
+    recent: Partial<Record<ColorKind, string[]>>;
   };
   /** 滚轮行为：pan 平移（Cmd/Ctrl+滚轮缩放），zoom 直接缩放（Shift+滚轮平移） */
-  wheelAction: "pan" | "zoom";
+  wheelAction: WheelAction;
   /** 左键拖空白处：pan 平移（Shift+拖框选），select 框选（右键或中键拖平移，XMind 的习惯） */
-  leftDrag: "pan" | "select";
+  leftDrag: LeftDrag;
   /** 进入编辑节点时：select 全选文字（打字直接替换），end 光标放在末尾 */
-  editCaret: "select" | "end";
+  editCaret: EditSelection;
   /** 拆成子节点：原来的文字留着（默认）；关掉时整个节点拆分就由拆出来的几段代替，只拆选中的文字就把选中的那段去掉 */
   splitKeepOriginal: boolean;
   /** 多行节点中间的空行留着（默认关：保存时抹掉空行） */
@@ -188,19 +268,19 @@ export interface MindMapSettings {
   /** 自定义拆分方式：每行「名称：符号」 */
   customSplits: string;
   /** 点节点、备注里的笔记链接时在哪里打开（⌘ / ⌘⌥ 点照 Obsidian 的习惯，不看这个） */
-  linkOpen: "current" | "tab" | "split";
+  linkOpen: LinkOpen;
   /** 在右侧分屏打开链接后，焦点放到打开的笔记上（默认关：留在脑图上，方便接着加节点） */
   linkFocusNote: boolean;
   /** 点链接时，链到的笔记已经在别的标签页、分屏里开着：直接跳到那里（脑图里选中对应节点），不再开一个（默认关） */
   linkReuseOpen: boolean;
   /** 从脑图新建的链接笔记放在哪：跟随 Obsidian 的新文件位置 / 脑图所在文件夹 / 脑图旁边和它同名的文件夹 / 指定文件夹 */
-  newNoteFolder: "default" | "map" | "mapSub" | "custom";
+  newNoteFolder: NewNoteFolder;
   /** newNoteFolder 是 custom 时的文件夹路径 */
   newNoteFolderPath: string;
   /** 节点拖到空白处变成自由主题（默认关：拖到空白处是取消） */
   dragToFloat: boolean;
   /** 没有记住的视口时打开脑图：fit 适应画布，center 中心主题 100% */
-  openView: "fit" | "center";
+  openView: OpenView;
   /** 同一文件的脑图和 Markdown 同时显示时，选中和光标互相跟随（默认关） */
   syncSplit: boolean;
   /** 分屏对照（还没分屏、要新分一屏时）脑图放在哪边：右边（默认）/ 左边 */
@@ -237,37 +317,37 @@ export interface MindMapSettings {
    * 嵌入的脑图的工具栏：full 和打开的脑图一样；custom 按 embedToolbarLayout 摆；
    * autohide 阅读模式一直不显示，编辑模式鼠标移上去才显示（0.60 以前的 embedToolbarAutoHide 开关迁过来）
    */
-  embedToolbar: "full" | "custom" | "autohide";
+  embedToolbar: EmbedToolbar;
   /** 笔记里嵌入的脑图上滚动鼠标滚轮：click 先点一下脑图才拿来平移（默认，没点过时滚页面），always 直接平移脑图（原来的） */
-  embedWheel: "click" | "always";
+  embedWheel: EmbedWheel;
   /** 嵌入的脑图选「自定义」时显示哪些按钮、什么顺序（空数组 = 默认：只留「打开 / 编辑」） */
   embedToolbarLayout: string[];
 }
 
-export type ToolbarPosition = "bottom" | "top" | "left" | "right";
+export { ToolbarPosition } from "@/src/ui/toolbar/position";
 
 /** label 用 getter：设置页打开时才查字典，跟随界面语言 */
 export const TOOLBAR_POSITIONS: { id: ToolbarPosition; readonly label: string }[] = [
   {
-    id: "bottom",
+    id: ToolbarPosition.Bottom,
     get label() {
       return t("toolbarPos.bottom");
     },
   },
   {
-    id: "top",
+    id: ToolbarPosition.Top,
     get label() {
       return t("toolbarPos.top");
     },
   },
   {
-    id: "left",
+    id: ToolbarPosition.Left,
     get label() {
       return t("toolbarPos.left");
     },
   },
   {
-    id: "right",
+    id: ToolbarPosition.Right,
     get label() {
       return t("toolbarPos.right");
     },
@@ -282,37 +362,37 @@ export const DEFAULT_LEVEL_COLORS = "#e03e3e, #d9730d, #dfab01, #0f7b6c, #0b6e99
 export const DEFAULT_HIGHLIGHT_COLORS = "#ffd43b99, #69db7c99, #ff8fab99";
 
 export const DEFAULT_SETTINGS: MindMapSettings = {
-  defaultStructure: "mindmap",
-  defaultTheme: "snow",
+  defaultStructure: LayoutKind.Mindmap,
+  defaultTheme: ThemeName.Snow,
   maxHeadingLevel: 3,
-  indent: "tab",
+  indent: IndentStyle.Tab,
   codeBlockMaxHeight: 600,
   claimMindmapBlock: true,
   rememberViewport: true,
   outlineWrap: false,
   outlineFoldSync: false,
-  toolbarPosition: "bottom",
+  toolbarPosition: ToolbarPosition.Bottom,
   showNodebar: true,
   zenHideObsidian: true,
   nodebarLayout: [],
   toolbarLayout: [],
   nodeColors: DEFAULT_NODE_COLORS,
   colorMemory: { last: {}, recent: {} },
-  wheelAction: "pan",
-  leftDrag: "pan",
-  editCaret: "select",
+  wheelAction: WheelAction.Pan,
+  leftDrag: LeftDrag.Pan,
+  editCaret: EditSelection.Select,
   splitKeepOriginal: true,
   keepBlankLines: false,
   keepEdgeSpaces: false,
   splitKeepDelims: false,
   customSplits: "",
-  linkOpen: "current",
+  linkOpen: LinkOpen.Current,
   linkFocusNote: false,
   linkReuseOpen: false,
-  newNoteFolder: "default",
+  newNoteFolder: NewNoteFolder.Default,
   newNoteFolderPath: "",
   dragToFloat: false,
-  openView: "fit",
+  openView: OpenView.Fit,
   syncSplit: false,
   splitMapSide: BranchSide.Right,
   followExpand: false,
@@ -324,8 +404,8 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   customMarkers: "",
   customMarkersExclusive: false,
   newFileTemplate: "",
-  embedToolbar: "full",
-  embedWheel: "click",
+  embedToolbar: EmbedToolbar.Full,
+  embedWheel: EmbedWheel.Click,
   embedToolbarLayout: [],
   headingsOnly: false,
   quoteListNotes: false,
@@ -333,15 +413,15 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   spacingScale: 100,
   fontScale: 100,
   notesExpanded: false,
-  noteCardShow: "all",
-  taskProgress: "off",
-  taskProgressPos: "end",
+  noteCardShow: NoteCardFilter.All,
+  taskProgress: TaskProgressMode.Off,
+  taskProgressPos: TaskProgressPosition.End,
   relShape: RelShape.Curve,
-  levelColors: "off",
+  levelColors: LevelColors.Off,
   levelPalette: DEFAULT_LEVEL_COLORS,
   pdfBorder: false,
   pdfBorderFade: 30,
-  mapFont: "interface",
+  mapFont: MapFont.Interface,
   mapFontName: "",
   notePreview: false,
   noteLiveEdit: true,
@@ -354,9 +434,9 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   hideTagsInNotes: false,
   formatBarInNotes: false,
   colorsInNotes: false,
-  markersInNotes: "show",
+  markersInNotes: NoteMarkerMode.Show,
   widthHandleOnHover: false,
-  touchToggles: "always",
+  touchToggles: TouchToggles.Always,
   newNodeName: false,
   numberByTyping: true,
   autoSplitMixedLinks: false,
@@ -375,7 +455,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
 };
 
 export function indentString(s: MindMapSettings["indent"]): string {
-  return s === "tab" ? "\t" : " ".repeat(Number(s));
+  return s === IndentStyle.Tab ? "\t" : " ".repeat(Number(s));
 }
 
 /**
@@ -669,7 +749,7 @@ export class MindMapSettingTab extends PluginSettingTab {
           ),
           this.colorListSetting(
             "levelPalette",
-            "text",
+            ColorKind.Text,
             t("settings.levelPalette.name"),
             t("settings.levelPalette.desc"),
             ["level", "层级", "配色"],
@@ -910,7 +990,7 @@ export class MindMapSettingTab extends PluginSettingTab {
           this.barLayoutPage("embedToolbarLayout"),
           this.colorListSetting(
             "nodeColors",
-            "node",
+            ColorKind.Node,
             t("settings.nodeColors.name"),
             t("settings.nodeColors.desc"),
             ["palette", "色块", "调色板"],
@@ -918,14 +998,14 @@ export class MindMapSettingTab extends PluginSettingTab {
           toggle("formatBar", t("settings.formatBar.name"), t("settings.formatBar.desc")),
           this.colorListSetting(
             "textColors",
-            "text",
+            ColorKind.Text,
             t("settings.textColors.name"),
             t("settings.textColors.desc"),
             ["font color", "字体颜色"],
           ),
           this.colorListSetting(
             "highlightColors",
-            "bg",
+            ColorKind.Bg,
             t("settings.highlightColors.name"),
             t("settings.highlightColors.desc"),
             ["highlight", "高亮", "背景色"],
@@ -1135,7 +1215,7 @@ export class MindMapSettingTab extends PluginSettingTab {
       this.plugin.review?.changed();
     };
     const num = (
-      key: "newPerDay" | "reviewPerDay" | "dayStartHour",
+      key: keyof Pick<ReviewPrefs, "newPerDay" | "reviewPerDay" | "dayStartHour">,
       name: string,
       desc: string,
       min: number,
@@ -1162,7 +1242,7 @@ export class MindMapSettingTab extends PluginSettingTab {
       },
     });
     const steps = (
-      key: "learningSteps" | "relearningSteps",
+      key: keyof Pick<ReviewPrefs, "learningSteps" | "relearningSteps">,
       name: string,
       desc: string,
     ): SettingDefinition => ({
@@ -1182,7 +1262,7 @@ export class MindMapSettingTab extends PluginSettingTab {
       },
     });
     const toggle = (
-      key: "reviewDueDots" | "reviewTimer" | "reviewCrumb",
+      key: keyof Pick<MindMapSettings, "reviewDueDots" | "reviewTimer" | "reviewCrumb">,
       name: string,
       desc: string,
     ): SettingDefinition => ({ name, desc, control: { type: "toggle", key } });
@@ -1252,7 +1332,7 @@ export class MindMapSettingTab extends PluginSettingTab {
 
   /** 节点间距、字号：滑块加一个恢复 100% 的按钮（声明式的滑块没有按钮，自己画） */
   private scaleSetting(
-    key: "spacingScale" | "fontScale",
+    key: keyof Pick<MindMapSettings, "spacingScale" | "fontScale">,
     name: string,
     desc: string,
     min: number,
@@ -1268,7 +1348,10 @@ export class MindMapSettingTab extends PluginSettingTab {
    * 「直接写色值」切换成原来的文本框（颜色名、🔴、rgba() 这些也能直接写）。存的还是逗号隔开的字符串，和以前一样
    */
   private colorListSetting(
-    key: "nodeColors" | "textColors" | "highlightColors" | "levelPalette",
+    key: keyof Pick<
+      MindMapSettings,
+      "nodeColors" | "textColors" | "highlightColors" | "levelPalette"
+    >,
     kind: ColorKind,
     name: string,
     desc: string,
@@ -1297,7 +1380,7 @@ export class MindMapSettingTab extends PluginSettingTab {
         redrawAllCanvases();
       }
     };
-    const label = (c: string) => (kind === "node" ? colorLabel(c) : colorTitle(c));
+    const label = (c: string) => (kind === ColorKind.Node ? colorLabel(c) : colorTitle(c));
     let raw = false;
     return {
       name,
@@ -1394,24 +1477,24 @@ export class MindMapSettingTab extends PluginSettingTab {
           const pal = createPalette(doc, {
             text: paletteText(),
             common:
-              kind === "node"
+              kind === ColorKind.Node
                 ? [...COLOR_NAMES]
-                : kind === "bg"
+                : kind === ColorKind.Bg
                   ? ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣"]
                   : [],
             recent: plugin.colorMemory.recent(kind),
-            alpha: kind !== "node",
-            defaultAlpha: kind === "bg" ? 60 : 100,
+            alpha: kind !== ColorKind.Node,
+            defaultAlpha: kind === ColorKind.Bg ? 60 : 100,
             paint: (b, c) => paintColor(b, c, kind),
             label,
             noneLabel: t("settings.colorRemove"),
             extras:
-              kind === "bg"
+              kind === ColorKind.Bg
                 ? [
                     {
                       value: THEME_HIGHLIGHT,
                       label: t("palette.themeHighlight"),
-                      paint: (b) => paintColor(b, THEME_HIGHLIGHT, "bg"),
+                      paint: (b) => paintColor(b, THEME_HIGHLIGHT, ColorKind.Bg),
                     },
                   ]
                 : [],
@@ -1448,7 +1531,7 @@ export class MindMapSettingTab extends PluginSettingTab {
    * 改了马上存、所有打开着的脑图重建工具栏
    */
   private barLayoutPage(
-    key: "nodebarLayout" | "toolbarLayout" | "embedToolbarLayout",
+    key: keyof Pick<MindMapSettings, "nodebarLayout" | "toolbarLayout" | "embedToolbarLayout">,
   ): SettingDefinitionItem {
     const plugin = this.plugin;
     const defaults =
@@ -1595,21 +1678,23 @@ export class MindMapSettingTab extends PluginSettingTab {
       name: t("bar.embedPage"),
       desc: t("bar.embedPageDesc"),
       displayValue: () =>
-        plugin.settings.embedToolbar === "custom"
+        plugin.settings.embedToolbar === EmbedToolbar.Custom
           ? `${modes.custom} · ${count()}`
           : modes[plugin.settings.embedToolbar],
-      items: plugin.settings.embedToolbar === "custom" ? [mode, reset, ...rows] : [mode],
+      items: plugin.settings.embedToolbar === EmbedToolbar.Custom ? [mode, reset, ...rows] : [mode],
     };
   }
 
   private sizeSetting(
-    key:
+    key: keyof Pick<
+      MindMapSettings,
       | "noteMaxHeight"
       | "noteMaxWidth"
       | "tableMaxWidth"
       | "tableMaxHeight"
       | "imageMaxWidth"
-      | "imageThumbWidth",
+      | "imageThumbWidth"
+    >,
     name: string,
     desc: string,
     min: number,
@@ -1630,7 +1715,8 @@ export class MindMapSettingTab extends PluginSettingTab {
   }
 
   private sliderWithReset(
-    key:
+    key: keyof Pick<
+      MindMapSettings,
       | "spacingScale"
       | "fontScale"
       | "noteFontSize"
@@ -1640,7 +1726,8 @@ export class MindMapSettingTab extends PluginSettingTab {
       | "tableMaxHeight"
       | "imageMaxWidth"
       | "imageThumbWidth"
-      | "pdfBorderFade",
+      | "pdfBorderFade"
+    >,
     name: string,
     desc: string,
     min: number,
@@ -1812,8 +1899,8 @@ export class MindMapSettingTab extends PluginSettingTab {
                     plugin.settings.customThemes = plugin.settings.customThemes.filter(
                       (x) => x.id !== theme.id,
                     );
-                    if (plugin.settings.defaultTheme === theme.id) {
-                      plugin.settings.defaultTheme = "snow";
+                    if (String(plugin.settings.defaultTheme) === theme.id) {
+                      plugin.settings.defaultTheme = ThemeName.Snow;
                     }
                     void plugin.saveSettings().then(() => {
                       plugin.applyCustomThemes();
@@ -1825,7 +1912,7 @@ export class MindMapSettingTab extends PluginSettingTab {
           );
       },
     }));
-    let base: ThemeName = "snow";
+    let base: ThemeName = ThemeName.Snow;
     rows.push({
       name: t("customTheme.new"),
       desc: t("customTheme.newDesc"),

@@ -1,3 +1,4 @@
+import { InlineFormatKind } from "@/src/domain/content/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { carryAcrossBreaks } from "@/src/domain/content";
@@ -85,11 +86,14 @@ import { applyInlineFormat } from "@/src/domain/content";
 
 test("整段换文字颜色：原来局部的颜色统一换掉；去掉颜色时其他格式留着", () => {
   const t = `我是，${RED}红色</span>**粗**`;
-  const blue = applyInlineFormat(t, 0, t.length, { kind: "color", color: "#2266ff" }).text;
+  const blue = applyInlineFormat(t, 0, t.length, {
+    kind: InlineFormatKind.Color,
+    color: "#2266ff",
+  }).text;
   assert.ok(!blue.includes("#e03e3e"), blue);
   assert.equal((blue.match(/<span/g) ?? []).length, 1, blue);
   assert.ok(blue.includes("**粗**"), blue);
-  const none = applyInlineFormat(blue, 0, blue.length, { kind: "nocolor" }).text;
+  const none = applyInlineFormat(blue, 0, blue.length, { kind: InlineFormatKind.Nocolor }).text;
   assert.equal(none, "我是，红色**粗**");
 });
 

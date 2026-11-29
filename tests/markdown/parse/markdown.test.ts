@@ -1,3 +1,4 @@
+import { GroupKind } from "@/src/engine/nodes/canvas-model";
 import { NodeKind } from "@/src/domain/document/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -616,23 +617,23 @@ test("调整概要 / 外框范围：两头都能伸缩，标记挪到新起点�
   );
   const kids = doc.root.children;
   const c = kids[2];
-  assert.deepEqual(groupRange(c, "summary"), [2, 3]);
-  assert.deepEqual(groupLimits(c, "summary"), { lo: 0, hi: 3 });
+  assert.deepEqual(groupRange(c, GroupKind.Summary), [2, 3]);
+  assert.deepEqual(groupLimits(c, GroupKind.Summary), { lo: 0, hi: 3 });
   // 起点往前挪到 B：标记换到 B 上
-  let start = setGroupRange(c, "summary", 1, 3);
+  let start = setGroupRange(c, GroupKind.Summary, 1, 3);
   assert.equal(start, kids[1]);
   assert.equal(c.summary, undefined);
   assert.deepEqual(kids[1].summary, { span: 3, text: "小结", width: 120 });
   // 末端想伸到 F，被后面 E 的概要挡住，只到 D
-  start = setGroupRange(start, "summary", 1, 5);
-  assert.deepEqual(groupRange(start, "summary"), [1, 3]);
+  start = setGroupRange(start, GroupKind.Summary, 1, 5);
+  assert.deepEqual(groupRange(start, GroupKind.Summary), [1, 3]);
   // 缩到只剩 D（拖起点越过终点也行）
-  start = setGroupRange(start, "summary", 3, 3);
+  start = setGroupRange(start, GroupKind.Summary, 3, 3);
   assert.equal(start, kids[3]);
   assert.equal(kids[3].summary?.span, 1);
   // 外框和概要互不限制
-  const a = setGroupRange(kids[0], "box", 0, 5);
-  assert.deepEqual(groupRange(a, "box"), [0, 5]);
+  const a = setGroupRange(kids[0], GroupKind.Box, 0, 5);
+  assert.deepEqual(groupRange(a, GroupKind.Box), [0, 5]);
   assert.equal(
     serializeMarkdown(doc),
     '# 根\n- A %%box:6%%\n- B\n- C\n- D %%sum:1 | "小结" | width=120%%\n- E %%sum:1%%\n- F\n',
@@ -736,8 +737,8 @@ test("自由主题：给它插入父节点，新节点接替它当自由主题�
 ## C
 `);
   const [a, , f] = doc.root.children;
-  assert.deepEqual(gl(a, "box"), { lo: 0, hi: 1 });
-  assert.deepEqual(gl(f, "box"), { lo: 2, hi: 2 });
+  assert.deepEqual(gl(a, GroupKind.Box), { lo: 0, hi: 1 });
+  assert.deepEqual(gl(f, GroupKind.Box), { lo: 2, hi: 2 });
   const [wrap] = ip([f], doc.style);
   assert.deepEqual(wrap.float, { x: 300, y: 0 });
   assert.equal(f.float, undefined);

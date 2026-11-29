@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import { RelationLine } from "@/src/domain/document/model";
 /**
  * 时间轴结构（五种）：程序生成各种写法的笔记排一遍，检查
@@ -19,11 +20,11 @@ import {
 import { visibleChildren, walk, type MindNode } from "@/src/engine/nodes";
 
 const STRUCTS: Structure[] = [
-  "timeline-h",
-  "timeline-h-alt",
-  "timeline-v-right",
-  "timeline-v-left",
-  "timeline-v-alt",
+  LayoutKind.TimelineH,
+  LayoutKind.TimelineHAlt,
+  LayoutKind.TimelineVRight,
+  LayoutKind.TimelineVLeft,
+  LayoutKind.TimelineVAlt,
 ];
 const measure = (n: MindNode) => ({
   w: 24 + Math.min(n.text.length, 24) * 9,
@@ -115,7 +116,7 @@ for (const structure of STRUCTS) {
           ? second
             ? "up"
             : "down"
-          : structure === "timeline-v-left" || second
+          : structure === LayoutKind.TimelineVLeft || second
             ? "left"
             : "right";
         assert.equal(p.side, want, `${where}：${m.text} 的方向`);
@@ -210,8 +211,8 @@ test("时间轴：交错比同侧短（相邻分支在两侧，往中间挤）",
     }).bounds;
     return isTimelineH(s) ? b.w : b.h;
   };
-  assert.ok(len("timeline-h-alt") < len("timeline-h"), "横向交错应比同侧短");
-  assert.ok(len("timeline-v-alt") < len("timeline-v-right"), "纵向交错应比同侧短");
+  assert.ok(len(LayoutKind.TimelineHAlt) < len(LayoutKind.TimelineH), "横向交错应比同侧短");
+  assert.ok(len(LayoutKind.TimelineVAlt) < len(LayoutKind.TimelineVRight), "纵向交错应比同侧短");
 });
 
 test("时间轴：只有中心主题、折叠的主主题都能排", () => {

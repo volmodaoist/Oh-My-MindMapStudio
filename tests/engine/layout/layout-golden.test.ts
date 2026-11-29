@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -96,7 +97,12 @@ const fixtures: Record<string, string> = {
 `,
   single: `# 只有一个分支\n\n## A\n- a1\n`,
 };
-const structures: Structure[] = ["logic-right", "mindmap", "org-down", "tree-right"];
+const structures: Structure[] = [
+  LayoutKind.LogicRight,
+  LayoutKind.Mindmap,
+  LayoutKind.OrgDown,
+  LayoutKind.TreeRight,
+];
 const r = (v: number) => Math.round(v * 100) / 100;
 
 type Layout = (
