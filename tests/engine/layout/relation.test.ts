@@ -23,7 +23,7 @@ test("关联线：id 和 rel 读出来，写回一字不差", () => {
 });
 
 test("关联线更新保留引号、百分号、标签和小数坐标", async () => {
-  const { documentFromCanvas } = await import("@/src/engine/nodes");
+  const { documentFromCanvas } = await import("@/src/markdown/projection");
   const { parseDocument, serializeDocument } = await import("@/src/markdown");
   const { documentRoots } = await import("@/src/domain/document");
   const doc = parse("# T\n\n- 甲\n- 乙\n");

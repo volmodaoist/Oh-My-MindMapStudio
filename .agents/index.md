@@ -49,7 +49,6 @@
       - [source.ts](../src/domain/document/source.ts)
   - `engine/`
     - `content/`
-      - [footnotes.ts](../src/engine/content/footnotes.ts)
       - [index.ts](../src/engine/content/index.ts)
       - [task-progress.ts](../src/engine/content/task-progress.ts)
     - `layout/`
@@ -58,7 +57,6 @@
       - [layout.ts](../src/engine/layout/layout.ts)
     - `nodes/`
       - [canvas-model.ts](../src/engine/nodes/canvas-model.ts)
-      - [document-projection.ts](../src/engine/nodes/document-projection.ts)
       - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
       - [selection.ts](../src/engine/nodes/selection.ts)
@@ -114,6 +112,8 @@
       - [clipboard.ts](../src/markdown/clipboard/clipboard.ts)
     - [index.ts](../src/markdown/index.ts)
     - `mapping/`
+      - [footnotes.ts](../src/markdown/mapping/footnotes.ts)
+      - [index.ts](../src/markdown/mapping/index.ts)
       - [lines.ts](../src/markdown/mapping/lines.ts)
     - `merge/`
       - [index.ts](../src/markdown/merge/index.ts)
@@ -123,6 +123,9 @@
       - [md-parse.ts](../src/markdown/parse/md-parse.ts)
       - [options.ts](../src/markdown/parse/options.ts)
       - [source-record.ts](../src/markdown/parse/source-record.ts)
+    - `projection/`
+      - [document-projection.ts](../src/markdown/projection/document-projection.ts)
+      - [index.ts](../src/markdown/projection/index.ts)
     - `serialize/`
       - [document-serialize.ts](../src/markdown/serialize/document-serialize.ts)
       - [md-serialize.ts](../src/markdown/serialize/md-serialize.ts)
@@ -280,7 +283,6 @@
       - [source.test.ts](../tests/domain/document/source.test.ts)
   - `engine/`
     - `content/`
-      - [footnotes.test.ts](../tests/engine/content/footnotes.test.ts)
       - [task-progress.test.ts](../tests/engine/content/task-progress.test.ts)
     - `layout/`
       - [fishbone.test.ts](../tests/engine/layout/fishbone.test.ts)
@@ -295,7 +297,6 @@
     - `nodes/`
       - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
       - [copy.test.ts](../tests/engine/nodes/copy.test.ts)
-      - [document-projection.test.ts](../tests/engine/nodes/document-projection.test.ts)
       - [heading-move.test.ts](../tests/engine/nodes/heading-move.test.ts)
       - [hidden.test.ts](../tests/engine/nodes/hidden.test.ts)
       - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
@@ -330,6 +331,7 @@
       - [fenced-blocks.test.ts](../tests/markdown/blocks/fenced-blocks.test.ts)
     - `mapping/`
       - [foldplan.test.ts](../tests/markdown/mapping/foldplan.test.ts)
+      - [footnotes.test.ts](../tests/markdown/mapping/footnotes.test.ts)
     - `merge/`
       - [merge.test.ts](../tests/markdown/merge/merge.test.ts)
     - `parse/`
@@ -341,6 +343,8 @@
       - [mixed.test.ts](../tests/markdown/parse/mixed.test.ts)
       - [outliner-gap.test.ts](../tests/markdown/parse/outliner-gap.test.ts)
       - [semantic.test.ts](../tests/markdown/parse/semantic.test.ts)
+    - `projection/`
+      - [document-projection.test.ts](../tests/markdown/projection/document-projection.test.ts)
     - `syntax/`
       - [fence.test.ts](../tests/markdown/syntax/fence.test.ts)
       - [footnotes.test.ts](../tests/markdown/syntax/footnotes.test.ts)
@@ -399,11 +403,11 @@
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 2096 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 1345 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 1340 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 4340 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
-| `src/markdown/parse/md-parse.ts` | 412 | 上游导入存量；分期收敛 |
+| `src/markdown/parse/md-parse.ts` | 411 | 上游导入存量；分期收敛 |
 | `src/platform/rendering/content-renderer.ts` | 365 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/review/core/session.ts` | 353 | 上游导入存量；分期收敛 |

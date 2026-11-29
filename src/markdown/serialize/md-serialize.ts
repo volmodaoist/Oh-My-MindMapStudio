@@ -3,10 +3,10 @@ import {
   fileChildren,
   fixTopics,
   normalizeBoxes,
-  nodeFromCanvas,
   type MindDoc,
   type MindNode,
 } from "@/src/engine/nodes";
+import { nodeFromCanvas } from "@/src/markdown/projection";
 import { normalizeNote, quoteListNote, isEscapedNote } from "@/src/markdown/syntax";
 import { normalizeKinds } from "@/src/markdown/structure/structure";
 export function serializeMarkdown(doc: MindDoc): string {

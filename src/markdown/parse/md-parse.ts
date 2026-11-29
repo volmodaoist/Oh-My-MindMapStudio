@@ -9,10 +9,9 @@ import {
   stripHidden,
   type DocStyle,
   type MindDoc,
-  nodeToCanvas,
-  nodeFromCanvas,
   type MindNode,
 } from "@/src/engine/nodes";
+import { nodeToCanvas, nodeFromCanvas } from "@/src/markdown/projection";
 import type { ParseOptions } from "./options";
 import { DEFAULT_STYLE, splitBlockId } from "@/src/markdown/syntax";
 import { tokenize, cannotInterrupt, interruptsParagraph } from "@/src/markdown/syntax";

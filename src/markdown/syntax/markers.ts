@@ -1,7 +1,5 @@
 import {
   createNode,
-  nodeToCanvas,
-  attributesFromCanvas,
   type BranchLayout,
   type Boundary,
   type FloatPos,
@@ -10,6 +8,7 @@ import {
   type DocStyle,
   type MindNode,
 } from "@/src/engine/nodes";
+import { nodeToCanvas, attributesFromCanvas } from "@/src/markdown/projection";
 import { parseNodeAttributes } from "./node-attributes";
 import { writeNodeAttributes } from "./attributes-write";
 export const COLOR_NAMES = [

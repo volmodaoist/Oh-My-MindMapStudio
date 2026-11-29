@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { documentRoots } from "@/src/domain/document";
-import { documentFromCanvas, documentToCanvas } from "@/src/engine/nodes";
+import { documentFromCanvas, documentToCanvas } from "@/src/markdown/projection";
 import { parseDocument, serializeDocument } from "@/src/markdown";
 
 test("每个 H1 是真实根，双链原文、显示文本和属性同次解析", () => {
