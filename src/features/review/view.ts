@@ -21,10 +21,10 @@ import {
 import { t } from "@/src/core/i18n";
 import { subtreeToList } from "@/src/markdown";
 import { type MindNode, pathOf } from "@/src/engine/nodes";
-import { taskState } from "@/src/core/content";
-import { dayNumber, formatInterval, type Grade, Rating, State } from "@/src/review/core";
-import { Session } from "@/src/review/core";
-import { todayCounts } from "@/src/review/core";
+import { taskState } from "@/src/domain/content";
+import { dayNumber, formatInterval, type Grade, Rating, State } from "@/src/domain/review";
+import { Session } from "@/src/domain/review";
+import { todayCounts } from "@/src/domain/review";
 import { crumbOf, displayText, isMultiChoice, type MapCard } from "./mindmap-cards";
 import type { ReviewService, Scope as ReviewScope } from "./service";
 

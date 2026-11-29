@@ -12,7 +12,7 @@ import {
   extractCards,
   hasCloze,
   isMultiChoice,
-} from "@/src/review";
+} from "@/src/features/review";
 
 const MAP = `---
 mindmap: true

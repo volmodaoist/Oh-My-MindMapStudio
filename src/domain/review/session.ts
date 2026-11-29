@@ -15,7 +15,7 @@ import {
   type ReviewPrefs,
   State,
 } from "./schedule";
-import { type DeckData, todayCounts } from "./store";
+import { type DeckData, todayCounts } from "./deck";
 
 /** 题目来源给的一张卡：牌组、卡片 id、在图里的先后（新卡按它出） */
 export interface CardRef {

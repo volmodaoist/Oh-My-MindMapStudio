@@ -1,7 +1,7 @@
 import { isImageTarget } from "@/src/domain/content";
-import { noteHref } from "@/src/core/content";
+import { noteHref } from "@/src/domain/content";
 const BR_RE = /<br\s*\/?>/i;
-import { carryAcrossBreaks, splitMarkers } from "@/src/core/content";
+import { carryAcrossBreaks, splitMarkers } from "@/src/domain/content";
 /**
  * 节点标签的行内 Markdown 渲染：粗体、斜体、行内代码、删除线、高亮、
  * wiki 链接、普通链接、任务复选框、局部颜色。粗体、斜体、删除线、高亮和颜色里面可以再套格式；

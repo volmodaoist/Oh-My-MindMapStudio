@@ -1,4 +1,4 @@
-import { taskState } from "@/src/core/content";
+import { taskState } from "@/src/domain/content";
 import type { MindNode } from "@/src/engine/nodes";
 
 /** 任务完成度怎么显示（群里蝈蝈的建议）：关、百分比、完成数/总数、两者都显示 */

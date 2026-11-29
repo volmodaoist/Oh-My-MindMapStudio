@@ -20,7 +20,6 @@
       - [serial.ts](../src/core/concurrency/serial.ts)
     - `content/`
       - [index.ts](../src/core/content/index.ts)
-      - [markers.ts](../src/core/content/markers.ts)
       - [text-change.ts](../src/core/content/text-change.ts)
     - `history/`
       - [history.ts](../src/core/history/history.ts)
@@ -35,7 +34,9 @@
       - [icon-value.ts](../src/domain/content/icon-value.ts)
       - [index.ts](../src/domain/content/index.ts)
       - [live-preview.ts](../src/domain/content/live-preview.ts)
+      - [markers.ts](../src/domain/content/markers.ts)
       - [node-colors.ts](../src/domain/content/node-colors.ts)
+      - [node-links.ts](../src/domain/content/node-links.ts)
       - [note-filter.ts](../src/domain/content/note-filter.ts)
       - [note-lines.ts](../src/domain/content/note-lines.ts)
       - [paste-link.ts](../src/domain/content/paste-link.ts)
@@ -47,6 +48,11 @@
       - [index.ts](../src/domain/document/index.ts)
       - [model.ts](../src/domain/document/model.ts)
       - [source.ts](../src/domain/document/source.ts)
+    - `review/`
+      - [deck.ts](../src/domain/review/deck.ts)
+      - [index.ts](../src/domain/review/index.ts)
+      - [schedule.ts](../src/domain/review/schedule.ts)
+      - [session.ts](../src/domain/review/session.ts)
   - `engine/`
     - `content/`
       - [index.ts](../src/engine/content/index.ts)
@@ -91,6 +97,11 @@
     - `pdf-excerpt/`
       - [index.ts](../src/features/pdf-excerpt/index.ts)
       - [pdf-excerpt.ts](../src/features/pdf-excerpt/pdf-excerpt.ts)
+    - `review/`
+      - [index.ts](../src/features/review/index.ts)
+      - [mindmap-cards.ts](../src/features/review/mindmap-cards.ts)
+      - [service.ts](../src/features/review/service.ts)
+      - [view.ts](../src/features/review/view.ts)
     - `settings/`
       - [index.ts](../src/features/settings/index.ts)
       - [settings.ts](../src/features/settings/settings.ts)
@@ -168,21 +179,14 @@
       - [index.ts](../src/platform/workspace/index.ts)
       - [nn-menus.ts](../src/platform/workspace/nn-menus.ts)
       - [outline-sidebar.ts](../src/platform/workspace/outline-sidebar.ts)
-  - `review/`
-    - `core/`
-      - [index.ts](../src/review/core/index.ts)
-      - [schedule.ts](../src/review/core/schedule.ts)
-      - [session.ts](../src/review/core/session.ts)
-      - [store.ts](../src/review/core/store.ts)
-    - [index.ts](../src/review/index.ts)
-    - [mindmap-cards.ts](../src/review/mindmap-cards.ts)
-    - [service.ts](../src/review/service.ts)
-    - [view.ts](../src/review/view.ts)
   - `services/`
     - `document/`
       - [index.ts](../src/services/document/index.ts)
       - [registry.ts](../src/services/document/registry.ts)
       - [session.ts](../src/services/document/session.ts)
+    - `review/`
+      - [index.ts](../src/services/review/index.ts)
+      - [store.ts](../src/services/review/store.ts)
   - `table/`
     - `core/`
       - [clipboard.ts](../src/table/core/clipboard.ts)
@@ -221,6 +225,7 @@
       - [icon-picker.ts](../src/ui/common/icon-picker.ts)
       - [icon.ts](../src/ui/common/icon.ts)
       - [index.ts](../src/ui/common/index.ts)
+      - [marker-groups.ts](../src/ui/common/marker-groups.ts)
       - [register-icons.ts](../src/ui/common/register-icons.ts)
       - [selection.ts](../src/ui/common/selection.ts)
     - `markdown-editor/`
@@ -289,6 +294,8 @@
       - [split.test.ts](../tests/domain/content/split.test.ts)
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
+    - `review/`
+      - [review-core.test.ts](../tests/domain/review/review-core.test.ts)
   - `engine/`
     - `content/`
       - [task-progress.test.ts](../tests/engine/content/task-progress.test.ts)
@@ -327,6 +334,8 @@
       - [document.test.ts](../tests/features/creation/document.test.ts)
     - `guide/`
       - [skill.test.ts](../tests/features/guide/skill.test.ts)
+    - `review/`
+      - [review-cards.test.ts](../tests/features/review/review-cards.test.ts)
     - `table/`
       - [node-table.test.ts](../tests/features/table/node-table.test.ts)
       - [note-blank.test.ts](../tests/features/table/note-blank.test.ts)
@@ -367,14 +376,12 @@
         - [code-tab.test.ts](../tests/platform/rendering/plugins/code-tab.test.ts)
     - `state/`
       - [state.test.ts](../tests/platform/state/state.test.ts)
-  - `review/`
-    - `core/`
-      - [review-core.test.ts](../tests/review/core/review-core.test.ts)
-    - [review-cards.test.ts](../tests/review/review-cards.test.ts)
   - `services/`
     - `document/`
       - [registry.test.ts](../tests/services/document/registry.test.ts)
       - [session.test.ts](../tests/services/document/session.test.ts)
+    - `review/`
+      - [store.test.ts](../tests/services/review/store.test.ts)
   - `table/`
     - [table-sync.test.ts](../tests/table/table-sync.test.ts)
   - `ui/`
@@ -404,26 +411,25 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/content/markers.ts` | 380 | 上游导入存量；分期收敛 |
 | `src/core/i18n/i18n.ts` | 2147 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
+| `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15553 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15559 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
+| `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |
+| `src/features/review/view.ts` | 824 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 2092 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 1340 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4340 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4341 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 411 | 上游导入存量；分期收敛 |
 | `src/platform/rendering/content-renderer.ts` | 365 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
-| `src/review/core/session.ts` | 353 | 上游导入存量；分期收敛 |
-| `src/review/service.ts` | 340 | 上游导入存量；分期收敛 |
-| `src/review/view.ts` | 824 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 398 | 上游导入存量；分期收敛 |
 | `src/table/core/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/table/core/live-preview.ts` | 339 | 上游导入存量；分期收敛 |

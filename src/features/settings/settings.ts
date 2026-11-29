@@ -12,7 +12,7 @@ import {
   type SettingDefinitionItem,
 } from "obsidian";
 import type { TaskProgressMode } from "@/src/engine/content";
-import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "@/src/review/core";
+import { DEFAULT_REVIEW_PREFS, type ReviewPrefs } from "@/src/domain/review";
 import { STRUCTURES, Structure } from "@/src/engine/layout";
 import { COLOR_NAMES, parseNodeColors } from "@/src/markdown";
 import { MINDMAP_LIST_ICON } from "@/src/ui/common";

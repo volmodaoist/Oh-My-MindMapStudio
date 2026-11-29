@@ -118,11 +118,12 @@ import {
   VIEW_TYPE_MINDMAP,
   VIEW_TYPE_MINDMAP_FALLBACK,
 } from "@/src/features/view";
-import { ReviewService } from "@/src/review/service";
-import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/review/view";
-import { DEFAULT_REVIEW_PREFS } from "@/src/review/core";
-import { REVIEW_KEY } from "@/src/review";
-import { parseCustomMarkers, setCustomMarkers, textChange } from "@/src/core/content";
+import { ReviewService } from "@/src/features/review/service";
+import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/features/review/view";
+import { DEFAULT_REVIEW_PREFS } from "@/src/domain/review";
+import { REVIEW_KEY } from "@/src/features/review";
+import { textChange } from "@/src/core/content";
+import { parseCustomMarkers, setCustomMarkers } from "@/src/domain/content";
 import { mediaKind, setImageMaxWidth } from "@/src/ui/rendering";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";

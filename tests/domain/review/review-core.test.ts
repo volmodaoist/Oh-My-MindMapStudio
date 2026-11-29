@@ -15,9 +15,9 @@ import {
   Rating,
   State,
   type CardRecord,
-} from "@/src/review/core";
-import { countsOf, Session, type ScopeDeck } from "@/src/review/core";
-import { emptyDeck, parseDeck, ReviewStore, todayCounts } from "@/src/review/core";
+} from "@/src/domain/review";
+import { countsOf, Session, type ScopeDeck } from "@/src/domain/review";
+import { emptyDeck, todayCounts } from "@/src/domain/review";
 
 const P = DEFAULT_REVIEW_PREFS;
 const F = makeScheduler(P);
@@ -176,20 +176,4 @@ test("新卡均匀穿插在待复习里", () => {
     s.setAside("bury", NOW);
   }
   assert.deepEqual(kinds, ["new", "review", "review", "new", "review", "review"]);
-});
-
-test("复习数据：坏文件当空的；读写排队", async () => {
-  assert.deepEqual(parseDeck("{oops", "x.md").cards, {});
-  const files = new Map<string, string>();
-  const store = new ReviewStore({
-    read: async (n) => files.get(n) ?? null,
-    write: async (n, t) => void files.set(n, t),
-    list: async () => [...files.keys()],
-  });
-  const d = await store.deck("abc", "x.md");
-  d.cards.c0 = answer(F, null, NOW, Rating.Good);
-  await store.save("abc");
-  store.forget("abc");
-  const again = await store.deck("abc", "x.md");
-  assert.equal(again.cards.c0.st, State.Learning);
 });

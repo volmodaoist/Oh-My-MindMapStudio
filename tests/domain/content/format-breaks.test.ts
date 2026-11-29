@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { carryAcrossBreaks } from "@/src/core/content";
+import { carryAcrossBreaks } from "@/src/domain/content";
 import { toEditableText } from "@/src/ui/rendering";
 import { balancedSlice, breakInsideFormats } from "@/src/domain/content";
 
@@ -53,7 +53,7 @@ test("在颜色里换行：先收尾、换行、再接上", () => {
   assert.equal(breakInsideFormats("普通文字", 2), "\n");
 });
 
-import { linkRange, linkWholeText, unlinkText, wikilinkOf } from "@/src/core/content";
+import { linkRange, linkWholeText, unlinkText, wikilinkOf } from "@/src/domain/content";
 
 test("整个节点做成链接：保留颜色，每段文字各自带链接", () => {
   const t = `我是，${RED}红色的字</span>`;
