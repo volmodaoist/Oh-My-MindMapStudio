@@ -5,7 +5,8 @@ import type { MarkdownNodeData, MarkdownSource, RelationGeometry } from "@/src/d
  * 所有编辑操作先改树，再整棵序列化回 Markdown。
  */
 
-export type NodeKind = "heading" | "list";
+import { NodeKind, BranchSide, RelationLine as RelShape } from "@/src/domain/document";
+export { NodeKind, RelationLine as RelShape } from "@/src/domain/document";
 
 /**
  * 分支能单独设的结构（混合结构）。左右分布的脑图只给中心主题；鱼骨图不分鱼头朝向，排版时让鱼头朝着父节点
@@ -68,7 +69,7 @@ export interface MindNode {
   /** 手动拖出来的节点宽度（px），文字按它换行；用 %%w=240%% 持久化，没有就按内容自适应 */
   width?: number;
   /** 思维导图结构里主主题固定在哪一边；%%left%% / %%right%%，没有就按数量自动分 */
-  side?: "left" | "right";
+  side?: BranchSide.Left | BranchSide.Right;
   /**
    * 这个分支自己的结构（混合结构）：子节点按它排，不跟随上级；%%layout=fishbone%%。
    * 没有就跟随上级。中心主题的结构在 frontmatter（mindmap-structure），不用这个
@@ -148,8 +149,7 @@ export interface Relation {
   shape?: RelShape;
 }
 
-export type RelShape = "curve" | "straight" | "elbow";
-export const REL_SHAPES: RelShape[] = ["curve", "straight", "elbow"];
+export const REL_SHAPES: RelShape[] = [RelShape.Curve, RelShape.Straight, RelShape.Elbow];
 
 export interface FloatPos {
   x: number;
@@ -247,7 +247,7 @@ export function createNode(init: Partial<MindNode> & { parent: MindNode | null }
     float: init.float,
     callout: init.callout,
     calloutColor: init.callout === undefined ? undefined : init.calloutColor,
-    kind: init.kind ?? "list",
+    kind: init.kind ?? NodeKind.List,
     level: init.level ?? 0,
     bullet: init.bullet ?? "",
     blockId: init.blockId,
@@ -749,10 +749,10 @@ export function kindForNewChild(
   if (sibling) {
     return { kind: sibling.kind, level: sibling.level };
   }
-  if (parent.kind === "heading" && parent.level + 1 <= Math.min(6, style.maxHeadingLevel)) {
-    return { kind: "heading", level: parent.level + 1 };
+  if (parent.kind === NodeKind.Heading && parent.level + 1 <= Math.min(6, style.maxHeadingLevel)) {
+    return { kind: NodeKind.Heading, level: parent.level + 1 };
   }
-  return { kind: "list", level: 0 };
+  return { kind: NodeKind.List, level: 0 };
 }
 
 export function addChild(parent: MindNode, style: DocStyle, text = "", index?: number): MindNode {
@@ -795,7 +795,7 @@ function releaseLead(node: MindNode): void {
   }
   const next = parent.children[parent.children.indexOf(node) + 1];
   const join = (a: string, b: string) => [a, b].filter(Boolean).join("\n\n");
-  if (next && next.kind === "list") {
+  if (next && next.kind === NodeKind.List) {
     next.lead = join(node.lead, next.lead);
   } else {
     parent.tail = join(node.lead, parent.tail);
@@ -1067,14 +1067,14 @@ function settleKind(node: MindNode, style: DocStyle, promoted?: MindNode[]): voi
   }
   const sibs = parent.children;
   const at = sibs.indexOf(node);
-  const otherHeading = sibs.find((c) => c !== node && c.kind === "heading");
+  const otherHeading = sibs.find((c) => c !== node && c.kind === NodeKind.Heading);
   const below = kindBelow(parent, style);
-  const headingLevel = otherHeading?.level ?? (below.kind === "heading" ? below.level : 0);
-  const headingBefore = sibs.slice(0, at).some((c) => c.kind === "heading");
-  if (headingLevel && (node.kind === "heading" || headingBefore)) {
+  const headingLevel = otherHeading?.level ?? (below.kind === NodeKind.Heading ? below.level : 0);
+  const headingBefore = sibs.slice(0, at).some((c) => c.kind === NodeKind.Heading);
+  if (headingLevel && (node.kind === NodeKind.Heading || headingBefore)) {
     toHeading(node, headingLevel);
     for (const c of sibs.slice(at + 1)) {
-      if (c.kind === "heading") {
+      if (c.kind === NodeKind.Heading) {
         continue;
       }
       toHeading(c, headingLevel);
@@ -1082,13 +1082,13 @@ function settleKind(node: MindNode, style: DocStyle, promoted?: MindNode[]): voi
     }
     return;
   }
-  node.kind = "list";
+  node.kind = NodeKind.List;
   node.level = 0;
 }
 
 /** 列表项改写成标题：属于它的块 ID 并进文字（标题行不单独写 ^id），前置段落交给父节点 */
 function toHeading(node: MindNode, level: number): void {
-  if (node.kind === "list") {
+  if (node.kind === NodeKind.List) {
     if (node.blockId) {
       node.text = `${node.text} ^${node.blockId}`.trim();
       node.blockId = undefined;
@@ -1096,16 +1096,16 @@ function toHeading(node: MindNode, level: number): void {
     releaseLead(node);
     node.hardBreak = false;
   }
-  node.kind = "heading";
+  node.kind = NodeKind.Heading;
   node.level = level;
 }
 
 /** 父节点之下应当用什么写法：不看兄弟，只看父节点 */
 function kindBelow(parent: MindNode, style: DocStyle): { kind: NodeKind; level: number } {
-  if (parent.kind === "heading" && parent.level + 1 <= Math.min(6, style.maxHeadingLevel)) {
-    return { kind: "heading", level: parent.level + 1 };
+  if (parent.kind === NodeKind.Heading && parent.level + 1 <= Math.min(6, style.maxHeadingLevel)) {
+    return { kind: NodeKind.Heading, level: parent.level + 1 };
   }
-  return { kind: "list", level: 0 };
+  return { kind: NodeKind.List, level: 0 };
 }
 
 /** 把一棵游离的子树（粘贴、导入得到的）挂到 parent 下，并按新位置重算 kind/level/depth */
@@ -1220,7 +1220,7 @@ export function stripTypedNumbers(parent: MindNode): boolean {
 
 /** 编号从几开始：第一个列表子节点是有序列表就用它的数字（Markdown 也是这样），否则从 1 */
 export function numberStart(parent: MindNode): number {
-  const first = fileChildren(parent).find((c) => c.kind === "list");
+  const first = fileChildren(parent).find((c) => c.kind === NodeKind.List);
   return (first && orderedBullet(first.bullet)?.n) ?? 1;
 }
 

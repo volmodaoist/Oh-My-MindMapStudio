@@ -92,3 +92,15 @@ test("卸载阻止迟到读取返回快照，拒绝后续渲染注册", async ()
     { code: MindmapErrorCode.Disposed },
   );
 });
+
+test("公开文档枚举冻结且保持 Markdown 的字符串值", () => {
+  const f = fixture();
+  assert(Object.isFrozen(f.api.enums));
+  for (const values of Object.values(f.api.enums)) {
+    assert(Object.isFrozen(values));
+  }
+  assert.equal(f.api.enums.NodeKind.Heading, "heading");
+  assert.equal(f.api.enums.BranchSide.Left, "left");
+  assert.equal(f.api.enums.DocumentBlockKind.Tree, "tree");
+  f.dispose();
+});

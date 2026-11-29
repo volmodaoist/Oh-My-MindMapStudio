@@ -32,4 +32,4 @@ export {
   isThemeName,
   BRANCH_COLOR_COUNT,
 } from "./theme";
-export type { ThemeName, EdgeStyle, EdgeOptions, Theme, ThemeId } from "./theme";
+export { type ThemeName, EdgeStyle, type EdgeOptions, type Theme, type ThemeId } from "./theme";

@@ -51,11 +51,9 @@ export {
   adoptIds,
 } from "./canvas-model";
 export type {
-  NodeKind,
   BranchLayout,
   MindNode,
   Relation,
-  RelShape,
   FloatPos,
   Boundary,
   HiddenSpan,
@@ -77,3 +75,5 @@ export { reconcileSelection, visibleSubtreeOrigins } from "./selection";
 
 /** 树状态操作只修改运行时节点；调用者负责会话事务、撤销与保存。 */
 export { foldTarget, toggleSubtreeFolds } from "./folding";
+
+export { NodeKind, RelShape } from "./canvas-model";

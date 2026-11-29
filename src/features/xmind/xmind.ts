@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document";
 /**
  * 读取 .xmind 文件（zip 包）：XMind Zen/2020+ 的 content.json 与 XMind 8 的 content.xml 都支持。
  * 解压用浏览器自带的 DecompressionStream，不引第三方库。
@@ -812,7 +813,7 @@ export function xmindSheetToDoc(
       float: parent && !parent.parent && t.float ? { ...t.float } : undefined,
       callout: t.callout,
       layout,
-      kind: asHeading ? "heading" : "list",
+      kind: asHeading ? NodeKind.Heading : NodeKind.List,
       level: asHeading ? depth + 1 : 0,
     });
     if (t.id) {

@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document";
 import { parseOutline } from "@/src/markdown/parse/md-parse";
 import { isSummaryTopic, withTopics, createNode, type MindNode } from "@/src/engine/nodes";
 import { formatMarker } from "@/src/markdown/syntax";
@@ -48,7 +49,7 @@ export function parseClipboard(text: string): MindNode[] {
     for (const line of doc.root.body.split("\n")) {
       const t = line.trim();
       if (t) {
-        nodes.push(createNode({ parent: null, text: t, kind: "list" }));
+        nodes.push(createNode({ parent: null, text: t, kind: NodeKind.List }));
       }
     }
   }
@@ -96,7 +97,7 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
     const crop = PDF_CROP_RE.exec(body);
     const sel = PDF_SELECTION_RE.exec(body);
     if (crop && !sel) {
-      nodes.push(createNode({ parent: null, text: crop[0], kind: "list" }));
+      nodes.push(createNode({ parent: null, text: crop[0], kind: NodeKind.List }));
       continue;
     }
     if (sel) {
@@ -115,7 +116,7 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
         .replace(/\|/g, "/")
         .replace(/\]/g, ")")
         .replace(/\[/g, "(");
-      nodes.push(createNode({ parent: null, text: `[[${sel[1]}|${label}]]`, kind: "list" }));
+      nodes.push(createNode({ parent: null, text: `[[${sel[1]}|${label}]]`, kind: NodeKind.List }));
       continue;
     }
     const inner = block.map((l) => l.replace(/^(?: {0,3}> ?)+/, ""));
@@ -141,7 +142,7 @@ function parseQuoteBlocks(text: string): MindNode[] | null {
       createNode({
         parent: null,
         text: title || note.split("\n")[0],
-        kind: "list",
+        kind: NodeKind.List,
         body: note && title ? normalizeNote(note) : "",
       }),
     );

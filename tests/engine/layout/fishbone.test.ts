@@ -1,3 +1,4 @@
+import { RelationLine } from "@/src/domain/document/model";
 /**
  * 鱼骨图（鱼头向右 / 向左）：程序生成各种写法的笔记排一遍，检查
  * 节点（连同展开的备注）互不重叠；主主题上下交替、第一个离鱼头最近；整个分支都在主骨同一侧、鱼头的鱼尾那边；
@@ -166,7 +167,7 @@ for (const structure of STRUCTS) {
           } else {
             assert.equal(q.side, "tree", `${where}：${n.text} 应按树形图挂着`);
           }
-          const e = edgePath(edgeGeometry(parent, q), "elbow");
+          const e = edgePath(edgeGeometry(parent, q), RelationLine.Elbow);
           assert.ok(!/NaN/.test(e), `${where}：${n.text} 的连线`);
         });
         for (const o of res.placed.values()) {

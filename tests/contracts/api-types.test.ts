@@ -27,9 +27,11 @@ export function isConflict(code: MindmapErrorCode): boolean {
 }
 export async function edit(path: string): Promise<void> {
   const snapshot = await api.read(path);
-  const tree = snapshot.document.blocks.find(block => block.kind === "tree");
-  if (tree?.kind === "tree") {
+  const tree = snapshot.document.blocks.find(block => block.kind === api.enums.DocumentBlockKind.Tree);
+  if (tree?.kind === api.enums.DocumentBlockKind.Tree) {
     tree.root.data.attrs.note = "Review";
+    tree.root.data.source.kind = api.enums.NodeKind.Heading;
+    tree.root.data.attrs.side = api.enums.BranchSide.Left;
   }
   await api.updateDocument(path, snapshot.document, snapshot.markdown);
 }

@@ -45,6 +45,21 @@ await api.updateMarkdown(
   - 文件重命名保留订阅身份，下一次快照中的 `path` 使用新路径。
   - 接入插件卸载时必须调用返回的注销函数；导图插件卸载也会清理订阅。
 
+文档分类字段使用字符串枚举，运行时从 `api.enums` 获取：
+
+```ts
+const snapshot = await api.read("Notes/React.md");
+const block = snapshot.document.blocks.find(
+  (block) => block.kind === api.enums.DocumentBlockKind.Tree,
+);
+if (block?.kind === api.enums.DocumentBlockKind.Tree) {
+  block.root.data.attrs.side = api.enums.BranchSide.Left;
+  await api.updateDocument(snapshot.path, snapshot.document, snapshot.markdown);
+}
+```
+
+枚举集合及成员表均冻结；声明文件仍只使用 `import type`。Markdown 中继续保存 `side:left` 等原字符串。
+
 ## 注册正文渲染器
 
 ```ts

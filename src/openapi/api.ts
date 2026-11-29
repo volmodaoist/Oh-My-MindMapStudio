@@ -1,11 +1,33 @@
-import type { MarkdownDocument } from "@/src/domain/document";
+import {
+  NodeKind,
+  BranchSide,
+  AnchorSide,
+  RelationLine,
+  DocumentBlockKind,
+  type MarkdownDocument,
+} from "@/src/domain/document";
 import { assertApiActive, MindmapErrorCode } from "./errors";
 import type { DocumentBackend, DocumentSnapshot } from "./documents";
 import { RendererRegistry, type RendererRegistration } from "./renderers";
 
+/** 公开协议版本，成员值保持既有发现协议。 */
+export enum ApiVersion {
+  V1 = "1.0.0",
+}
+
+/** 消费者从运行时 API 获取冻结的枚举值，无需从声明文件导入运行时。 */
+export interface MindmapEnums {
+  readonly NodeKind: Readonly<typeof NodeKind>;
+  readonly BranchSide: Readonly<typeof BranchSide>;
+  readonly AnchorSide: Readonly<typeof AnchorSide>;
+  readonly RelationLine: Readonly<typeof RelationLine>;
+  readonly DocumentBlockKind: Readonly<typeof DocumentBlockKind>;
+}
+
 /** 本插件公开能力；基线必须来自 read/subscribe 的 markdown，避免覆盖并发编辑。 */
 export interface MindmapApi {
-  readonly version: "1.0.0";
+  readonly version: ApiVersion;
+  readonly enums: Readonly<MindmapEnums>;
   readonly errorCodes: typeof MindmapErrorCode;
   open(path: string): Promise<void>;
   read(path: string): Promise<DocumentSnapshot>;
@@ -50,7 +72,14 @@ export function createMindmapApi(
     return structuredClone(value);
   };
   const api: MindmapApi = {
-    version: "1.0.0",
+    version: ApiVersion.V1,
+    enums: Object.freeze({
+      NodeKind: Object.freeze({ ...NodeKind }),
+      BranchSide: Object.freeze({ ...BranchSide }),
+      AnchorSide: Object.freeze({ ...AnchorSide }),
+      RelationLine: Object.freeze({ ...RelationLine }),
+      DocumentBlockKind: Object.freeze({ ...DocumentBlockKind }),
+    }),
     errorCodes: Object.freeze({ ...MindmapErrorCode }),
     async open(path) {
       assertApiActive(signal);

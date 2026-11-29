@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document/model";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
@@ -33,7 +34,7 @@ test("混着写的（先 - 再 1.）不算编号组，原样写回", () => {
 test("编号组里插入、挪动：写回时重新按顺序编号；拖到没编号的组换回 -", () => {
   const doc = parse("# T\n\n- 步骤\n\t1. 一\n\t2. 二\n\t3. 三\n- 别的\n\t- 甲\n");
   const [steps, other] = doc.root.children;
-  const added = createNode({ parent: steps, text: "插在最前", kind: "list", bullet: "" });
+  const added = createNode({ parent: steps, text: "插在最前", kind: NodeKind.List, bullet: "" });
   steps.children.unshift(added);
   assert.equal(
     serializeMarkdown(doc),

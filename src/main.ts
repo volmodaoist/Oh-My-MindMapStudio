@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document";
 import "@/src/ui/stroke/node-effects.css";
 import "@/src/ui/node-editor/annotation.css";
 import "@/src/ui/formatting/text-style.css";
@@ -2221,7 +2222,7 @@ export default class MindMapPlugin extends Plugin {
         (pane as unknown as { children: unknown[] }).children.length,
       );
     } else {
-      const mapLeft = this.settings.splitMapSide === "left";
+      const mapLeft = this.settings.splitMapSide === BranchSide.Left;
       side = this.app.workspace.createLeafBySplit(
         target,
         "vertical",

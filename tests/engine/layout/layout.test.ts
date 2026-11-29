@@ -1,3 +1,5 @@
+import { BranchSide } from "@/src/domain/document/model";
+import { RelationLine } from "@/src/domain/document/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseMarkdown } from "@/src/markdown";
@@ -300,11 +302,18 @@ test("左右分布：%%side:left%% / %%side:right%% 固定在那边，其余按�
 
 test("折线拐角：默认圆角，半径 0 时拐点就是直角", async () => {
   const { edgePath } = await import("@/src/engine/layout");
-  const parent = { node: null as never, x: 0, y: 0, w: 40, h: 20, side: "right" as const };
-  const child = { node: null as never, x: 100, y: 80, w: 40, h: 20, side: "right" as const };
+  const parent = { node: null as never, x: 0, y: 0, w: 40, h: 20, side: BranchSide.Right as const };
+  const child = {
+    node: null as never,
+    x: 100,
+    y: 80,
+    w: 40,
+    h: 20,
+    side: BranchSide.Right as const,
+  };
   const g = { parent, child, x1: 40, y1: 10, x2: 100, y2: 90 };
-  assert.match(edgePath(g, "elbow"), /Q70,10 70,18/);
-  const sharp = edgePath(g, "elbow", 0);
+  assert.match(edgePath(g, RelationLine.Elbow), /Q70,10 70,18/);
+  const sharp = edgePath(g, RelationLine.Elbow, 0);
   assert.match(sharp, /L70,10 Q70,10 70,10 L70,90/);
 });
 
@@ -371,7 +380,7 @@ test("概要：括号在被括分支外侧，不压节点、不挪节点，整�
       for (const p of members) {
         assert.ok(ab.brace.y >= p.y + p.h, `${structure}: 括号应在下方`);
       }
-    } else if (ab.side === "left") {
+    } else if (ab.side === BranchSide.Left) {
       for (const p of members) {
         assert.ok(ab.brace.x + ab.brace.w <= p.x, `${structure}: 括号应在左侧`);
       }
@@ -428,7 +437,10 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
     const pg = r1.placed.get(g.id)!;
     const gk = r1.placed.get(g.children[0].id)!;
     if (structure === "mindmap") {
-      assert.ok(gk.x + gk.w <= pg.x && gk.side === "left", "左右分布时左边的自由主题向左展开");
+      assert.ok(
+        gk.x + gk.w <= pg.x && gk.side === BranchSide.Left,
+        "左右分布时左边的自由主题向左展开",
+      );
     }
     const b = r1.bounds;
     for (const p of r1.placed.values()) {
@@ -669,8 +681,8 @@ test("树形与普通分支都遵循曲线或折线选择", async () => {
   const { edgePath } = await import("@/src/engine/layout");
   for (const side of ["left", "right", "down", "up", "tree", "tree-up"] as const) {
     const g = { x1: 10, y1: 20, x2: 100, y2: 140, parent: {} as Placed, child: { side } as Placed };
-    assert.match(edgePath(g, "curve"), / C/);
-    assert.doesNotMatch(edgePath(g, "elbow"), / C/);
-    assert.ok(edgePath(g, "curve").endsWith("100,140"));
+    assert.match(edgePath(g, RelationLine.Curve), / C/);
+    assert.doesNotMatch(edgePath(g, RelationLine.Elbow), / C/);
+    assert.ok(edgePath(g, RelationLine.Curve).endsWith("100,140"));
   }
 });

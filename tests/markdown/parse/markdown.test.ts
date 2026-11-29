@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -412,7 +413,7 @@ test("整层兄弟在标题与列表之间转换", () => {
 \t- a21
 `);
   const a1 = findByPath(doc.root, "0/0")!;
-  assert.equal(convertLevelKind(a1, "heading", doc.style), true);
+  assert.equal(convertLevelKind(a1, NodeKind.Heading, doc.style), true);
   assert.equal(
     serializeMarkdown(doc),
     `# R
@@ -426,11 +427,11 @@ test("整层兄弟在标题与列表之间转换", () => {
 `,
   );
   assert.equal(
-    convertLevelKind(findByPath(doc.root, "0/1/0")!, "heading", doc.style),
+    convertLevelKind(findByPath(doc.root, "0/1/0")!, NodeKind.Heading, doc.style),
     true,
     "a21 的父节点是 H3，可以变 H4",
   );
-  assert.equal(convertLevelKind(a1, "list", doc.style), true);
+  assert.equal(convertLevelKind(a1, NodeKind.List, doc.style), true);
   assert.equal(
     serializeMarkdown(doc),
     `# R
@@ -442,7 +443,7 @@ test("整层兄弟在标题与列表之间转换", () => {
 `,
     "a21 随父节点一起回到列表",
   );
-  assert.equal(convertLevelKind(doc.root, "list", doc.style), false, "根节点不能转");
+  assert.equal(convertLevelKind(doc.root, NodeKind.List, doc.style), false, "根节点不能转");
 });
 
 test("节点颜色以六位 hex 保存，加载不迁移原文", async () => {

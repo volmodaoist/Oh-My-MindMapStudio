@@ -1,3 +1,6 @@
+import { NodeKind } from "@/src/domain/document";
+import { BranchSide } from "@/src/domain/document/model";
+import { DocumentBlockKind } from "@/src/domain/document/model";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -11,12 +14,12 @@ test("原文与显示基线分开，隐藏指令不进入编辑正文", () => {
   const data: MarkdownNodeData = {
     uid: "n1",
     text: "学习 React",
-    attrs: { side: "left", fold: true },
+    attrs: { side: BranchSide.Left, fold: true },
     source: {
       raw: "学习 [[React笔记|React]] %%side:left;fold:1%%",
       derivedText: "学习 React",
       inlineDirective: " %%side:left;fold:1%%",
-      kind: "heading",
+      kind: NodeKind.Heading,
       level: 1,
       bullet: "",
     },
@@ -33,7 +36,7 @@ test("文档根从有序块提取，不把前置正文当成中心", () => {
     data: {
       uid: "r",
       text: "A",
-      source: { raw: "A", derivedText: "A", kind: "heading" as const, level: 1, bullet: "" },
+      source: { raw: "A", derivedText: "A", kind: NodeKind.Heading, level: 1, bullet: "" },
       attrs: {},
     },
     children: [],
@@ -42,8 +45,8 @@ test("文档根从有序块提取，不把前置正文当成中心", () => {
     documentRoots({
       source: { frontmatter: null, gap: "", body: "" },
       blocks: [
-        { kind: "raw", raw: "引言" },
-        { kind: "tree", root },
+        { kind: DocumentBlockKind.Raw, raw: "引言" },
+        { kind: DocumentBlockKind.Tree, root },
       ],
       style: {
         indent: "  ",

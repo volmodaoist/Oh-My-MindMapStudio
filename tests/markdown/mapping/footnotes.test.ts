@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document/model";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
@@ -20,7 +21,7 @@ test("多树脚注按引用次序编号，首个定义生效，索引不改写�
 test("前置和尾部段落参与全文件脚注顺序，批注不成为正文定义", () => {
   const root = createNode({
     parent: null,
-    kind: "heading",
+    kind: NodeKind.Heading,
     level: 1,
     text: "Root[^a]",
     tail: "[^a]: Tail definition",

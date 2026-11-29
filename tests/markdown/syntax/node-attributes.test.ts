@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document/model";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseNodeAttributes } from "@/src/markdown/syntax";
@@ -39,7 +40,7 @@ test("只替换变化属性，未知和非法字段继续保留", () => {
   assert.equal(parseNodeAttributes(next).side, "left");
 });
 test("auto/展开不写冗余属性，非法值不产生文档语义", () => {
-  assert.equal(writeNodeAttributes({ side: "auto", fold: false }), "");
+  assert.equal(writeNodeAttributes({ side: BranchSide.Auto, fold: false }), "");
   assert.deepEqual(parseNodeAttributes("%%fold:2;side:up;pos:NaN,0;rel:bad.id%%"), {});
 });
 test("带逗号和字段名的标注文字不会被误拆成属性", () => {

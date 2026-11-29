@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document";
 import { toolIcon } from "@/src/ui/icons";
 import { colorLabel } from "@/src/ui/formatting";
 import {
@@ -24,7 +25,7 @@ import { newCustomThemeId, type CustomTheme } from "@/src/ui/themes";
 import { DeleteThemeModal, CustomThemeModal, themeFromBase } from "@/src/features/settings/themes";
 import { THEME_LIST, themeShortLabel, type ThemeName } from "@/src/ui/themes";
 import type { SettingsHost } from "./host";
-import type { RelShape } from "@/src/engine/nodes";
+import { RelShape } from "@/src/engine/nodes";
 import { redrawAllCanvases, refreshAllBars, syncNotesExpandedAll } from "@/src/features/canvas";
 import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/formatting";
 import { colorTitle } from "@/src/ui/formatting";
@@ -203,7 +204,7 @@ export interface MindMapSettings {
   /** 同一文件的脑图和 Markdown 同时显示时，选中和光标互相跟随（默认关） */
   syncSplit: boolean;
   /** 分屏对照（还没分屏、要新分一屏时）脑图放在哪边：右边（默认）/ 左边 */
-  splitMapSide: "right" | "left";
+  splitMapSide: BranchSide.Left | BranchSide.Right;
   /** 分屏联动定位到折叠着的节点时，把它展开（会改文件里的 %%fold:1%%，默认关） */
   followExpand: boolean;
   /** Markdown 跟着脑图折叠：编辑器和阅读视图里对应的节点按脑图的折叠状态折起来（默认关） */
@@ -313,7 +314,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   dragToFloat: false,
   openView: "fit",
   syncSplit: false,
-  splitMapSide: "right",
+  splitMapSide: BranchSide.Right,
   followExpand: false,
   foldFollow: false,
   review: { ...DEFAULT_REVIEW_PREFS },
@@ -335,7 +336,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   noteCardShow: "all",
   taskProgress: "off",
   taskProgressPos: "end",
-  relShape: "curve",
+  relShape: RelShape.Curve,
   levelColors: "off",
   levelPalette: DEFAULT_LEVEL_COLORS,
   pdfBorder: false,

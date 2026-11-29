@@ -9,7 +9,7 @@ const sources = [
   ["src/openapi/errors.ts", ["MindmapErrorCode", "MindmapApiError"]],
   ["src/openapi/documents/model.ts", ["DocumentSnapshot"]],
   ["src/openapi/renderers/model.ts", null],
-  ["src/openapi/api.ts", ["MindmapApi", "MindmapApiRequest"]],
+  ["src/openapi/api.ts", ["ApiVersion", "MindmapEnums", "MindmapApi", "MindmapApiRequest"]],
 ];
 
 /** 只提取模型、错误码和消费端接口；宿主后端与注册表实现不进入 SDK。 */

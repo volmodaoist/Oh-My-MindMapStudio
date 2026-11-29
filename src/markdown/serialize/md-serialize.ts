@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document";
 import {
   orderedBullet,
   fileChildren,
@@ -64,7 +65,7 @@ export function serializeMarkdown(doc: MindDoc): string {
       pushBlock(normalizeNote(node.body, false, style.headingsOnly));
     }
     const kids = fileChildren(node);
-    const headingKids = kids.filter((c) => c.kind === "heading" && level < 6);
+    const headingKids = kids.filter((c) => c.kind === NodeKind.Heading && level < 6);
     // 列表子节点先于标题子节点写出（标题会吞掉后面所有列表，顺序只能如此）
     const listKids = kids.filter((c) => !headingKids.includes(c));
     if (listKids.length) {
@@ -100,12 +101,12 @@ export function serializeMarkdown(doc: MindDoc): string {
   const numbered = new Map<MindNode, string[]>();
   const numberedBullet = (node: MindNode): string | null => {
     const p = node.parent;
-    if (!p?.numbered || node.kind !== "list") {
+    if (!p?.numbered || node.kind !== NodeKind.List) {
       return null;
     }
     let list = numbered.get(p);
     if (!list) {
-      const kids = fileChildren(p).filter((c) => c.kind === "list");
+      const kids = fileChildren(p).filter((c) => c.kind === NodeKind.List);
       const ord = kids.map((c) => orderedBullet(c.bullet));
       const start = ord[0]?.n ?? 1;
       const delim = ord.find(Boolean)?.delim ?? ".";
@@ -174,8 +175,8 @@ export function serializeMarkdown(doc: MindDoc): string {
     }
     const level = Math.max(1, root.level + 1);
     const rootKids = fileChildren(root);
-    const headingKids = rootKids.filter((c) => c.kind === "heading");
-    const listKids = rootKids.filter((c) => c.kind !== "heading");
+    const headingKids = rootKids.filter((c) => c.kind === NodeKind.Heading);
+    const listKids = rootKids.filter((c) => c.kind !== NodeKind.Heading);
     if (listKids.length) {
       if (root.body) {
         ensureBlank();
