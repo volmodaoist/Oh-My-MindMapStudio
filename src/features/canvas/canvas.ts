@@ -2,10 +2,15 @@ import { createTextStyleControl, createTextStylePalette } from "@/src/ui/formatt
 import { markerGroups } from "@/src/ui/formatting";
 import { toolIcon } from "@/src/ui/icons";
 import { colorLabel } from "@/src/ui/formatting";
-import { StrokeTrail } from "@/src/ui/stroke";
+import { StrokeTrail, NodeStrokeEffects, NodeEffectKind, type NodeEffect } from "@/src/ui/stroke";
 import { StrokeGesture } from "./input";
 import { strokeAction, StrokeAction } from "./input/stroke";
-import { toggleSubtreeFolds, foldTarget, isOnlyTreeRoot } from "@/src/engine/nodes";
+import {
+  toggleSubtreeFolds,
+  foldTarget,
+  isOnlyTreeRoot,
+  visibleSubtreeOrigins,
+} from "@/src/engine/nodes";
 import { contentParts, hasCodeTabs, type BodySlot } from "@/src/markdown/blocks";
 import { selectionDrag } from "./input/drag-mode";
 import { centerTarget } from "@/src/engine/layout";
@@ -948,6 +953,7 @@ export class MindMapCanvas {
     menuNode?: MindNode;
   } | null = null;
   private stroke: StrokeGesture;
+  private nodeEffects: NodeStrokeEffects;
   private pendingMenuNode: MindNode | null = null;
   /** macOS 右键按下就发 contextmenu，先存着，松开没划动才弹菜单 */
   private pendingMenu: MouseEvent | null = null;
@@ -1063,6 +1069,7 @@ export class MindMapCanvas {
       },
       (body) => this.releaseNoteTables(body),
     );
+    this.nodeEffects = new NodeStrokeEffects(this.el);
     this.stroke = new StrokeGesture({
       createTrail: (action) => new StrokeTrail(this.el, action),
       preview: (id, action, active) =>
@@ -1178,6 +1185,7 @@ export class MindMapCanvas {
   // ---------- 公共 API ----------
 
   setDoc(doc: MindDoc, flushPending = true): void {
+    this.nodeEffects.clear();
     if (flushPending) {
       this.flush();
     }
@@ -1933,6 +1941,7 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.nodeEffects.dispose();
     this.closeColorPalette();
     this.endStroke(false);
     this.footnotePreview.dispose();
@@ -5854,6 +5863,7 @@ export class MindMapCanvas {
   }
 
   private applyTransform(): void {
+    this.nodeEffects.setCamera(this.tx, this.ty, this.k);
     this.viewport.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.k})`;
     this.holdLayer();
     this.updateZoomLabel();
@@ -11815,6 +11825,7 @@ export class MindMapCanvas {
 
   /** 按下时固定操作类型和命中范围，拖动过程中仅更新预览。 */
   private startStroke(ev: PointerEvent): void {
+    this.nodeEffects.clear();
     this.endStroke(false);
     this.suppressMenuUntil = 0;
     if (!this.doc || !this.layout || !this.opts.editable || this.locked || this.recite) {
@@ -11879,26 +11890,55 @@ export class MindMapCanvas {
       const node = this.nodeById.get(id);
       return node ? [node] : [];
     });
-    if (stroke.action === StrokeAction.Delete) {
+    const deleting = stroke.action === StrokeAction.Delete;
+    const origins = visibleSubtreeOrigins(
+      deleting ? nodes : nodes.filter((node) => !node.folded),
+      deleting,
+    );
+    const snapshots = this.nodeEffects.capture(
+      [...origins.keys()].flatMap((id) => {
+        const element = this.els.get(id);
+        return element ? [{ id, element }] : [];
+      }),
+    );
+    const previous = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot.rect]));
+    if (deleting) {
       this.selected = new Set(nodes);
       this.primary = nodes[0] ?? null;
       this.deleteSelected();
-      return;
-    }
-    toggleSubtreeFolds(nodes);
-    if (this.primary) {
-      let visible = this.primary;
-      for (let parent = visible.parent; parent; parent = parent.parent) {
-        if (parent.folded) {
-          visible = parent;
+    } else {
+      toggleSubtreeFolds(nodes);
+      if (this.primary) {
+        let visible = this.primary;
+        for (let parent = visible.parent; parent; parent = parent.parent) {
+          if (parent.folded) {
+            visible = parent;
+          }
+        }
+        if (visible !== this.primary) {
+          this.select(visible);
         }
       }
-      if (visible !== this.primary) {
-        this.select(visible);
-      }
+      this.render();
+      this.notify();
     }
-    this.render();
-    this.notify();
+    // 文档操作已完成；覆盖层只播放旧视觉快照，绝不延迟保存或再修改树。
+    const effects = new Map<string, NodeEffect>();
+    for (const snapshot of snapshots) {
+      const originId = origins.get(snapshot.id)!;
+      const origin = this.nodeById.get(originId);
+      const liveRect = origin ? this.screenRectOf(origin) : null;
+      const r = liveRect
+        ? { x: liveRect.x, y: liveRect.y, w: liveRect.width, h: liveRect.height }
+        : (previous.get(originId) ?? snapshot.rect);
+      effects.set(snapshot.id, {
+        kind:
+          deleting && stroke.ids.has(snapshot.id) ? NodeEffectKind.Slice : NodeEffectKind.Collapse,
+        destination: { x: r.x + r.w / 2, y: r.y + r.h / 2 },
+        cut: stroke.cuts.get(snapshot.id),
+      });
+    }
+    this.nodeEffects.play(snapshots, effects);
   }
 
   private cancelTouchPress(): void {

@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 export const COMPONENT_BEGIN = "/* === component styles begin (scripts/build-styles.mjs) === */";
 export const COMPONENT_END = "/* === component styles end === */";
 const root = new URL("../", import.meta.url);
-const parts = ["src/ui/node-editor/annotation.css", "src/ui/formatting/text-style.css"];
+const parts = [
+  "src/ui/node-editor/annotation.css",
+  "src/ui/formatting/text-style.css",
+  "src/ui/stroke/node-effects.css",
+];
 
 /** 只替换组件托管段，保留根样式与同步的第三方表格 CSS 原文。 */
 export function composeStyles(base, components) {

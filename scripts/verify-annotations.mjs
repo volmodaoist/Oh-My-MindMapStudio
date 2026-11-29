@@ -52,7 +52,14 @@ try {
     ) {
       throw Error("Title editing removed/replaced the existing annotation");
     }
-    __annotationView.canvas.commitEdit(true);
+    const c = __annotationView.canvas;
+    c.nodeEditor.setText("Draft title", 0);
+    c.editAnnotation(c.editing);
+    if (!c.nodeEditor.hasAnnotation || c.nodeEditor.text !== "Draft title") {
+      throw Error("Title and annotation did not share the inline editor");
+    }
+    c.nodeEditor.activeEditor.setText("Draft annotation", 0);
+    c.commitEdit(true);
   });
   const badge = host.page.locator(".mm-annotation-text").first();
   if ((await badge.innerText()) !== "Independent annotation") {
@@ -140,6 +147,7 @@ try {
     return {
       hoverZeroWrite: true,
       titleAnnotationStable: true,
+      bothInlineEditable: true,
       bodyIndependent: true,
       bodyFootnotes: true,
       sharedUndoRedo: true,

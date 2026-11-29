@@ -121,6 +121,90 @@ try {
     );
     await host.page.screenshot({ path: "/tmp/mindmap-parent-button.png" });
     console.log(JSON.stringify({ mode, ...report, rootDisabled: true, errors }));
+  } else if (mode === "effects") {
+    const stroke = async (index, deleting = false) => {
+      const r = await host.page.evaluate((index) => {
+        const c = __uiView.canvas;
+        const node = c.doc.root.children[index];
+        const r = c.els.get(node.id).getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      }, index);
+      if (deleting) {
+        await host.page.keyboard.down("Meta");
+      }
+      await host.page.mouse.move(r.x - 10, r.y + r.h / 2);
+      await host.page.mouse.down({ button: "right" });
+      await host.page.mouse.move(r.x + r.w + 10, r.y + r.h / 2, { steps: 6 });
+      await host.page.mouse.up({ button: "right" });
+      if (deleting) {
+        await host.page.keyboard.up("Meta");
+      }
+    };
+    const pause = () =>
+      host.page.evaluate(() => {
+        const layer = document.querySelector(".mm-stroke-effects");
+        for (const animation of layer.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = Number(animation.effect.getTiming().duration) / 2;
+        }
+      });
+    await stroke(0);
+    await host.page.waitForFunction(() =>
+      document.querySelector('.mm-stroke-piece[data-effect="collapse"]'),
+    );
+    await pause();
+    await host.page.screenshot({ path: "/tmp/mindmap-collapse-effect.png" });
+    await host.page.evaluate(async () => {
+      if (!__uiView.canvas.doc.root.children[0].folded) {
+        throw new Error("Animation delayed the fold operation");
+      }
+      await __uiView.save();
+      if (!(await app.vault.read(__uiView.file)).includes("fold:1")) {
+        throw new Error("Fold animation did not persist");
+      }
+      __uiView.undo();
+      await __uiView.save();
+      if (document.querySelector(".mm-stroke-effects")) {
+        throw new Error("Undo retained stale animation snapshots");
+      }
+    });
+    await stroke(1, true);
+    await host.page.waitForFunction(
+      () => document.querySelectorAll('.mm-stroke-piece[data-effect="slice"]').length === 2,
+    );
+    await pause();
+    await host.page.screenshot({ path: "/tmp/mindmap-delete-effect.png" });
+    const report = await host.page.evaluate(async (source) => {
+      const pieces = [...document.querySelectorAll('.mm-stroke-piece[data-effect="slice"]')];
+      if (!pieces.every((piece) => piece.style.clipPath.startsWith("polygon("))) {
+        throw new Error("Delete animation did not cut the node");
+      }
+      if (__uiView.canvas.doc.root.children.some((node) => node.text === "Other")) {
+        throw new Error("Animation delayed the delete operation");
+      }
+      await __uiView.save();
+      if ((await app.vault.read(__uiView.file)).includes("## Other")) {
+        throw new Error("Delete animation did not persist");
+      }
+      __uiView.undo();
+      await __uiView.save();
+      if ((await app.vault.read(__uiView.file)) !== source) {
+        throw new Error("Animated operations did not preserve undo");
+      }
+      return { collapse: true, slice: true, immediateSave: true, undoCleanup: true };
+    }, source);
+    await host.page.emulateMedia({ reducedMotion: "reduce" });
+    await stroke(0);
+    await host.page.evaluate(() => {
+      if (
+        document.querySelector(".mm-stroke-effects") ||
+        !__uiView.canvas.doc.root.children[0].folded
+      ) {
+        throw new Error("Reduced-motion preference changed document behavior");
+      }
+      __uiView.undo();
+    });
+    console.log(JSON.stringify({ mode, ...report, reducedMotion: true, errors }));
   } else {
     throw new Error("Unknown UI regression mode: " + mode);
   }
