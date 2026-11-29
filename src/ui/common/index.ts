@@ -27,3 +27,5 @@ export { paintSelection } from "./selection";
 export { HoverPreview } from "./hover-preview";
 export { colorLabel } from "./color-label";
 export { markerGroups } from "./marker-groups";
+export { TextStyleChannel, createTextStyleControl, createTextStylePalette } from "./text-style";
+export type { TextStyleControlOptions, TextStylePaletteOptions } from "./text-style";

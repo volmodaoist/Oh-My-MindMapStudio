@@ -228,6 +228,7 @@
       - [marker-groups.ts](../src/ui/common/marker-groups.ts)
       - [register-icons.ts](../src/ui/common/register-icons.ts)
       - [selection.ts](../src/ui/common/selection.ts)
+      - [text-style.ts](../src/ui/common/text-style.ts)
     - `markdown-editor/`
       - [index.ts](../src/ui/markdown-editor/index.ts)
       - [note-colors-core.ts](../src/ui/markdown-editor/note-colors-core.ts)
@@ -411,13 +412,13 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2147 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2153 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15559 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15584 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |
