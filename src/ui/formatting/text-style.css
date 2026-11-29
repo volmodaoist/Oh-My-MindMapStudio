@@ -1,0 +1,73 @@
+/* A shared color entry keeps foreground and text highlight in one compact menu. */
+.mm-text-style-control .mm-color-split-face {
+  padding: 0 3px;
+  border-radius: 2px;
+}
+.mm-text-style-palette {
+  width: 254px;
+  max-width: calc(100vw - 24px);
+  max-height: min(420px, calc(100vh - 48px));
+  overflow-y: auto;
+}
+.mm-text-style-palette section + section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.mm-text-style-heading {
+  margin-bottom: 7px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.mm-text-style-colors {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+.mm-text-style-colors .mm-palette-swatch {
+  width: 100%;
+  height: 20px;
+}
+.mm-text-style-palette button.mm-text-color-sample {
+  text-align: center;
+  font-weight: 500;
+  line-height: 18px;
+  background: var(--background-primary);
+}
+.mm-text-style-palette button.mm-text-style-more {
+  all: unset;
+  display: inline-block;
+  margin-top: 7px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.mm-text-style-palette button.mm-text-style-more:hover {
+  color: var(--text-normal);
+}
+.mm-text-style-palette button:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.mm-text-style-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mm-text-style-options {
+  display: flex;
+  gap: 4px;
+}
+.mm-text-style-options .mm-palette-swatch {
+  width: 20px;
+  height: 20px;
+}
+.mm-text-style-colors.is-scale {
+  grid-template-rows: repeat(3, 20px);
+}

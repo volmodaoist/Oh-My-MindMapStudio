@@ -1,31 +1,18 @@
 .DEFAULT_GOAL := help
-.PHONY: help dev build test test-watch lint check install
-
+.PHONY: help dev build test lint check install
 vault ?= ~/Nutstore Files/我的坚果云/云笔记
-
-# Pass the raw path through the environment rather than shell interpolation.
 export MINDMAP_STUDIO_VAULT := $(value vault)
-
 help:
-	@node scripts/install.mjs --help
-
+	@node scripts/install-vault.mjs --help
 dev:
-	npm run dev
-
+	pnpm run dev
 build:
-	npm run build
-
+	pnpm run build
 test:
-	npm test
-
-test-watch:
-	npm run test:watch
-
+	pnpm test
 lint:
-	npm run lint
-
+	pnpm run lint
 check:
-	npm run check:gates
-
+	pnpm run check:gates
 install:
-	node scripts/install.mjs
+	node scripts/install-vault.mjs
