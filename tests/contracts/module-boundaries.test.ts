@@ -69,6 +69,9 @@ test("纯文档和 Markdown 编辑逻辑入口不间接加载 Obsidian 组件", 
   const result = await esbuild.build({
     entryPoints: [
       "src/domain/document/index.ts",
+      "src/openapi/index.ts",
+      "src/engine/geometry/index.ts",
+      "src/services/document/index.ts",
       "src/markdown/index.ts",
       "src/ui/markdown-editor/index.ts",
     ],
