@@ -21,6 +21,12 @@ test("没存过：就是默认清单，可选按钮默认不显示", () => {
   assert.ok(sameAsDefault(l, NODEBAR_DEFAULT));
 });
 
+test("文字与背景颜色只占一个工具栏配置项", () => {
+  const items = mergeLayout(["highlight", "textColor"], NODEBAR_DEFAULT);
+  assert.equal(items.filter((item) => item.id === "textColor").length, 1);
+  assert(!items.some((item) => item.id === "highlight"));
+});
+
 test("手机上默认多开「插入图片或视频」（#40），顺序和电脑一样；电脑上存的清单（没有这个按钮）到手机上也是开着的", () => {
   const m = mergeLayout(undefined, nodebarDefault(true));
   assert.deepEqual(

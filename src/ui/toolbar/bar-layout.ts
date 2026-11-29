@@ -12,7 +12,6 @@ export interface BarItem {
 export const NODEBAR_DEFAULT = [
   "colors",
   "textColor",
-  "highlight",
   "child",
   "sibling",
   "marker",

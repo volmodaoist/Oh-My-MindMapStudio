@@ -1,3 +1,4 @@
+import { createTextStyleControl, createTextStylePalette } from "@/src/ui/common";
 import { markerGroups } from "@/src/ui/common";
 import { toolIcon } from "@/src/ui/toolbar";
 import { colorLabel } from "@/src/ui/common";
@@ -98,7 +99,6 @@ import type { LiveNoteEditor, LiveNoteEditorOptions } from "@/src/ui/note-editor
 import {
   type ColorKind,
   type ColorMemory,
-  createColorSplit,
   createPalette,
   paintColor,
   refreshColorSplit,
@@ -1935,6 +1935,7 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.closeColorPalette();
     this.endStroke(false);
     this.footnotePreview.dispose();
     this.annotationEditor.close();
@@ -6633,30 +6634,19 @@ export class MindMapCanvas {
       });
       tools.set(id, b);
     };
-    // 文字颜色、荧光笔：左半边套用上次的颜色（作用于整个节点的文字），▾ 打开色板；和格式栏里的一样
-    const split = (id: string, kind: "text" | "bg") => {
-      const el = createColorSplit({
-        doc: this.el.ownerDocument,
-        cls: kind === "text" ? "is-text-color" : "is-highlighter",
-        title: kind === "text" ? t("bar.textColor") : t("bar.highlight"),
-        caretTitle: kind === "text" ? t("palette.textMore") : t("palette.bgMore"),
-        face: (f) => (kind === "text" ? (f.textContent = "A") : f.append(this.icon("highlighter"))),
-        current: () => this.currentColor(kind),
-        paintBar: (b, c) => paintColor(b, c, kind),
-        tip: (b, text) => this.tip(b, text),
-        onApply: () => {
-          const c = this.currentColor(kind);
-          if (c) {
-            this.formatText(colorFormat(kind, c));
-          }
-        },
-        onOpen: (anchor) => this.toggleColorPalette(kind, anchor),
-      });
-      el.dataset.tool = id;
-      tools.set(id, el);
-    };
-    split("textColor", "text");
-    split("highlight", "bg");
+    const textStyle = createTextStyleControl(this.el.ownerDocument, {
+      current: (channel) => this.currentColor(channel),
+      tip: (button, text) => this.tip(button, text),
+      onApply: () => {
+        const color = this.currentColor("text");
+        if (color) {
+          this.formatText(colorFormat("text", color));
+        }
+      },
+      onOpen: (anchor) => this.toggleTextStylePalette(anchor),
+    });
+    textStyle.dataset.tool = "textColor";
+    tools.set("textColor", textStyle);
     tool("child", "child", t("canvas.addChildTip", { key: "Tab" }), () =>
       this.addChildToSelected(),
     );
@@ -11561,6 +11551,46 @@ export class MindMapCanvas {
   }
 
   private textColorMenu: HTMLElement | null = null;
+  private colorMenuCleanup: (() => void) | null = null;
+
+  private closeColorPalette(): void {
+    this.colorMenuCleanup?.();
+    this.colorMenuCleanup = null;
+    this.textColorMenu?.remove();
+    this.textColorMenu = null;
+  }
+
+  /** 节点格式共用入口；两种颜色仍各自提交原有格式操作。 */
+  private toggleTextStylePalette(anchor: HTMLElement): void {
+    const wasOpen = this.textColorMenu?.dataset.kind === "style";
+    this.closeColorPalette();
+    if (wasOpen) {
+      return;
+    }
+    const memory = this.colorMemory();
+    const panel = createTextStylePalette(this.el.ownerDocument, {
+      textColors: this.opts.textColors?.() ?? [],
+      highlightColors: this.opts.highlightColors?.() ?? [],
+      memory,
+      tip: (button, text) => this.tip(button, text),
+      onClose: () => this.closeColorPalette(),
+      onPick: (channel, color) => {
+        this.closeColorPalette();
+        if (color !== null) {
+          memory.remember(channel, color);
+        }
+        this.formatText(colorFormat(channel, color));
+        refreshColorSplit(anchor);
+      },
+      onMore: (channel) => this.toggleColorPalette(channel, anchor),
+    });
+    panel.dataset.kind = "style";
+    panel.classList.add("mm-node-palette");
+    this.el.append(panel);
+    this.placeAtAnchor(panel, anchor);
+    this.textColorMenu = panel;
+    this.colorMenuCleanup = this.dismissOnOutside(panel, () => this.closeColorPalette());
+  }
 
   /** 选中节点的整段文字现在是什么颜色：都一样就返回它，没颜色返回 ""，不一样返回 null */
   private wholeTextColor(): string | null {
@@ -11609,8 +11639,7 @@ export class MindMapCanvas {
   /** 选中节点时的色板：文字颜色、荧光笔作用于整个节点的文字，节点颜色改节点的颜色 */
   private toggleColorPalette(kind: ColorKind, anchor: HTMLElement): void {
     const was = this.textColorMenu?.dataset.kind;
-    this.textColorMenu?.remove();
-    this.textColorMenu = null;
+    this.closeColorPalette();
     if (was === kind || !this.opts.editable || !this.selected.size) {
       return;
     }
@@ -11619,11 +11648,7 @@ export class MindMapCanvas {
       kind === "node"
         ? this.nodeColors()
         : ((kind === "text" ? this.opts.textColors?.() : this.opts.highlightColors?.()) ?? []);
-    const close = () => {
-      this.textColorMenu?.remove();
-      this.textColorMenu = null;
-      cleanup();
-    };
+    const close = () => this.closeColorPalette();
     const pick = (c: string | null) => {
       close();
       if (c !== null) {
@@ -11672,7 +11697,7 @@ export class MindMapCanvas {
     const above = r.top - host.top - pal.offsetHeight - 6;
     pal.style.left = `${Math.round(left)}px`;
     pal.style.top = `${Math.round(above >= 4 ? above : r.bottom - host.top + 6)}px`;
-    const cleanup = this.dismissOnOutside(pal, close);
+    this.colorMenuCleanup = this.dismissOnOutside(pal, close);
     this.textColorMenu = pal;
   }
 
