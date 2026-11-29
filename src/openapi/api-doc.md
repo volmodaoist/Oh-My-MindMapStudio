@@ -5,7 +5,7 @@
 在插件已启用后，通过当前窗口的 Document 同步获取契约。未启用时 `request.api` 为空；不需要读取插件主类或 Canvas。
 
 ```ts
-import type { MindmapApiRequest } from "./openapi";
+import type { MindmapApiRequest } from "./mindmap-api";
 
 const request: MindmapApiRequest = {};
 document.dispatchEvent(
@@ -17,7 +17,8 @@ if (!api || api.version !== "1.0.0") {
 }
 ```
 
-- 类型入口：`src/openapi/index.ts`。
+- 构建生成 `dist/mindmap-api.d.ts`，可复制到接入插件并使用 `import type`，无需配置本项目的 `@/` 别名。
+- 类型从 `src/openapi` 与真实文档模型自动提取，内部后端和注册表实现不进入声明。
 - API 在主窗口和 Obsidian 弹出窗口均可发现，插件卸载后旧 API 拒绝调用。
 - 文件路径相对 vault 根目录；本版只处理 Markdown。
 
@@ -80,7 +81,7 @@ const unregister = api.registerRenderer({
 
 ## 错误码
 
-使用 `error.code` 判断，消息用于展示。
+使用 `error.code === api.errorCodes.Conflict` 等枚举值判断，消息用于展示。
 
 - `disposed`：导图插件已卸载。
 - `not-found` / `unsupported-file`：文件不存在或不是 Markdown。
