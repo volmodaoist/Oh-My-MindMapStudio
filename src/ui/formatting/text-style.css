@@ -53,3 +53,21 @@
   outline: 2px solid var(--interactive-accent);
   outline-offset: 2px;
 }
+
+.mm-text-style-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mm-text-style-options {
+  display: flex;
+  gap: 4px;
+}
+.mm-text-style-options .mm-palette-swatch {
+  width: 20px;
+  height: 20px;
+}
+.mm-text-style-colors.is-scale {
+  grid-template-rows: repeat(3, 20px);
+}

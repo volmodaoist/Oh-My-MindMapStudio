@@ -7,6 +7,11 @@ import {
   type ColorMemory,
 } from "./color-palette";
 
+/** 背景色按行排列；每列保持一个色相，依次为浅色、常用色和深色。 */
+export const BACKGROUND_PALETTE_ROWS: readonly (readonly string[])[] = [0, 3, 5].map((level) =>
+  PALETTE_GRID.map((column) => column[level]),
+);
+
 /** 共用入口中的两种独立格式；背景高亮不改变节点填充颜色。 */
 export enum TextStyleChannel {
   Text = "text",
@@ -48,7 +53,6 @@ export function createTextStyleControl(
 
 export interface TextStylePaletteOptions {
   textColors: readonly string[];
-  highlightColors: readonly string[];
   memory: ColorMemory;
   onPick(channel: TextStyleChannel, color: string | null): void;
   /** 更多色阶、透明度和原生取色继续交给已有调色板。 */
@@ -88,12 +92,13 @@ export function createTextStylePalette(
     );
     const row = doc.createElement("div");
     row.className = "mm-text-style-colors";
-    const swatch = (color: string | null) => {
+    const swatch = (color: string | null, target = row) => {
       const button = doc.createElement("button");
       button.type = "button";
       button.className = "mm-palette-swatch";
       const title =
-        color ?? t(channel === TextStyleChannel.Text ? "palette.noText" : "palette.noHighlight");
+        (color === THEME_HIGHLIGHT ? t("palette.themeHighlight") : color) ??
+        t(channel === TextStyleChannel.Text ? "palette.noText" : "palette.noHighlight");
       button.setAttribute("aria-label", title);
       button.dataset.color = color ?? "";
       options.tip(button, title);
@@ -109,20 +114,24 @@ export function createTextStylePalette(
         event.stopPropagation();
         options.onPick(channel, color);
       });
-      row.append(button);
+      target.append(button);
     };
-    swatch(null);
-    const common = channel === TextStyleChannel.Text ? options.textColors : options.highlightColors;
-    const grid =
-      channel === TextStyleChannel.Background
-        ? PALETTE_GRID.flatMap((column) => [column[0], column[3]])
-        : [];
-    const values = [...new Set([...common, ...options.memory.recent(channel), ...grid])];
-    if (channel === TextStyleChannel.Background && !values.includes(THEME_HIGHLIGHT)) {
-      values.unshift(THEME_HIGHLIGHT);
-    }
-    for (const color of values) {
-      swatch(color);
+    if (channel === TextStyleChannel.Background) {
+      const controls = doc.createElement("div");
+      controls.className = "mm-text-style-options";
+      swatch(null, controls);
+      swatch(THEME_HIGHLIGHT, controls);
+      heading.append(controls);
+      row.classList.add("is-scale");
+      for (const color of BACKGROUND_PALETTE_ROWS.flat()) {
+        swatch(color);
+      }
+    } else {
+      swatch(null);
+      const values = [...new Set([...options.textColors, ...options.memory.recent(channel)])];
+      for (const color of values) {
+        swatch(color);
+      }
     }
     const more = doc.createElement("button");
     more.type = "button";

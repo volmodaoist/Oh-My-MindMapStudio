@@ -444,6 +444,8 @@
   - `ui/`
     - `feedback/`
       - [selection.test.ts](../tests/ui/feedback/selection.test.ts)
+    - `formatting/`
+      - [text-style.test.ts](../tests/ui/formatting/text-style.test.ts)
     - `markdown-editor/`
       - [note-colors.test.ts](../tests/ui/markdown-editor/note-colors.test.ts)
       - [note-format-bar.test.ts](../tests/ui/markdown-editor/note-format-bar.test.ts)
@@ -474,7 +476,7 @@
 | `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15592 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15591 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |
