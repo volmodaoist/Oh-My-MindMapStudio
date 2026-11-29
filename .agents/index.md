@@ -204,9 +204,15 @@
       - [documents.ts](../src/platform/openapi/documents.ts)
       - [index.ts](../src/platform/openapi/index.ts)
     - `rendering/`
+      - [code-tab.ts](../src/platform/rendering/code-tab.ts)
       - [content-renderer.ts](../src/platform/rendering/content-renderer.ts)
+      - [controls.ts](../src/platform/rendering/controls.ts)
+      - [edits.ts](../src/platform/rendering/edits.ts)
+      - [extension.ts](../src/platform/rendering/extension.ts)
       - [index.ts](../src/platform/rendering/index.ts)
       - [model.ts](../src/platform/rendering/model.ts)
+      - [parts.ts](../src/platform/rendering/parts.ts)
+      - [tikz.ts](../src/platform/rendering/tikz.ts)
     - `state/`
       - [index.ts](../src/platform/state/index.ts)
       - [model.ts](../src/platform/state/model.ts)
@@ -419,6 +425,10 @@
   - `platform/`
     - `files/`
       - [attachment-cleanup.test.ts](../tests/platform/files/attachment-cleanup.test.ts)
+    - `rendering/`
+      - [edits.test.ts](../tests/platform/rendering/edits.test.ts)
+      - [extension.test.ts](../tests/platform/rendering/extension.test.ts)
+      - [parts.test.ts](../tests/platform/rendering/parts.test.ts)
     - `state/`
       - [state.test.ts](../tests/platform/state/state.test.ts)
   - `services/`
@@ -475,7 +485,6 @@
 | `src/main.ts` | 4366 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 411 | 上游导入存量；分期收敛 |
-| `src/platform/rendering/content-renderer.ts` | 365 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 398 | 上游导入存量；分期收敛 |
 | `src/table/core/format.ts` | 524 | 上游导入存量；分期收敛 |
