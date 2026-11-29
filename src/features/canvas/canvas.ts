@@ -13,7 +13,7 @@ import { centerTarget } from "./view-center";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
-import { indexFootnotes, footnoteHoverText, type IndexedFootnote } from "@/src/engine/content";
+import { indexFootnotes, footnoteHoverText, type IndexedFootnote } from "@/src/markdown/mapping";
 import type { ContentTarget, ContentPresentation } from "@/src/platform/rendering";
 import { footnoteReferences } from "@/src/markdown/syntax";
 import { AnnotationEditor } from "@/src/ui/annotations";

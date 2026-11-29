@@ -1,5 +1,5 @@
 import type { MarkdownDocument } from "@/src/domain/document";
-import { documentToCanvas } from "@/src/engine/nodes";
+import { documentToCanvas } from "@/src/markdown/projection";
 import { preserveFormat } from "@/src/markdown/merge";
 import { parseDocument } from "@/src/markdown/parse/document-parse";
 import { serializeMarkdown } from "./md-serialize";

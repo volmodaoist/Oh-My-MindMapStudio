@@ -1,5 +1,6 @@
 import type { MarkdownDocument } from "@/src/domain/document";
-import { documentFromCanvas, documentToCanvas, type MindDoc } from "@/src/engine/nodes";
+import { type MindDoc } from "@/src/engine/nodes";
+import { documentFromCanvas, documentToCanvas } from "@/src/markdown/projection";
 import type { ParseOptions } from "./options";
 import { parseOutline } from "./md-parse";
 export function parseDocument(source: string, options: ParseOptions = {}): MarkdownDocument {

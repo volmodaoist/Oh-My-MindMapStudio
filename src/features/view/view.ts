@@ -35,13 +35,8 @@ import {
   setFrontmatterValue,
   strippedMarkerRenames,
 } from "@/src/markdown";
-import {
-  pathOf,
-  walk,
-  type MindDoc,
-  documentToCanvas,
-  documentFromCanvas,
-} from "@/src/engine/nodes";
+import { pathOf, walk, type MindDoc } from "@/src/engine/nodes";
+import { documentToCanvas, documentFromCanvas } from "@/src/markdown/projection";
 import type { EdgeOptions, ThemeId } from "@/src/ui/themes";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
 import type MindMapPlugin from "@/src/main";

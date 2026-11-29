@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createNode } from "@/src/engine/nodes";
 import {
   attributesFromCanvas,
-  createNode,
   documentFromCanvas,
   nodeFromCanvas,
   nodeToCanvas,
-} from "@/src/engine/nodes";
+} from "@/src/markdown/projection";
 
 test("画布原文投影为 text/source/attrs，显示文本不会覆盖双链", () => {
   const node = createNode({

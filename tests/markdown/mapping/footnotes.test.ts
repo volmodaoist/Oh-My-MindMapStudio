@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
 import { createNode } from "@/src/engine/nodes";
 import { DEFAULT_STYLE } from "@/src/markdown/syntax";
-import { indexFootnotes, footnoteHoverText } from "@/src/engine/content";
+import { indexFootnotes, footnoteHoverText } from "@/src/markdown/mapping";
 
 test("多树脚注按引用次序编号，首个定义生效，索引不改写文档", () => {
   const source =

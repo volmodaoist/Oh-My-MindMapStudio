@@ -1,12 +1,5 @@
 /** 画布节点能力的具名出口；文档模型另由 domain/document 提供。 */
 export {
-  attributesFromCanvas,
-  nodeFromCanvas,
-  nodeToCanvas,
-  documentFromCanvas,
-  documentToCanvas,
-} from "./document-projection";
-export {
   BRANCH_LAYOUTS,
   isBranchLayout,
   NODE_MIN_WIDTH,

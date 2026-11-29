@@ -24,12 +24,31 @@ test("源码和测试清单完整登记，测试能力目录与 src 对齐", () 
   }
 });
 
-test("画布投影仅从节点能力入口导出，原平铺模型已移除", () => {
+test("引擎节点入口不再导出 Markdown 投影，原平铺模型已移除", () => {
   assert(!existsSync("src/model.ts"));
   const entry = readFileSync("src/engine/nodes/index.ts", "utf8");
   assert(entry.includes("createNode"));
   assert(entry.includes("MindNode"));
   assert(!entry.includes("export *"));
+  assert(!entry.includes("document-projection"));
+  assert(existsSync("src/markdown/projection/index.ts"));
+});
+
+test("引擎不得反向依赖 Markdown、会话或 UI", () => {
+  for (const name of readdirSync("src/engine", { recursive: true }) as string[]) {
+    if (!name.endsWith(".ts")) {
+      continue;
+    }
+    const file = join("src/engine", name);
+    const source = readFileSync(file, "utf8");
+    const imports = source.matchAll(/(?:from\s*|import\s*\(\s*)["'](@\/src\/[^"']+)["']/g);
+    for (const match of imports) {
+      assert(
+        !/^@\/src\/(markdown|services|features|platform|ui)(?:\/|$)/.test(match[1]),
+        `${file} 反向依赖 ${match[1]}`,
+      );
+    }
+  }
 });
 
 test("组合根之外的源码与测试不再平铺", () => {

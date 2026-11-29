@@ -2,15 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDocument, serializeDocument } from "@/src/markdown";
 import { documentRoots } from "@/src/domain/document";
-import {
-  addTree,
-  documentFromCanvas,
-  documentToCanvas,
-  ensureForest,
-  moveNode,
-  removeNode,
-  sceneRoots,
-} from "@/src/engine/nodes";
+import { addTree, ensureForest, moveNode, removeNode, sceneRoots } from "@/src/engine/nodes";
+import { documentFromCanvas, documentToCanvas } from "@/src/markdown/projection";
 import { DEFAULT_LAYOUT, layoutMap } from "@/src/engine/layout";
 
 const scene = (text: string) => documentToCanvas(parseDocument(text), true);
