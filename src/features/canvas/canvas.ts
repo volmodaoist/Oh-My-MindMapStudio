@@ -14,7 +14,6 @@ import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
 import { indexFootnotes, footnoteHoverText, type IndexedFootnote } from "@/src/markdown/mapping";
 import type { ContentTarget, ContentPresentation } from "@/src/platform/rendering";
 import { footnoteReferences } from "@/src/markdown/syntax";
-import { AnnotationEditor } from "@/src/ui/annotations";
 import { paintSelection, HoverPreview } from "@/src/ui/common";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
@@ -914,7 +913,6 @@ export class MindMapCanvas {
   private nodeById = new Map<string, MindNode>();
   private footnotes = new Map<string, IndexedFootnote>();
   private footnotePreview: HoverPreview;
-  private annotationEditor: AnnotationEditor;
   /** 正在拖右下角改大小的那条备注：松手前还没记进 cardState，重新布局时按它来，不然会被改回旧尺寸、一闪一闪 */
   private cardDrag: { id: string; size: NoteCardState } | null = null;
 
@@ -1064,7 +1062,6 @@ export class MindMapCanvas {
       },
       (body) => this.releaseNoteTables(body),
     );
-    this.annotationEditor = new AnnotationEditor(this.el);
     this.stroke = new StrokeGesture({
       createTrail: (action) => new StrokeTrail(this.el, action),
       preview: (id, action, active) =>
@@ -1938,7 +1935,6 @@ export class MindMapCanvas {
     this.closeColorPalette();
     this.endStroke(false);
     this.footnotePreview.dispose();
-    this.annotationEditor.close();
     for (const editor of this.auxiliaryEdits.keys()) {
       editor.destroy();
     }
@@ -2489,16 +2485,26 @@ export class MindMapCanvas {
           const note = label.createDiv({ cls: "mm-annotation-text" });
           note.setAttribute("role", "note");
           note.tabIndex = 0;
-          note.setAttribute("aria-label", t("annotation.view"));
+          note.setAttribute(
+            "aria-label",
+            t(
+              this.opts.editable && !this.locked && !this.recite
+                ? "annotation.edit"
+                : "annotation.view",
+            ),
+          );
           for (const line of node.annotation.split("\n")) {
             renderInline(note.createDiv(), line || "\u200b", this.summaryInlineOptions());
           }
-          for (const type of ["pointerdown", "pointerup", "click"]) {
+          for (const type of ["pointerdown", "pointerup"]) {
             note.addEventListener(type, (event) => event.stopPropagation());
           }
-          note.addEventListener("dblclick", (event) => {
+          note.addEventListener("click", (event) => {
             event.stopPropagation();
-            this.editAnnotation(live());
+            // 批注里的链接保留打开行为，其余文字点击后原地编辑。
+            if (!(event.target as HTMLElement).closest("a, button, input")) {
+              this.editAnnotation(live());
+            }
           });
           note.addEventListener("keydown", (event) => {
             event.stopPropagation();
@@ -13482,16 +13488,17 @@ export class MindMapCanvas {
     this.notify();
   }
 
-  /** Annotation writes use the same notify/session pipeline as node edits, independently of body cards. */
+  /** 点击批注直接复用节点编辑会话；标题与批注各有草稿，共用提交和撤销。 */
   editAnnotation(node: MindNode): void {
     if (!this.opts.editable || this.locked || this.recite) {
       return;
     }
     this.closePopover();
     this.footnotePreview.dispose();
-    this.annotationEditor.open(node.annotation ?? "", (expected, next) =>
-      this.saveAnnotation(node.id, expected, next),
-    );
+    if (this.editing?.id !== node.id) {
+      this.startEdit(node);
+    }
+    this.nodeEditor?.enterAnnotation();
   }
 
   private saveAnnotation(uid: string, expected: string, next: string): void {

@@ -5788,40 +5788,6 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   user-select: text;
 }
 
-.mm-annotation-editor {
-  position: absolute;
-  z-index: 40;
-  max-width: min(420px, calc(100% - 16px));
-  padding: 12px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-  background: var(--background-primary);
-  color: var(--text-normal);
-  box-shadow: var(--shadow-s);
-  overflow: auto;
-}
-
-.mm-annotation-editor {
-  top: 16px;
-  right: 16px;
-  width: 360px;
-}
-
-.mm-annotation-editor textarea {
-  display: block;
-  width: 100%;
-  min-height: 120px;
-  margin-top: 8px;
-  resize: vertical;
-}
-
-.mm-annotation-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-}
-
 /* Explicit annotations remain visible and take part in the node's normal size measurement. */
 .mm-annotation-text {
   margin-top: 6px;

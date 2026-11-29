@@ -15,7 +15,7 @@ const lines = [
   "  - [编辑器设计](../docs/plans/mindmap-editor-redesign.md)",
   "  - [H1 多树方案](../docs/plans/h1-forest.md)",
   "- `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。",
-  "- 运行时画布投影归 engine；持久文档归 domain/document。",
+  "- 运行时节点与布局归 engine；持久文档归 domain/document；Markdown 与画布转换归 markdown/projection。",
   "- `index.ts` 暴露稳定能力；依赖宿主的视图、弹窗和注册函数使用明确入口，避免纯逻辑导入宿主组件。",
   "- 同步的第三方表格内部保留原始相对路径；同步脚本为共享文件转换项目入口。",
   "",
