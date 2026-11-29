@@ -3764,7 +3764,7 @@ export default class MindMapPlugin extends Plugin {
     hoverParent?: HoverParent,
     opts: { mapPreview?: boolean } = {},
   ): CanvasHost {
-    const content = new ContentRenderer(this.app, component, sourcePath);
+    const content = new ContentRenderer(this.app, component, sourcePath, this.renderers);
     return {
       prepareContent: () => content.prepare(),
       refreshContentContext: () => content.refreshContext(),

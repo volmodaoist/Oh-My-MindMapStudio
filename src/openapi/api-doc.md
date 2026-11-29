@@ -34,7 +34,7 @@ await api.updateMarkdown(
 
 - `open(path)` 临时打开导图，不添加属性、不写 Markdown。
 - `read(path)` 返回 `{ path, markdown, document, readOnly }`，优先读取共享会话草稿。
-  - `document` 沿用 `text / source / attrs` 和 H1 多树模型。
+  - `document` 沿用 `text / source / attrs` 和 H1 多树模型，节点数据位于 `treeBlock.root.data`。
   - 快照与权威文档隔离，可修改快照后调用 `updateDocument(path, document, expected)`。
 - 两种更新都必须传入读取时的 `markdown` 作为 `expected`。
   - 过期基线返回 `conflict`，锁定返回 `read-only`。
@@ -76,7 +76,7 @@ const unregister = api.registerRenderer({
 - `update` 可选；未提供时，正文或上下文变化会重新挂载。
 - `prepare` 可选，供导出前等待异步内容；`dispose` 必须释放事件与组件资源。
 - 注销后恢复已有协议适配或 Obsidian 渲染；已有 CodeTab/TikZ 能力继续保留。
-- 文档 API 和注册表已实现；正文宿主接入注册表仍在下一步重构中。
+- 文档 API、注册表和正文宿主已接通；注册/注销会更新已展开的正文组件。
 
 ## 错误码
 

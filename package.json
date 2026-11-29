@@ -22,7 +22,8 @@
     "bench:canvas": "node scripts/bench-canvas.mjs",
     "lint:fix": "node scripts/format-code.mjs",
     "lint:check": "node scripts/format-code.mjs --check && eslint .",
-    "verify:openapi": "node scripts/verify-openapi.mjs"
+    "verify:openapi": "node scripts/verify-openapi.mjs",
+    "verify:renderers": "node scripts/verify-renderer-api.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",

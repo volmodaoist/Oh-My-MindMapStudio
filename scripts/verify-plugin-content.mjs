@@ -1,3 +1,4 @@
+/** 默认联合回归；--codetab-only 独立验证 CodeTab，明确跳过 TikZ，不将联合结果标绿。 */
 import { launchObsidianHost } from "./obsidian-host.mjs";
 import { mkdir, copyFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -12,14 +13,18 @@ for (const name of ["manifest.json", "styles.css"]) {
 const pluginsDir =
   process.env.MINDMAP_TEST_PLUGINS ||
   "/Users/bytedance/Nutstore Files/我的坚果云/云笔记/.obsidian/plugins";
+const includeTikz = !process.argv.includes("--codetab-only");
 const fixture =
   "# Tabs\n\n````tab\ntab: Short\nShort content\n\ntab: Long\n```shell\necho " +
   "long ".repeat(20) +
-  "\n```\n````\n\n# TikZ\n\n```tikz\n\\begin{document}\n\\begin{tikzpicture}\n\\draw (0,0) circle (1);\n\\end{tikzpicture}\n\\end{document}\n```\n";
+  "\n```\n````\n\n" +
+  (includeTikz
+    ? "# TikZ\n\n```tikz\n\\begin{document}\n\\begin{tikzpicture}\n\\draw (0,0) circle (1);\n\\end{tikzpicture}\n\\end{document}\n```\n"
+    : "# Plain Markdown\n\nA second tree.\n");
 const host = await launchObsidianHost(fixture, [
   { id: "mindmap-studio", path: artifact },
   { id: "obsidian-code-tab", path: join(pluginsDir, "obsidian-code-tab") },
-  { id: "obsidian-tikzjax", path: join(pluginsDir, "obsidian-tikzjax") },
+  ...(includeTikz ? [{ id: "obsidian-tikzjax", path: join(pluginsDir, "obsidian-tikzjax") }] : []),
 ]);
 const errors = [];
 host.page.on("pageerror", (e) => errors.push(String(e)));
@@ -35,7 +40,8 @@ host.page.on("console", (message) => {
   }
 });
 try {
-  await host.page.evaluate(async () => {
+  await host.page.evaluate(async (includeTikz) => {
+    window.__testTikz = includeTikz;
     const win = require("@electron/remote").getCurrentWindow();
     win.show();
     win.focus();
@@ -79,7 +85,7 @@ try {
       active: true,
     });
     window.__contentView = leaf.view;
-  });
+  }, includeTikz);
   await host.page.waitForFunction(() => __contentView.canvas?.layout?.placed?.size === 2);
   await host.page.evaluate(() => {
     const c = __contentView.canvas;
@@ -110,9 +116,11 @@ try {
       width + 5,
     shortWidth,
   );
-  await host.page.waitForFunction(() =>
-    __contentView.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg"),
-  );
+  if (includeTikz) {
+    await host.page.waitForFunction(() =>
+      __contentView.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg"),
+    );
+  }
   await host.page.evaluate(() => __contentView.canvas.setLocked(true));
   await host.page.waitForFunction(() => __currentHandle()?.getSnapshot().readOnly);
   await host.page.evaluate(() => __contentView.canvas.setLocked(false));
@@ -164,7 +172,9 @@ try {
       after: view.data,
       activeTab: h.getSnapshot().activeIndex,
       handleCount: __handles.length,
-      tikz: !!view.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg"),
+      tikz: __testTikz
+        ? !!view.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg")
+        : null,
       notes: c.noteEls.size,
       shortWidth,
       longWidth: c.noteEls.get(c.doc.root.children[0].id)?.clientWidth,
@@ -186,7 +196,8 @@ try {
   console.log("after-undo", JSON.stringify(report));
   await host.page.waitForFunction(
     () =>
-      __contentView.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg") &&
+      (!__testTikz ||
+        __contentView.contentEl.querySelector(".mm-plugin-tikz[data-render-state=ready] svg")) &&
       __contentView.canvas.noteEls.size === 2,
   );
   await host.page.evaluate(() => __currentHandle().startEditing(1));
@@ -231,7 +242,7 @@ try {
       ),
     );
     if (
-      !tikzPaths.length ||
+      (__testTikz && !tikzPaths.length) ||
       !tikzPaths.every((path) => exportedPaths.has(path)) ||
       !text.includes("echo") ||
       bytes < 1000
@@ -242,10 +253,22 @@ try {
   });
   report.exported = exported;
   await host.page.screenshot({ path: "/tmp/gogoga-content-ui.png" });
-  console.log(JSON.stringify({ before, report, errors, directory: host.directory }));
+  console.log(
+    JSON.stringify({
+      before,
+      report,
+      errors,
+      skippedTikz: !includeTikz,
+      directory: host.directory,
+    }),
+  );
   await writeFile(
     "/tmp/gogoga-content-ui.json",
-    JSON.stringify({ before, report, errors, directory: host.directory }, null, 2),
+    JSON.stringify(
+      { before, report, errors, skippedTikz: !includeTikz, directory: host.directory },
+      null,
+      2,
+    ),
   );
   if (errors.length) {
     throw Error(errors.join("\n"));
