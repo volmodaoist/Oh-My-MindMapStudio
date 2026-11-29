@@ -326,6 +326,9 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
       done();
     });
     input.addEventListener("blur", () => (doc.defaultView ?? window).setTimeout(done, 1000));
+    // Chromium 打开颜色窗口时使用已布局的输入框边界；刚插入后需先完成布局。
+    // 否则原生窗口会拿到零坐标，出现在宿主窗口左上角。
+    input.getBoundingClientRect();
     input.click();
   });
   foot.append(left, custom);
