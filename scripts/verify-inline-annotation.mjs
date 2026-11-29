@@ -30,6 +30,27 @@ try {
     app.setting.close();
     const c = __inlineAnnotation.canvas;
     c.userFit();
+    c.startEdit(c.doc.root);
+  });
+  await host.page.keyboard.press("Enter");
+  await host.page.waitForFunction(() => __inlineAnnotation.canvas.nodeEditor?.hasAnnotation);
+  await host.page.evaluate(() => {
+    const editor = __inlineAnnotation.canvas.nodeEditor.activeEditor;
+    const caret = editor.view.coordsAtPos(0);
+    const line = editor.view.contentDOM.querySelector(".cm-line").getBoundingClientRect();
+    if (
+      editor.host.querySelector(".cm-placeholder") ||
+      getComputedStyle(editor.view.contentDOM).textAlign !== "left" ||
+      !caret ||
+      Math.abs(caret.left - line.left) > 2
+    ) {
+      throw Error("Root annotation must be empty with a left-aligned cursor");
+    }
+  });
+  await host.page.screenshot({ path: "/tmp/mindmap-inline-annotation-empty-root.png" });
+  await host.page.keyboard.press("Escape");
+  await host.page.evaluate(() => {
+    const c = __inlineAnnotation.canvas;
     c.startEdit(c.doc.root.children[0]);
   });
   await host.page.keyboard.insertText("真值泄露[^r]");
@@ -37,6 +58,20 @@ try {
   await host.page.waitForFunction(() => {
     const editor = __inlineAnnotation.canvas.nodeEditor;
     return editor?.hasAnnotation && editor.activeEditor !== editor;
+  });
+  await host.page.evaluate(() => {
+    const editor = __inlineAnnotation.canvas.nodeEditor.activeEditor;
+    if (editor.host.querySelector(".cm-placeholder") || editor.text !== "") {
+      throw Error("Empty inline annotation must not show placeholder text");
+    }
+    if (getComputedStyle(editor.view.contentDOM).textAlign !== "left") {
+      throw Error("Annotation cursor must align with the left edge");
+    }
+    const caret = editor.view.coordsAtPos(0);
+    const line = editor.view.contentDOM.querySelector(".cm-line").getBoundingClientRect();
+    if (!caret || Math.abs(caret.left - line.left) > 2) {
+      throw Error("Empty annotation cursor is offset from the line start");
+    }
   });
   await host.page.keyboard.insertText("解决方案：裁剪非必要 Git 上下文。");
   await host.page.keyboard.press("Shift+Enter");
@@ -49,7 +84,9 @@ try {
     note.select(0, 4);
     c.formatText({ kind: "bold" });
     if (!note.savedText.startsWith("**解决方案**") || editor.savedText !== "真值泄露[^r]") {
-      throw Error("Annotation formatting changed the title");
+      throw Error(
+        `Annotation formatting changed the title: ${JSON.stringify({ note: note.savedText, title: editor.savedText, before })}`,
+      );
     }
     note.setText(before, before.length);
   });

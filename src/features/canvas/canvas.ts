@@ -10460,7 +10460,6 @@ export class MindMapCanvas {
         },
       },
       node.annotation ?? "",
-      t("annotation.placeholder"),
     );
     if (caret && this.nodeEditor) {
       this.nodeEditor.select(caret === "start" ? 0 : this.nodeEditor.text.length);

@@ -5831,6 +5831,13 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   font-weight: var(--font-normal);
   line-height: 1.5;
   opacity: 0.75;
+  text-align: left;
+}
+
+/* Annotation alignment is independent of centered root labels and host editor themes. */
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-content,
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-line {
+  text-align: left;
 }
 
 .mm-footnote-preview p {
