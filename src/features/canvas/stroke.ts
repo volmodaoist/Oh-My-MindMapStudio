@@ -1,15 +1,14 @@
 import { allChildren, topicsOf, type MindNode } from "@/src/engine/nodes";
 
-/** 屏幕坐标中的采样点；命中检测和光效共用同一坐标系。 */
-export interface StrokePoint {
-  x: number;
-  y: number;
-}
+import { bladePath, type StrokePoint } from "./stroke-path";
+export type { StrokePoint } from "./stroke-path";
 
 /** 手势开始时记录的可操作节点矩形，不随轨迹预览修改布局。 */
 export interface StrokeTarget {
   /** 被轨迹划过的矩形身份，用于去重跨网格的候选。 */
   id: string;
+  /** 叶子折叠时对应父节点；删除时省略，仍操作命中的节点自身。 */
+  targetId?: string;
   x: number;
   y: number;
   w: number;
@@ -25,6 +24,16 @@ export enum StrokeAction {
 /** Cmd/Ctrl 选择删除，其余右键手势选择折叠。 */
 export function strokeAction(event: { metaKey: boolean; ctrlKey: boolean }): StrokeAction {
   return event.metaKey || event.ctrlKey ? StrokeAction.Delete : StrokeAction.Fold;
+}
+
+/** 叶子以直接父节点为折叠目标；真实分支即使已折叠仍以自身为目标。 */
+export function strokeFoldTarget(node: MindNode): MindNode | null {
+  if (node.virtual) {
+    return null;
+  }
+  const branch = allChildren(node).length > 0 || topicsOf(node).length > 0;
+  const target = branch ? node : node.parent;
+  return target && !target.virtual ? target : null;
 }
 
 /**
@@ -94,7 +103,7 @@ export function crossesRect(a: StrokePoint, b: StrokePoint, rect: StrokeTarget):
 
 /** 每次手势建立一次网格；每段轨迹只检查经过区域中的候选矩形。 */
 export class StrokeHits {
-  /** 已命中的节点；一次手势中反复经过同一矩形只处理一次。 */
+  /** 已命中的操作目标；兄弟叶子与父节点的矩形共用一次折叠操作。 */
   readonly ids = new Set<string>();
   private cells = new Map<string, StrokeTarget[]>();
 
@@ -111,7 +120,7 @@ export class StrokeHits {
     }
   }
 
-  /** 返回本段新增的节点；跨网格或反复划过同一节点时只触发一次。 */
+  /** 返回本段新增的目标；跨网格、重复命中或多个兄弟叶子只触发一次。 */
   add(a: StrokePoint, b: StrokePoint): string[] {
     const added: string[] = [];
     const checked = new Set<string>();
@@ -122,13 +131,14 @@ export class StrokeHits {
       Math.max(a.y, b.y),
       (key) => {
         for (const rect of this.cells.get(key) ?? []) {
-          if (checked.has(rect.id) || this.ids.has(rect.id)) {
+          const targetId = rect.targetId ?? rect.id;
+          if (checked.has(rect.id) || this.ids.has(targetId)) {
             continue;
           }
           checked.add(rect.id);
           if (crossesRect(a, b, rect)) {
-            this.ids.add(rect.id);
-            added.push(rect.id);
+            this.ids.add(targetId);
+            added.push(targetId);
           }
         }
       },
@@ -167,7 +177,7 @@ export class StrokeTrail {
     this.core = doc.createElementNS(ns, "path");
     this.path.classList.add("mm-stroke-glow");
     this.core.classList.add("mm-stroke-core");
-    // 光带只用等宽路径，不叠加末端亮球，避免头部看起来比尾部更粗。
+    // 填充刀刃配柔和外晕，不叠加亮球；尾迹几何与节点布局无关。
     this.svg.append(this.path, this.core);
     host.append(this.svg);
   }
@@ -187,25 +197,23 @@ export class StrokeTrail {
   private tick(): void {
     this.frame = 0;
     const now = performance.now();
-    // 只保留最近 220ms 的尾迹；停住时保留一个等宽圆端点。
-    while (this.points.length > 1 && now - this.points[0].time > 220) {
+    // 180ms 内的轨迹形成短刀光；停住后整条淡出，不留固定光点。
+    while (this.points.length && now - this.points[0].time > 180) {
       this.points.shift();
     }
     this.paint();
-    if (this.points.length > 1) {
+    if (this.points.length) {
       this.frame = this.host.win.requestAnimationFrame(() => this.tick());
     }
   }
 
   private paint(): void {
-    const d = this.points
-      .map(
-        (point, index) =>
-          `${index ? "L" : "M"}${point.x},${point.y}${this.points.length === 1 ? " l0,0" : ""}`,
-      )
-      .join(" ");
-    this.path.setAttribute("d", d);
-    this.core.setAttribute("d", d);
+    this.path.setAttribute("d", bladePath(this.points, 4.5));
+    this.core.setAttribute("d", bladePath(this.points, 1.6));
+    const last = this.points.at(-1);
+    const fade = last ? Math.max(0, 1 - (performance.now() - last.time) / 180) : 0;
+    this.path.style.opacity = String(0.85 * fade);
+    this.core.style.opacity = String(fade);
   }
 
   destroy(fade = false): void {

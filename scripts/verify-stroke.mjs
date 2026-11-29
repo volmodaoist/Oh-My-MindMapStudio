@@ -1,4 +1,4 @@
-/** 真实右键轨迹：整树折叠、逐层展开、重复命中、等粗光带、保存/撤销与取消。 */
+/** 真实右键轨迹：整树折叠、逐层展开、重复命中、刀光、保存/撤销与取消。 */
 import { launchObsidianHost } from "./obsidian-host.mjs";
 import { mkdir, copyFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -31,7 +31,8 @@ try {
       const win = require("@electron/remote").getCurrentWindow();
       win.show();
       win.focus();
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      app.setting.close();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const c = __strokeView.canvas;
       c.setStructure("logic-right");
       c.userFit();
@@ -63,20 +64,30 @@ try {
     const c = __strokeView.canvas;
     const trail = c.el.querySelector(".mm-stroke-trail.is-fold");
     if (!trail || trail.querySelector("circle") || trail.querySelectorAll("path").length !== 2) {
-      throw Error("Trail has a separate tip or missing paths");
+      throw Error(
+        "Trail has a separate tip or missing paths " +
+          JSON.stringify({
+            active: !!c.stroke,
+            pan: c.pan,
+            pointers: c.pointers.size,
+            visible: document.visibilityState,
+          }),
+      );
     }
     const glow = trail.querySelector(".mm-stroke-glow");
     const core = trail.querySelector(".mm-stroke-core");
     if (
-      getComputedStyle(glow).strokeWidth !== "6px" ||
-      getComputedStyle(core).strokeWidth !== "1.8px"
+      !glow.getAttribute("d").endsWith("Z") ||
+      !core.getAttribute("d").endsWith("Z") ||
+      getComputedStyle(glow).stroke !== "none" ||
+      getComputedStyle(core).fill !== "rgb(255, 255, 255)"
     ) {
-      throw Error("Unexpected light-band width");
+      throw Error("Blade silhouette or white core is missing");
     }
     if ([...c.nodeById.values()].some((n) => n.folded) || c.stroke.hits.ids.size !== 2) {
       throw Error("Premature fold or repeated hits");
     }
-    return { uniform: true, repeatedHitsDeduplicated: true };
+    return { blade: true, repeatedHitsDeduplicated: true };
   });
   await host.page.screenshot({ path: "/tmp/mindmap-stroke-uniform.png" });
   await release();
@@ -123,6 +134,39 @@ try {
     }
   });
   report.toggle = { recursiveCollapse: true, shallowExpand: true, saved: true, oneUndo: true };
+  // 只划叶子：矩形仍是叶子，预览与实际操作目标是直接父节点。
+  release = await drag(["A1", "B1"]);
+  await host.page.evaluate(() => {
+    const c = __strokeView.canvas;
+    const names = [...c.stroke.hits.ids].map((id) => c.nodeById.get(id).text).sort();
+    if (JSON.stringify(names) !== JSON.stringify(["A", "B"])) {
+      throw Error("Leaf hits did not target their direct parents");
+    }
+  });
+  await release();
+  await host.page.evaluate(async () => {
+    const c = __strokeView.canvas;
+    const alpha = c.doc.root.children.find((n) => n.text === "Alpha");
+    if (alpha.folded || alpha.children.some((n) => !n.folded || !n.children[0].folded)) {
+      throw Error("Leaf fold did not stop at the direct parent");
+    }
+    await __strokeView.save();
+    __strokeView.undo();
+    await __strokeView.save();
+  });
+  // 删除手势仍删除实际划过的叶子。
+  release = await drag(["A1"], true);
+  await release();
+  await host.page.evaluate(async () => {
+    const v = __strokeView;
+    await v.save();
+    if (v.data.includes("A1") || !v.data.includes("### A") || !v.data.includes("B1")) {
+      throw Error("Leaf deletion removed its parent or siblings");
+    }
+    v.undo();
+    await v.save();
+  });
+  report.leafParent = { targetedDirectParent: true, saveUndo: true, deleteLeafOnly: true };
   // 父子同笔命中：父节点收起时全部后代保持收起。
   release = await drag(["Alpha", "A"]);
   await release();

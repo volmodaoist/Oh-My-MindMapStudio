@@ -5857,19 +5857,14 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   color: var(--text-error, #e5484d);
 }
 .mm-stroke-trail path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke: none;
 }
 .mm-stroke-glow {
-  stroke: currentColor;
-  stroke-width: 6px;
-  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 9px currentColor);
+  fill: currentColor;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
 }
 .mm-stroke-core {
-  stroke: #fff;
-  stroke-width: 1.8px;
-  opacity: 0.95;
+  fill: #fff;
 }
 .gg-mm-root .mm-stroke-trail.is-finished {
   opacity: 0;

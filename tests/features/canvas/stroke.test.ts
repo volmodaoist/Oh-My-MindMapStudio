@@ -6,6 +6,7 @@ import {
   strokeAction,
   StrokeAction,
   toggleStrokeFolds,
+  strokeFoldTarget,
 } from "@/src/features/canvas/stroke";
 const rect = { id: "a", x: 10, y: 10, w: 20, h: 20 };
 test("轨迹跨过矩形、擦边和原地命中，斜线包围盒不能误判", () => {
@@ -51,7 +52,7 @@ test("命中展开节点折叠全部后代，包含已折叠分支与隐藏节�
   }
 });
 
-test("命中折叠节点只打开自身，保留后代状态；叶子也以自身为目标", async () => {
+test("命中折叠目标只打开自身，重复目标只取反一次，保留后代状态", async () => {
   const { createNode } = await import("@/src/engine/nodes");
   const root = createNode({ parent: null, folded: true });
   const leaf = createNode({ parent: root, folded: true });
@@ -59,12 +60,6 @@ test("命中折叠节点只打开自身，保留后代状态；叶子也以自�
   toggleStrokeFolds([root, root]);
   assert.equal(root.folded, false);
   assert.equal(leaf.folded, true);
-  toggleStrokeFolds([leaf]);
-  assert.equal(leaf.folded, false);
-  assert.equal(root.folded, false);
-  toggleStrokeFolds([leaf]);
-  assert.equal(leaf.folded, true);
-  assert.equal(root.folded, false);
 });
 
 test("父子同笔命中时整树折叠优先，结果与命中顺序无关", async () => {
@@ -97,4 +92,35 @@ test("虚拟容器不可命中，深树折叠不依赖递归调用栈", async ()
   }
   toggleStrokeFolds([root]);
   assert.equal(last.folded, true);
+});
+
+test("叶子折叠直接父节点；折叠分支、隐藏子节点和虚拟根正确区分", async () => {
+  const { createNode } = await import("@/src/engine/nodes");
+  const forest = createNode({ parent: null, virtual: true });
+  const root = createNode({ parent: forest });
+  const branch = createNode({ parent: root, folded: true });
+  const leaf = createNode({ parent: branch, folded: true });
+  root.children.push(branch);
+  branch.children.push(leaf);
+  assert.equal(strokeFoldTarget(leaf), branch);
+  assert.equal(strokeFoldTarget(branch), branch);
+  assert.equal(strokeFoldTarget(forest), null);
+  assert.equal(strokeFoldTarget(createNode({ parent: forest })), null);
+  assert.equal(strokeFoldTarget(createNode({ parent: null })), null);
+  const hiddenBranch = createNode({ parent: root });
+  hiddenBranch.hiddenFirst = [createNode({ parent: hiddenBranch, hidden: true })];
+  assert.equal(strokeFoldTarget(hiddenBranch), hiddenBranch);
+});
+
+test("兄弟叶子与父节点命中去重，删除仍命中叶子自身", () => {
+  const targets = [
+    { id: "a", targetId: "parent", x: 10, y: 10, w: 20, h: 20 },
+    { id: "b", targetId: "parent", x: 60, y: 10, w: 20, h: 20 },
+    { id: "parent", x: 100, y: 10, w: 20, h: 20 },
+  ];
+  const fold = new StrokeHits(targets);
+  assert.deepEqual(fold.add({ x: 0, y: 20 }, { x: 90, y: 20 }), ["parent"]);
+  assert.deepEqual(fold.add({ x: 0, y: 20 }, { x: 150, y: 20 }), []);
+  const deletion = new StrokeHits(targets.map(({ targetId: _, ...target }) => target));
+  assert.deepEqual(deletion.add({ x: 0, y: 20 }, { x: 90, y: 20 }), ["a", "b"]);
 });
