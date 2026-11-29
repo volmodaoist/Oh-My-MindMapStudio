@@ -14,7 +14,7 @@ import type { MindMapView } from "./view";
 export interface MindmapViewHost {
   readonly manifest: PluginManifest;
   readonly settings: MindMapSettings;
-  readonly documents: DocumentRegistry;
+  readonly documents: DocumentRegistry<TFile>;
   readonly janitor: AttachmentJanitor;
   readonly review: ReviewService;
   readonly pdfExcerpt: PdfExcerpt;
