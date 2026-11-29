@@ -67,7 +67,7 @@ try {
       throw Error(
         "Trail has a separate tip or missing paths " +
           JSON.stringify({
-            active: !!c.stroke,
+            active: c.stroke.active,
             pan: c.pan,
             pointers: c.pointers.size,
             visible: document.visibilityState,
@@ -84,7 +84,10 @@ try {
     ) {
       throw Error("Blade silhouette or white core is missing");
     }
-    if ([...c.nodeById.values()].some((n) => n.folded) || c.stroke.hits.ids.size !== 2) {
+    if (
+      [...c.nodeById.values()].some((n) => n.folded) ||
+      c.el.querySelectorAll(".is-stroke-fold").length !== 2
+    ) {
       throw Error("Premature fold or repeated hits");
     }
     return { blade: true, repeatedHitsDeduplicated: true };
@@ -138,7 +141,10 @@ try {
   release = await drag(["A1", "B1"]);
   await host.page.evaluate(() => {
     const c = __strokeView.canvas;
-    const names = [...c.stroke.hits.ids].map((id) => c.nodeById.get(id).text).sort();
+    const names = [...c.els]
+      .filter(([, el]) => el.classList.contains("is-stroke-fold"))
+      .map(([id]) => c.nodeById.get(id).text)
+      .sort();
     if (JSON.stringify(names) !== JSON.stringify(["A", "B"])) {
       throw Error("Leaf hits did not target their direct parents");
     }
@@ -224,7 +230,7 @@ try {
       const c = __strokeView.canvas;
       if (
         [...c.nodeById.values()].some((n) => n.folded) ||
-        c.stroke ||
+        c.stroke.active ||
         c.el.querySelector(".is-stroke-fold")
       ) {
         throw Error("Cancellation changed data or left preview");

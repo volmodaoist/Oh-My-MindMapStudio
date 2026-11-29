@@ -7,7 +7,7 @@ import {
   StrokeAction,
   toggleStrokeFolds,
   strokeFoldTarget,
-} from "@/src/features/canvas/stroke";
+} from "@/src/features/canvas/input/stroke";
 const rect = { id: "a", x: 10, y: 10, w: 20, h: 20 };
 test("轨迹跨过矩形、擦边和原地命中，斜线包围盒不能误判", () => {
   assert.equal(crossesRect({ x: 0, y: 20 }, { x: 100, y: 20 }, rect), true);

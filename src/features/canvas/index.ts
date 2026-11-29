@@ -8,8 +8,6 @@ export {
   refreshAllBars,
   refreshAllNodebars,
   syncNotesExpandedAll,
-  colorLabel,
-  toolIcon,
   findSubpathNode,
   MindMapCanvas,
 } from "./canvas";
