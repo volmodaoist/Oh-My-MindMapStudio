@@ -3488,6 +3488,14 @@ body.gg-mm-embed-toolbar-autohide
 .gg-mm-root .mm-note-card-body {
   font-size: inherit;
 }
+/* 活动插件按当前标签内容展开；用户手动指定的卡片尺寸仍走原有滚动模式。 */
+.mm-note-card:not(.is-sized):has(.mm-plugin-live) {
+  max-width: none;
+}
+.mm-note-card:not(.is-sized):has(.mm-plugin-live) > .mm-note-card-body {
+  max-height: none;
+  overflow: visible;
+}
 .mm-note-card-body.is-plain {
   white-space: pre-wrap;
 }
