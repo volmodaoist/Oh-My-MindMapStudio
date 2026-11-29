@@ -24,5 +24,10 @@ export { colorTitle, createFormatBar } from "./format-bar";
 export type { FormatBarOptions } from "./format-bar";
 export { colorLabel } from "./color-label";
 export { markerGroups } from "./marker-groups";
-export { TextStyleChannel, createTextStyleControl, createTextStylePalette } from "./text-style";
+export {
+  BACKGROUND_PALETTE_ROWS,
+  TextStyleChannel,
+  createTextStyleControl,
+  createTextStylePalette,
+} from "./text-style";
 export type { TextStyleControlOptions, TextStylePaletteOptions } from "./text-style";

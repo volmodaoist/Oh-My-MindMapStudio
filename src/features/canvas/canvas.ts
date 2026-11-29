@@ -11577,7 +11577,6 @@ export class MindMapCanvas {
     const memory = this.colorMemory();
     const panel = createTextStylePalette(this.el.ownerDocument, {
       textColors: this.opts.textColors?.() ?? [],
-      highlightColors: this.opts.highlightColors?.() ?? [],
       memory,
       tip: (button, text) => this.tip(button, text),
       onClose: () => this.closeColorPalette(),

@@ -170,7 +170,6 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
       }
       const panel = createTextStylePalette(doc, {
         textColors: o.textColors,
-        highlightColors: o.highlightColors,
         memory: mem,
         tip: o.tip,
         onClose: closePalette,
