@@ -1,6 +1,6 @@
 import { App, setIcon, setTooltip, TFile } from "obsidian";
 import { t } from "@/src/core/i18n";
-import { IconPickerModal, storedValue } from "@/src/ui/common/icon-picker";
+import { IconPickerModal, storedValue } from "@/src/ui/icons/icon-picker";
 import { displayEmoji, iconIdOf, isEmojiValue } from "@/src/domain/content";
 
 /**

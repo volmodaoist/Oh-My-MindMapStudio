@@ -13,7 +13,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(name, join(artifact, name));
 }
 const bundle = await build({
-  entryPoints: ["src/ui/common/color-palette.ts"],
+  entryPoints: ["src/ui/formatting/color-palette.ts"],
   bundle: true,
   write: false,
   format: "iife",

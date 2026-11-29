@@ -10,7 +10,7 @@ import { type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
 import { type InlineFormat } from "@/src/domain/content";
-import { createFormatBar, type FormatBarOptions } from "@/src/ui/common";
+import { createFormatBar, type FormatBarOptions } from "@/src/ui/formatting";
 import { canShowFormatBar, formatSelection } from "./note-format-core";
 
 export interface NoteFormatBarOptions {

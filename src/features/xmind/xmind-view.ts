@@ -1,6 +1,6 @@
 import { FileView, Notice, TFile, WorkspaceLeaf } from "obsidian";
 import { MindMapCanvas } from "@/src/features/canvas";
-import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/icons";
 import { t } from "@/src/core/i18n";
 import { indentString } from "@/src/features/settings";
 import {
@@ -14,7 +14,7 @@ import {
   xmindSheetToMarkdown,
 } from "./xmind";
 import { VIEW_TYPE_MINDMAP } from "@/src/features/view";
-import type MindMapPlugin from "@/src/main";
+import type { XmindHost } from "./host";
 
 export const VIEW_TYPE_XMIND = "mindmap-studio-xmind";
 
@@ -30,7 +30,7 @@ export class XmindView extends FileView {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private plugin: MindMapPlugin,
+    private plugin: XmindHost,
   ) {
     super(leaf);
     this.navigation = true;

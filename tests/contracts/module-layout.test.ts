@@ -7,7 +7,7 @@ test("源码和测试清单完整登记，测试能力目录与 src 对齐", () 
   const index = readFileSync(".agents/index.md", "utf8");
   for (const directory of ["src", "tests"]) {
     for (const name of readdirSync(directory, { recursive: true }) as string[]) {
-      if (!name.endsWith(".ts") && !name.endsWith(".json")) {
+      if (!name.endsWith(".ts") && !name.endsWith(".json") && !name.endsWith(".css")) {
         continue;
       }
       const file = join(directory, name).replace(/\\/g, "/");
@@ -32,40 +32,6 @@ test("引擎节点入口不再导出 Markdown 投影，原平铺模型已移除"
   assert(!entry.includes("export *"));
   assert(!entry.includes("document-projection"));
   assert(existsSync("src/markdown/projection/index.ts"));
-});
-
-test("引擎不得反向依赖 Markdown、会话或 UI", () => {
-  for (const name of readdirSync("src/engine", { recursive: true }) as string[]) {
-    if (!name.endsWith(".ts")) {
-      continue;
-    }
-    const file = join("src/engine", name);
-    const source = readFileSync(file, "utf8");
-    const imports = source.matchAll(/(?:from\s*|import\s*\(\s*)["'](@\/src\/[^"']+)["']/g);
-    for (const match of imports) {
-      assert(
-        !/^@\/src\/(markdown|services|features|platform|ui)(?:\/|$)/.test(match[1]),
-        `${file} 反向依赖 ${match[1]}`,
-      );
-    }
-  }
-});
-
-test("领域规则不导入画布、宿主、会话或展示模块", () => {
-  for (const name of readdirSync("src/domain", { recursive: true }) as string[]) {
-    if (!name.endsWith(".ts")) {
-      continue;
-    }
-    const file = join("src/domain", name);
-    const source = readFileSync(file, "utf8");
-    const imports = source.matchAll(/(?:from\s*|import\s*\(\s*)["'](@\/src\/[^"']+)["']/g);
-    for (const match of imports) {
-      assert(match[1].startsWith("@/src/domain/"), `${file} 越过领域边界 ${match[1]}`);
-    }
-  }
-  const entry = readFileSync("src/domain/review/index.ts", "utf8");
-  assert(!entry.includes("ReviewStore"));
-  assert(!entry.includes("StoreIO"));
 });
 
 test("组合根之外的源码与测试不再平铺", () => {

@@ -11,3 +11,4 @@ export {
   xmindSheetToMarkdown,
 } from "./xmind";
 export type { XmindTopic, XmindLost, XmindRelationship, XmindSheet } from "./xmind";
+export type { XmindHost } from "./host";

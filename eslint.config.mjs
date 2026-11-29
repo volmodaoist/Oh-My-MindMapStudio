@@ -1,6 +1,7 @@
 // Same rule set the Obsidian community directory runs on submission.
 import { defineConfig } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
+import { moduleBoundaryRule } from "./scripts/module-boundaries.mjs";
 
 export default defineConfig([
   // 上游测试原在被排除的 scripts/ 内；迁移到 tests/ 后保持原检查范围，类型仍由 tsc 检查。
@@ -9,6 +10,8 @@ export default defineConfig([
   },
   ...obsidianmd.configs.recommended,
   {
+    plugins: { mindmap: { rules: { "module-boundaries": moduleBoundaryRule } } },
+    rules: { "mindmap/module-boundaries": "error" },
     languageOptions: {
       parserOptions: {
         projectService: { allowDefaultProject: ["eslint.config.*"] },

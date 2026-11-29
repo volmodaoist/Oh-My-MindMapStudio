@@ -11,7 +11,7 @@
 
 import { mergeLayout, nodebarDefault } from "@/src/ui/toolbar";
 import { App, Component, Platform, TFile } from "obsidian";
-import type MindMapPlugin from "@/src/main";
+import type { EmbedHost } from "./host";
 import { findSubpathNode, MindMapCanvas } from "@/src/features/canvas";
 import { frontmatterValue, parseMarkdown, parseNodeColors } from "@/src/markdown";
 import type { MindDoc } from "@/src/engine/nodes";
@@ -37,7 +37,7 @@ interface EmbedRegistry {
   unregisterExtension(ext: string): void;
 }
 
-export function registerMindMapEmbeds(plugin: MindMapPlugin): void {
+export function registerMindMapEmbeds(plugin: EmbedHost): void {
   const registry = (plugin.app as App & { embedRegistry?: EmbedRegistry }).embedRegistry;
   if (!registry?.registerExtension) {
     return;
@@ -75,7 +75,7 @@ export class MindMapEmbed extends Component {
   private bounds: { w: number; h: number } | null = null;
 
   constructor(
-    private plugin: MindMapPlugin,
+    private plugin: EmbedHost,
     private ctx: EmbedContext,
     private file: TFile,
     /** 嵌入链接里 # 后面的部分：标题路径或 ^块 id，空串为整张图 */

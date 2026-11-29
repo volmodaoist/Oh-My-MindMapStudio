@@ -7,11 +7,18 @@ import {
   Spacing,
   TierStyle,
   toHex,
-} from "./custom-theme";
+} from "@/src/ui/themes";
 import { t } from "@/src/core/i18n";
 import { parseMarkdown } from "@/src/markdown";
-import { EdgeStyle, isUnderlineAt, THEME_LIST, themeShortLabel, ThemeName, THEMES } from "./theme";
-import type MindMapPlugin from "@/src/main";
+import {
+  EdgeStyle,
+  isUnderlineAt,
+  THEME_LIST,
+  themeShortLabel,
+  ThemeName,
+  THEMES,
+} from "@/src/ui/themes";
+import type { ThemeEditorHost } from "./host";
 
 /** 预览用的示例图：四档层级都有，带一个下划线候选的深层 */
 const SAMPLE = `# 读书笔记
@@ -119,7 +126,7 @@ export class CustomThemeModal extends Modal {
 
   constructor(
     app: App,
-    private plugin: MindMapPlugin,
+    private plugin: ThemeEditorHost,
     theme: CustomTheme,
     private onSave: (theme: CustomTheme) => void,
   ) {
@@ -518,7 +525,7 @@ export class CustomThemeModal extends Modal {
 }
 
 /** 删除前确认 */
-export class ConfirmModal extends Modal {
+export class DeleteThemeModal extends Modal {
   constructor(
     app: App,
     private message: string,

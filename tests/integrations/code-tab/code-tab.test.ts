@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CodeTabSession } from "@/src/platform/rendering/plugins";
-import type { CodeTabApi, CodeTabHandle, CodeTabSnapshot } from "@/src/platform/rendering/plugins";
+import { CodeTabSession } from "@/src/integrations/code-tab";
+import type { CodeTabApi, CodeTabHandle, CodeTabSnapshot } from "@/src/integrations/code-tab";
 
 function fixture() {
   let listener: ((snapshot: CodeTabSnapshot) => void) | undefined;

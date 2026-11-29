@@ -5788,6 +5788,52 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   user-select: text;
 }
 
+.mm-footnote-preview p {
+  margin: 6px 0;
+}
+.mm-footnote-preview hr {
+  margin: 8px 0;
+}
+
+/* Screen-space luminous stroke; hit previews do not change node measurements. */
+.gg-mm-root .mm-stroke-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 100;
+  color: var(--interactive-accent);
+  opacity: 1;
+  transition: opacity 160ms ease-out;
+}
+.gg-mm-root .mm-stroke-trail.is-delete {
+  color: var(--text-error, #e5484d);
+}
+.mm-stroke-trail path {
+  stroke: none;
+}
+.mm-stroke-glow {
+  fill: currentColor;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+}
+.mm-stroke-core {
+  fill: #fff;
+}
+.gg-mm-root .mm-stroke-trail.is-finished {
+  opacity: 0;
+}
+.gg-mm-root .gg-mm-node.is-stroke-fold {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 3px;
+}
+.gg-mm-root .gg-mm-node.is-stroke-delete {
+  outline: 2px solid var(--text-error, #e5484d);
+  outline-offset: 3px;
+}
+
+/* === component styles begin (scripts/build-styles.mjs) === */
 /* Explicit annotations remain visible and take part in the node's normal size measurement. */
 .mm-annotation-text {
   margin-top: 6px;
@@ -5797,6 +5843,12 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   font-weight: var(--font-normal);
   line-height: 1.5;
   opacity: 0.75;
+  text-align: left;
+}
+
+/* Annotation alignment is independent of centered root labels and host editor themes. */
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-content,
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-line {
   text-align: left;
 }
 
@@ -5855,54 +5907,4 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   outline: 2px solid var(--interactive-accent);
   outline-offset: 2px;
 }
-
-/* Annotation alignment is independent of centered root labels and host editor themes. */
-:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-content,
-:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-line {
-  text-align: left;
-}
-
-.mm-footnote-preview p {
-  margin: 6px 0;
-}
-.mm-footnote-preview hr {
-  margin: 8px 0;
-}
-
-/* Screen-space luminous stroke; hit previews do not change node measurements. */
-.gg-mm-root .mm-stroke-trail {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  z-index: 100;
-  color: var(--interactive-accent);
-  opacity: 1;
-  transition: opacity 160ms ease-out;
-}
-.gg-mm-root .mm-stroke-trail.is-delete {
-  color: var(--text-error, #e5484d);
-}
-.mm-stroke-trail path {
-  stroke: none;
-}
-.mm-stroke-glow {
-  fill: currentColor;
-  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
-}
-.mm-stroke-core {
-  fill: #fff;
-}
-.gg-mm-root .mm-stroke-trail.is-finished {
-  opacity: 0;
-}
-.gg-mm-root .gg-mm-node.is-stroke-fold {
-  outline: 2px solid var(--interactive-accent);
-  outline-offset: 3px;
-}
-.gg-mm-root .gg-mm-node.is-stroke-delete {
-  outline: 2px solid var(--text-error, #e5484d);
-  outline-offset: 3px;
-}
+/* === component styles end === */

@@ -20,10 +20,10 @@ import { type MapReviewDriver, MindMapCanvas, NodeCommand } from "@/src/features
 import { formatInterval, type Grade } from "@/src/domain/review";
 import { Session } from "@/src/domain/review";
 import { deckIdOf, extractCards } from "@/src/features/review";
-import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/icons";
 import { type InlineFormat } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";
-import { OutlinePanel } from "@/src/ui/outline";
+import { OutlinePanel } from "@/src/features/outline";
 import { isStructure, Structure } from "@/src/engine/layout";
 import {
   blankAfterQuotedNotes,
@@ -39,9 +39,10 @@ import { pathOf, walk, type MindDoc } from "@/src/engine/nodes";
 import { documentToCanvas, documentFromCanvas } from "@/src/markdown/projection";
 import type { EdgeOptions, ThemeId } from "@/src/ui/themes";
 import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
-import type MindMapPlugin from "@/src/main";
+import type { MindmapViewHost } from "./host";
 import type { ExcerptTarget } from "@/src/features/pdf-excerpt";
-import { indentString, type SavedViewport, ToolbarPosition } from "@/src/features/settings";
+import { indentString, ToolbarPosition } from "@/src/features/settings";
+import type { SavedViewport } from "@/src/platform/state";
 
 /**
  * 脑图视图的类型名。一直用的是 "mindmap"，但 Mind Map（lynchjames）等插件也叫这个名字：
@@ -82,7 +83,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private plugin: MindMapPlugin,
+    private plugin: MindmapViewHost,
   ) {
     super(leaf);
     // 文件在外部被改动时不要 Obsidian 按字符合并（两边改同一行会拼成一团），由 setViewData 按行合并、冲突时保留脑图的

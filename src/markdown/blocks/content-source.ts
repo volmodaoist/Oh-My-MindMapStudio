@@ -1,4 +1,4 @@
-import { fencedBlocks } from "@/src/markdown/blocks/fenced-blocks";
+import { fencedBlocks } from "./fenced-blocks";
 import { unescapeNote } from "@/src/markdown/syntax";
 import { noteCardParts, type NoteCardFilter } from "@/src/domain/content";
 

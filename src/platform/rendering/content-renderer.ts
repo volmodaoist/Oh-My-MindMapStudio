@@ -1,6 +1,6 @@
 import { Component, MarkdownRenderer, type App } from "obsidian";
 import { fencedBlocks, replaceFencedBlock } from "@/src/markdown/blocks/fenced-blocks";
-import { getCodeTabApi, renderCodeTab, type CodeTabSession } from "./plugins/code-tab";
+import { getCodeTabApi, renderCodeTab, type CodeTabSession } from "@/src/integrations/code-tab";
 import type { ContentTarget, ContentPresentation } from "./model";
 
 interface Part {

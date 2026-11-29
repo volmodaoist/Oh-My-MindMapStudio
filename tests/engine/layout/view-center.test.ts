@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { centerTarget } from "@/src/features/canvas/view-center";
+import { centerTarget } from "@/src/engine/layout";
 import { parseMarkdown } from "@/src/markdown";
 import { sceneRoots } from "@/src/engine/nodes";
 import { layoutMap, DEFAULT_LAYOUT } from "@/src/engine/layout";

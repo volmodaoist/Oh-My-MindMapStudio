@@ -15,6 +15,8 @@
 - 原生脚注是共享悬停说明，编号不跳转；文件末尾定义属于文档。
 - 文档会话独占权威文档、撤销与保存；UI、画布和插件组件不得另建正文写入管线。
 - 按能力归组；模块提供具名 `index.ts`，纯入口不得间接加载宿主组件；跨目录用 `@/`，同目录用 `./`。
+- 依赖矩阵唯一定义在 `scripts/module-boundaries.mjs`，Lint 与真实导入图测试共用；功能通过宿主端口接线，不导入 `main.ts`。第三方协议归 `integrations/`，对外契约归 `openapi/`，专用界面归所属 `features/`。
+- 组件样式在组件目录维护；构建与 watch 自动装配 `styles.css` 的组件托管段，不直接编辑托管段。根基础样式和第三方表格同步段保留原有维护方式。
 - 源码与测试按能力对齐。源码/测试清单或超限文件行数变化后运行 `node scripts/reindex.mjs`；新增源文件不超过 300 行。
 - 导航与索引见 [.agents/index.md](.agents/index.md)，数据标准见 [Markdown 契约](docs/markdown-mindmap-standard.md)。
 

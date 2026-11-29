@@ -1,11 +1,7 @@
-/** 屏幕坐标中的采样点；命中检测和刀光几何共用同一坐标系。 */
-export interface StrokePoint {
-  x: number;
-  y: number;
-}
+import type { Position } from "@/src/domain/document";
 
 /** 将带状刀刃的两侧用二次曲线连接，避免低采样率下出现折线棱角。 */
-function smoothEdge(points: readonly StrokePoint[]): string {
+function smoothEdge(points: readonly Position[]): string {
   let path = "";
   for (let i = 1; i < points.length - 1; i++) {
     const point = points[i];
@@ -21,8 +17,8 @@ function smoothEdge(points: readonly StrokePoint[]): string {
  * 补入段中点，使仅有两个采样点的快速划动也能形成刀光；重复点不产生非法法线。
  * 几何只处理最多 64 个近期样本，与导图节点数量无关。
  */
-export function bladePath(samples: readonly StrokePoint[], halfWidth: number): string {
-  const points: StrokePoint[] = [];
+export function bladePath(samples: readonly Position[], halfWidth: number): string {
+  const points: Position[] = [];
   for (const point of samples.slice(-64)) {
     const previous = points[points.length - 1];
     if (previous?.x === point.x && previous.y === point.y) {
@@ -36,8 +32,8 @@ export function bladePath(samples: readonly StrokePoint[], halfWidth: number): s
   if (points.length < 3 || halfWidth <= 0) {
     return "";
   }
-  const left: StrokePoint[] = [];
-  const right: StrokePoint[] = [];
+  const left: Position[] = [];
+  const right: Position[] = [];
   for (let i = 0; i < points.length; i++) {
     const point = points[i];
     const previous = points[Math.max(0, i - 1)];

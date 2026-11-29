@@ -10,4 +10,5 @@ export {
   indentString,
   MindMapSettingTab,
 } from "./settings";
-export type { MindMapSettings, ToolbarPosition, SavedViewport } from "./settings";
+export type { MindMapSettings, ToolbarPosition } from "./settings";
+export type { SettingsHost } from "./host";

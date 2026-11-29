@@ -1,20 +1,21 @@
-import { createTextStyleControl, createTextStylePalette } from "@/src/ui/common";
-import { markerGroups } from "@/src/ui/common";
-import { toolIcon } from "@/src/ui/toolbar";
-import { colorLabel } from "@/src/ui/common";
+import { createTextStyleControl, createTextStylePalette } from "@/src/ui/formatting";
+import { markerGroups } from "@/src/ui/formatting";
+import { toolIcon } from "@/src/ui/icons";
+import { colorLabel } from "@/src/ui/formatting";
 import { StrokeTrail } from "@/src/ui/stroke";
 import { StrokeGesture } from "./input";
-import { strokeAction, StrokeAction, toggleStrokeFolds, strokeFoldTarget } from "./input/stroke";
-import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
-import { selectionDrag, rootDragPans } from "./input/drag-mode";
-import { centerTarget } from "./view-center";
+import { strokeAction, StrokeAction } from "./input/stroke";
+import { toggleSubtreeFolds, foldTarget, isOnlyTreeRoot } from "@/src/engine/nodes";
+import { contentParts, hasCodeTabs, type BodySlot } from "@/src/markdown/blocks";
+import { selectionDrag } from "./input/drag-mode";
+import { centerTarget } from "@/src/engine/layout";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
 import { indexFootnotes, footnoteHoverText, type IndexedFootnote } from "@/src/markdown/mapping";
 import type { ContentTarget, ContentPresentation } from "@/src/platform/rendering";
 import { footnoteReferences } from "@/src/markdown/syntax";
-import { paintSelection, HoverPreview } from "@/src/ui/common";
+import { paintSelection, HoverPreview } from "@/src/ui/feedback";
 import { sceneDepth, sceneRoots, isTreeRoot, ensureForest, addTree } from "@/src/engine/nodes";
 /**
  * 画布：把树渲染成 HTML 节点 + SVG 连线，负责平移缩放、选择（多选/框选）、拖拽换父、
@@ -102,8 +103,8 @@ import {
   paintColor,
   refreshColorSplit,
   THEME_HIGHLIGHT,
-} from "@/src/ui/common";
-import { colorFormat, colorTitle, createFormatBar, highlightFormat } from "@/src/ui/common";
+} from "@/src/ui/formatting";
+import { colorFormat, colorTitle, createFormatBar, highlightFormat } from "@/src/ui/formatting";
 import { InlineEditor, NodeEditor } from "@/src/ui/node-editor";
 import {
   ANSWER_MARKER,
@@ -7457,7 +7458,7 @@ export class MindMapCanvas {
           ev.button === 0 &&
           ev.pointerType !== "touch" &&
           this.doc &&
-          rootDragPans(node, this.doc)
+          isOnlyTreeRoot(node, this.doc)
         ) {
           this.capture(ev);
           this.pan = {
@@ -7477,7 +7478,7 @@ export class MindMapCanvas {
           const timer = window.setTimeout(() => {
             const tp = this.touchPress;
             this.touchPress = null;
-            if (this.doc && rootDragPans(node, this.doc)) {
+            if (this.doc && isOnlyTreeRoot(node, this.doc)) {
               return;
             }
             this.pan = null;
@@ -11815,7 +11816,7 @@ export class MindMapCanvas {
     // 节点布局坐标转换为屏幕坐标，只索引当前视口中的可操作节点。
     const targets = [...this.layout.placed.values()]
       .flatMap((placed) => {
-        const target = action === StrokeAction.Fold ? strokeFoldTarget(placed.node) : placed.node;
+        const target = action === StrokeAction.Fold ? foldTarget(placed.node) : placed.node;
         if (!target || target.virtual) {
           return [];
         }
@@ -11875,7 +11876,7 @@ export class MindMapCanvas {
       this.deleteSelected();
       return;
     }
-    toggleStrokeFolds(nodes);
+    toggleSubtreeFolds(nodes);
     if (this.primary) {
       let visible = this.primary;
       for (let parent = visible.parent; parent; parent = parent.parent) {
