@@ -109,3 +109,14 @@ test("旧工具栏配置中的大纲按钮自动移除，保留缩略图", () =>
     true,
   );
 });
+
+test("新父节点按钮在已有自定义布局中默认跟随同级节点，也允许单独隐藏", () => {
+  const saved = NODEBAR_DEFAULT.filter((id) => id !== "parent");
+  const items = mergeLayout(saved, NODEBAR_DEFAULT);
+  const index = items.findIndex((item) => item.id === "sibling");
+  assert.deepEqual(items[index + 1], { id: "parent", on: true });
+  assert.equal(
+    mergeLayout([...saved, "!parent"], NODEBAR_DEFAULT).find((item) => item.id === "parent")?.on,
+    false,
+  );
+});

@@ -6660,6 +6660,9 @@ export class MindMapCanvas {
     tool("sibling", "sibling", t("canvas.addSiblingTip", { key: sc("Enter") }), () =>
       this.addSiblingToSelected(false),
     );
+    tool("parent", "parent", `${t("bar.parent")}  ${sc("Mod", "Enter")}`, () =>
+      this.runNodeCommand("insert-parent"),
+    );
     tool("marker", "marker", t("canvas.markersTip"), () => this.toggleMarkerPicker());
     tool("note", "note", t("canvas.noteTip", { key: sc("Mod", "Shift", "M") }), () => {
       if (this.primary) {
@@ -7242,6 +7245,13 @@ export class MindMapCanvas {
     if (!this.nodebar) {
       this.nodebar = this.buildNodebar();
       this.el.append(this.nodebar);
+    }
+    // 和已有父节点命令采用同一支持范围：中心与概要主题不能单独包裹。
+    const parentButton = this.nodebar.querySelector<HTMLButtonElement>('[data-tool="parent"]');
+    if (parentButton) {
+      parentButton.disabled = ![...this.selected].some(
+        (node) => node.parent && !isSummaryTopic(node),
+      );
     }
     const r = this.screenRectOf(this.primary!);
     if (!r) {

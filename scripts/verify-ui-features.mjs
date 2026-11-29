@@ -79,6 +79,48 @@ try {
       { color: positions[0].color, source },
     );
     console.log(JSON.stringify({ mode, ...report, errors }));
+  } else if (mode === "parent") {
+    const button = host.page.locator('.mm-nodebar [data-tool="parent"]');
+    await button.click();
+    await host.page.waitForFunction(() => __uiView.canvas.editing?.text === "");
+    await host.page.keyboard.insertText("Wrapper");
+    await host.page.keyboard.press("Enter");
+    await host.page.keyboard.press("Enter");
+    const report = await host.page.evaluate(async (source) => {
+      await __uiView.save();
+      const c = __uiView.canvas;
+      const parent = c.doc.root.children[0];
+      if (
+        parent.text !== "Wrapper" ||
+        parent.children[0].text !== "Branch" ||
+        parent.children[0].children[0].text !== "Leaf"
+      ) {
+        throw new Error("Parent button did not wrap the selected subtree");
+      }
+      const disk = await app.vault.read(__uiView.file);
+      if (
+        !disk.includes("## Wrapper") ||
+        !disk.includes("### Branch") ||
+        !disk.includes("#### Leaf")
+      ) {
+        throw new Error("Parent button did not preserve Markdown hierarchy");
+      }
+      // 插入结构与随后命名沿用已有两次编辑事务，分别撤销。
+      __uiView.undo();
+      await __uiView.save();
+      __uiView.undo();
+      await __uiView.save();
+      if ((await app.vault.read(__uiView.file)) !== source) {
+        throw new Error("Parent insertion did not share undo history");
+      }
+      return { insert: true, markdownHierarchy: true, undo: true };
+    }, source);
+    await host.page.evaluate(() => __uiView.canvas.select(__uiView.canvas.doc.root));
+    await host.page.waitForFunction(
+      () => document.querySelector('.mm-nodebar [data-tool="parent"]')?.disabled,
+    );
+    await host.page.screenshot({ path: "/tmp/mindmap-parent-button.png" });
+    console.log(JSON.stringify({ mode, ...report, rootDisabled: true, errors }));
   } else {
     throw new Error("Unknown UI regression mode: " + mode);
   }

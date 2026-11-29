@@ -470,13 +470,13 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2147 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2149 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15591 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15601 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |

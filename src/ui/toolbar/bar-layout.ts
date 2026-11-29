@@ -14,6 +14,7 @@ export const NODEBAR_DEFAULT = [
   "textColor",
   "child",
   "sibling",
+  "parent",
   "marker",
   "note",
   "!media",
