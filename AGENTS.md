@@ -32,7 +32,7 @@
 ## 验证与提交
 
 - 小步提交；每次先运行 `pnpm run check:gates`（lint:fix → build → test → lint:check，首败即停）。纯逻辑直测，DOM/交互增加真实宿主回归。
-- 每次提交前必须运行 `python3 .github/check-commit.py <消息文件>`，通过后 `git commit -F <消息文件>`，核对实际说明；不加工具署名，保留原作者元数据。
+- 每次提交前必须运行 `python3 .github/check-commit.py <消息文件>`，通过后 `git commit -F <消息文件>`，提交后从 `git show -s --format=%B HEAD` 取最终说明再检查，避免 hook 追加内容漏检；不加工具署名，保留原作者元数据。
 - 实机脚本使用独立测试库并串行执行；不要修改用户测试中的笔记或关闭其窗口。
 - 本轮性能验收上限 5000 节点；更大规模仅作复杂度估算，不再运行实机基准，见 [性能说明](docs/plans/performance.md)。
 

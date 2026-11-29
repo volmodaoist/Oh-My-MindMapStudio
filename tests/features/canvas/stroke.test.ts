@@ -5,7 +5,7 @@ import {
   StrokeHits,
   strokeAction,
   StrokeAction,
-  strokeFoldTarget,
+  toggleStrokeFolds,
 } from "@/src/features/canvas/stroke";
 const rect = { id: "a", x: 10, y: 10, w: 20, h: 20 };
 test("轨迹跨过矩形、擦边和原地命中，斜线包围盒不能误判", () => {
@@ -36,33 +36,65 @@ test("操作枚举保留光效 CSS 使用的字符串值", () => {
   assert.equal(StrokeAction.Delete, "delete");
 });
 
-test("普通分支折叠自身，叶子折叠父节点，不折叠虚拟森林或已折叠分支", async () => {
+test("命中展开节点折叠全部后代，包含已折叠分支与隐藏节点", async () => {
   const { createNode } = await import("@/src/engine/nodes");
   const root = createNode({ parent: null });
-  const branch = createNode({ parent: root });
+  const branch = createNode({ parent: root, folded: true });
   const leaf = createNode({ parent: branch });
+  const hidden = createNode({ parent: root, hidden: true });
   root.children.push(branch);
+  root.hiddenFirst = [hidden];
   branch.children.push(leaf);
-  assert.equal(strokeFoldTarget(branch), branch);
-  assert.equal(strokeFoldTarget(leaf), branch);
-  branch.folded = true;
-  assert.equal(strokeFoldTarget(branch), null);
-  assert.equal(strokeFoldTarget(leaf), null);
-  assert.equal(strokeFoldTarget(createNode({ parent: null })), null);
-  const forest = createNode({ parent: null, virtual: true });
-  const emptyTree = createNode({ parent: forest });
-  forest.children.push(emptyTree);
-  assert.equal(strokeFoldTarget(emptyTree), null);
+  toggleStrokeFolds([root]);
+  for (const node of [root, branch, leaf, hidden]) {
+    assert.equal(node.folded, true);
+  }
 });
 
-test("多个叶子的矩形分别检测，父节点只计一次，删除仍命中叶子自身", () => {
-  const targets = [
-    { id: "leaf-a", targetId: "parent", x: 10, y: 10, w: 20, h: 20 },
-    { id: "leaf-b", targetId: "parent", x: 60, y: 10, w: 20, h: 20 },
-  ];
-  const fold = new StrokeHits(targets);
-  assert.deepEqual(fold.add({ x: 55, y: 20 }, { x: 90, y: 20 }), ["parent"]);
-  assert.deepEqual(fold.add({ x: 0, y: 20 }, { x: 100, y: 20 }), []);
-  const deletion = new StrokeHits(targets.map(({ targetId: _, ...target }) => target));
-  assert.deepEqual(deletion.add({ x: 0, y: 20 }, { x: 100, y: 20 }), ["leaf-a", "leaf-b"]);
+test("命中折叠节点只打开自身，保留后代状态；叶子也以自身为目标", async () => {
+  const { createNode } = await import("@/src/engine/nodes");
+  const root = createNode({ parent: null, folded: true });
+  const leaf = createNode({ parent: root, folded: true });
+  root.children.push(leaf);
+  toggleStrokeFolds([root, root]);
+  assert.equal(root.folded, false);
+  assert.equal(leaf.folded, true);
+  toggleStrokeFolds([leaf]);
+  assert.equal(leaf.folded, false);
+  assert.equal(root.folded, false);
+  toggleStrokeFolds([leaf]);
+  assert.equal(leaf.folded, true);
+  assert.equal(root.folded, false);
+});
+
+test("父子同笔命中时整树折叠优先，结果与命中顺序无关", async () => {
+  const { createNode } = await import("@/src/engine/nodes");
+  for (const reverse of [false, true]) {
+    const parent = createNode({ parent: null });
+    const child = createNode({ parent, folded: true });
+    const sibling = createNode({ parent: null, folded: true });
+    parent.children.push(child);
+    toggleStrokeFolds(reverse ? [child, parent, sibling] : [parent, child, sibling]);
+    assert.equal(parent.folded, true);
+    assert.equal(child.folded, true);
+    assert.equal(sibling.folded, false);
+  }
+});
+
+test("虚拟容器不可命中，深树折叠不依赖递归调用栈", async () => {
+  const { createNode } = await import("@/src/engine/nodes");
+  const forest = createNode({ parent: null, virtual: true });
+  const root = createNode({ parent: forest });
+  forest.children.push(root);
+  toggleStrokeFolds([forest]);
+  assert.equal(forest.folded, false);
+  assert.equal(root.folded, false);
+  let last = root;
+  for (let i = 0; i < 5000; i++) {
+    const next = createNode({ parent: last });
+    last.children.push(next);
+    last = next;
+  }
+  toggleStrokeFolds([root]);
+  assert.equal(last.folded, true);
 });

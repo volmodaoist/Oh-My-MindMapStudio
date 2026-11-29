@@ -5871,10 +5871,6 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
   stroke-width: 1.8px;
   opacity: 0.95;
 }
-.mm-stroke-trail circle {
-  fill: #fff;
-  filter: drop-shadow(0 0 6px currentColor);
-}
 .gg-mm-root .mm-stroke-trail.is-finished {
   opacity: 0;
 }

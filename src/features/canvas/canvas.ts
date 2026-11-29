@@ -3,7 +3,7 @@ import {
   StrokeTrail,
   strokeAction,
   StrokeAction,
-  strokeFoldTarget,
+  toggleStrokeFolds,
   type StrokePoint,
 } from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
@@ -11839,25 +11839,14 @@ export class MindMapCanvas {
     const host = this.el.getBoundingClientRect();
     // 节点布局坐标转换为屏幕坐标，只索引当前视口中的可操作节点。
     const targets = [...this.layout.placed.values()]
-      .flatMap((placed) => {
-        if (placed.node.virtual) {
-          return [];
-        }
-        const target = action === StrokeAction.Fold ? strokeFoldTarget(placed.node) : placed.node;
-        if (!target) {
-          return [];
-        }
-        return [
-          {
-            id: placed.node.id,
-            targetId: target.id,
-            x: host.left + this.tx + placed.x * this.k,
-            y: host.top + this.ty + placed.y * this.k,
-            w: placed.w * this.k,
-            h: placed.h * this.k,
-          },
-        ];
-      })
+      .filter((placed) => !placed.node.virtual)
+      .map((placed) => ({
+        id: placed.node.id,
+        x: host.left + this.tx + placed.x * this.k,
+        y: host.top + this.ty + placed.y * this.k,
+        w: placed.w * this.k,
+        h: placed.h * this.k,
+      }))
       .filter(
         (target) =>
           target.x + target.w >= host.left &&
@@ -11920,11 +11909,7 @@ export class MindMapCanvas {
       this.deleteSelected();
       return;
     }
-    for (const node of nodes) {
-      if (node.children.length) {
-        node.folded = true;
-      }
-    }
+    toggleStrokeFolds(nodes);
     if (this.primary) {
       let visible = this.primary;
       for (let parent = visible.parent; parent; parent = parent.parent) {

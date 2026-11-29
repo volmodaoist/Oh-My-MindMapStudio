@@ -1,4 +1,4 @@
-import type { MindNode } from "@/src/engine/nodes";
+import { allChildren, topicsOf, type MindNode } from "@/src/engine/nodes";
 
 /** 屏幕坐标中的采样点；命中检测和光效共用同一坐标系。 */
 export interface StrokePoint {
@@ -10,8 +10,6 @@ export interface StrokePoint {
 export interface StrokeTarget {
   /** 被轨迹划过的矩形身份，用于去重跨网格的候选。 */
   id: string;
-  /** 实际操作的节点；叶子节点的折叠目标是父节点。省略时与 id 相同。 */
-  targetId?: string;
   x: number;
   y: number;
   w: number;
@@ -30,15 +28,34 @@ export function strokeAction(event: { metaKey: boolean; ctrlKey: boolean }): Str
 }
 
 /**
- * 普通分支折叠自身，叶子节点折叠直接父节点。
- * 已折叠的分支不继续向上折叠；虚拟森林容器也不是可操作节点。
+ * 命中展开节点时折叠整棵子树；命中折叠节点时只展开它自身。
+ * 先快照命中状态，再合并需要折叠的子树，避免父子同时命中时取反两次。
+ * 每个后代至多访问一次，成本取决于命中数量与实际折叠的节点数量。
  */
-export function strokeFoldTarget(node: MindNode): MindNode | null {
-  const target = node.children.length > 0 ? node : node.parent;
-  if (!target || target.virtual || target.folded || target.children.length === 0) {
-    return null;
+export function toggleStrokeFolds(nodes: readonly MindNode[]): void {
+  const hits = new Map(nodes.filter((node) => !node.virtual).map((node) => [node, node.folded]));
+  const covered = new Set<MindNode>();
+  for (const [node, folded] of hits) {
+    if (folded) {
+      continue;
+    }
+    const pending = [node];
+    while (pending.length) {
+      const current = pending.pop()!;
+      if (covered.has(current)) {
+        continue;
+      }
+      covered.add(current);
+      current.folded = true;
+      pending.push(...allChildren(current), ...topicsOf(current));
+    }
   }
-  return target;
+  for (const [node, folded] of hits) {
+    // 已被命中祖先折叠的后代保持收起；其它折叠节点只打开自身。
+    if (folded && !covered.has(node)) {
+      node.folded = false;
+    }
+  }
 }
 
 /**
@@ -77,7 +94,7 @@ export function crossesRect(a: StrokePoint, b: StrokePoint, rect: StrokeTarget):
 
 /** 每次手势建立一次网格；每段轨迹只检查经过区域中的候选矩形。 */
 export class StrokeHits {
-  /** 已命中的实际操作目标；多个叶子可以共用一个父节点目标。 */
+  /** 已命中的节点；一次手势中反复经过同一矩形只处理一次。 */
   readonly ids = new Set<string>();
   private cells = new Map<string, StrokeTarget[]>();
 
@@ -94,7 +111,7 @@ export class StrokeHits {
     }
   }
 
-  /** 返回本段新增的操作目标；矩形跨网格或多个叶子命中同一父节点时只触发一次。 */
+  /** 返回本段新增的节点；跨网格或反复划过同一节点时只触发一次。 */
   add(a: StrokePoint, b: StrokePoint): string[] {
     const added: string[] = [];
     const checked = new Set<string>();
@@ -105,14 +122,13 @@ export class StrokeHits {
       Math.max(a.y, b.y),
       (key) => {
         for (const rect of this.cells.get(key) ?? []) {
-          const targetId = rect.targetId ?? rect.id;
-          if (checked.has(rect.id) || this.ids.has(targetId)) {
+          if (checked.has(rect.id) || this.ids.has(rect.id)) {
             continue;
           }
           checked.add(rect.id);
           if (crossesRect(a, b, rect)) {
-            this.ids.add(targetId);
-            added.push(targetId);
+            this.ids.add(rect.id);
+            added.push(rect.id);
           }
         }
       },
@@ -134,7 +150,6 @@ export class StrokeTrail {
   private svg: SVGSVGElement;
   private path: SVGPathElement;
   private core: SVGPathElement;
-  private tip: SVGCircleElement;
   private points: (StrokePoint & { time: number })[] = [];
   private frame = 0;
   private origin: DOMRect;
@@ -152,9 +167,8 @@ export class StrokeTrail {
     this.core = doc.createElementNS(ns, "path");
     this.path.classList.add("mm-stroke-glow");
     this.core.classList.add("mm-stroke-core");
-    this.tip = doc.createElementNS(ns, "circle");
-    this.tip.setAttribute("r", "3");
-    this.svg.append(this.path, this.core, this.tip);
+    // 光带只用等宽路径，不叠加末端亮球，避免头部看起来比尾部更粗。
+    this.svg.append(this.path, this.core);
     host.append(this.svg);
   }
 
@@ -173,7 +187,7 @@ export class StrokeTrail {
   private tick(): void {
     this.frame = 0;
     const now = performance.now();
-    // 只保留最近 220ms 的尾迹；停住时保留最后一个点作为鼠标亮点。
+    // 只保留最近 220ms 的尾迹；停住时保留一个等宽圆端点。
     while (this.points.length > 1 && now - this.points[0].time > 220) {
       this.points.shift();
     }
@@ -185,15 +199,13 @@ export class StrokeTrail {
 
   private paint(): void {
     const d = this.points
-      .map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`)
+      .map(
+        (point, index) =>
+          `${index ? "L" : "M"}${point.x},${point.y}${this.points.length === 1 ? " l0,0" : ""}`,
+      )
       .join(" ");
     this.path.setAttribute("d", d);
     this.core.setAttribute("d", d);
-    const last = this.points.at(-1);
-    if (last) {
-      this.tip.setAttribute("cx", String(last.x));
-      this.tip.setAttribute("cy", String(last.y));
-    }
   }
 
   destroy(fade = false): void {
