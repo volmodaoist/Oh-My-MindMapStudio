@@ -1,4 +1,4 @@
-/** Real Obsidian: independent body cards, annotation hover, save/undo and stale drafts. */
+/** Real Obsidian: independent body cards, inline annotation editing, save/undo and stale drafts. */
 import { launchObsidianHost } from "./obsidian-host.mjs";
 import { mkdir, copyFile, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,7 @@ try {
       el.textContent.includes("Body content"),
     ),
   );
+  await host.page.evaluate(() => __annotationView.canvas.userFit());
   const footnote = host.page.locator(".mm-note-card-body .mm-footnote").first();
   await footnote.hover();
   await host.page.waitForFunction(
@@ -58,10 +59,20 @@ try {
     throw Error("Explicit annotation is not visible");
   }
   await host.page.screenshot({ path: "/tmp/gogoga-annotations-ui.png" });
-  await badge.dblclick();
-  const editor = host.page.locator(".mm-annotation-editor textarea");
-  await editor.fill("Updated\n**annotation**");
-  await host.page.locator(".mm-annotation-actions button").last().click();
+  await badge.click();
+  await host.page.waitForFunction(() => __annotationView.canvas.nodeEditor?.hasAnnotation);
+  await host.page.evaluate(() => {
+    const c = __annotationView.canvas;
+    if (
+      document.querySelector(".mm-annotation-editor") ||
+      c.nodeEditor.activeEditor === c.nodeEditor
+    ) {
+      throw Error("Annotation opened a dialog instead of the inline note editor");
+    }
+    c.nodeEditor.activeEditor.setText("Updated\n**annotation**", 0);
+  });
+  await host.page.screenshot({ path: "/tmp/mindmap-click-annotation-editing.png" });
+  await host.page.keyboard.press("Enter");
   await host.page.waitForFunction(() => __annotationView.data.includes("Updated"));
   await host.page.evaluate(async () => {
     await __annotationView.save();
@@ -101,9 +112,6 @@ try {
     await view.save();
     const current = c.doc.root.children[0];
     c.editAnnotation(current);
-    current.annotation = "Peer annotation";
-    c.render();
-    c.notify();
     return {
       hoverZeroWrite: true,
       bodyIndependent: true,
@@ -113,24 +121,45 @@ try {
       saved,
     };
   });
-  await editor.fill("Stale draft");
-  await host.page.locator(".mm-annotation-actions button").last().click();
-  await host.page.waitForFunction(
-    () => !!document.querySelector('.mm-annotation-editor [role="status"]')?.textContent,
-  );
-  if (
-    (await host.page.evaluate(() => __annotationView.canvas.doc.root.children[0].annotation)) !==
-    "Peer annotation"
-  ) {
-    throw Error("Stale annotation overwrote peer");
-  }
-  await host.page.locator(".mm-annotation-actions button").first().click();
+  await host.page.evaluate(() => {
+    const view = __annotationView;
+    view.canvas.nodeEditor.activeEditor.setText("Stale draft", 0);
+    const peer = structuredClone(view.session.document);
+    const tree = peer.blocks.find(
+      (block) => block.kind === "tree" && block.root.data.attrs.note,
+    ).root;
+    tree.data.attrs.note = "Peer annotation";
+    view.session.submit(peer, view.session.text, {});
+  });
+  await host.page.waitForFunction(() => !__annotationView.canvas.nodeEditor);
+  await host.page.evaluate(async () => {
+    const view = __annotationView;
+    view.canvas.commitEdit();
+    await view.save();
+    if (
+      view.canvas.doc.root.children[0].annotation !== "Peer annotation" ||
+      view.data.includes("Stale draft")
+    ) {
+      throw Error("Stale inline annotation overwrote peer");
+    }
+    const c = view.canvas;
+    c.editAnnotation(c.doc.root.children[0]);
+    c.nodeEditor.activeEditor.setText("Cancelled note", 0);
+  });
+  await host.page.keyboard.press("Escape");
+  await host.page.evaluate(async () => {
+    const view = __annotationView;
+    await view.save();
+    if (view.canvas.doc.root.children[0].annotation !== "Peer annotation") {
+      throw Error("Escape saved a cancelled annotation");
+    }
+  });
   await host.page.evaluate(() => __annotationView.canvas.setLocked(true));
   if ((await badge.innerText()) !== "Peer annotation") {
     throw Error("Locked annotation is not visible");
   }
-  await badge.dblclick();
-  if (await host.page.locator(".mm-annotation-editor").count()) {
+  await badge.click();
+  if (await host.page.evaluate(() => !!__annotationView.canvas.nodeEditor)) {
     throw Error("Locked annotation opened editor");
   }
   if (errors.length) {

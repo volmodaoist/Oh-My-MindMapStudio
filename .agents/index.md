@@ -7,7 +7,7 @@
   - [编辑器设计](../docs/plans/mindmap-editor-redesign.md)
   - [H1 多树方案](../docs/plans/h1-forest.md)
 - `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。
-- 运行时画布投影归 engine；持久文档归 domain/document。
+- 运行时节点与布局归 engine；持久文档归 domain/document；Markdown 与画布转换归 markdown/projection。
 - `index.ts` 暴露稳定能力；依赖宿主的视图、弹窗和注册函数使用明确入口，避免纯逻辑导入宿主组件。
 - 同步的第三方表格内部保留原始相对路径；同步脚本为共享文件转换项目入口。
 
@@ -212,9 +212,6 @@
       - [editor.ts](../src/table/editor/editor.ts)
       - [i18n.ts](../src/table/editor/i18n.ts)
   - `ui/`
-    - `annotations/`
-      - [editor.ts](../src/ui/annotations/editor.ts)
-      - [index.ts](../src/ui/annotations/index.ts)
     - `common/`
       - [block-editor.ts](../src/ui/common/block-editor.ts)
       - [color-label.ts](../src/ui/common/color-label.ts)
@@ -411,13 +408,13 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2153 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2147 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 524 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15584 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15591 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |

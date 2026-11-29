@@ -10,9 +10,6 @@ const en = {
   "annotation.edit": "Edit annotation",
   "annotation.delete": "Delete annotation",
   "annotation.view": "View annotation",
-  "annotation.placeholder": "Annotation (Markdown supported)",
-  "annotation.save": "Save",
-  "annotation.cancel": "Cancel",
   "annotation.conflict":
     "The node changed or is locked. Reopen the annotation to edit the latest version.",
 
@@ -1272,9 +1269,6 @@ const zh: Record<Key, string> = {
   "annotation.edit": "编辑批注",
   "annotation.delete": "删除批注",
   "annotation.view": "查看批注",
-  "annotation.placeholder": "批注（支持 Markdown）",
-  "annotation.save": "保存",
-  "annotation.cancel": "取消",
   "annotation.conflict": "节点已变更或被锁定，请重新打开批注编辑最新内容。",
   "canvas.viewCodeTabs": "显示 CodeTab 内容",
   "canvas.viewNote": "查看正文",
