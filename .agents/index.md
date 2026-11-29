@@ -236,6 +236,7 @@
       - [cm-format.ts](../src/ui/node-editor/cm-format.ts)
       - [index.ts](../src/ui/node-editor/index.ts)
       - [inline-editor.ts](../src/ui/node-editor/inline-editor.ts)
+      - [node-editor.ts](../src/ui/node-editor/node-editor.ts)
     - `note-editor/`
       - [index.ts](../src/ui/note-editor/index.ts)
       - [live-note-editor.ts](../src/ui/note-editor/live-note-editor.ts)
@@ -394,7 +395,7 @@
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15627 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15696 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 2096 | 上游导入存量；分期收敛 |

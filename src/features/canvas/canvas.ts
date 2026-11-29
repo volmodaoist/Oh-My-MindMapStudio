@@ -108,7 +108,7 @@ import {
   THEME_HIGHLIGHT,
 } from "@/src/ui/common";
 import { colorFormat, colorTitle, createFormatBar, highlightFormat } from "@/src/ui/common";
-import { InlineEditor } from "@/src/ui/node-editor";
+import { InlineEditor, NodeEditor } from "@/src/ui/node-editor";
 import {
   ANSWER_MARKER,
   isAnswer,
@@ -1173,7 +1173,7 @@ export class MindMapCanvas {
   /** 备注卡片、查看备注窗口里画出来的表格（只读）：卡片或窗口没了就销毁 */
   private noteTableEds = new Set<{ el: HTMLElement; ed: TableEditor }>();
   /** 正在编辑的节点文字的编辑框（CodeMirror），和 editing 同生同灭 */
-  private nodeEditor: InlineEditor | null = null;
+  private nodeEditor: NodeEditor | null = null;
   /** 正在编辑的标注的编辑框：文字颜色、高亮、加粗这些格式也能用在标注上（群里反馈） */
   private calloutEditor: InlineEditor | null = null;
   private auxiliaryEdits = new Map<InlineEditor, () => void>();
@@ -1318,7 +1318,10 @@ export class MindMapCanvas {
       }
     }
     const editing = this.editing && findById(doc.root, this.editing.id);
-    const keepEditor = !!editing && editing.text === this.editing?.text;
+    const keepEditor =
+      !!editing &&
+      editing.text === this.editing?.text &&
+      (!this.nodeEditor?.hasAnnotation || editing.annotation === this.editing?.annotation);
     if (!keepEditor) {
       this.editing = null;
       this.nodeEditor?.destroy();
@@ -2001,6 +2004,11 @@ export class MindMapCanvas {
       const text = this.fromEdit(this.nodeEditor.savedText);
       if (text && text !== this.editing.text) {
         this.editing.text = text;
+        changed = true;
+      }
+      const annotation = this.nodeEditor.annotationDraft;
+      if (annotation !== undefined && annotation !== (this.editing.annotation ?? "")) {
+        this.editing.annotation = annotation || undefined;
         changed = true;
       }
     }
@@ -8309,7 +8317,18 @@ export class MindMapCanvas {
     if (this.editing) {
       if (ev.key === "Enter" && !ev.shiftKey) {
         ev.preventDefault();
-        this.commitEdit();
+        const editor = this.nodeEditor;
+        if (
+          mod ||
+          !editor ||
+          editor.activeEditor !== editor ||
+          (this.editingIsNew && !editor.savedText.trim())
+        ) {
+          this.commitEdit();
+        } else {
+          this.closeLinkSuggest();
+          editor.enterAnnotation();
+        }
       } else if (ev.key === "Escape") {
         ev.preventDefault();
         this.commitEdit(true);
@@ -10386,54 +10405,63 @@ export class MindMapCanvas {
     }
     this.positionNodebar();
     el.classList.add("is-editing");
-    this.nodeEditor = new InlineEditor(label, {
-      text: this.toEdit(node.text),
-      // 默认全选，打字直接替换；设置里可以改成光标放在末尾接着写
-      selectAll: !caret && (named || !this.opts.caretAtEnd?.()),
-      multiline: true,
-      // 回车提交、Esc、Tab、链接补全的上下键、⌘B 这些走画布的按键处理；画布没处理的（打字、方向键、⌘Z）归编辑框
-      onKey: (ev) => {
-        this.onKeyDown(ev);
-        return ev.defaultPrevented;
-      },
-      onInput: (from, to, text) => this.wrapOnInput(from, to, text),
-      linkTitle: this.linkTitle,
-      hideSyntax: this.hideSyntax(),
-      // 编辑节点文字时粘贴图片：标题里放不了，存成附件追加到这个节点的备注（正文）里
-      onPaste: (ev) => {
-        const imgs = [...(ev.clipboardData?.files ?? [])].filter((f) =>
-          f.type.startsWith("image/"),
-        );
-        if (imgs.length) {
-          if (this.editing?.id === node.id) {
-            void this.addImagesToNote(this.editing, imgs);
+    this.nodeEditor = new NodeEditor(
+      label,
+      {
+        text: this.toEdit(node.text),
+        // 默认全选，打字直接替换；设置里可以改成光标放在末尾接着写
+        selectAll: !caret && (named || !this.opts.caretAtEnd?.()),
+        multiline: true,
+        // 回车进入批注或提交、Esc、Tab、链接补全的上下键、⌘B 这些走画布的按键处理；画布没处理的（打字、方向键、⌘Z）归编辑框
+        onKey: (ev) => {
+          this.onKeyDown(ev);
+          return ev.defaultPrevented;
+        },
+        onInput: (from, to, text) => this.wrapOnInput(from, to, text),
+        linkTitle: this.linkTitle,
+        hideSyntax: this.hideSyntax(),
+        // 编辑节点文字时粘贴图片：标题里放不了，存成附件追加到这个节点的备注（正文）里
+        onPaste: (ev) => {
+          const imgs = [...(ev.clipboardData?.files ?? [])].filter((f) =>
+            f.type.startsWith("image/"),
+          );
+          if (imgs.length) {
+            if (this.editing?.id === node.id) {
+              void this.addImagesToNote(this.editing, imgs);
+            }
+            return true;
           }
+          // 粘的是复制来的节点（剪贴板里是「- 文字」的列表）：只粘文字
+          const plain = this.nodePasteText(ev.clipboardData?.getData("text/plain") ?? "");
+          const ed = this.nodeEditor;
+          if (plain === null || !ed) {
+            return false;
+          }
+          const { from, to } = ed.selection;
+          ed.replace(from, to, plain, from + plain.length);
           return true;
-        }
-        // 粘的是复制来的节点（剪贴板里是「- 文字」的列表）：只粘文字
-        const plain = this.nodePasteText(ev.clipboardData?.getData("text/plain") ?? "");
-        const ed = this.nodeEditor;
-        if (plain === null || !ed) {
-          return false;
-        }
-        const { from, to } = ed.selection;
-        ed.replace(from, to, plain, from + plain.length);
-        return true;
+        },
+        onChange: () => {
+          if (this.editing?.id !== node.id) {
+            return;
+          }
+          if (this.nodeEditor?.activeEditor === this.nodeEditor) {
+            this.updateLinkSuggest();
+          } else {
+            this.closeLinkSuggest();
+          }
+          this.reflow(this.editing);
+        },
+        onSelect: () => this.updateFormatBar(),
+        onBlur: () => {
+          if (this.editing?.id === node.id) {
+            this.commitEdit();
+          }
+        },
       },
-      onChange: () => {
-        if (this.editing?.id !== node.id) {
-          return;
-        }
-        this.updateLinkSuggest();
-        this.reflow(this.editing);
-      },
-      onSelect: () => this.updateFormatBar(),
-      onBlur: () => {
-        if (this.editing?.id === node.id) {
-          this.commitEdit();
-        }
-      },
-    });
+      node.annotation ?? "",
+      t("annotation.placeholder"),
+    );
     if (caret && this.nodeEditor) {
       this.nodeEditor.select(caret === "start" ? 0 : this.nodeEditor.text.length);
     }
@@ -10481,14 +10509,21 @@ export class MindMapCanvas {
     const isNew = this.editingIsNew;
     this.editing = null;
     this.editingIsNew = false;
-    const raw = this.fromEdit(this.nodeEditor?.savedText ?? "");
+    const editor = this.nodeEditor;
+    const raw = this.fromEdit(editor?.savedText ?? "");
+    const annotation = editor?.hasAnnotation
+      ? cancel
+        ? editor.initialAnnotation
+        : (editor.annotationDraft ?? "")
+      : (node.annotation ?? "");
+    const annotationChanged = annotation !== (node.annotation ?? "");
     this.nodeEditor?.destroy();
     this.nodeEditor = null;
     this.updateFormatBar();
     // 没改：进编辑时跨行的格式被拆好了（toEditableText），原样提交回来和原文写法不同但意思一样，照旧用原文，不算改动
     const text = cancel || raw === this.fromEdit(this.toEdit(node.text)) ? node.text : raw;
     // 新节点没写字就当没加；但编辑中贴了图片（进了备注）的要留着，不然图片就丢了
-    if (text === "" && isNew && !node.body) {
+    if (text === "" && isNew && !node.body && !annotation) {
       const parent = node.parent;
       removeNode(node);
       this.select(parent);
@@ -10499,8 +10534,9 @@ export class MindMapCanvas {
       return;
     }
     // 新节点留下来了（自带名字的按 Esc 也留着）就得存
-    let changed = isNew || (!cancel && text !== node.text);
+    let changed = isNew || (!cancel && text !== node.text) || annotationChanged;
     node.text = text;
+    node.annotation = annotation || undefined;
     if (!cancel && changed && this.doc && this.opts.autoSplitMixedLinks?.()) {
       splitNodeLinks(node, this.doc);
     }
@@ -11766,17 +11802,22 @@ export class MindMapCanvas {
    */
   async linkEditSelection(): Promise<void> {
     const node = this.editing;
-    const ed = this.nodeEditor;
+    const ed = this.nodeEditor?.activeEditor;
+    const annotation = !!ed && ed !== this.nodeEditor;
     if (!node || !ed || !this.opts.host?.pickNote || this.linking) {
       return;
     }
     const { from, to } = ed.visibleSelection;
     if (from === to) {
+      if (annotation) {
+        return;
+      }
       this.commitEdit();
       await this.linkSelectedToNote();
       return;
     }
     const text = ed.text;
+    const expectedAnnotation = ed.savedText;
     const part = text.slice(from, to);
     this.commitEdit();
     const suggested =
@@ -11793,12 +11834,24 @@ export class MindMapCanvas {
     if (!name || !this.doc) {
       return;
     }
-    const next = this.fromEdit(linkRange(text, from, to, name));
-    if (next === node.text) {
-      return;
+    const linked = linkRange(text, from, to, name);
+    const next = annotation ? linked : this.fromEdit(linked);
+    let target = node;
+    if (annotation) {
+      const live = this.nodeById.get(node.id);
+      if (!live || (live.annotation ?? "") !== expectedAnnotation) {
+        this.opts.host?.notice?.(t("annotation.conflict"));
+        return;
+      }
+      live.annotation = next || undefined;
+      target = live;
+    } else {
+      if (next === node.text) {
+        return;
+      }
+      node.text = next;
     }
-    node.text = next;
-    this.select(node);
+    this.select(target);
     this.render();
     this.notify();
   }
@@ -12570,7 +12623,7 @@ export class MindMapCanvas {
   }
 
   private formatEditing(fmt: InlineFormat): void {
-    const ed = this.nodeEditor ?? this.calloutEditor;
+    const ed = this.nodeEditor?.activeEditor ?? this.calloutEditor;
     if (!ed) {
       return;
     }
@@ -12588,15 +12641,21 @@ export class MindMapCanvas {
 
   /** 编辑中选中一段文字时浮在它上面的格式栏（设置里打开才有） */
   private updateFormatBar(): void {
-    const ed = this.nodeEditor ?? this.calloutEditor;
+    const ed = this.nodeEditor?.activeEditor ?? this.calloutEditor;
     const rect = ed && this.opts.formatBar?.() ? ed.selectionRect() : null;
     if (!ed || !rect) {
       this.formatBar?.remove();
       this.formatBar = null;
       return;
     }
+    const annotation = String(!!this.nodeEditor && ed !== this.nodeEditor);
+    if (this.formatBar && this.formatBar.dataset.annotation !== annotation) {
+      this.formatBar.remove();
+      this.formatBar = null;
+    }
     if (!this.formatBar) {
       this.formatBar = this.buildFormatBar();
+      this.formatBar.dataset.annotation = annotation;
     }
     const bar = this.formatBar;
     const host = this.el.getBoundingClientRect();
@@ -12628,7 +12687,8 @@ export class MindMapCanvas {
       onCustom: () => {
         const node = this.editing;
         const callout = this.calloutEditor ? this.editingCallout : null;
-        const sel = (this.nodeEditor ?? this.calloutEditor)?.visibleSelection ?? null;
+        const annotation = !!this.nodeEditor && this.nodeEditor.activeEditor !== this.nodeEditor;
+        const sel = (this.nodeEditor?.activeEditor ?? this.calloutEditor)?.visibleSelection ?? null;
         return (fmt) => {
           if (
             (this.editing && this.editing === node) ||
@@ -12654,13 +12714,18 @@ export class MindMapCanvas {
           if (!node || !sel) {
             return;
           }
-          const next = this.fromEdit(
-            applyFormat(this.toEdit(node.text), sel.from, sel.to, fmt).text,
-          );
-          if (next === node.text) {
+          const before = annotation ? (node.annotation ?? "") : node.text;
+          const editable = annotation ? before : this.toEdit(before);
+          const formatted = applyFormat(editable, sel.from, sel.to, fmt).text;
+          const next = annotation ? formatted : this.fromEdit(formatted);
+          if (next === before) {
             return;
           }
-          node.text = next;
+          if (annotation) {
+            node.annotation = next || undefined;
+          } else {
+            node.text = next;
+          }
           this.render();
           this.notify();
         };
@@ -12668,13 +12733,17 @@ export class MindMapCanvas {
       ...(this.opts.host?.pickNote
         ? { onLink: () => void this.linkEditSelection(), linkKey: sc("Mod", "K") }
         : {}),
-      split: {
-        title: t("bar.split"),
-        items: this.splitRules().map((r) => ({
-          label: r.label,
-          run: () => this.splitSelection(r.rule),
-        })),
-      },
+      ...(this.nodeEditor?.activeEditor === this.nodeEditor
+        ? {
+            split: {
+              title: t("bar.split"),
+              items: this.splitRules().map((r) => ({
+                label: r.label,
+                run: () => this.splitSelection(r.rule),
+              })),
+            },
+          }
+        : {}),
     });
     this.el.append(bar);
     return bar;

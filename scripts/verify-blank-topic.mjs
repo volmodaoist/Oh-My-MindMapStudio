@@ -54,6 +54,7 @@ try {
     await host.page.waitForFunction(() => __blankLeaf.view.canvas.editingIsNew);
     await host.page.keyboard.insertText(`New ${index}`);
     await host.page.keyboard.press("Enter");
+    await host.page.keyboard.press("Enter");
     const result = await host.page.evaluate(
       async ({ index, count, before }) => {
         const v = __blankLeaf.view;

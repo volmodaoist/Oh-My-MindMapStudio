@@ -84,6 +84,7 @@ try {
   }
   await host.page.keyboard.insertText("Independent topic");
   await host.page.keyboard.press("Enter");
+  await host.page.keyboard.press("Enter");
   await host.page.evaluate(() => __entryView.undo());
   if ((await host.page.evaluate(() => __entryView.canvas.layout.placed.size)) !== 4) {
     throw Error("Topic creation did not undo in one step");
@@ -173,6 +174,7 @@ try {
   });
   await host.page.keyboard.insertText("学习 [[React]]");
   await host.page.keyboard.press("Enter");
+  await host.page.keyboard.press("Enter");
   await host.page.evaluate(() => {
     const v = __plainLeaf.view;
     if (v.canvas.doc.root.children.length !== 1) {
@@ -182,6 +184,7 @@ try {
     v.canvas.startEdit(v.canvas.doc.root);
   });
   await host.page.keyboard.insertText("学习 [[React]] 与 [[Other]]");
+  await host.page.keyboard.press("Enter");
   await host.page.keyboard.press("Enter");
   await host.page.evaluate(async () => {
     const v = __plainLeaf.view;
