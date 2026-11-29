@@ -1,6 +1,7 @@
 import esbuild from "esbuild";
 import { builtinModules } from "node:module";
 import { buildStyles } from "./scripts/build-styles.mjs";
+import { buildApiTypes } from "./scripts/build-api-types.mjs";
 
 const production = process.argv.includes("production");
 
@@ -27,11 +28,12 @@ const context = await esbuild.context({
   loader: { ".md": "text" },
   plugins: [
     {
-      name: "component-styles",
+      name: "runtime-assets",
       setup(build) {
         build.onEnd(async (result) => {
           if (!result.errors.length) {
             await buildStyles();
+            buildApiTypes();
           }
         });
       },

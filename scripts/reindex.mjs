@@ -8,6 +8,7 @@ const index = join(root, ".agents/index.md");
 const lines = [
   "# 开发索引",
   "",
+  "- [编写导图技能](../.skills/volmotaoist-mindmap/SKILL.md)：现行 Markdown 写法与可执行示例。",
   "- [OpenAPI 接入](../src/openapi/api-doc.md)：发现、文档更新和渲染扩展契约。",
   "- [模块职责与扩展](../docs/plans/module-architecture.md)：目录、依赖边界与 OpenAPI。",
   "- [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。",

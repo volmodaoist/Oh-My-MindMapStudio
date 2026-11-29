@@ -1,11 +1,12 @@
 import type { MarkdownDocument } from "@/src/domain/document";
-import { assertApiActive } from "./errors";
+import { assertApiActive, MindmapErrorCode } from "./errors";
 import type { DocumentBackend, DocumentSnapshot } from "./documents";
 import { RendererRegistry, type RendererRegistration } from "./renderers";
 
 /** 本插件公开能力；基线必须来自 read/subscribe 的 markdown，避免覆盖并发编辑。 */
 export interface MindmapApi {
   readonly version: "1.0.0";
+  readonly errorCodes: typeof MindmapErrorCode;
   open(path: string): Promise<void>;
   read(path: string): Promise<DocumentSnapshot>;
   updateMarkdown(path: string, markdown: string, expected: string): Promise<DocumentSnapshot>;
@@ -50,20 +51,21 @@ export function createMindmapApi(
   };
   const api: MindmapApi = {
     version: "1.0.0",
+    errorCodes: Object.freeze({ ...MindmapErrorCode }),
     async open(path) {
       assertApiActive(signal);
       await backend.open(path, signal);
       assertApiActive(signal);
     },
-    read(path) {
+    async read(path) {
       assertApiActive(signal);
       return snapshot(backend.read(path, signal));
     },
-    updateMarkdown(path, markdown, expected) {
+    async updateMarkdown(path, markdown, expected) {
       assertApiActive(signal);
       return snapshot(backend.updateMarkdown(path, markdown, expected, signal));
     },
-    updateDocument(path, document, expected) {
+    async updateDocument(path, document, expected) {
       assertApiActive(signal);
       return snapshot(backend.updateDocument(path, structuredClone(document), expected, signal));
     },

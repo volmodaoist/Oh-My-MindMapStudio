@@ -34,6 +34,7 @@ function fixture() {
 
 test("API 读取和提交隔离调用方与权威文档的对象引用", async () => {
   const f = fixture();
+  assert.equal(f.api.errorCodes.Conflict, MindmapErrorCode.Conflict);
   const snapshot = await f.api.read("a.md");
   snapshot.document.blocks.length = 0;
   assert.equal(f.value.document.blocks.length, 1);
@@ -57,7 +58,7 @@ test("各订阅得到独立快照，注销幂等，卸载取消剩余订阅", as
   f.dispose();
   f.emit();
   assert.equal(calls, 1);
-  assert.throws(() => f.api.read("a.md"), { code: MindmapErrorCode.Disposed });
+  await assert.rejects(f.api.read("a.md"), { code: MindmapErrorCode.Disposed });
 });
 
 test("异步建立订阅期间卸载，迟到订阅立即释放", async () => {

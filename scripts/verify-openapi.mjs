@@ -28,7 +28,10 @@ try {
       document.dispatchEvent(new CustomEvent("oh-my-mindmap-studio:api", { detail: request }));
       const api = request.api;
       const plugin = app.plugins.plugins[id];
-      assert(api?.version === "1.0.0", "API discovery failed");
+      assert(
+        api?.version === "1.0.0" && api.errorCodes.Conflict === "conflict",
+        "API discovery or error-code contract failed",
+      );
       const file = app.vault.getFileByPath("Test.mindmap.md");
       const initial = await api.read(file.path);
       initial.document.blocks.length = 0;
@@ -101,12 +104,10 @@ try {
   await host.page.waitForFunction(() => __mindmapApiView.canvas?.layout?.placed.size === 3);
   await host.page.evaluate(async (id) => {
     await app.plugins.disablePlugin(id);
-    let disposed = false;
-    try {
-      await __mindmapApi.read("Renamed.mindmap.md");
-    } catch (error) {
-      disposed = error.code === "disposed";
-    }
+    const disposed = await __mindmapApi.read("Renamed.mindmap.md").then(
+      () => false,
+      (error) => error.code === "disposed",
+    );
     if (!disposed) {
       throw new Error("API still active after unload");
     }
