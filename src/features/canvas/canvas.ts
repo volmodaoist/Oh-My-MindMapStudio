@@ -9,6 +9,7 @@ import {
 } from "./stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
 import { selectionDrag, rootDragPans } from "./drag-mode";
+import { centerTarget } from "./view-center";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
 import { splitDocumentLinks, splitNodeLinks } from "@/src/engine/nodes";
@@ -2201,11 +2202,16 @@ export class MindMapCanvas {
     }
   }
 
-  /** 根节点居中，缩放归 100% */
+  /** 对准选中节点所属 H1 或全部 H1 的坐标重心，缩放归 100%。 */
   center(): void {
+    this.stopPanAnim();
+    this.viewAnchor = null;
+    const selected = this.primary && this.selected.has(this.primary) ? this.primary : null;
+    const target =
+      this.doc && this.layout ? centerTarget(this.doc, this.layout.placed, selected) : null;
     this.k = 1;
-    this.tx = this.el.clientWidth / 2;
-    this.ty = this.el.clientHeight / 2;
+    this.tx = this.el.clientWidth / 2 - (target?.x ?? 0);
+    this.ty = this.el.clientHeight / 2 - (target?.y ?? 0);
     this.applyTransform();
   }
 
@@ -2234,6 +2240,10 @@ export class MindMapCanvas {
 
   private userCenter(): void {
     this.userView = true;
+    // 聚焦分支时先回到完整场景，H1 的坐标才属于当前布局。
+    if (this.focusRoot) {
+      this.exitFocus();
+    }
     this.center();
   }
 
