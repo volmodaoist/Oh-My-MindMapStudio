@@ -1200,7 +1200,7 @@ export class MindMapCanvas {
     const keepEditor =
       !!editing &&
       editing.text === this.editing?.text &&
-      (!this.nodeEditor?.hasAnnotation || editing.annotation === this.editing?.annotation);
+      editing.annotation === this.editing?.annotation;
     if (!keepEditor) {
       this.editing = null;
       this.nodeEditor?.destroy();

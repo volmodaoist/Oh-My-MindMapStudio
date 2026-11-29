@@ -29,6 +29,31 @@ try {
     window.__annotationView = leaf.view;
   }, pluginId);
   await host.page.waitForFunction(() => __annotationView.canvas?.layout?.placed.size === 2);
+  // 点击/编辑标题不能隐藏已渲染批注，尤其不能令整个节点突然变矮。
+  await host.page.evaluate(() => {
+    const c = __annotationView.canvas;
+    c.select(c.doc.root.children[0]);
+  });
+  await host.page.waitForFunction(
+    () => document.querySelector(".mm-annotation-text")?.textContent === "Independent annotation",
+  );
+  await host.page.evaluate(() => {
+    const c = __annotationView.canvas;
+    window.__stableNote = document.querySelector(".mm-annotation-text");
+    c.startEdit(c.doc.root.children[0]);
+  });
+  await host.page.waitForFunction(() => __annotationView.canvas.nodeEditor?.view.hasFocus);
+  await host.page.evaluate(() => {
+    const note = document.querySelector(".mm-annotation-text");
+    if (
+      note !== __stableNote ||
+      note?.textContent !== "Independent annotation" ||
+      __annotationView.canvas.nodeEditor.hasAnnotation
+    ) {
+      throw Error("Title editing removed/replaced the existing annotation");
+    }
+    __annotationView.canvas.commitEdit(true);
+  });
   const badge = host.page.locator(".mm-annotation-text").first();
   if ((await badge.innerText()) !== "Independent annotation") {
     throw Error("Explicit annotation is not visible");
@@ -114,6 +139,7 @@ try {
     c.editAnnotation(current);
     return {
       hoverZeroWrite: true,
+      titleAnnotationStable: true,
       bodyIndependent: true,
       bodyFootnotes: true,
       sharedUndoRedo: true,

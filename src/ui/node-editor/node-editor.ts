@@ -4,13 +4,20 @@ import { InlineEditor, type InlineEditorOptions } from "./inline-editor";
 export class NodeEditor extends InlineEditor {
   private annotationEditor: InlineEditor | null = null;
   private annotationHost: HTMLElement | null = null;
+  private annotationPreview: HTMLElement | null;
 
   constructor(
     host: HTMLElement,
     private options: InlineEditorOptions,
     readonly initialAnnotation: string,
   ) {
+    // 标题与批注共用标签容器；先取出批注，避免基础编辑器清空容器时一并移除。
+    const preview = host.querySelector<HTMLElement>(".mm-annotation-text");
     super(host, options);
+    this.annotationPreview = preview;
+    if (preview) {
+      host.append(preview);
+    }
   }
 
   /** 标题 API 保持原义；格式操作使用当前真正获得焦点的编辑器。 */
@@ -33,6 +40,8 @@ export class NodeEditor extends InlineEditor {
       this.annotationEditor.view.focus();
       return;
     }
+    this.annotationPreview?.remove();
+    this.annotationPreview = null;
     const note = this.host.createDiv({ cls: "mm-annotation-text is-editing" });
     this.annotationHost = note;
     this.annotationEditor = new InlineEditor(note, {
@@ -55,6 +64,8 @@ export class NodeEditor extends InlineEditor {
   }
 
   override destroy(): void {
+    this.annotationPreview?.remove();
+    this.annotationPreview = null;
     this.annotationEditor?.destroy();
     this.annotationEditor = null;
     this.annotationHost?.remove();
