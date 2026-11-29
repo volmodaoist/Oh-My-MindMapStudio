@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bladePath } from "@/src/features/canvas/stroke-path";
+import { bladePath } from "@/src/ui/stroke";
 
 test("静止与零宽度不留下光点，两个采样即可形成闭合刀光", () => {
   assert.equal(bladePath([], 4), "");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectionDrag, rootDragPans } from "@/src/features/canvas/drag-mode";
+import { selectionDrag, rootDragPans } from "@/src/features/canvas/input/drag-mode";
 const mouse = { button: 0, pointerType: "mouse", shiftKey: false, metaKey: false, ctrlKey: false };
 
 test("默认平移时 Cmd/Ctrl 拖拽框选，默认框选时修饰键拖拽平移", () => {

@@ -65,10 +65,12 @@
     - `canvas/`
       - [canvas.ts](../src/features/canvas/canvas.ts)
       - [content-source.ts](../src/features/canvas/content-source.ts)
-      - [drag-mode.ts](../src/features/canvas/drag-mode.ts)
       - [index.ts](../src/features/canvas/index.ts)
-      - [stroke-path.ts](../src/features/canvas/stroke-path.ts)
-      - [stroke.ts](../src/features/canvas/stroke.ts)
+      - `input/`
+        - [drag-mode.ts](../src/features/canvas/input/drag-mode.ts)
+        - [index.ts](../src/features/canvas/input/index.ts)
+        - [stroke-gesture.ts](../src/features/canvas/input/stroke-gesture.ts)
+        - [stroke.ts](../src/features/canvas/input/stroke.ts)
       - [view-center.ts](../src/features/canvas/view-center.ts)
     - `commands/`
       - [commands.ts](../src/features/commands/commands.ts)
@@ -211,6 +213,7 @@
       - [index.ts](../src/ui/annotations/index.ts)
     - `common/`
       - [block-editor.ts](../src/ui/common/block-editor.ts)
+      - [color-label.ts](../src/ui/common/color-label.ts)
       - [color-palette.ts](../src/ui/common/color-palette.ts)
       - [confirm.ts](../src/ui/common/confirm.ts)
       - [format-bar.ts](../src/ui/common/format-bar.ts)
@@ -251,6 +254,10 @@
     - `rendering/`
       - [index.ts](../src/ui/rendering/index.ts)
       - [inline.ts](../src/ui/rendering/inline.ts)
+    - `stroke/`
+      - [index.ts](../src/ui/stroke/index.ts)
+      - [path.ts](../src/ui/stroke/path.ts)
+      - [trail.ts](../src/ui/stroke/trail.ts)
     - `themes/`
       - [custom-theme-modal.ts](../src/ui/themes/custom-theme-modal.ts)
       - [custom-theme.ts](../src/ui/themes/custom-theme.ts)
@@ -259,6 +266,7 @@
     - `toolbar/`
       - [bar-layout.ts](../src/ui/toolbar/bar-layout.ts)
       - [index.ts](../src/ui/toolbar/index.ts)
+      - [tool-icons.ts](../src/ui/toolbar/tool-icons.ts)
 
 - `tests/`
   - `contracts/`
@@ -308,11 +316,12 @@
   - `features/`
     - `canvas/`
       - [content-source.test.ts](../tests/features/canvas/content-source.test.ts)
-      - [drag-mode.test.ts](../tests/features/canvas/drag-mode.test.ts)
+      - `input/`
+        - [drag-mode.test.ts](../tests/features/canvas/input/drag-mode.test.ts)
+        - [stroke-gesture.test.ts](../tests/features/canvas/input/stroke-gesture.test.ts)
+        - [stroke.test.ts](../tests/features/canvas/input/stroke.test.ts)
       - [pdf.test.ts](../tests/features/canvas/pdf.test.ts)
       - [search-match.test.ts](../tests/features/canvas/search-match.test.ts)
-      - [stroke-path.test.ts](../tests/features/canvas/stroke-path.test.ts)
-      - [stroke.test.ts](../tests/features/canvas/stroke.test.ts)
       - [view-center.test.ts](../tests/features/canvas/view-center.test.ts)
     - `creation/`
       - [document.test.ts](../tests/features/creation/document.test.ts)
@@ -381,6 +390,8 @@
       - [note-spot.test.ts](../tests/ui/note-editor/note-spot.test.ts)
     - `rendering/`
       - [inline.test.ts](../tests/ui/rendering/inline.test.ts)
+    - `stroke/`
+      - [path.test.ts](../tests/ui/stroke/path.test.ts)
     - `themes/`
       - [custom-theme.test.ts](../tests/ui/themes/custom-theme.test.ts)
     - `toolbar/`
@@ -399,10 +410,10 @@
 | `src/domain/content/live-preview.ts` | 339 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15695 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15553 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 2096 | 上游导入存量；分期收敛 |
+| `src/features/settings/settings.ts` | 2092 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 1340 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 4340 | 上游导入存量；分期收敛 |

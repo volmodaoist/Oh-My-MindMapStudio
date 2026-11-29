@@ -14,3 +14,4 @@ export {
   visibleSeps,
 } from "./bar-layout";
 export type { BarItem } from "./bar-layout";
+export { toolIcon } from "./tool-icons";

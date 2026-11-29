@@ -1,3 +1,5 @@
+import { toolIcon } from "@/src/ui/toolbar";
+import { colorLabel } from "@/src/ui/common";
 import {
   AbstractInputSuggest,
   App,
@@ -23,13 +25,7 @@ import { ConfirmModal, CustomThemeModal, themeFromBase } from "@/src/ui/themes/c
 import { THEME_LIST, themeShortLabel, type ThemeName } from "@/src/ui/themes";
 import type MindMapPlugin from "@/src/main";
 import type { RelShape } from "@/src/engine/nodes";
-import {
-  colorLabel,
-  redrawAllCanvases,
-  refreshAllBars,
-  syncNotesExpandedAll,
-  toolIcon,
-} from "@/src/features/canvas";
+import { redrawAllCanvases, refreshAllBars, syncNotesExpandedAll } from "@/src/features/canvas";
 import { type ColorKind, createPalette, paintColor, THEME_HIGHLIGHT } from "@/src/ui/common";
 import { colorTitle } from "@/src/ui/common";
 import {

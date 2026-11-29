@@ -1,14 +1,10 @@
-import {
-  StrokeHits,
-  StrokeTrail,
-  strokeAction,
-  StrokeAction,
-  toggleStrokeFolds,
-  strokeFoldTarget,
-  type StrokePoint,
-} from "./stroke";
+import { toolIcon } from "@/src/ui/toolbar";
+import { colorLabel } from "@/src/ui/common";
+import { StrokeTrail } from "@/src/ui/stroke";
+import { StrokeGesture } from "./input";
+import { strokeAction, StrokeAction, toggleStrokeFolds, strokeFoldTarget } from "./input/stroke";
 import { contentParts, hasCodeTabs, type BodySlot } from "./content-source";
-import { selectionDrag, rootDragPans } from "./drag-mode";
+import { selectionDrag, rootDragPans } from "./input/drag-mode";
 import { centerTarget } from "./view-center";
 import { findById } from "@/src/engine/nodes";
 import { reconcileSelection } from "@/src/engine/nodes";
@@ -155,7 +151,7 @@ import {
   themeLabel,
   themeShortLabel,
 } from "@/src/ui/themes";
-import { Key, paletteText, t } from "@/src/core/i18n";
+import { paletteText, t } from "@/src/core/i18n";
 import { alignedTiers, tierOf } from "@/src/ui/themes";
 import { clampCard, NOTE_CARD_MAX, type NoteCards, type NoteCardState } from "@/src/platform/state";
 import { TableEditor, type EditorHost } from "@/src/table/editor/editor";
@@ -672,97 +668,6 @@ export function syncNotesExpandedAll(): void {
   }
 }
 
-const ICONS: Record<string, string> = {
-  lock: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-  splitSync:
-    '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M6.5 10h3M14.5 10h3M6.5 14h3M14.5 14h3"/></svg>',
-  splitSyncOff:
-    '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M3 3l18 18"/></svg>',
-  unlock:
-    '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/></svg>',
-  minus: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
-  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  fit: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
-  center:
-    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
-  logic: '<svg viewBox="0 0 24 24"><path d="M3 12h6M9 12v-6h6M9 12v6h6M9 12h6"/></svg>',
-  palette:
-    '<svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 0-18c4.97 0 9 3.58 9 8 0 2.21-1.79 4-4 4h-1.5a1.5 1.5 0 0 0-1.06 2.56A1.5 1.5 0 0 1 12 21Z"/><circle cx="7.5" cy="12" r="1"/><circle cx="9.5" cy="8" r="1"/><circle cx="14.5" cy="7.5" r="1"/><circle cx="17.5" cy="11" r="1"/></svg>',
-  structure:
-    '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="4" rx="1"/><rect x="3" y="17" width="6" height="4" rx="1"/><rect x="15" y="17" width="6" height="4" rx="1"/><path d="M12 7v4M6 17v-3h12v3"/></svg>',
-  mindmap:
-    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M15 12h6M9 12H3M14.5 9.5l4-4M14.5 14.5l4 4M9.5 9.5l-4-4M9.5 14.5l-4 4"/></svg>',
-  note: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  pencil:
-    '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-  expand: '<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
-  search:
-    '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
-  highlighter:
-    '<svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
-  eraser:
-    '<svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
-  // 虚线框里一只眼睛：把藏起来的节点显示出来
-  review:
-    '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h11a2 2 0 0 1 2 2v12"/><path d="M7 14l2.5 2.5L13 12"/></svg>',
-  hiddenNodes:
-    '<svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M6 12s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="12" cy="12" r="1.5"/></svg>',
-  recite:
-    '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7c2.1 0 3.8.7 5.2 1.7M22 12s-3.5 7-10 7c-2.1 0-3.8-.7-5.2-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
-  layers:
-    '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5M3 17l9 5 9-5"/></svg>',
-  up: '<svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>',
-  prev: '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
-  minimize:
-    '<svg viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>',
-  next: '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
-  down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
-  close: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
-  quick:
-    '<svg viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>',
-  split:
-    '<svg viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>',
-  link: '<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
-  minimap:
-    '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="10" width="7" height="5" rx="1"/><path d="M16 7h2M16 11h2M6 7h6"/></svg>',
-  outline:
-    '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
-  // 加下级 / 加同级（#44）：方框是主题，虚线框是要加的那个；下级在右边连一条短横，同级在下面用「[」连起来
-  child:
-    '<svg viewBox="0 0 24 24"><rect x="2" y="8" width="7" height="8" rx="1.5"/><rect x="15" y="8" width="7" height="8" rx="1.5" stroke-dasharray="2.5 2.5"/><path d="M9 12h6"/></svg>',
-  sibling:
-    '<svg viewBox="0 0 24 24"><rect x="10" y="3" width="11" height="6" rx="1.5"/><rect x="10" y="15" width="11" height="6" rx="1.5" stroke-dasharray="2.5 2.5"/><path d="M10 6H6v12h4"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
-  redo: '<svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg>',
-  marker:
-    '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z"/></svg>',
-  focus:
-    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4"/></svg>',
-  paste:
-    '<svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
-  open: '<svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
-  trash:
-    '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
-  none: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg>',
-  edge: '<svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18c6 0 4-12 10-12" stroke-dasharray="0"/></svg>',
-  callout:
-    '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></svg>',
-  // 文字颜色：字母 A，下面一道颜色条（按钮上的条按当前颜色上色）
-  textColor:
-    '<svg viewBox="0 0 24 24"><path d="m6 16 6-12 6 12M8.5 11h7"/><path class="mm-tc-bar" d="M4 20h16" stroke-width="3"/></svg>',
-  // 浮动工具栏的可选按钮：关联线（带箭头的虚线弧）、表格、折叠
-  rel: '<svg viewBox="0 0 24 24"><path d="M4 18C4 9 11 5 19 6" stroke-dasharray="3 3"/><path d="m15 3 4 3-3 4"/></svg>',
-  table:
-    '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>',
-  // Lucide image-plus（ISC）
-  media:
-    '<svg viewBox="0 0 24 24"><path d="M16 5h6M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>',
-  fold: '<svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5M7 4l5 5 5-5"/></svg>',
-  box: '<svg viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/></svg>',
-};
-
 /** Obsidian 在 body 上标了平台（mod-macos / is-ios），按它来，不去读 navigator */
 function isApple(): boolean {
   const cls = document.body.classList;
@@ -777,39 +682,8 @@ function sc(...keys: string[]): string {
   return keys.map((k) => map[k] ?? k).join("");
 }
 
-/** 颜色名（写进 %%color%% 的数据）→ 界面上显示的名字的字典键 */
-const COLOR_LABEL_KEYS: Record<string, Key> = {
-  red: "color.red",
-  orange: "color.orange",
-  yellow: "color.yellow",
-  green: "color.green",
-  teal: "color.teal",
-  blue: "color.blue",
-  purple: "color.purple",
-  pink: "color.pink",
-  gray: "color.gray",
-};
-
-export function colorLabel(color: string): string {
-  const key = COLOR_LABEL_KEYS[color];
-  return key ? t(key) : color;
-}
-
 /** 最近一次复制的节点：剪贴板里放的版本和带标记的完整版（各个脑图共用，跨图粘贴也能还原） */
 let lastCopy: { plain: string; full: string; titles: string[] } | null = null;
-
-/** 设置页里画工具栏按钮的图标用 */
-export function toolIcon(name: string): HTMLElement {
-  return icon(name);
-}
-
-function icon(name: string): HTMLElement {
-  const span = createSpan({ cls: "mm-icon" });
-  // 图标是上面写死的 SVG 字符串，按 SVG 文档解析后挂上去，不走 innerHTML
-  const markup = ICONS[name].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
-  span.append(new DOMParser().parseFromString(markup, "image/svg+xml").documentElement);
-  return span;
-}
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -894,6 +768,7 @@ function relCubic(
 
 export class MindMapCanvas {
   readonly el: HTMLElement;
+  private icon = (name: string): HTMLElement => toolIcon(name, this.el.ownerDocument);
   private viewport: HTMLElement;
   private svg: SVGSVGElement;
   private nodesEl: HTMLElement;
@@ -1067,12 +942,7 @@ export class MindMapCanvas {
     button?: number;
     menuNode?: MindNode;
   } | null = null;
-  private stroke: {
-    hits: StrokeHits;
-    trail: StrokeTrail;
-    action: StrokeAction;
-    last: StrokePoint;
-  } | null = null;
+  private stroke: StrokeGesture;
   private pendingMenuNode: MindNode | null = null;
   /** macOS 右键按下就发 contextmenu，先存着，松开没划动才弹菜单 */
   private pendingMenu: MouseEvent | null = null;
@@ -1189,6 +1059,11 @@ export class MindMapCanvas {
       (body) => this.releaseNoteTables(body),
     );
     this.annotationEditor = new AnnotationEditor(this.el);
+    this.stroke = new StrokeGesture({
+      createTrail: (action) => new StrokeTrail(this.el, action),
+      preview: (id, action, active) =>
+        this.els.get(id)?.classList.toggle(`is-stroke-${action}`, active),
+    });
     this.el.classList.add("gg-mm-root");
     liveCanvases.add(this);
     this.el.tabIndex = 0;
@@ -1929,7 +1804,7 @@ export class MindMapCanvas {
       return;
     }
     b.dataset.tool = tool;
-    b.replaceChildren(icon(tool));
+    b.replaceChildren(this.icon(tool));
     b.classList.toggle("is-active", on);
     this.tip(b, on ? t("canvas.splitSyncOn") : t("canvas.splitSyncOff"), "toolbar");
   }
@@ -1940,7 +1815,7 @@ export class MindMapCanvas {
       return;
     }
     b.dataset.tool = this.locked ? "lock" : "unlock";
-    b.replaceChildren(icon(this.locked ? "lock" : "unlock"));
+    b.replaceChildren(this.icon(this.locked ? "lock" : "unlock"));
     b.classList.toggle("is-active", this.locked);
     this.tip(b, this.locked ? t("canvas.unlockEditing") : t("canvas.lockEditing"), "toolbar");
   }
@@ -1959,7 +1834,7 @@ export class MindMapCanvas {
     this.themeButton?.classList.toggle("is-hidden", !editable);
     this.edgeButton?.classList.toggle("is-hidden", !editable);
     if (this.editToggle) {
-      this.editToggle.replaceChildren(icon(editable ? "check" : "pencil"));
+      this.editToggle.replaceChildren(this.icon(editable ? "check" : "pencil"));
       this.tip(
         this.editToggle,
         editable ? t("canvas.doneEditing") : t("canvas.editEmbedded"),
@@ -2685,7 +2560,7 @@ export class MindMapCanvas {
       }
 
       if (!keepChildren && this.noteShown(node)) {
-        const n = icon("note");
+        const n = this.icon("note");
         n.classList.add("mm-note-icon");
         if (this.nodeHasCodeTabs(node)) {
           n.dataset.contentType = "tab";
@@ -2706,7 +2581,7 @@ export class MindMapCanvas {
 
       // 标注隐藏时节点上留个小图标，点一下临时看这一条
       if (!keepChildren && node.callout && this.calloutsHidden) {
-        const c = icon("callout");
+        const c = this.icon("callout");
         c.classList.add("mm-callout-icon");
         this.tip(c, t("canvas.viewCallout"));
         c.addEventListener("pointerdown", (ev) => ev.stopPropagation());
@@ -2726,7 +2601,7 @@ export class MindMapCanvas {
         if (node.folded) {
           toggle.textContent = String(node.children.length);
         } else {
-          toggle.append(icon("minus"));
+          toggle.append(this.icon("minus"));
         }
         this.tip(
           toggle,
@@ -3698,7 +3573,7 @@ export class MindMapCanvas {
         b.className = "mm-tool";
         b.dataset.tool = id;
         this.tip(b, title);
-        b.append(icon(iconName));
+        b.append(this.icon(iconName));
         b.addEventListener("click", (ev) => {
           ev.stopPropagation();
           const r = this.activeRel;
@@ -6122,7 +5997,7 @@ export class MindMapCanvas {
       b.className = "mm-tool";
       b.dataset.tool = name;
       this.tip(b, title, "toolbar");
-      b.append(icon(name));
+      b.append(this.icon(name));
       b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -6710,7 +6585,7 @@ export class MindMapCanvas {
       if (color) {
         b.style.setProperty("--swatch", color.startsWith("#") ? color : `var(--mm-c-${color})`);
       } else {
-        b.append(icon("none"));
+        b.append(this.icon("none"));
       }
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -6745,7 +6620,7 @@ export class MindMapCanvas {
       b.className = "mm-tool";
       b.dataset.tool = id;
       this.tip(b, title);
-      b.append(icon(iconName));
+      b.append(this.icon(iconName));
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
         onClick(ev);
@@ -6759,7 +6634,7 @@ export class MindMapCanvas {
         cls: kind === "text" ? "is-text-color" : "is-highlighter",
         title: kind === "text" ? t("bar.textColor") : t("bar.highlight"),
         caretTitle: kind === "text" ? t("palette.textMore") : t("palette.bgMore"),
-        face: (f) => (kind === "text" ? (f.textContent = "A") : f.append(icon("highlighter"))),
+        face: (f) => (kind === "text" ? (f.textContent = "A") : f.append(this.icon("highlighter"))),
         current: () => this.currentColor(kind),
         paintBar: (b, c) => paintColor(b, c, kind),
         tip: (b, text) => this.tip(b, text),
@@ -6934,7 +6809,7 @@ export class MindMapCanvas {
       this.closeQuickSettings();
       this.closeFoldMenu();
       const exit = this.el.createEl("button", { cls: "mm-zen-exit", attr: { type: "button" } });
-      exit.append(icon("minimize"));
+      exit.append(this.icon("minimize"));
       exit.createSpan({ text: t("canvas.zenExit") });
       exit.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       exit.addEventListener("click", (ev) => {
@@ -8165,7 +8040,7 @@ export class MindMapCanvas {
   }
 
   private onKeyDown(ev: KeyboardEvent): void {
-    if (ev.key === "Escape" && this.stroke) {
+    if (ev.key === "Escape" && this.stroke.active) {
       ev.preventDefault();
       this.dropTouch();
       return;
@@ -11060,7 +10935,7 @@ export class MindMapCanvas {
       b.className = "mm-tool";
       b.dataset.tool = name;
       this.tip(b, title, "fixed", this.toolbarPos === "top" ? "top" : "bottom");
-      b.append(icon(name));
+      b.append(this.icon(name));
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
         fn();
@@ -11925,40 +11800,23 @@ export class MindMapCanvas {
           target.x <= host.right &&
           target.y <= host.bottom,
       );
-    const last = { x: ev.clientX, y: ev.clientY };
-    const trail = new StrokeTrail(this.el, action);
-    trail.add(last);
-    this.stroke = { action, hits: new StrokeHits(targets), trail, last };
+    this.stroke.begin(action, targets, { x: ev.clientX, y: ev.clientY });
   }
 
-  /** 检查连续采样之间的线段，避免快速划过节点时漏判。 */
+  /** 连续采样与光效、命中预览由手势拥有，不触碰权威文档。 */
   private updateStroke(ev: PointerEvent): void {
-    const stroke = this.stroke;
-    if (!stroke) {
-      return;
-    }
-    const next = { x: ev.clientX, y: ev.clientY };
-    for (const id of stroke.hits.add(stroke.last, next)) {
-      this.els.get(id)?.classList.add(`is-stroke-${stroke.action}`);
-    }
-    stroke.trail.add(next);
-    stroke.last = next;
+    this.stroke.update({ x: ev.clientX, y: ev.clientY });
   }
 
   /** 松手时通过文档会话提交一批操作，取消时仅清理光效和命中预览。 */
   private endStroke(apply: boolean): void {
-    const stroke = this.stroke;
+    const stroke = this.stroke.end(apply);
     if (!stroke) {
       return;
     }
-    this.stroke = null;
-    stroke.trail.destroy(apply);
     if (this.pan?.moved) {
       this.suppressMenuUntil = performance.now() + 500;
       this.pendingMenu = null;
-    }
-    for (const id of stroke.hits.ids) {
-      this.els.get(id)?.classList.remove(`is-stroke-${stroke.action}`);
     }
     if (
       !apply ||
@@ -11966,11 +11824,11 @@ export class MindMapCanvas {
       !this.opts.editable ||
       this.locked ||
       this.recite ||
-      !stroke.hits.ids.size
+      !stroke.ids.size
     ) {
       return;
     }
-    const nodes = [...stroke.hits.ids].flatMap((id) => {
+    const nodes = [...stroke.ids].flatMap((id) => {
       const node = this.nodeById.get(id);
       return node ? [node] : [];
     });
@@ -12678,7 +12536,7 @@ export class MindMapCanvas {
       textColors: this.opts.textColors?.() ?? [],
       highlightColors: this.opts.highlightColors?.() ?? [],
       underlineKey: sc("Mod", "U"),
-      icon,
+      icon: this.icon,
       tip: (el, text) => this.tip(el, text),
       onFormat: (fmt) => this.formatText(fmt),
       memory: this.colorMemory(),
@@ -12964,7 +12822,7 @@ export class MindMapCanvas {
           cls: "mm-crumb-step",
           attr: { type: "button", "data-dir": String(dir) },
         });
-        nb.append(icon(name));
+        nb.append(this.icon(name));
         this.tip(
           nb,
           to ? `${label} · ${plainText(to.text) || t("canvas.emptyNode")}` : label,
@@ -14283,7 +14141,7 @@ export class MindMapCanvas {
     body.addEventListener("scroll", () => this.updateNoteFade(el), { passive: true });
     const fold = el.createEl("button", { cls: "mm-note-card-fold" });
     fold.type = "button";
-    fold.append(icon("up"));
+    fold.append(this.icon("up"));
     this.tip(fold, t("canvas.collapseNote"));
     this.wireCardResize(el);
     fold.addEventListener("click", (ev) => {
@@ -15032,7 +14890,7 @@ export class MindMapCanvas {
             textColors: this.opts.textColors?.() ?? [],
             highlightColors: this.opts.highlightColors?.() ?? [],
             underlineKey: sc("Mod", "U"),
-            icon,
+            icon: this.icon,
             tip: (el, text) => this.tip(el, text),
             onFormat: (fmt) => formatNote(fmt),
             memory: this.colorMemory(),
