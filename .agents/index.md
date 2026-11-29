@@ -276,7 +276,6 @@
 
 - `tests/`
   - `contracts/`
-    - [changelog.test.ts](../tests/contracts/changelog.test.ts)
     - [format-code.test.ts](../tests/contracts/format-code.test.ts)
     - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
   - `core/`
