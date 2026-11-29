@@ -8,24 +8,21 @@ This development branch adopts the UI and interaction engine of [gogoga Mind Map
 
 - Each `# H1` is an independent tree. Several trees can share one Markdown file; the filename never controls their titles.
 - New maps use `.mindmap.md` and start with one H1. Ordinary Markdown can open temporarily as a map without adding properties. Actual edits save to its original body.
-- Left drag pans by default; Cmd/Ctrl-left drag selects. Right drag folds crossed branches, or the parent when crossing a leaf; Cmd/Ctrl-right drag deletes them. A glowing trail previews targets, release commits the batch, Escape cancels, and one undo restores it.
+- Left drag pans by default; Cmd/Ctrl-left drag selects. Right drag collapses an expanded node and its descendants, or opens only the crossed node if it is folded; Cmd/Ctrl-right drag deletes them. A glowing trail previews targets, release commits the batch, Escape cancels, and one undo restores it.
 - Left/right branches, folding and root positions live in Markdown directives. Canvas viewport and minimap visibility stay on the device.
 - Multiple views share one document, undo timeline and save queue. External conflicts retain an undoable draft.
 - The bottom toolbar toggles the minimap. The right sidebar uses the native Outline area for the editable tree outline and restores it on leaving the map.
 - Explicit annotations (`%%note:"…"%%`) stay visible beneath the title. Native footnote references (`[^id]`) show shared explanations on node hover; numbers do not navigate. Body content uses Obsidian Markdown rendering. Beyond-CodeTab uses its OpenAPI for live tabs and guarded edits; TikZJax renders SVG when installed.
 
 ```markdown
-# React
-%%id:react,pos:0,0%%
+# React %%id:react;pos:0,0%%
 
-## Fundamentals
-%%side:left,fold:1%%
+## Fundamentals %%side:left;fold:1%%
 
 - JSX
 - Hooks
 
-# Vue
-%%pos:700,100%%
+# Vue %%pos:700,100%%
 ```
 
 Install a local build:
