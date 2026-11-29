@@ -1,3 +1,5 @@
+import { RelationLine } from "@/src/domain/document";
+import { BranchSide } from "@/src/domain/document";
 import { layoutForest } from "./index";
 /**
  * 布局引擎：不依赖 DOM，节点尺寸由调用方测量后传入。
@@ -19,7 +21,7 @@ import {
   type BranchLayout,
   isSummaryTopic,
   MindNode,
-  type RelShape,
+  RelShape,
   summaryGroups,
   visibleChildren,
 } from "@/src/engine/nodes";
@@ -124,7 +126,7 @@ export function isStructure(s: unknown): s is Structure {
  * up：横向时间轴里分支朝上长的主主题（折叠按钮在上面）；tree-up：它的直接子节点，竖干从主主题顶边往上；
  * rib：鱼骨图的二级主题，连线是从父主题那根斜骨上横着伸过来的小骨
  */
-export type Side = "right" | "left" | "down" | "tree" | "up" | "tree-up" | "rib";
+export type Side = BranchSide.Right | BranchSide.Left | "down" | "tree" | "up" | "tree-up" | "rib";
 
 export interface Size {
   w: number;
@@ -354,13 +356,13 @@ export interface Segment {
  */
 export function splitSides(kids: MindNode[]): { right: MindNode[]; left: MindNode[] } {
   const half = Math.ceil(kids.length / 2);
-  let r = kids.filter((k) => k.side === "right").length;
+  let r = kids.filter((k) => k.side === BranchSide.Right).length;
   const right: MindNode[] = [];
   const left: MindNode[] = [];
   for (const k of kids) {
-    if (k.side === "right") {
+    if (k.side === BranchSide.Right) {
       right.push(k);
-    } else if (k.side === "left") {
+    } else if (k.side === BranchSide.Left) {
       left.push(k);
     } else if (r < half) {
       right.push(k);
@@ -669,14 +671,19 @@ export function layoutTree(
         moved.side = side;
         moved.toggle = o.toggle;
         const edge =
-          side === "right"
+          side === BranchSide.Right
             ? o.rb.x + cx
-            : side === "left"
+            : side === BranchSide.Left
               ? o.rb.x + o.rb.w + cx
               : side === "down"
                 ? o.rb.y + cy
                 : undefined;
-        const at0 = side === "right" ? moved.x : side === "left" ? moved.x + moved.w : moved.y;
+        const at0 =
+          side === BranchSide.Right
+            ? moved.x
+            : side === BranchSide.Left
+              ? moved.x + moved.w
+              : moved.y;
         if (edge !== undefined && Math.abs(edge - at0) > 1) {
           moved.entry = edge;
         }
@@ -713,7 +720,7 @@ export function layoutTree(
     y: -rs.h / 2,
     w: rs.w,
     h: rs.h,
-    side: "right",
+    side: BranchSide.Right,
     stem: vertical ? stemOf(root) : undefined,
   });
   const kids = root.folded ? [] : childrenOf(root);
@@ -734,14 +741,14 @@ export function layoutTree(
     layoutTreeRight(root, kids);
   } else if (
     opts.structure === "mindmap" &&
-    (kids.length > 1 || kids.some((k) => k.side === "left"))
+    (kids.length > 1 || kids.some((k) => k.side === BranchSide.Left))
   ) {
     const { right, left } = splitSides(kids);
-    placeColumn(root, right, "right", 0);
+    placeColumn(root, right, BranchSide.Right, 0);
     // 左侧顺时针：从下往上排，所以堆叠顺序取反
-    placeColumn(root, left.reverse(), "left", 0);
+    placeColumn(root, left.reverse(), BranchSide.Left, 0);
   } else {
-    placeColumn(root, kids, opts.leftward ? "left" : "right", 0);
+    placeColumn(root, kids, opts.leftward ? BranchSide.Left : BranchSide.Right, 0);
   }
 
   // ---- 时间轴：每个主主题连同分支先单独排好，再沿主轴依次往后放，不和已经放好的部分重叠 ----
@@ -763,7 +770,7 @@ export function layoutTree(
     if (rootNote) {
       olds.push({ x: -rootNote.w / 2, y: rp.y + rp.h + NOTE_GAP, w: rootNote.w, h: rootNote.h });
     }
-    recordRuns(parent, list, horiz ? "down" : "right");
+    recordRuns(parent, list, horiz ? "down" : BranchSide.Right);
     // 纵向：从中心主题底边就开始画（备注居中挂在下面，主轴从它背后穿过，和主主题一样）
     let prevEnd = horiz ? rp.x + rp.w : rp.y + rp.h;
     type Open = { g: MindNode; rect: Bounds | null };
@@ -917,7 +924,8 @@ export function layoutTree(
       }
       const dx = horiz ? off : 0;
       const dy = horiz ? 0 : off;
-      const flip = (side: Side): Side => (mirror && side === "right" ? "left" : side);
+      const flip = (side: Side): Side =>
+        mirror && side === BranchSide.Right ? BranchSide.Left : side;
       const at = (b: Bounds, n?: MindNode): Bounds => ({
         x: mx(b.x, b.w) + dx,
         y: b.y + dy + (n && own(n) ? 0 : restDy),
@@ -927,7 +935,7 @@ export function layoutTree(
       for (const p of sub.placed.values()) {
         let side: Side;
         if (own(p.node)) {
-          side = horiz ? (up ? "up" : "down") : mirror ? "left" : "right";
+          side = horiz ? (up ? "up" : "down") : mirror ? BranchSide.Left : BranchSide.Right;
         } else {
           side = up && p.node.parent === c ? "tree-up" : flip(p.side);
         }
@@ -1042,7 +1050,7 @@ export function layoutTree(
       if (d < 0) {
         sub.summaries = sub.summaries.map((x) => {
           if (
-            (x.side !== "right" && x.side !== "tree") ||
+            (x.side !== BranchSide.Right && x.side !== "tree") ||
             (x.topic && visibleChildren(x.topic).length)
           ) {
             return x;
@@ -1067,13 +1075,13 @@ export function layoutTree(
           const tp = x.topic && sub.placed.get(x.topic.id);
           if (tp) {
             const dx = brace.x - SUMMARY_LABEL_GAP - tp.w - tp.x;
-            sub.placed.set(tp.node.id, { ...tp, x: tp.x + dx, side: "left" });
+            sub.placed.set(tp.node.id, { ...tp, x: tp.x + dx, side: BranchSide.Left });
             sub.callouts = sub.callouts.map((q) =>
               q.node === tp.node ? { ...q, x: q.x + dx } : q,
             );
             sub.notes = sub.notes.map((q) => (q.node === tp.node ? { ...q, x: q.x + dx } : q));
           }
-          return { ...x, side: "left", brace, label };
+          return { ...x, side: BranchSide.Left, brace, label };
         });
       }
       let mainPart: Bounds = { x: m.x, y: m.y, w: m.w, h: m.h };
@@ -1286,14 +1294,14 @@ export function layoutTree(
       const v = halves(c);
       const e = v.up + v.down;
       const ccy = y + v.up;
-      const x = side === "right" ? p.x + p.w + gapH : p.x - gapH - s.w;
-      const ob = ownOf(c, side === "left");
+      const x = side === BranchSide.Right ? p.x + p.w + gapH : p.x - gapH - s.w;
+      const ob = ownOf(c, side === BranchSide.Left);
       if (ob) {
         // 自己的结构：整块朝父节点的那条边贴着这一列（右边左对齐、左边右对齐）
         placeOwn(
           c,
           ob,
-          side === "left" ? p.x - gapH - (ob.rb.x + ob.rb.w) : p.x + p.w + gapH - ob.rb.x,
+          side === BranchSide.Left ? p.x - gapH - (ob.rb.x + ob.rb.w) : p.x + p.w + gapH - ob.rb.x,
           ccy,
           side,
         );
@@ -1302,13 +1310,13 @@ export function layoutTree(
         const co = calloutOf(c);
         if (co) {
           // 右侧左对齐、左侧右对齐：气泡不伸到连向父节点的那一侧
-          const cx = side === "left" ? x + s.w - co.w : x;
+          const cx = side === BranchSide.Left ? x + s.w - co.w : x;
           const top = v.wide ? ccy - Math.max(s.h / 2, v.kids) : ccy - s.h / 2;
           addCallout(c, { x: cx, y: top - CALLOUT_GAP - co.h, w: co.w, h: co.h }, "up");
         }
         const no = noteOf(c);
         if (no) {
-          const nx = side === "left" ? x + s.w - no.w : x;
+          const nx = side === BranchSide.Left ? x + s.w - no.w : x;
           const bottom = v.noteFar ? ccy + Math.max(s.h / 2, v.kids) : ccy + s.h / 2;
           addNote(c, { x: nx, y: bottom + NOTE_GAP, w: no.w, h: no.h }, v.noteFar);
         }
@@ -1599,7 +1607,7 @@ export function layoutTree(
   function placeTopic(run: Run, brace: Bounds, inner: Bounds, sub: LayoutResult): Bounds {
     const sb = sub.bounds;
     const side = run.side;
-    const mirror = side === "left";
+    const mirror = side === BranchSide.Left;
     let dx: number;
     let dy: number;
     if (side === "down") {
@@ -1615,7 +1623,7 @@ export function layoutTree(
         : brace.x + brace.w + SUMMARY_LABEL_GAP - sb.x;
     }
     const mx = (x: number, w: number) => (mirror ? -(x + w) : x) + dx;
-    const flip = (s: Side): Side => (mirror && s === "right" ? "left" : s);
+    const flip = (s: Side): Side => (mirror && s === BranchSide.Right ? BranchSide.Left : s);
     const mapX = (x: number) => (mirror ? -x : x) + dx;
     for (const p of sub.placed.values()) {
       placed.set(p.node.id, {
@@ -1661,7 +1669,7 @@ export function layoutTree(
       return { ...base, brace, label };
     }
     const cy = inner.y + inner.h / 2;
-    if (run.side === "left") {
+    if (run.side === BranchSide.Left) {
       const brace = { x: inner.x - SUMMARY_GAP - BRACE_W, y: inner.y, w: BRACE_W, h: inner.h };
       const label = ls && {
         x: brace.x - SUMMARY_LABEL_GAP - ls.w,
@@ -1831,7 +1839,8 @@ function layoutMapTree(
     const dx = f.float!.x;
     const dy = f.float!.y;
     const mx = (x: number, w: number) => (mirror ? -(x + w) : x) + dx;
-    const flip = (side: Side): Side => (mirror && side === "right" ? "left" : side);
+    const flip = (side: Side): Side =>
+      mirror && side === BranchSide.Right ? BranchSide.Left : side;
     const mapX = (x: number) => (mirror ? -x : x) + dx;
     for (const p of sub.placed.values()) {
       main.placed.set(p.node.id, {
@@ -1890,7 +1899,7 @@ export interface EdgeGeometry {
 
 export function edgeGeometry(parent: Placed, child: Placed): EdgeGeometry {
   switch (child.side) {
-    case "right":
+    case BranchSide.Right:
       return {
         parent,
         child,
@@ -1899,7 +1908,7 @@ export function edgeGeometry(parent: Placed, child: Placed): EdgeGeometry {
         x2: child.x,
         y2: child.y + child.h / 2,
       };
-    case "left":
+    case BranchSide.Left:
       return {
         parent,
         child,
@@ -1965,27 +1974,23 @@ export function ribGeometry(parent: Placed, child: Placed, y: number): EdgeGeome
 
 /** 按子节点方向选路径：水平/垂直 S 曲线、圆角折线、树形图的竖干折线 */
 /** radius：折线拐角的圆角半径，0 为尖角 */
-export function edgePath(
-  e: EdgeGeometry,
-  style: "curve" | "elbow" | "straight",
-  radius = 8,
-): string {
+export function edgePath(e: EdgeGeometry, style: RelationLine, radius = 8): string {
   if (e.child.side === "tree") {
-    return style === "curve" ? treeCurvePath(e) : treePath(e, radius);
+    return style === RelationLine.Curve ? treeCurvePath(e) : treePath(e, radius);
   }
   if (e.child.side === "tree-up") {
-    return style === "curve" ? treeCurvePath(e) : treeUpPath(e, radius);
+    return style === RelationLine.Curve ? treeCurvePath(e) : treeUpPath(e, radius);
   }
   if (e.child.side === "rib") {
     return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
   }
-  if (style === "straight") {
+  if (style === RelationLine.Straight) {
     return `M${r(e.x1)},${r(e.y1)} L${r(e.x2)},${r(e.y2)}`;
   }
   if (e.child.side === "down" || e.child.side === "up") {
-    return style === "curve" ? curvePathVertical(e) : elbowPathVertical(e, radius);
+    return style === RelationLine.Curve ? curvePathVertical(e) : elbowPathVertical(e, radius);
   }
-  return style === "curve" ? curvePath(e) : elbowPath(e, radius);
+  return style === RelationLine.Curve ? curvePath(e) : elbowPath(e, radius);
 }
 
 /** Tree branches leave the parent vertically and enter the child horizontally. */
@@ -2144,14 +2149,14 @@ export function relGeometry(
   b: { x: number; y: number; w: number; h: number },
   c?: Pt,
   cubic?: { c1: Pt; c2: Pt },
-  shape: RelShape = "curve",
+  shape: RelShape = RelShape.Curve,
 ): RelGeometry {
   const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
   const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-  if (shape === "straight") {
+  if (shape === RelShape.Straight) {
     return straightRel(a, b, ca, cb);
   }
-  if (shape === "elbow") {
+  if (shape === RelShape.Elbow) {
     return elbowRel(a, b, ca, cb);
   }
   if (cubic) {

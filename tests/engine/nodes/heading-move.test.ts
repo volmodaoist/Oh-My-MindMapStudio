@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document/model";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
@@ -16,7 +17,7 @@ const find = (root: MindNode, text: string): MindNode => {
 const outline = (root: MindNode): string[] => {
   const out: string[] = [];
   const go = (n: MindNode, d: number) => {
-    out.push(`${"  ".repeat(d)}${n.kind === "heading" ? "#" : "-"}${n.text}`);
+    out.push(`${"  ".repeat(d)}${n.kind === NodeKind.Heading ? "#" : "-"}${n.text}`);
     n.children.forEach((c) => go(c, d + 1));
   };
   root.children.forEach((c) => go(c, 0));

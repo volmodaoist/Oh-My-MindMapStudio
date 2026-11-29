@@ -1,3 +1,4 @@
+import { RelationLine } from "@/src/domain/document/model";
 /**
  * 时间轴结构（五种）：程序生成各种写法的笔记排一遍，检查
  * 节点（连同展开的备注）互不重叠、主主题按笔记顺序串在主轴上、分支长在约定的一侧、主轴不从节点里穿过、
@@ -138,7 +139,7 @@ for (const structure of STRUCTS) {
           if (want === "left") {
             assert.ok(q.x + q.w < p.x, `${where}：${n.text} 应在主轴左边`);
           }
-          const e = edgePath(edgeGeometry(res.placed.get(n.parent!.id)!, q), "elbow");
+          const e = edgePath(edgeGeometry(res.placed.get(n.parent!.id)!, q), RelationLine.Elbow);
           assert.ok(!/NaN/.test(e), `${where}：${n.text} 的连线`);
         });
       });

@@ -1,7 +1,6 @@
+export { BranchSide, AnchorSide, NodeKind, RelationLine, DocumentBlockKind } from "./model";
 export { documentRoots } from "./model";
 export type {
-  AnchorSide,
-  BranchSide,
   DocumentBlock,
   MarkdownDocument,
   MarkdownNode,

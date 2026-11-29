@@ -1,3 +1,6 @@
+import { NodeKind } from "@/src/domain/document/model";
+import { BranchSide } from "@/src/domain/document/model";
+import { DocumentBlockKind } from "@/src/domain/document/model";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNode } from "@/src/engine/nodes";
@@ -12,9 +15,9 @@ test("画布原文投影为 text/source/attrs，显示文本不会覆盖双链",
   const node = createNode({
     parent: null,
     text: "学习 [[React笔记|React]]",
-    kind: "heading",
+    kind: NodeKind.Heading,
     level: 1,
-    side: "left",
+    side: BranchSide.Left,
     folded: true,
     anchor: "a1b2c3",
   });
@@ -32,7 +35,9 @@ test("画布原文投影为 text/source/attrs，显示文本不会覆盖双链",
 });
 test("删除投影属性不会让加载基线中的旧值复活", () => {
   const node = nodeToCanvas(
-    nodeFromCanvas(createNode({ parent: null, side: "right", color: "red", folded: true })),
+    nodeFromCanvas(
+      createNode({ parent: null, side: BranchSide.Right, color: "red", folded: true }),
+    ),
   );
   node.side = undefined;
   node.color = undefined;
@@ -41,9 +46,9 @@ test("删除投影属性不会让加载基线中的旧值复活", () => {
   assert(!nodeFromCanvas(node).data.source.raw.includes("fold:"));
 });
 test("文件名合成根不进入持久文档，H1 保存为有序独立树", () => {
-  const root = createNode({ parent: null, text: "文件名", kind: "heading", level: 0 });
+  const root = createNode({ parent: null, text: "文件名", kind: NodeKind.Heading, level: 0 });
   root.children = ["A", "B"].map((text) =>
-    createNode({ parent: root, text, kind: "heading", level: 1 }),
+    createNode({ parent: root, text, kind: NodeKind.Heading, level: 1 }),
   );
   const doc = documentFromCanvas({
     root,
@@ -60,7 +65,9 @@ test("文件名合成根不进入持久文档，H1 保存为有序独立树", ()
     },
   });
   assert.deepEqual(
-    doc.blocks.map((block) => (block.kind === "tree" ? block.root.data.text : block.raw)),
+    doc.blocks.map((block) =>
+      block.kind === DocumentBlockKind.Tree ? block.root.data.text : block.raw,
+    ),
     ["A", "B"],
   );
   assert(!JSON.stringify(doc).includes("文件名"));
@@ -70,7 +77,7 @@ test("正文与批注独立投影，清除任一内容不会清除另一项", ()
   const node = createNode({
     parent: null,
     text: "Topic",
-    kind: "heading",
+    kind: NodeKind.Heading,
     level: 1,
     body: "```tikz\nsource\n```",
     annotation: "**Review** this topic",

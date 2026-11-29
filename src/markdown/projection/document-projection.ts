@@ -1,3 +1,6 @@
+import { AnchorSide, DocumentBlockKind } from "@/src/domain/document";
+import { BranchSide } from "@/src/domain/document";
+import { NodeKind } from "@/src/domain/document";
 /** Markdown 适配层拥有文档与画布的双向转换；父指针/临时样式不进入持久数据。 */
 import type {
   MarkdownDocument,
@@ -43,7 +46,11 @@ export function attributesFromCanvas(node: MindNode): NodeAttributes {
   const attrs: NodeAttributes = node.documentData ? structuredClone(node.documentData.attrs) : {};
   assign(attrs, "id", node.anchor);
   assign(attrs, "fold", node.folded || (attrs.fold === false ? false : undefined));
-  assign(attrs, "side", node.side ?? (attrs.side === "auto" ? "auto" : undefined));
+  assign(
+    attrs,
+    "side",
+    node.side ?? (attrs.side === BranchSide.Auto ? BranchSide.Auto : undefined),
+  );
   assign(
     attrs,
     "color",
@@ -67,7 +74,7 @@ export function attributesFromCanvas(node: MindNode): NodeAttributes {
     (node.numbered &&
       (attrs.numbered ||
         !node.children.length ||
-        node.children.some((child) => child.kind === "heading"))) ||
+        node.children.some((child) => child.kind === NodeKind.Heading))) ||
       undefined,
   );
   assign(attrs, "table", node.table);
@@ -92,9 +99,9 @@ function relationFromCanvas(ref: Relation): RelationRef {
   const geo =
     ref.c1 && ref.c2
       ? {
-          fromDir: "auto" as const,
+          fromDir: AnchorSide.Auto,
           fromRange: 0,
-          toDir: "auto" as const,
+          toDir: AnchorSide.Auto,
           toRange: 0,
           ...ref.geo,
           ctl1: { ...ref.c1 },
@@ -160,7 +167,7 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
     annotation: attrs.note,
     anchor: attrs.id,
     folded: attrs.fold,
-    side: attrs.side === "auto" ? undefined : attrs.side,
+    side: attrs.side === BranchSide.Auto ? undefined : attrs.side,
     color: attrs.color === "none" ? undefined : attrs.color,
     float: attrs.pos && { ...attrs.pos },
     layout: attrs.layout && isBranchLayout(attrs.layout) ? attrs.layout : undefined,
@@ -186,7 +193,7 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
     summary: sum && { span: sum.count, text: sum.text, ...(sum.width ? { width: sum.width } : {}) },
   });
   result.children = node.children.map((child) => nodeToCanvas(child, result));
-  const lists = result.children.filter((child) => child.kind === "list");
+  const lists = result.children.filter((child) => child.kind === NodeKind.List);
   if (
     attrs.numbered === undefined &&
     lists.length &&
@@ -204,7 +211,7 @@ export function nodeToCanvas(node: MarkdownNode, parent: MindNode | null = null)
 export function documentFromCanvas(doc: MindDoc): MarkdownDocument {
   const roots = doc.rootFromHeading
     ? [doc.root]
-    : allChildren(doc.root).filter((node) => node.kind === "heading" && node.level === 1);
+    : allChildren(doc.root).filter((node) => node.kind === NodeKind.Heading && node.level === 1);
   const source = doc.source ?? { frontmatter: doc.frontmatter || null, gap: "\n", body: "" };
   const raw = doc.preamble || (!doc.rootFromHeading ? doc.root.body : "");
   return {
@@ -213,8 +220,11 @@ export function documentFromCanvas(doc: MindDoc): MarkdownDocument {
     frontmatter: doc.frontmatter || null,
     style: { ...doc.style },
     blocks: [
-      ...(raw ? [{ kind: "raw" as const, raw }] : []),
-      ...roots.map((root) => ({ kind: "tree" as const, root: nodeFromCanvas(root) })),
+      ...(raw ? [{ kind: DocumentBlockKind.Raw as const, raw }] : []),
+      ...roots.map((root) => ({
+        kind: DocumentBlockKind.Tree as const,
+        root: nodeFromCanvas(root),
+      })),
     ],
   };
 }
@@ -223,7 +233,7 @@ export function documentToCanvas(document: MarkdownDocument, showHidden = false)
   const single = roots.length === 1;
   const root = single
     ? nodeToCanvas(roots[0])
-    : createNode({ parent: null, kind: "heading", level: 0, virtual: true });
+    : createNode({ parent: null, kind: NodeKind.Heading, level: 0, virtual: true });
   if (!single) {
     root.children = roots.map((node) => nodeToCanvas(node, root));
   }
@@ -240,7 +250,7 @@ export function documentToCanvas(document: MarkdownDocument, showHidden = false)
         ? (document.frontmatter ?? "")
         : (document.source.frontmatter ?? ""),
     preamble: document.blocks
-      .filter((block) => block.kind === "raw")
+      .filter((block) => block.kind === DocumentBlockKind.Raw)
       .map((block) => block.raw)
       .join("\n"),
     style: { ...document.style },

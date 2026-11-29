@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
@@ -51,7 +52,7 @@ test("分号分隔属性，坐标逗号和 JSON 文本中的分号不冲突", as
   const { writeNodeAttributes } = await import("@/src/markdown/syntax");
   const attrs = {
     id: "root",
-    side: "right" as const,
+    side: BranchSide.Right,
     fold: true,
     pos: { x: 320, y: -80 },
     note: '文本;side:left;他说"好"，100%%',

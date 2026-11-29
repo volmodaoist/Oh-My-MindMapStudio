@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document/model";
 /**
  * 混合结构（分支单独设结构，%%layout=…%%）：
  * - 标记读写：列表、标题（标记写在下一行）都能读回来；不认识的结构名整段当普通文字；没有标记的笔记写回不变
@@ -359,15 +360,15 @@ test("混合结构：父节点连到分支根的线不从分支里穿过去", ()
           const parent = res.placed.get(b.parent!.id)!;
           const where = `整图 ${structure}、${side} 边、第 ${pos + 1} 个的 ${lay} 分支`;
           // 连线：父节点出线点 → 整块的边（entry，没有就是根节点的边），这一段的外接框里没有分支里的节点；再直着进根节点
-          const horiz = p.side === "right" || p.side === "left";
-          const end = horiz ? (p.side === "right" ? p.x : p.x + p.w) : p.y;
+          const horiz = p.side === BranchSide.Right || p.side === BranchSide.Left;
+          const end = horiz ? (p.side === BranchSide.Right ? p.x : p.x + p.w) : p.y;
           const entry = p.entry ?? end;
           const cy = p.y + p.h / 2;
           const cx = p.x + p.w / 2;
           const x1 =
-            p.side === "right"
+            p.side === BranchSide.Right
               ? parent.x + parent.w
-              : p.side === "left"
+              : p.side === BranchSide.Left
                 ? parent.x
                 : parent.x + parent.w / 2;
           const y1 = p.side === "down" ? parent.y + parent.h : parent.y + parent.h / 2;

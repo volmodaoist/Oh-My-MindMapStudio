@@ -1,3 +1,4 @@
+import { BranchSide } from "@/src/domain/document";
 import { decodeText, pipeParts } from "./scalars";
 /** 行尾 %%key:value;key:value%% 指令；分号分隔属性，逗号属于坐标值。 */
 import type {
@@ -188,8 +189,8 @@ export function parseNodeAttributes(raw: string): NodeAttributes {
         break;
       }
       case "side":
-        if (value === "left" || value === "right" || value === "auto") {
-          attrs.side = value;
+        if ((Object.values(BranchSide) as readonly string[]).includes(value)) {
+          attrs.side = value as BranchSide;
         }
         break;
       case "fold": {

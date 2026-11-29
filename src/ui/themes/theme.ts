@@ -9,8 +9,9 @@ import {
 } from "./custom-theme";
 
 export type ThemeName = "snow" | "rainbow" | "business" | "warm" | "mono" | "line" | "forest";
-export type EdgeStyle = "curve" | "elbow" | "straight";
-export const EDGE_STYLES: EdgeStyle[] = ["curve", "elbow", "straight"];
+import { RelationLine as EdgeStyle } from "@/src/domain/document";
+export { RelationLine as EdgeStyle } from "@/src/domain/document";
+export const EDGE_STYLES: EdgeStyle[] = [EdgeStyle.Curve, EdgeStyle.Elbow, EdgeStyle.Straight];
 export function isEdgeStyle(s: unknown): s is EdgeStyle {
   return EDGE_STYLES.includes(s as EdgeStyle);
 }
@@ -73,56 +74,56 @@ export function isUnderlineAt(theme: Theme, rel: number): boolean {
 export const THEMES: Record<ThemeName, Theme> = {
   snow: {
     name: "snow",
-    rootEdge: "curve",
-    edge: "elbow",
+    rootEdge: EdgeStyle.Curve,
+    edge: EdgeStyle.Elbow,
     branchColors: false,
     underlineFromDepth: null,
     layout: {},
   },
   rainbow: {
     name: "rainbow",
-    rootEdge: "curve",
-    edge: "curve",
+    rootEdge: EdgeStyle.Curve,
+    edge: EdgeStyle.Curve,
     branchColors: true,
     underlineFromDepth: 2,
     layout: { gapLevel: 44, gapSibling: 10, gapMain: 32 },
   },
   business: {
     name: "business",
-    rootEdge: "elbow",
-    edge: "elbow",
+    rootEdge: EdgeStyle.Elbow,
+    edge: EdgeStyle.Elbow,
     branchColors: false,
     underlineFromDepth: null,
     layout: { gapLevel: 40, gapSibling: 14, gapMain: 36 },
   },
   warm: {
     name: "warm",
-    rootEdge: "curve",
-    edge: "curve",
+    rootEdge: EdgeStyle.Curve,
+    edge: EdgeStyle.Curve,
     branchColors: false,
     underlineFromDepth: null,
     layout: { gapLevel: 40, gapSibling: 14 },
   },
   mono: {
     name: "mono",
-    rootEdge: "elbow",
-    edge: "elbow",
+    rootEdge: EdgeStyle.Elbow,
+    edge: EdgeStyle.Elbow,
     branchColors: false,
     underlineFromDepth: null,
     layout: { gapLevel: 34, gapSibling: 10, gapMain: 30 },
   },
   line: {
     name: "line",
-    rootEdge: "elbow",
-    edge: "elbow",
+    rootEdge: EdgeStyle.Elbow,
+    edge: EdgeStyle.Elbow,
     branchColors: false,
     underlineFromDepth: null,
     layout: { gapLevel: 30, gapSibling: 14, gapMain: 18 },
   },
   forest: {
     name: "forest",
-    rootEdge: "curve",
-    edge: "curve",
+    rootEdge: EdgeStyle.Curve,
+    edge: EdgeStyle.Curve,
     branchColors: true,
     underlineFromDepth: null,
     layout: { gapLevel: 40, gapSibling: 12 },

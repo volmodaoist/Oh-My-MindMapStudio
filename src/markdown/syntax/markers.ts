@@ -1,3 +1,5 @@
+import { BranchSide } from "@/src/domain/document";
+import { NodeKind } from "@/src/domain/document";
 import {
   createNode,
   type BranchLayout,
@@ -79,7 +81,7 @@ export interface Marker {
   box?: Boundary;
   summary?: Summary;
   width?: number;
-  side?: "left" | "right";
+  side?: BranchSide.Left | BranchSide.Right;
   layout?: BranchLayout;
   review?: boolean;
   reviewId?: string;
@@ -107,7 +109,7 @@ export function splitMarker(raw: string): { text: string; marker: Marker } {
     data: {
       uid: "marker",
       text: "",
-      source: { raw: "", derivedText: "", kind: "list", level: 0, bullet: "" },
+      source: { raw: "", derivedText: "", kind: NodeKind.List, level: 0, bullet: "" },
       attrs,
     },
     children: [],

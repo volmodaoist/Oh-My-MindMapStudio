@@ -1,10 +1,41 @@
 /** 持久文档模型；没有 DOM、父指针或引擎实例。Markdown 是唯一文件格式。 */
-export type BranchSide = "left" | "right" | "auto";
+/** 一级分支方向；成员值直接对应 Markdown 的 side 字段。 */
+export enum BranchSide {
+  Left = "left",
+  Right = "right",
+  Auto = "auto",
+}
 export interface Position {
   x: number;
   y: number;
 }
-export type AnchorSide = "left" | "right" | "top" | "bottom" | "auto";
+/** 联系线锚点方向；Auto 交由布局计算。 */
+export enum AnchorSide {
+  Left = "left",
+  Right = "right",
+  Top = "top",
+  Bottom = "bottom",
+  Auto = "auto",
+}
+
+/** 持久节点种类，文档解析与运行时树共用。 */
+export enum NodeKind {
+  Heading = "heading",
+  List = "list",
+}
+
+/** 联系线形态；运行时和 UI 使用同一组值。 */
+export enum RelationLine {
+  Curve = "curve",
+  Straight = "straight",
+  Elbow = "elbow",
+}
+
+/** 文档有序块的判别标签，不另维护可写 roots。 */
+export enum DocumentBlockKind {
+  Raw = "raw",
+  Tree = "tree",
+}
 
 /** auto 锚点由布局计算；固定锚点的控制量相对边缘端点。 */
 export interface RelationGeometry {
@@ -22,7 +53,7 @@ export interface RelationRef {
   /** 尚未拖出双控制点时的弧顶偏移，位于两节点中点之外。 */
   bend?: Position;
   color?: string;
-  line?: "curve" | "straight" | "elbow";
+  line?: RelationLine;
 }
 export interface SummaryEntry {
   count: number;
@@ -62,7 +93,7 @@ export interface NodeSource {
   /** 节点行尾指令的位置绑定；属性之间使用分号。 */
   inlineDirective?: string;
   /** 结构和原文位置归源码绑定，不属于 %% 属性。 */
-  kind: "heading" | "list";
+  kind: NodeKind;
   level: number;
   bullet: string;
   lead?: string;
@@ -78,9 +109,9 @@ export interface NodeSource {
  *     raw: "学习 [[React笔记|React]] %%side:left;fold:1%%",
  *     derivedText: "学习 React",
  *     inlineDirective: " %%side:left;fold:1%%",
- *     kind: "heading", level: 1, bullet: ""
+ *     kind: NodeKind.Heading, level: 1, bullet: ""
  *   },
- *   attrs: { side: "left", fold: true }
+ *   attrs: { side: BranchSide.Left, fold: true }
  * }
  */
 export interface MarkdownNodeData {
@@ -108,7 +139,9 @@ export interface MarkdownStyle {
   quoteListNotes?: boolean;
 }
 /** 有序块是唯一结构来源；不同时维护可写 roots 和 blocks。 */
-export type DocumentBlock = { kind: "raw"; raw: string } | { kind: "tree"; root: MarkdownNode };
+export type DocumentBlock =
+  | { kind: DocumentBlockKind.Raw; raw: string }
+  | { kind: DocumentBlockKind.Tree; root: MarkdownNode };
 export interface MarkdownDocument {
   /** 文件末尾脚注定义的 Markdown 原文；属于文件，可被多个节点共享。 */
   footnotes?: string;
@@ -119,5 +152,7 @@ export interface MarkdownDocument {
   style: MarkdownStyle;
 }
 export function documentRoots(document: MarkdownDocument): MarkdownNode[] {
-  return document.blocks.flatMap((block) => (block.kind === "tree" ? [block.root] : []));
+  return document.blocks.flatMap((block) =>
+    block.kind === DocumentBlockKind.Tree ? [block.root] : [],
+  );
 }

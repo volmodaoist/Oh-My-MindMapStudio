@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document";
 import { splitTrailingFootnotes, parseNodeSource } from "@/src/markdown/syntax";
 import { splitDocumentSource } from "./source-record";
 import {
@@ -45,7 +46,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   const tokens = tokenize(lines.slice(start));
 
   // 单树直接投影中心；多树以不可见容器提供统一遍历入口。
-  const root = createNode({ parent: null, kind: "heading", level: 0 });
+  const root = createNode({ parent: null, kind: NodeKind.Heading, level: 0 });
   const h1Count = tokens.filter((t) => t.t === "heading" && t.level === 1).length;
   const rootFromHeading = h1Count === 1;
   const firstRoot = tokens.findIndex((t) => t.t === "heading" && t.level === 1);
@@ -110,7 +111,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       const parsed = nodeToCanvas({
         data: parseNodeSource(
           headingText,
-          { kind: "heading", level: tok.level, bullet: "" },
+          { kind: NodeKind.Heading, level: tok.level, bullet: "" },
           root.id,
         ),
         children: [],
@@ -142,7 +143,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         root.rels = marker.rels;
         root.blockId = blockId;
         root.level = 1;
-        root.kind = "heading";
+        root.kind = NodeKind.Heading;
         opts.lines?.set(root, lineNo);
         // 根之前的文本是 preamble
         const pre = noteBuf.get(root) ?? [];
@@ -162,7 +163,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
           parent,
           blockId,
           documentData: parsed.documentData,
-          kind: "heading",
+          kind: NodeKind.Heading,
           level: tok.level,
           text,
           annotation: parsed.annotation,
@@ -211,14 +212,18 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
         : headingStack[headingStack.length - 1];
       const { text: withoutId, blockId } = splitBlockId(tok.text);
       const parsed = nodeToCanvas({
-        data: parseNodeSource(withoutId, { kind: "list", level: 0, bullet: tok.bullet }, "pending"),
+        data: parseNodeSource(
+          withoutId,
+          { kind: NodeKind.List, level: 0, bullet: tok.bullet },
+          "pending",
+        ),
         children: [],
       });
       const { text } = parsed;
       const marker = { ...parsed, num: parsed.numbered, summaryTopic: parsed.topicSpan };
       const node = createNode({
         parent,
-        kind: "list",
+        kind: NodeKind.List,
         level: 0,
         text,
         annotation: parsed.annotation,
@@ -318,9 +323,9 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
   const finalize = (node: MindNode) => {
     const n = noteBuf.get(node);
     if (n) {
-      node.body = joinNote(node.kind === "list" ? dedent(trimBlankLines(n)) : n);
+      node.body = joinNote(node.kind === NodeKind.List ? dedent(trimBlankLines(n)) : n);
     }
-    if (node.body && node.kind === "list" && opts.quoteListNotes) {
+    if (node.body && node.kind === NodeKind.List && opts.quoteListNotes) {
       node.body = unquoteListNote(node.body);
     }
     // 列表项的 tail / lead 带着所在层的缩进，去掉；标题下的不缩进
@@ -328,11 +333,11 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
       joinNote(inList ? dedent(trimBlankLines(lines)) : lines);
     const t = tailBuf.get(node);
     if (t) {
-      node.tail = plain(t, node.kind === "list");
+      node.tail = plain(t, node.kind === NodeKind.List);
     }
     const l = leadBuf.get(node);
     if (l) {
-      node.lead = plain(l, node.parent?.kind === "list");
+      node.lead = plain(l, node.parent?.kind === NodeKind.List);
     }
     for (const c of node.children) {
       finalize(c);
@@ -345,7 +350,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
 
   if (!rootFromHeading) {
     const minLevel = root.children.reduce(
-      (m, c) => (c.kind === "heading" ? Math.min(m, c.level) : m),
+      (m, c) => (c.kind === NodeKind.Heading ? Math.min(m, c.level) : m),
       7,
     );
     root.level = minLevel === 7 ? 1 : minLevel - 1;
@@ -360,7 +365,7 @@ export function parseOutline(src: string, opts: ParseOptions = {}, fragment = fa
     if (n.numbered) {
       return;
     }
-    const lists = n.children.filter((c) => c.kind === "list");
+    const lists = n.children.filter((c) => c.kind === NodeKind.List);
     if (lists.length && lists.every((c) => orderedBullet(c.bullet))) {
       n.numbered = true;
     }

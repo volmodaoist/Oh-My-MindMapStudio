@@ -1,3 +1,4 @@
+import { RelationLine } from "@/src/domain/document/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -29,7 +30,7 @@ const theme: CustomTheme = {
   id: "custom-abc",
   name: "t",
   base: "snow",
-  edge: "elbow",
+  edge: RelationLine.Elbow,
   sharp: false,
   dashed: false,
   branchColors: false,

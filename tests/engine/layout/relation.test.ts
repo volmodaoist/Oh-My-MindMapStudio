@@ -1,3 +1,4 @@
+import { RelationLine } from "@/src/domain/document/model";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/markdown";
@@ -35,7 +36,7 @@ test("关联线更新保留引号、百分号、标签和小数坐标", async ()
       label: '他说"好"，100%%，a|b,color:red',
       c: { x: 12.4, y: -3.6 },
       color: "#aabbcc",
-      shape: "curve",
+      shape: RelationLine.Curve,
     },
   ];
   const parsed = parseDocument(serializeDocument(documentFromCanvas(doc)));
@@ -160,7 +161,7 @@ test("直线：两头在节点外、朝着对方，文字在中点，箭头沿�
   const { relGeometry } = await import("@/src/engine/layout");
   const a = { x: 0, y: 0, w: 100, h: 40 };
   const b = { x: 300, y: 0, w: 100, h: 40 };
-  const g = relGeometry(a, b, undefined, undefined, "straight");
+  const g = relGeometry(a, b, undefined, undefined, RelationLine.Straight);
   assert.ok(g.s.x > 100 && g.s.x < 110 && g.s.y === 20, JSON.stringify(g.s));
   assert.ok(g.e.x < 300 && g.e.x > 290 && g.e.y === 20, JSON.stringify(g.e));
   assert.match(g.d, /^M[\d.]+,20 L[\d.]+,20$/);
@@ -173,7 +174,7 @@ test("直线：两头在节点外、朝着对方，文字在中点，箭头沿�
       b,
       { x: 0, y: -80 },
       { c1: { x: 50, y: -60 }, c2: { x: -50, y: -60 } },
-      "straight",
+      RelationLine.Straight,
     ).d,
     g.d,
   );
@@ -182,14 +183,32 @@ test("直线：两头在节点外、朝着对方，文字在中点，箭头沿�
 test("直角折线：左右分开时横—竖—横，上下分开时竖—横—竖，文字在中间那段", async () => {
   const { relGeometry } = await import("@/src/engine/layout");
   const a = { x: 0, y: 0, w: 100, h: 40 };
-  const g = relGeometry(a, { x: 300, y: 200, w: 100, h: 40 }, undefined, undefined, "elbow");
+  const g = relGeometry(
+    a,
+    { x: 300, y: 200, w: 100, h: 40 },
+    undefined,
+    undefined,
+    RelationLine.Elbow,
+  );
   assert.match(g.d, /^M[\d.]+,20 H[\d.]+ V220 H[\d.]+$/);
   assert.equal(g.top.y, 120);
   // 上下分开、左右叠着：竖着走
-  const v = relGeometry(a, { x: 20, y: 300, w: 100, h: 40 }, undefined, undefined, "elbow");
+  const v = relGeometry(
+    a,
+    { x: 20, y: 300, w: 100, h: 40 },
+    undefined,
+    undefined,
+    RelationLine.Elbow,
+  );
   assert.match(v.d, /^M50,[\d.]+ V[\d.]+ H70 V[\d.]+$/);
   assert.equal(v.top.x, 60);
   // 往左上：从左边出发
-  const back = relGeometry({ x: 400, y: 200, w: 100, h: 40 }, a, undefined, undefined, "elbow");
+  const back = relGeometry(
+    { x: 400, y: 200, w: 100, h: 40 },
+    a,
+    undefined,
+    undefined,
+    RelationLine.Elbow,
+  );
   assert.ok(back.s.x < 400 && back.e.x > 100, back.d);
 });

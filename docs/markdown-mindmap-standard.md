@@ -46,11 +46,11 @@
       derivedText: "学习 React",
       inlineDirective: " %%side:left;fold:1%%",
       body: "这里是正文，支持普通 Markdown 和插件代码块。",
-      kind: "heading",
+      kind: NodeKind.Heading,
       level: 1,
       bullet: ""
     },
-    attrs: { side: "left", fold: true }
+    attrs: { side: BranchSide.Left, fold: true }
   },
   children: []
 }

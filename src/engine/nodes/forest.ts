@@ -1,3 +1,4 @@
+import { NodeKind } from "@/src/domain/document";
 import { allChildren, createNode, walkMap, type MindDoc, type MindNode } from "./canvas-model";
 /** A virtual container is a runtime traversal aid. It is never rendered or serialized as a Markdown node. */
 export function isTreeRoot(node: MindNode): boolean {
@@ -15,7 +16,7 @@ export function ensureForest(doc: MindDoc): MindNode {
     return doc.root;
   }
   const previous = doc.root;
-  const container = createNode({ parent: null, kind: "heading", level: 0, virtual: true });
+  const container = createNode({ parent: null, kind: NodeKind.Heading, level: 0, virtual: true });
   container.children = [previous];
   previous.parent = container;
   walkMap(previous, (node) => {
@@ -27,7 +28,7 @@ export function ensureForest(doc: MindDoc): MindNode {
 }
 export function addTree(doc: MindDoc, text = "", near?: MindNode, after = true): MindNode {
   const container = ensureForest(doc);
-  const node = createNode({ parent: container, text, kind: "heading", level: 1 });
+  const node = createNode({ parent: container, text, kind: NodeKind.Heading, level: 1 });
   const index = near ? container.children.indexOf(near) : -1;
   container.children.splice(
     index < 0 ? container.children.length : index + (after ? 1 : 0),

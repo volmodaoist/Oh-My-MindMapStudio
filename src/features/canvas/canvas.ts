@@ -1,3 +1,5 @@
+import { BranchSide } from "@/src/domain/document";
+import { NodeKind } from "@/src/domain/document";
 import { createTextStyleControl, createTextStylePalette } from "@/src/ui/formatting";
 import { markerGroups } from "@/src/ui/formatting";
 import { toolIcon } from "@/src/ui/icons";
@@ -69,7 +71,7 @@ import {
   stripTypedNumbers,
   TYPED_NUMBER_RE,
   allChildren,
-  type RelShape,
+  RelShape,
   REL_SHAPES,
 } from "@/src/engine/nodes";
 import {
@@ -721,7 +723,7 @@ interface DropTarget {
   /** 落在节点上（成为末尾子节点）、落在子节点列之间（插入到指定位置），还是落在概要文字上（先变成概要主题，再挂到它下面） */
   kind: "node" | "gap" | "summary";
   /** 思维导图结构里拖到中心主题的左边还是右边 */
-  side?: "left" | "right";
+  side?: BranchSide.Left | BranchSide.Right;
   /** 有 side 时：插在那一侧从上往下第几个位置（画指示线用） */
   slot?: number;
   /** 指示线直接画在这里（画布坐标的中心点，竖着画）：鱼骨图主骨上两根斜骨之间 */
@@ -1293,7 +1295,7 @@ export class MindMapCanvas {
   }
 
   private edgeTipText(): string {
-    const shape = this.opts.edge?.shape === "elbow" ? "elbow" : "curve";
+    const shape = this.opts.edge?.shape === RelShape.Elbow ? "elbow" : "curve";
     return t("canvas.edgeTip", { name: t(`edge.${shape}`) });
   }
 
@@ -1310,12 +1312,12 @@ export class MindMapCanvas {
       this.setEdge(next);
       this.opts.onEdgeChange?.(next);
     };
-    const shapes: EdgeStyle[] = ["curve", "elbow"];
+    const shapes: EdgeStyle[] = [RelShape.Curve, RelShape.Elbow];
     this.edgeMenu = this.buildMenu(
       [
         ...shapes.map((shape) => ({
           label: t(`edge.${shape}`),
-          active: (cur.shape === "elbow" ? "elbow" : "curve") === shape,
+          active: (cur.shape === RelShape.Elbow ? RelShape.Elbow : RelShape.Curve) === shape,
           run: () => pick({ ...cur, shape }),
         })),
         { label: t("edge.dashed"), active: dashed, run: () => pick({ ...cur, dashed: !dashed }) },
@@ -1908,7 +1910,7 @@ export class MindMapCanvas {
       if (!draft) {
         continue;
       }
-      const note = withTable(e.node.body, draft, e.node.kind === "list");
+      const note = withTable(e.node.body, draft, e.node.kind === NodeKind.List);
       if (note !== e.node.body) {
         e.node.body = note;
         changed = true;
@@ -2974,7 +2976,8 @@ export class MindMapCanvas {
         el.dataset.side = p.side;
       }
       const toggle =
-        p.toggle ?? (p.side === "left" || p.side === "down" || p.side === "up" ? p.side : "right");
+        p.toggle ??
+        (p.side === BranchSide.Left || p.side === "down" || p.side === "up" ? p.side : "right");
       if (el.dataset.toggle !== toggle) {
         el.dataset.toggle = toggle;
       }
@@ -3011,7 +3014,7 @@ export class MindMapCanvas {
         if (anchorBottom(child)) {
           g = ribGeometry(parent, child, child.y + child.h);
         }
-      } else if (child.side === "right" || child.side === "left") {
+      } else if (child.side === BranchSide.Right || child.side === BranchSide.Left) {
         if (anchorBottom(parent)) {
           g.y1 = parent.y + parent.h;
         }
@@ -3022,7 +3025,7 @@ export class MindMapCanvas {
         // 树形分支（树形图、横向时间轴主题下面那一列）也从文字底下接进来，下划线才不会从字中间穿过去
         g.y2 = child.y + child.h;
       }
-      const style = this.opts.edge?.shape === "elbow" ? "elbow" : "curve";
+      const style = this.opts.edge?.shape === RelShape.Elbow ? RelShape.Elbow : RelShape.Curve;
       // 复用已有的 path，只改变了的属性；重新创建几千个 SVG 元素会让布局整体失效
       let path = this.edgePaths[edgeIndex];
       if (!path) {
@@ -3042,10 +3045,13 @@ export class MindMapCanvas {
           ? ` M${round2(child.x)},${round2(child.y + child.h)} L${round2(child.x + child.w)},${round2(child.y + child.h)}`
           : child.side === "rib"
             ? ` L${round2(g.x2 === child.x ? child.x + child.w : child.x)},${round2(g.y2)}`
-            : ` L${round2(child.side === "left" ? child.x : child.x + child.w)},${round2(g.y2)}`;
+            : ` L${round2(child.side === BranchSide.Left ? child.x : child.x + child.w)},${round2(g.y2)}`;
       // 设了自己结构的分支：连线先弯到整块朝父节点的那条边，再直着接进根节点（不从分支里穿过去）
       let straight = "";
-      if (child.entry !== undefined && (child.side === "right" || child.side === "left")) {
+      if (
+        child.entry !== undefined &&
+        (child.side === BranchSide.Right || child.side === BranchSide.Left)
+      ) {
         straight = ` L${round2(g.x2)},${round2(g.y2)}`;
         g.x2 = child.entry;
       } else if (child.entry !== undefined && child.side === "down") {
@@ -3198,7 +3204,7 @@ export class MindMapCanvas {
         r.label.style.left = `${round2(geo.top.x)}px`;
         r.label.style.top = `${round2(geo.top.y)}px`;
         // 选中的线：两头各一个控制点手柄，用细线连到线头（#28）
-        const handles = active && !!this.opts.editable && shape === "curve";
+        const handles = active && !!this.opts.editable && shape === RelShape.Curve;
         r.g.classList.toggle("has-handles", handles);
         r.guides.setAttribute(
           "d",
@@ -3384,7 +3390,7 @@ export class MindMapCanvas {
   /** 拖线上的文字 / 手柄改弯曲：弧顶跟着鼠标走。没怎么动就当单击（选中） */
   private dragRelCurve(src: MindNode, rel: Relation, label: HTMLElement, down: PointerEvent): void {
     // 直线、直角折线没有弯曲可拖：按一下就是选中
-    if (this.relShapeOf(rel) !== "curve") {
+    if (this.relShapeOf(rel) !== RelShape.Curve) {
       this.activateRel(rel);
       return;
     }
@@ -3446,7 +3452,7 @@ export class MindMapCanvas {
 
   /** 这条关联线画成什么形状：单独设过的用它，否则按设置里的默认线形 */
   private relShapeOf(rel: Relation): RelShape {
-    return rel.shape ?? this.opts.relShape?.() ?? "curve";
+    return rel.shape ?? this.opts.relShape?.() ?? RelShape.Curve;
   }
 
   /** 改一条关联线的线形；和默认线形一样就不写进文件（跟着设置走） */
@@ -3454,7 +3460,7 @@ export class MindMapCanvas {
     if (!this.opts.editable || this.relShapeOf(rel) === shape) {
       return;
     }
-    rel.shape = shape === (this.opts.relShape?.() ?? "curve") ? undefined : shape;
+    rel.shape = shape === (this.opts.relShape?.() ?? RelShape.Curve) ? undefined : shape;
     this.render();
     this.notify();
   }
@@ -3655,7 +3661,11 @@ export class MindMapCanvas {
         submenu: REL_SHAPES.map((sh) => ({
           title: t(`edge.${sh}`),
           icon:
-            sh === "curve" ? "spline" : sh === "straight" ? "move-up-right" : "corner-down-right",
+            sh === RelShape.Curve
+              ? "spline"
+              : sh === RelShape.Straight
+                ? "move-up-right"
+                : "corner-down-right",
           checked: this.relShapeOf(rel) === sh,
           run: () => this.setRelShape(rel, sh),
         })),
@@ -3663,7 +3673,7 @@ export class MindMapCanvas {
       {
         title: t("menu.resetRelCurve"),
         icon: "spline",
-        disabled: this.relShapeOf(rel) !== "curve" || (!rel.c && !rel.c1 && !rel.c2),
+        disabled: this.relShapeOf(rel) !== RelShape.Curve || (!rel.c && !rel.c1 && !rel.c2),
         run: () => this.resetRelCurve(rel),
       },
       { separator: true },
@@ -5277,8 +5287,8 @@ export class MindMapCanvas {
     const mid = y + h / 2;
     const xm = x + w / 2;
     // 开口那一侧的 x 和尖的 x
-    const open = s.side === "left" ? x + w : x;
-    const tip = s.side === "left" ? x : x + w;
+    const open = s.side === BranchSide.Left ? x + w : x;
+    const tip = s.side === BranchSide.Left ? x : x + w;
     return `M${r(open)},${r(y)} Q${r(xm)},${r(y)} ${r(xm)},${r(y + q)} L${r(xm)},${r(mid - q)} Q${r(xm)},${r(mid)} ${r(tip)},${r(mid)} Q${r(xm)},${r(mid)} ${r(xm)},${r(mid + q)} L${r(xm)},${r(y + h - q)} Q${r(xm)},${r(y + h)} ${r(open)},${r(y + h)}`;
   }
 
@@ -5514,7 +5524,7 @@ export class MindMapCanvas {
     if (parent !== this.doc?.root || this.doc.rootFromHeading) {
       return true;
     }
-    return !allChildren(parent).some((c) => c.kind === "heading");
+    return !allChildren(parent).some((c) => c.kind === NodeKind.Heading);
   }
 
   /**
@@ -5563,7 +5573,7 @@ export class MindMapCanvas {
     }
     if (!on) {
       for (const c of allChildren(parent)) {
-        if (c.kind === "list" && orderedBullet(c.bullet)) {
+        if (c.kind === NodeKind.List && orderedBullet(c.bullet)) {
           c.bullet = "";
         }
       }
@@ -6402,7 +6412,8 @@ export class MindMapCanvas {
       const s =
         a === base || (isTreeRoot(a) && !a.layout)
           ? this.baseStructure()
-          : branchStructure(a.layout!, this.layout?.placed.get(a.id)?.side === "left").structure;
+          : branchStructure(a.layout!, this.layout?.placed.get(a.id)?.side === BranchSide.Left)
+              .structure;
       if (a === node) {
         return s;
       }
@@ -6453,7 +6464,7 @@ export class MindMapCanvas {
       return [{ title: why, disabled: true }];
     }
     // 挂在父节点左边的分支：横向时间轴的主轴会和连向父节点的线叠在一起，不提供
-    const leftward = this.layout?.placed.get(node.id)?.side === "left";
+    const leftward = this.layout?.placed.get(node.id)?.side === BranchSide.Left;
     const label = (l: BranchLayout) =>
       l === "fishbone" ? t("structure.fishbone") : (STRUCTURES.find((s) => s.id === l)?.label ?? l);
     return [
@@ -8738,7 +8749,7 @@ export class MindMapCanvas {
         own === "org-down"
           ? "ArrowDown"
           : own === "logic-right" &&
-              this.layout.placed.get(visibleChildren(node)[0]?.id ?? "")?.side === "left"
+              this.layout.placed.get(visibleChildren(node)[0]?.id ?? "")?.side === BranchSide.Left
             ? "ArrowLeft"
             : "ArrowRight";
       if (key === into) {
@@ -8783,13 +8794,15 @@ export class MindMapCanvas {
       return;
     }
     const towardChildren =
-      (key === "ArrowRight" && p.side === "right") || (key === "ArrowLeft" && p.side === "left");
+      (key === "ArrowRight" && p.side === BranchSide.Right) ||
+      (key === "ArrowLeft" && p.side === BranchSide.Left);
     if (key === "ArrowLeft" || key === "ArrowRight") {
       if (isTreeRoot(node)) {
         const kids = visibleChildren(node).filter(
           (c) =>
             !this.isFloating(c) &&
-            this.layout!.placed.get(c.id)?.side === (key === "ArrowRight" ? "right" : "left"),
+            this.layout!.placed.get(c.id)?.side ===
+              (key === "ArrowRight" ? BranchSide.Right : BranchSide.Left),
         );
         if (kids.length) {
           this.select(kids[Math.floor((kids.length - 1) / 2)]);
@@ -8861,8 +8874,8 @@ export class MindMapCanvas {
     const toward =
       (key === "ArrowDown" && p.side === "down") ||
       (key === "ArrowUp" && p.side === "up") ||
-      (key === "ArrowRight" && p.side === "right") ||
-      (key === "ArrowLeft" && p.side === "left");
+      (key === "ArrowRight" && p.side === BranchSide.Right) ||
+      (key === "ArrowLeft" && p.side === BranchSide.Left);
     if (toward) {
       const kids = visibleChildren(node);
       if (horiz && kids.length) {
@@ -8959,7 +8972,7 @@ export class MindMapCanvas {
       this.select(next.node);
       return;
     }
-    const edge = (q: Placed) => (q.side === "left" ? q.x + q.w : q.x);
+    const edge = (q: Placed) => (q.side === BranchSide.Left ? q.x + q.w : q.x);
     const cy = p.y + p.h / 2;
     let best: Placed | null = null;
     let bestScore = Infinity;
@@ -9223,7 +9236,7 @@ export class MindMapCanvas {
     } else {
       y = (kids[pos - 1].y + kids[pos - 1].h + kids[pos].y) / 2;
     }
-    const x = side === "left" ? kids[0].x + kids[0].w - 48 : kids[0].x;
+    const x = side === BranchSide.Left ? kids[0].x + kids[0].w - 48 : kids[0].x;
     ind.setCssStyles({ display: "block", left: `${x}px`, top: `${y - 2}px` });
   }
 
@@ -9302,7 +9315,7 @@ export class MindMapCanvas {
       }
       const rp = this.layout.placed.get(base.id);
       const kids = rp ? kidsOf(rp) : [];
-      const side = rp && wx < rp.x + rp.w / 2 ? "left" : "right";
+      const side = rp && wx < rp.x + rp.w / 2 ? BranchSide.Left : BranchSide.Right;
       const col = kids.filter((k) => k.side === side);
       const pad = DEFAULT_LAYOUT.gapMain;
       const inCol =
@@ -9315,7 +9328,7 @@ export class MindMapCanvas {
         rp &&
         !col.length &&
         Math.abs(wy - (rp.y + rp.h / 2)) < 80 &&
-        (side === "left" ? wx < rp.x : wx > rp.x + rp.w);
+        (side === BranchSide.Left ? wx < rp.x : wx > rp.x + rp.w);
       if (rp && (inCol || nearRoot)) {
         return this.sideDropTarget(rp, kids, wx, wy);
       }
@@ -9387,14 +9400,16 @@ export class MindMapCanvas {
         .map((c) => this.layout!.placed.get(c.id))
         .filter((k): k is Placed => !!k);
       let d = -1;
-      if (p.side === "right" || p.side === "left") {
+      if (p.side === BranchSide.Right || p.side === BranchSide.Left) {
         if (wy < p.y || wy > p.y + p.h) {
           continue;
         }
-        const outer = p.side === "right" ? p.x + p.w : p.x;
-        d = p.side === "right" ? wx - outer : outer - wx;
+        const outer = p.side === BranchSide.Right ? p.x + p.w : p.x;
+        d = p.side === BranchSide.Right ? wx - outer : outer - wx;
         const kidEdge = kids.length
-          ? Math.min(...kids.map((k) => (p.side === "right" ? k.x - outer : outer - (k.x + k.w))))
+          ? Math.min(
+              ...kids.map((k) => (p.side === BranchSide.Right ? k.x - outer : outer - (k.x + k.w))),
+            )
           : Infinity;
         if (d <= 4 || d > Math.min(96, kidEdge - 4)) {
           continue;
@@ -9469,7 +9484,8 @@ export class MindMapCanvas {
    * 左侧是倒序排的（文档里靠后的在上面），所以插入下标要反过来算。
    */
   private sideDropTarget(p: Placed, kids: Placed[], wx: number, wy: number): DropTarget {
-    const side: "left" | "right" = wx < p.x + p.w / 2 ? "left" : "right";
+    const side: BranchSide.Left | BranchSide.Right =
+      wx < p.x + p.w / 2 ? BranchSide.Left : BranchSide.Right;
     const list = kids.filter((k) => k.side === side).sort((a, b) => a.y - b.y);
     const children = p.node.children;
     if (!list.length) {
@@ -9477,7 +9493,7 @@ export class MindMapCanvas {
     }
     const above = list.filter((k) => k.y + k.h / 2 < wy).length;
     let index: number;
-    if (side === "right") {
+    if (side === BranchSide.Right) {
       index =
         above < list.length
           ? children.indexOf(list[above].node)
@@ -9582,7 +9598,7 @@ export class MindMapCanvas {
           // 第一次在左右分布里拖主主题时，把所有主主题当前在哪边都记下来，免得别的分支被自动挤到另一边
           for (const c of parent.children) {
             const s = this.layout?.placed.get(c.id)?.side;
-            if (!c.side && (s === "left" || s === "right")) {
+            if (!c.side && (s === BranchSide.Left || s === BranchSide.Right)) {
               c.side = s;
             }
           }
@@ -9628,7 +9644,7 @@ export class MindMapCanvas {
     if (target.side) {
       for (const c of parent.children) {
         const s = this.layout?.placed.get(c.id)?.side;
-        if (!c.side && (s === "left" || s === "right")) {
+        if (!c.side && (s === BranchSide.Left || s === BranchSide.Right)) {
           c.side = s;
         }
       }
@@ -9904,7 +9920,7 @@ export class MindMapCanvas {
     if (this.doc?.style.headingsOnly && !this.warnedDeep) {
       let deep = false;
       walkMap(this.doc.root, (n) => {
-        if (n !== this.doc!.root && n.kind === "list") {
+        if (n !== this.doc!.root && n.kind === NodeKind.List) {
           deep = true;
         }
       });
@@ -12300,19 +12316,20 @@ export class MindMapCanvas {
     const more: MenuEntry[] = [];
     if (editable) {
       const parent = node.parent;
-      const canHeading = !!parent && parent.kind === "heading" && parent.level + 1 <= 6;
+      const canHeading = !!parent && parent.kind === NodeKind.Heading && parent.level + 1 <= 6;
       more.push(
         {
           title: t("menu.toHeading"),
           icon: "heading",
-          disabled: !parent || topic || node.kind === "heading" || !canHeading,
-          run: () => this.convertLevel(node, "heading"),
+          disabled: !parent || topic || node.kind === NodeKind.Heading || !canHeading,
+          run: () => this.convertLevel(node, NodeKind.Heading),
         },
         {
           title: t("menu.toList"),
           icon: "list",
-          disabled: !parent || topic || node.kind === "list" || !!this.doc?.style.headingsOnly,
-          run: () => this.convertLevel(node, "list"),
+          disabled:
+            !parent || topic || node.kind === NodeKind.List || !!this.doc?.style.headingsOnly,
+          run: () => this.convertLevel(node, NodeKind.List),
         },
       );
       more.push({
@@ -12482,7 +12499,7 @@ export class MindMapCanvas {
     return entries;
   }
 
-  private convertLevel(node: MindNode, kind: "heading" | "list"): void {
+  private convertLevel(node: MindNode, kind: NodeKind): void {
     if (!this.doc || !this.opts.editable || isSummaryTopic(node)) {
       return;
     }
@@ -13175,7 +13192,7 @@ export class MindMapCanvas {
     let link: string;
     if (!node.parent) {
       link = `[[${base}]]`;
-    } else if (node.kind === "heading") {
+    } else if (node.kind === NodeKind.Heading) {
       link = `[[${base}#${plainText(node.text)
         .replace(/[#|[\]]/g, " ")
         .trim()}]]`;
@@ -13876,8 +13893,8 @@ export class MindMapCanvas {
   private storeNote(node: MindNode, plain: string): string {
     return normalizeNote(
       plain,
-      node.kind === "list",
-      !!this.doc?.style.headingsOnly && node.kind !== "list",
+      node.kind === NodeKind.List,
+      !!this.doc?.style.headingsOnly && node.kind !== NodeKind.List,
     );
   }
 
@@ -14072,7 +14089,7 @@ export class MindMapCanvas {
     if (!this.opts.editable) {
       return;
     }
-    node.body = withTable(node.body, next, node.kind === "list");
+    node.body = withTable(node.body, next, node.kind === NodeKind.List);
     const e = this.tableEds.get(node.id);
     if (e) {
       e.src = tableSource(next);
@@ -14102,7 +14119,7 @@ export class MindMapCanvas {
     }
     this.closePopover();
     if (!noteTable(node.body)) {
-      node.body = addTable(node.body, node.kind === "list");
+      node.body = addTable(node.body, node.kind === NodeKind.List);
     }
     node.table = true;
     this.render();
@@ -14124,7 +14141,7 @@ export class MindMapCanvas {
       parent.folded = false;
     }
     const node = addChild(parent, this.doc.style, "");
-    node.body = addTable("", node.kind === "list");
+    node.body = addTable("", node.kind === NodeKind.List);
     node.table = true;
     this.select(node);
     this.render();
@@ -14148,7 +14165,7 @@ export class MindMapCanvas {
     if (!this.opts.editable) {
       return;
     }
-    node.body = withoutTable(node.body, node.kind === "list");
+    node.body = withoutTable(node.body, node.kind === NodeKind.List);
     node.table = undefined;
     this.render();
     this.reflow();
@@ -14487,7 +14504,7 @@ export class MindMapCanvas {
       i++;
       const k = Math.min(12, p.w / 2);
       const centered = Math.abs(c.x + c.w / 2 - (p.x + p.w / 2)) < 1;
-      const x = centered ? p.x + p.w / 2 : p.side === "left" ? p.x + p.w - k : p.x + k;
+      const x = centered ? p.x + p.w / 2 : p.side === BranchSide.Left ? p.x + p.w - k : p.x + k;
       const d = `M${round2(x)},${round2(p.y + p.h)} L${round2(x)},${round2(c.y)}`;
       if (link.getAttribute("d") !== d) {
         link.setAttribute("d", d);
