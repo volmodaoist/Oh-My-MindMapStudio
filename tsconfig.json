@@ -1,53 +1,23 @@
 {
-	"compilerOptions": {
-		// TypeScript 只检查类型，产物由 esbuild 输出；也避免编辑器对 .mjs 报 TS5055。
-		"noEmit": true,
-		"inlineSourceMap": true,
-		"inlineSources": true,
-		"module": "ESNext",
-		"target": "ES2021",
-		"strict": true,
-		"noImplicitReturns": true,
-		"noFallthroughCasesInSwitch": true,
-		"noUncheckedIndexedAccess": true,
-		"noImplicitOverride": true,
-		// 模块解析用 `bundler` 而非已弃用的 `node`(node10)：TS 6 起该选项报
-		// deprecation（TS 7 移除）。`bundler` 与 esbuild 的模块解析一致，
-		// 支持项目根别名与同目录的无扩展名相对导入。
-		// 官方 sample-plugin 仍是 `node`（模板未跟进），本项目主动迁移。
-		// ⚠ 不要改回 `node`，也不要用 `ignoreDeprecations` 静音——后者在
-		// 当前锁定的 TypeScript 5.9.3 下会报 `TS5103: Invalid value`。
-		"moduleResolution": "bundler",
-		// @/ 从项目根解析：@/src、@/tests、@/scripts；不依赖已弃用的 baseUrl。
-		"paths": {
-			"@/*": ["./*"]
-		},
-		"isolatedModules": true,
-		"skipLibCheck": true,
-		"forceConsistentCasingInFileNames": true,
-		"allowSyntheticDefaultImports": true,
-		"allowJs": true,
-		// .mjs 配置纳入类型门禁。`allowJs` 只让它们「被解析」，
-		// 不做语义检查——`checkJs` 才是语义那一半。官方 sample-plugin 的 tsconfig
-		// 只 include src（其配置面靠 ESLint 的 allowDefaultProject 兜），
-		// 本项目改为让 tsc 直接看住这三个文件（发布相关配置，字段写错要能拦住）。
-		"checkJs": true,
-		// 让 manifest.json 进入项目文件集：JSON 语法错误（尾逗号、非法字面量）
-		// 在 build 前置的 `tsc --noEmit` 即被拦下。
-		// 注：manifest 的**字段语义**（id/name/version 形状、versions.json 一致性）
-		// 由 scripts/check-release-metadata.mjs 与官方 scanner 负责——
-		// tsc 不做 schema 校验，两条门禁互补而非重复。
-		"resolveJsonModule": true,
-		"lib": ["ES2021", "DOM"]
-	},
-	// 工具执行脚本（scripts/**、config/esbuild.config.mjs）不直接列入：它们是纯 Node 工具链脚本，
-	// 类型检查覆盖下列入口及其导入；这些工具不参与插件运行时打包。
-	"include": [
-		"src/**/*.ts",
-		"tests/**/*.ts",
-		"vendor/**/*.d.cts",
-		"eslint.config.mts",
-		"config/stylelint.config.mjs",
-		"manifest.json"
-	]
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2020"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowJs": false,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "dev/**/*.ts", "tests/**/*.ts"]
 }

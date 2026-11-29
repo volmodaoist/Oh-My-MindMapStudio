@@ -1,586 +1,4382 @@
+import { LevelColors } from "@/src/features/settings";
+import { EmbedToolbar } from "@/src/features/settings";
+import { TouchToggles } from "@/src/features/settings";
+import { MapFont } from "@/src/features/settings";
+import { NoteMarkerMode } from "@/src/ui/markdown-editor";
+import { EditSelection } from "@/src/features/settings";
+import { ScrollBlock } from "@/src/ui/markdown-editor";
+import { ReviewScreen } from "@/src/features/review/view";
+import { InlineFormatKind } from "@/src/domain/content";
+import { EmbedWheel } from "@/src/features/settings";
+import { WheelAction } from "@/src/features/settings";
+import { LeftDrag } from "@/src/features/settings";
+import { LinkOpen } from "@/src/features/settings";
+import { NoteChoiceKind } from "@/src/ui/note-editor/note-picker";
+import { NewNoteFolder } from "@/src/features/settings";
+import { MarkdownMode } from "@/src/platform/workspace/markdown-mode";
+import { BranchSide } from "@/src/domain/document";
+import "@/src/ui/stroke/node-effects.css";
+import "@/src/ui/node-editor/annotation.css";
+import "@/src/ui/formatting/text-style.css";
+import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";
+import { registerStudioCommands } from "@/src/features/commands/commands";
+import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/features/creation";
+import { ContentRenderer } from "@/src/platform/rendering";
+import { OutlineSidebar } from "@/src/platform/workspace";
+
+import { DocumentRegistry } from "@/src/services/document";
+import { createMindmapApi, type MindmapApi } from "@/src/openapi";
+import { RendererRegistry } from "@/src/openapi/renderers";
+import { ObsidianDocumentBackend, registerMindmapApi } from "@/src/platform/openapi";
+import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
+import { dailyNote } from "@/src/platform/files/daily-note";
+import { confirmBox } from "@/src/ui/feedback/confirm";
+import type { SecretBox } from "@/src/table/core/secret-box";
+import { createLiveNoteEditor } from "@/src/ui/note-editor";
+import type { QuickSetting } from "@/src/features/canvas";
+import {
+  Component,
+  type Editor,
+  type EditorPosition,
+  FileView,
+  finishRenderMath,
+  getLanguage,
+  HoverParent,
+  ItemView,
+  loadMathJax,
+  loadPrism,
+  MarkdownPostProcessorContext,
+  MarkdownRenderChild,
+  MarkdownRenderer,
+  MarkdownView,
+  Menu,
+  MenuItem,
+  moment,
+  Notice,
+  Platform,
+  setIcon,
+  setTooltip,
+  Keymap,
+  parseLinktext,
+  Plugin,
+  renderMath,
+  requestUrl,
+  Scope,
+  TAbstractFile,
+  TFile,
+  TFolder,
+  normalizePath,
+  type Workspace,
+  WorkspaceLeaf,
+  WorkspaceTabs,
+  ViewState,
+  editorInfoField,
+  editorLivePreviewField,
+} from "obsidian";
+
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
+import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
+import { type ColorMemory, pushRecent } from "@/src/ui/formatting";
+import { locateBlock, replaceBlock } from "@/src/markdown/blocks";
+import { blankBeforeNodeTables, toggleTableMarkerAt } from "@/src/features/table";
+import { preserveFormat } from "@/src/markdown/merge";
+import { parseColorList } from "@/src/domain/content";
+import { htmlCharset, titleFromHtml } from "@/src/domain/content";
+import { PdfExcerpt } from "@/src/features/pdf-excerpt";
+import { Key, setLocale, t } from "@/src/core/i18n";
+import { setLanguage as setTableLanguage } from "@/src/table/editor/i18n";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/icons";
+import { registerMindMapIcon } from "@/src/ui/icons/register-icons";
+import { PropertyIconDecorator } from "@/src/ui/markdown-editor/property-icon";
+import { MenuLike, registerNotebookNavigatorMenus } from "@/src/integrations/notebook-navigator";
+import { NotePickerModal } from "@/src/ui/note-editor/note-picker";
+import { BlockEditorModal } from "@/src/ui/markdown-editor/block-editor";
+import { isStructure } from "@/src/engine/layout";
+import { History } from "@/src/core/history";
+import {
+  CanvasHost,
+  type CanvasOptions,
+  flattenMenu,
+  MenuEntry,
+  MindMapCanvas,
+  NodeCommand,
+  nodeDecor,
+  redrawAllCanvases,
+  refreshAllBars,
+  refreshAllNodebars,
+  setSpacingScale,
+} from "@/src/features/canvas";
+import {
+  fillTemplate,
+  foldPlan,
+  frontmatterValue,
+  lineOfPath,
+  parseMarkdown,
+  parseNodeColors,
+  pathAtLine,
+  RootRule,
+  serializeMarkdown,
+  setFrontmatterValue,
+  withFrontmatter,
+} from "@/src/markdown";
+import {
+  DEFAULT_LEVEL_COLORS,
+  DEFAULT_SETTINGS,
+  embedToolbarLayout,
+  indentString,
+  MindMapSettings,
+  MindMapSettingTab,
+} from "@/src/features/settings";
+import type { SavedViewport } from "@/src/platform/state";
+import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
+import {
+  customThemeCss,
+  getCustomTheme,
+  normalizeCustomTheme,
+  PREVIEW_ID,
+  setCustomThemes,
+} from "@/src/ui/themes";
+import {
+  MindMapView,
+  useFallbackViewType,
+  VIEW_TYPE_MINDMAP,
+  VIEW_TYPE_MINDMAP_FALLBACK,
+} from "@/src/features/view";
+import { ReviewService } from "@/src/features/review/service";
+import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/features/review/view";
+import { DEFAULT_REVIEW_PREFS } from "@/src/domain/review";
+import { REVIEW_KEY } from "@/src/features/review";
+import { textChange } from "@/src/core/content";
+import { parseCustomMarkers, setCustomMarkers } from "@/src/domain/content";
+import { mediaKind, setImageMaxWidth } from "@/src/ui/rendering";
+import type { Extension } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { noteTagsExtension } from "@/src/ui/markdown-editor/note-tags";
+import { GUIDE_FILES } from "@/src/features/guide";
+import { noteMarkersExtension } from "@/src/ui/markdown-editor";
+import {
+  isTableCellEditor,
+  noteFormatBarExtension,
+} from "@/src/ui/markdown-editor/note-format-bar";
+import type { FormatBarOptions } from "@/src/ui/formatting";
+import { noteColorsExtension, paintNoteColors } from "@/src/ui/markdown-editor";
+import { textIsMindMap } from "@/src/ui/markdown-editor";
+import { VIEW_TYPE_XMIND, XmindView } from "@/src/features/xmind/xmind-view";
+import { MindMapEmbed, registerMindMapEmbeds } from "@/src/features/embed";
+import { AttachmentJanitor } from "@/src/platform/files";
+import {
+  scrollEditorLineToCenter,
+  scrollParentWithin,
+  scrollWithin,
+} from "@/src/ui/markdown-editor";
+import { FileStateStore, NoteCards, ViewportStore } from "@/src/platform/state";
+
+const FRONTMATTER_KEY = "mindmap";
+/** 页面预览的来源 id；注册后「页面预览」设置里会出现本插件的开关，默认和 Obsidian 一样按住 ⌘ 才弹 */
+const HOVER_SOURCE = "mindmap-studio";
+/** 文件列表插件（Notebook Navigator、Iconize 等）读的图标属性 */
+const ICON_KEY = "icon";
+
 /**
- * Oh-My-Mindmap-Studio —— Obsidian 思维导图插件入口。
- *
- * 本类只做装配与生命周期编排（遵循 obsidian-sample-plugin 规范）：
- * - onload: 设置载入、注册视图/扩展名/事件监听/设置面板；
- *   「声明为导图 ⇒ 自动切导图视图」的时机与启动恢复委托给 mindmap-auto-open.ts；
- * - onunload: 排空未落盘的视图状态后清理。
- * 业务逻辑分别位于 settings.ts / commands.ts / creation.ts / features/view/view.ts /
- * mindmap.ts / images-*.ts / links-*.ts / markdown.ts / modal-*.ts。
+ * 阅读视图的分段（没有公开 API）：每段有起止行号；页眉页脚、属性区这些界面块带 mod-ui，跳过。
+ * 列表是一整段，里面每个列表项的 data-line 是相对这一段开头的行偏移
  */
-import { Menu, Plugin, TFile, TFolder } from 'obsidian';
-import { VIEW_TYPE, SETTINGS_PERSIST_DEBOUNCE_MS, SETTINGS_APPLY_DEBOUNCE_MS, VIEW_STATE_PERSIST_MS, CODE_BLOCK_LANGUAGE, isNodeOnlyColorScope } from '@/src/core/constants';
-import { createDebouncer } from '@/src/core/concurrency';
-import {
-	MindMapStudioSettings,
-	MindMapStudioSettingTab,
-	diffLiveRefreshKeys,
-	reportDroppedSettings,
-	sanitizeSettings,
-	type SettingsSanitizeReport,
-} from './settings';
-import { MindMapView } from '@/src/features/view/view';
-import { offerColorSentinelCleanup } from '@/src/features/editing/view-node-color';
-import { CodeTabWikilinkCompletion } from '@/src/features/editing/code-tab-wikilink-completion';
-import { MindmapEmbedRenderChild } from '@/src/features/mindmap-codeblock';
-import { createNewMindMap } from './creation';
-import {
-	isMindMapFile,
-	openAsMindMap,
-	openAsMarkdown,
-	setViewSwitchDoneHook,
-} from './markdown';
-import {
-	refreshCommandLabels,
-	registerCommands,
-} from './commands';
-import { t } from '@/src/core/i18n';
-import { VaultSyncService } from '@/src/platform/workspace/vault-sync';
-import { fileLookupIndex } from '@/src/links/file-lookup';
-import { setImageSizeCacheStore } from '@/src/media/images-path';
-import { ViewStateStore } from '@/src/services/view-state';
-import { DocumentSessionRegistry } from '@/src/services/document';
-import { notifyError } from '@/src/core/errors';
-import { PluginDataWriter } from '@/src/core/persistence';
-import { ElementStatusBarService } from '@/src/services/status-bar';
-import type { StatusBarService } from '@/src/services/status-bar';
-import { updateStatusBar } from '@/src/features/view/view-status';
-import { pruneViewSwitchNoise } from '@/src/platform/workspace/nav-history';
-import { MindMapAutoOpener } from '@/src/platform/workspace/mindmap-auto-open';
-import { MarkdownMindMapAction } from '@/src/platform/workspace/markdown-mindmap-action';
-import { MiniMapSidebar } from '@/src/platform/workspace/minimap-sidebar';
-import { attachMiniMap, onMiniMapSessionChange, refreshAttachedMiniMap } from '@/src/features/view/view-minimap';
+type PreviewSection = {
+  el: HTMLElement;
+  start?: { line: number };
+  end?: { line: number };
+  rendered?: boolean;
+  /** 标题是 1–6，其余是 7 */
+  level?: number;
+  headingCollapsed?: boolean;
+  /** 被折叠的标题藏起来时为 false */
+  shown?: boolean;
+};
+function previewSections(
+  view: MarkdownView,
+): (PreviewSection & { start: { line: number }; end: { line: number } })[] {
+  const sections =
+    (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } }).renderer
+      ?.sections ?? [];
+  return sections.filter(
+    (s): s is PreviewSection & { start: { line: number }; end: { line: number } } =>
+      !!s.el && !!s.start && !!s.end && !s.el.classList.contains("mod-ui"),
+  );
+}
 
-export default class MindMapStudioPlugin extends Plugin {
-	override settings!: MindMapStudioSettings;
-	statusBarEl: HTMLElement | null = null;
-	private markdownAction: MarkdownMindMapAction | null = null;
-	/**
-	 * 插件是否已卸载。`workspace.onLayoutReady` 回调不可注销（返回 void，
-	 * 非 EventRef），布局就绪前禁用插件时回调仍会执行——须自行判定。
-	 */
-	private unloaded = false;
-	/**
-	 * 状态栏服务（节点计数展示/清空）：DOM 与 i18n 格式化归插件层，
-	 * 视图侧只广播计数；元素/语言经惰性取值器获取，onunload 后静默。
-	 */
-	readonly statusBar: StatusBarService = new ElementStatusBarService(
-		() => this.statusBarEl,
-		() => this.settings.language,
-	);
-	/**
-	 * data.json 写盘器（串行队列 + 写前重读合并 + 错误回调注入 NotifyError）。
-	 * onError 闭包在调用时读取当前 settings.language（构造时 settings 尚未加载）。
-	 */
-	private readonly dataWriter = new PluginDataWriter(this, {
-		onError: (error) => {
-			notifyError(this.settings.language, 'save.pluginDataFailed', error);
-		},
-	});
-	/**
-	 * 设置落盘防抖：设置面板高频控件（滑块拖动每档都触发 setControlValue）
-	 * 若逐次写盘，会形成「整文件重读+重写」的突发串行队列。内存设置即时
-	 * 生效（sanitizeSettings 不经防抖），仅磁盘写入合并突发。
-	 */
-	private readonly settingsPersistDebouncer = createDebouncer(SETTINGS_PERSIST_DEBOUNCE_MS);
-	/**
-	 * 设置**应用到视图**的防抖：应用一轮会重建每个打开的视图的引擎
-	 * （`EngineController.refresh`：整树 structuredClone + 全量重渲染），
-	 * 而 LIVE_REFRESH 键会被反复触发（`enableDrag` 勾选、`language` 切换）——
-	 * 不防抖就是连点几次重建几十轮引擎。2026-09-17 起按键差集分流（见 K59）：
-	 * 主题原地生效、默认布局/默认连线样式不再重建，只有「引擎创建期通道」的键
-	 * 才真重建（2026-10-09 起性能模式常开，那两个设置键已删，见 K117④）。
-	 */
-	private readonly settingsApplyDebouncer = createDebouncer(SETTINGS_APPLY_DEBOUNCE_MS);
-	/**
-	 * 上次**已应用**到视图的设置快照：`applySettingsToViewsNow` 据此算出本次真正
-	 * 变化的键（`diffLiveRefreshKeys`），让视图走最小刷新路径（见 K59）。
-	 */
-	private appliedSettingsSnapshot: MindMapStudioSettings | null = null;
-	/**
-	 * 视图状态（连线样式 / 配色 / 边框 / 视口，按文件路径）——与设置合并写
-	 * data.json（布局不在此列：它只存文件属性）。
-	 * persist 回调返回写盘 Promise（write 内部吞错不会拒绝），
-	 * 供 ViewStateStore.flushNow 透传给卸载路径跟踪。
-	 */
-	viewState = new ViewStateStore((state) => {
-		return this.dataWriter.write({ viewState: state });
-	}, VIEW_STATE_PERSIST_MS);
-	/** Vault 文件事件同步服务（rename/delete/create） */
-	private vaultSync!: VaultSyncService;
-	/**
-	 * 文档会话注册表（Level B）：同一文件的多个导图视图共享**一份权威树 +
-	 * 一条撤销时间线 + 一条保存管线**；视图只经它 acquire / attach / detach。
-	 * 外部写入与重命名都从这里单一入口分发（`vault.on('modify')` /
-	 * `VaultSyncService.onRename`），不再逐视图各跑一遍。
-	 */
-	sessions!: DocumentSessionRegistry;
+/** 阅读视图里某一行对应的元素；那一段还没渲染出来（懒渲染）时 ready 为 false */
+function previewElAtLine(
+  view: MarkdownView,
+  line: number,
+): { el: HTMLElement; ready: boolean } | null {
+  const sec = previewSections(view)
+    .filter((s) => s.start.line <= line && line <= s.end.line)
+    .pop();
+  if (!sec) {
+    return null;
+  }
+  const ready = sec.rendered !== false && sec.shown !== false && sec.el.childElementCount > 0;
+  const li = [...sec.el.querySelectorAll<HTMLElement>("li[data-line]")].find(
+    (l) => sec.start.line + Number(l.dataset.line) === line,
+  );
+  return { el: li ?? sec.el, ready };
+}
 
-	override async onload(): Promise<void> {
-		await this.loadSettings();
+/** 阅读视图画面中间那一行（列表项精确到那一项，其余按段的第一行）；量不出来就用顶上那一行 */
+function previewCenterLine(view: MarkdownView): number | null {
+  const secs = previewSections(view);
+  // 从还挂在页面上的段落往外找滚动容器：阅读视图是懒渲染的，滚下去之后最上面几段会从页面上摘掉，从它们找不到，
+  // 以前因此退回「顶上那一行」，选中的是画面顶边外只露出一点的节点，来回切时差一两个像素就会跳
+  const live = secs.find((s) => s.el.isConnected);
+  const scroller = live ? scrollParentWithin(live.el, view.containerEl) : null;
+  if (!scroller) {
+    return Math.max(0, Math.round(view.previewMode.getScroll()));
+  }
+  const b = scroller.getBoundingClientRect();
+  const cy = b.top + b.height / 2;
+  let best: { line: number; d: number } | null = null;
+  for (const sec of secs) {
+    if (sec.shown === false || !sec.el.isConnected) {
+      continue;
+    }
+    const r = sec.el.getBoundingClientRect();
+    if (r.height === 0 || r.bottom < b.top || r.top > b.bottom) {
+      continue;
+    }
+    const cands: { line: number; r: DOMRect }[] = [{ line: sec.start.line, r }];
+    for (const li of sec.el.querySelectorAll<HTMLElement>("li[data-line]")) {
+      cands.push({ line: sec.start.line + Number(li.dataset.line), r: li.getBoundingClientRect() });
+    }
+    for (const c of cands) {
+      // 列表项的矩形包着它的子项：按它自己那一行（顶上一小截）的位置量，免得父项盖过子项
+      const top = c.r.top;
+      const d = cy < top ? top - cy : Math.max(0, cy - Math.min(c.r.bottom, top + 30));
+      if (!best || d < best.d || (d === best.d && c.line > best.line)) {
+        best = { line: c.line, d };
+      }
+    }
+  }
+  return best ? best.line : Math.max(0, Math.round(view.previewMode.getScroll()));
+}
 
-		// 图片尺寸的跨会话缓存走官方**按库隔离**的存储：全局 localStorage 会跨库
-		// 串味且被 lint 规则禁止；images-path 本身不依赖 App，故注入窄化适配面。
-		setImageSizeCacheStore({
-			// 官方 API 返回 any：显式落到 unknown（不把 any 漏进 images-path）
-			load: (key) => {
-				const data: unknown = this.app.loadLocalStorage(key);
-				return data;
-			},
-			save: (key, data) => {
-				this.app.saveLocalStorage(key, data);
-			},
-		});
+/**
+ * 阅读模式切到脑图时看哪一行（zhiqiang 反馈）：有鼠标选中的文字就是那一行；没有就是上次点的那一行（还在画面里才算）；
+ * 都没有才用画面中间那一行
+ */
+function previewFocusLine(
+  view: MarkdownView,
+  pick: { el: HTMLElement; line: number } | undefined,
+): number | null {
+  const sel = view.containerEl.win.getSelection();
+  const anchor = sel && !sel.isCollapsed ? sel.anchorNode : null;
+  const anchorEl = anchor
+    ? anchor.nodeType === Node.ELEMENT_NODE
+      ? (anchor as HTMLElement)
+      : anchor.parentElement
+    : null;
+  if (
+    anchorEl &&
+    anchorEl.closest(".markdown-reading-view") &&
+    view.containerEl.contains(anchorEl)
+  ) {
+    const line = previewLineAt(view, anchorEl);
+    if (line !== null) {
+      return line;
+    }
+  }
+  if (pick && pick.el.isConnected && view.containerEl.contains(pick.el)) {
+    const scroller = scrollParentWithin(pick.el, view.containerEl);
+    const r = pick.el.getBoundingClientRect();
+    const b = scroller?.getBoundingClientRect();
+    if (b && r.height > 0 && r.bottom > b.top && r.top < b.bottom) {
+      return pick.line;
+    }
+  }
+  return previewCenterLine(view);
+}
 
-		// 视图切换落定 → 导航历史卫生（K111）：清理 leaf 历史里同文件的跨视图
-		// 冗余条目（打开声明为导图的文件会留下 markdown 中间态）；否则导图视图下
-		// 侧键后退落在中间态上又被声明驱动逻辑切回，净效果为零（用户实测缺陷）。
-		setViewSwitchDoneHook((leaf, path, viewType) => {
-			pruneViewSwitchNoise(leaf, path, viewType);
-		});
+/** 跳到的那一行闪一下：强调色铺满整行、左边一道竖线。以前用高亮色，那一行本来有 ==高亮== 时看不出来（zhiqiang 反馈） */
+function flashEl(el: HTMLElement): void {
+  const accent =
+    el.win.getComputedStyle(el).getPropertyValue("--interactive-accent").trim() || "#155dff";
+  const bg = `color-mix(in srgb, ${accent} 22%, transparent)`;
+  const bar = `inset 3px 0 0 ${accent}`;
+  el.animate(
+    [
+      { backgroundColor: bg, boxShadow: bar },
+      { backgroundColor: bg, boxShadow: bar, offset: 0.6 },
+      { backgroundColor: "transparent", boxShadow: "inset 3px 0 0 transparent" },
+    ],
+    { duration: 2000, easing: "ease-out" },
+  );
+}
 
-		// 会话注册表：先于任何视图创建（视图 onLoadFile 第一件事就是 acquire）
-		this.sessions = new DocumentSessionRegistry(this.app);
+/** 编辑模式：光标所在的行；光标被滚出画面了就用画面中间那一行 */
+function sourceFocusLine(view: MarkdownView): number {
+  const cm = (view.editor as unknown as { cm: EditorView }).cm;
+  const cur = view.editor.getCursor().line;
+  if (editorLineVisible(cm, cur)) {
+    return cur;
+  }
+  const sd = cm.scrollDOM.getBoundingClientRect();
+  const block = cm.lineBlockAtHeight(sd.top + sd.height / 2 - cm.documentTop);
+  return cm.state.doc.lineAt(block.from).number - 1;
+}
 
-		this.registerView(VIEW_TYPE, (leaf) => new MindMapView(leaf, this));
-		const sidebar = new MiniMapSidebar(this, (leaf) => {
-			const view = leaf.view;
-			return view instanceof MindMapView && view.mindMap
-				? {
-					key: view.mindMap,
-					mount: (host) => attachMiniMap(view, host),
-					refresh: () => refreshAttachedMiniMap(view),
-				}
-				: null;
-		}, () => this.settings.language);
-		this.register(onMiniMapSessionChange(() => sidebar.refresh()));
+/** 编辑器里第 line 行（0 起）有一部分在可视区里 */
+function editorLineVisible(cm: EditorView, line: number): boolean {
+  if (line + 1 > cm.state.doc.lines) {
+    return false;
+  }
+  const block = cm.lineBlockAt(cm.state.doc.line(line + 1).from);
+  const sd = cm.scrollDOM.getBoundingClientRect();
+  const top = cm.documentTop + block.top;
+  return top + block.height > sd.top && top < sd.bottom;
+}
 
-		// ```` ```mindmap ```` 代码块：普通笔记中**只读**渲染块体大纲为导图。
-		// 渲染子交给官方 `ctx.addChild` 托管（容器脱离 DOM 即自动卸载，
-		// 引擎/观察器/事件随之回收）——注册是组合根的职责，渲染逻辑全在
-		// features/mindmap-codeblock.ts。设置经 getter 传窄面（活引用，
-		// 设置变更后新渲染的块即生效）。
-		this.registerMarkdownCodeBlockProcessor(
-			CODE_BLOCK_LANGUAGE,
-			(source, el, ctx) => {
-				ctx.addChild(
-					new MindmapEmbedRenderChild(
-						this.app,
-						source,
-						el,
-						ctx.sourcePath,
-						() => ({
-							layout: this.settings.defaultLayout,
-							lineStyle: this.settings.defaultLineStyle,
-							themePref: this.settings.defaultTheme,
-							themeStyle: this.settings.defaultThemeStyle,
-							// 只读嵌入跟全局作用范围：仅本节点档不把节点色写到连接线
-							colorLine: !isNodeOnlyColorScope(
-								this.settings.nodeColorScope,
-							),
-							lang: this.settings.language,
-						}),
-					),
-				);
-			},
-		);
+function clampCursor(editor: Editor, c: EditorPosition): EditorPosition {
+  const line = Math.min(c.line, editor.lineCount() - 1);
+  return { line, ch: Math.min(c.ch, editor.getLine(line).length) };
+}
 
-		// 悬停预览源：导图节点上的 [[wikilink]] 触发 Obsidian 原生页面预览
-		// （core 只处理已注册 hoverLinkSource 的事件，未注册会静默忽略）
-		this.registerHoverLinkSource(VIEW_TYPE, {
-			display: this.manifest.name,
-			defaultMod: false,
-		});
+/** 那一行在阅读视图里被折叠的标题藏着：把它上面折叠着的各级标题都展开（点标题的折叠箭头，和手点一样） */
+function unfoldPreviewLine(view: MarkdownView, line: number): void {
+  const secs = previewSections(view);
+  const i = secs.findIndex((s) => s.start.line <= line && line <= s.end.line);
+  if (i < 0) {
+    return;
+  }
+  let level = secs[i].level ?? 7;
+  for (let j = i - 1; j >= 0 && level > 1; j--) {
+    const h = secs[j];
+    if ((h.level ?? 7) >= level) {
+      continue;
+    }
+    level = h.level ?? 7;
+    if (h.headingCollapsed) {
+      h.el.querySelector<HTMLElement>(".heading-collapse-indicator")?.click();
+    }
+  }
+}
 
-		// 命令面板入口；文件夹右键入口在下方的 file-menu 监听中注册。
-		registerCommands(this);
-		const wikiCompletion = new CodeTabWikilinkCompletion(this.app);
-		wikiCompletion.register(document);
-		this.register(() => wikiCompletion.dispose());
-		this.registerEvent(this.app.workspace.on('layout-change', () => wikiCompletion.register(document)));
-		this.registerEvent(this.app.workspace.on('window-open', (_window, win) => wikiCompletion.register(win.document)));
-		this.registerEvent(this.app.workspace.on('window-close', (_window, win) => wikiCompletion.unregister(win.document)));
-		this.markdownAction = new MarkdownMindMapAction(this.app.workspace, () => this.settings.language);
-		this.markdownAction.register(this);
+function previewLineAt(view: MarkdownView, target: HTMLElement): number | null {
+  const sec = previewSections(view).find((s) => s.el.contains(target));
+  if (!sec) {
+    return null;
+  }
+  const li = target.closest<HTMLElement>("li[data-line]");
+  return li && sec.el.contains(li) ? sec.start.line + Number(li.dataset.line) : sec.start.line;
+}
 
-		this.statusBarEl = this.addStatusBarItem();
-		this.refreshStatusBarLabel();
+/** 备注表格格式栏要的 gogoga Table 最低版本（0.22.1 起在脑图备注编辑框里一直出） */
+const MIN_TABLE_VERSION = "0.22.1";
 
-		this.registerStatusBarFollower();
-		this.registerFileMenu();
+/** a 比 b 旧（只比数字段，1.2.3 这种） */
+export function versionBefore(a: string, b: string): boolean {
+  const pa = a.split(".").map((x) => parseInt(x, 10) || 0);
+  const pb = b.split(".").map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) {
+      return d < 0;
+    }
+  }
+  return false;
+}
 
-		this.registerAutoOpen();
-		this.registerVaultSync();
+export default class MindMapPlugin extends Plugin {
+  outlineSidebar: OutlineSidebar | null = null;
+  /** 公开契约在设置加载后初始化；接入方不需要访问 Canvas 或插件内部状态。 */
+  api!: MindmapApi;
+  private readonly renderers = new RendererRegistry();
+  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => this.documentOptions());
 
-		this.addSettingTab(new MindMapStudioSettingTab(this.app, this));
-	}
+  settings: MindMapSettings = { ...DEFAULT_SETTINGS };
+  /** 间隔复习：牌组、复习数据、状态栏的数字 */
+  review!: ReviewService;
+  private reviewStatus: HTMLElement | null = null;
+  private reviewTimer = 0;
+  /** PDF 自动摘录：同一时间只有一张脑图接 PDF++ 复制的内容 */
+  readonly pdfExcerpt = new PdfExcerpt(this.app);
+  /** 删除节点时清理不再使用的图片（设置项 cleanAttachments） */
+  readonly janitor = new AttachmentJanitor(
+    this.app,
+    (n) => new Notice(t("notice.attachmentsCleaned", { n: String(n) })),
+  );
+  /** 锁定、备注展开、隐藏标注：插件目录下的 state.json，和设置分开 */
+  fileState!: FileStateStore;
+  /** 视口：只存本机 */
+  viewports!: ViewportStore;
+  /** 用户明确要求以 Markdown 打开的文件，跳过一次视图重定向 */
+  private markdownOverride = new Set<string>();
+  /** 脑图笔记临时以 Markdown 打开时，标签页右上角那个「以思维导图打开」按钮 */
+  private mapButtons = new Map<MarkdownView, HTMLElement>();
 
-	/**
-	 * 视图切换后状态栏跟随激活视图：导图视图刷新计数，其余清空。
-	 * （此前切到非导图视图后残留上一个导图的节点计数）
-	 */
-	private registerStatusBarFollower(): void {
-		this.registerEvent(
-			this.app.workspace.on('active-leaf-change', () => {
-				const view = this.app.workspace.getActiveViewOfType(MindMapView);
-				if (view) {
-					updateStatusBar(view);
-				} else {
-					this.statusBar.clear();
-				}
-			}),
-		);
-	}
+  private mathReady = false;
+  private propertyIcons: PropertyIconDecorator | null = null;
 
-	/**
-	 * 文件右键菜单：
-	 * - md 文件**互斥一项**（声明为导图 →「以 Markdown 打开」降级；普通笔记 →
-	 *   「以思维导图打开」，即「任意笔记可预览为导图」入口），分支见
-	 *   `addMarkdownFileMenuItems`；
-	 * - 文件夹 → 新建思维导图。这是「在某个文件夹新建导图」的**唯一**入口：
-	 *   此前的 file-explorer「新建」菜单注入是同一动作的第二入口，且依赖未公开
-	 *   私有 API（`view.fileCreator`），已于 2026-10-09 减法移除。
-	 */
-	private registerFileMenu(): void {
-		this.registerEvent(
-			this.app.workspace.on('file-menu', (menu, file) => {
-				if (file instanceof TFile) {
-					if (file.extension === 'md') {
-						this.addMarkdownFileMenuItems(menu, file);
-					}
-					return;
-				}
-				if (file instanceof TFolder) {
-					menu.addItem((item) =>
-						item
-							.setTitle(t(this.settings.language, 'fileMenu.createMindMap'))
-							.setIcon('dot-network')
-							.onClick(() => {
-								void createNewMindMap(this.app, this.settings, file.path);
-							}),
-					);
-				}
-			}),
-		);
-	}
+  /** 备注里的表格由 gogoga Table 画：它太旧时格子里选中文字不出格式栏（群友装着 0.19.2，以为高亮没修好）。每次启动只提示一次 */
+  private oldTableWarned = false;
+  private warnOldTablePlugin(): void {
+    if (this.oldTableWarned) {
+      return;
+    }
+    // 看正在运行的那份（没开就不提示）
+    const table = (
+      this.app as unknown as {
+        plugins?: { plugins?: Record<string, { manifest?: { version?: string } }> };
+      }
+    ).plugins?.plugins?.["gogoga-table"];
+    const version = table?.manifest?.version;
+    if (!version || !versionBefore(version, MIN_TABLE_VERSION)) {
+      return;
+    }
+    this.oldTableWarned = true;
+    new Notice(t("notice.oldTablePlugin", { version, min: MIN_TABLE_VERSION }), 15000);
+  }
 
-	/** 专用导图按属性自动打开；显式 Markdown 选择和普通笔记临时模式只属于当前标签。 */
-	private registerAutoOpen(): void {
-		const opener = new MindMapAutoOpener(
-			this.app.workspace,
-			(file) => isMindMapFile(this.app, file),
-			(view) => view instanceof MindMapView,
-		);
-		opener.register(this);
+  /** 按层级着色：每一层的颜色（算一次存起来，设置或主题变了清掉） */
+  private levelCache: string[] | null = null;
 
-		// 属性被**就地**改写时补判（属性面板 / 其它设备同步写回）：metadataCache
-		// 变化即声明变化。反向（删掉声明）不主动把正在编辑的导图视图抽走——声明
-		// 只决定「打开/新声明时怎么进」，运行中不打断用户。
-		// 走**合并窗口**入口：同步回写 / 批量落盘会连发 changed，每次全量扫描都要
-		// 遍历全部 markdown 叶子（见 MindMapAutoOpener.scheduleDeclaredLeavesScan）。
-		//
-		// 同一次 changed 还要让**已打开**的该文件视图跟随布局（值被改成别的布局时
-		// 只重排画面、不回写文件）。两件事互补：上面管「该不该进导图视图」，这里管
-		// 「已经在了的那张图用哪种布局」。
-		this.registerEvent(
-			this.app.metadataCache.on('changed', (file) => {
-				if (file.extension !== 'md') {
-					return;
-				}
-				if (isMindMapFile(this.app, file)) {
-					opener.scheduleDeclaredLeavesScan();
-				}
-				this.forEachMindMapView((view) => {
-					if (view.file?.path === file.path) {
-						view.syncDeclaredLayout();
-					}
-				});
-			}),
-		);
+  resetNodeDecor(): void {
+    this.levelCache = null;
+  }
 
-		// 外部写入：**会话级单点分发**（Level B）。一个文件只有一个会话，
-		// 内部区分「自己的写盘回声」（磁盘正文与 `lastSeenDiskBody` 一致 ⇒ 忽略）
-		// 与「别处改过」（放弃本轮写盘 → 重载 → 新树追加为一条撤销快照）。
-		// `processFrontMatter`（切布局/改属性）同样触发 modify，正文没变时
-		// 会话不会重载。
-		this.registerEvent(
-			this.app.vault.on('modify', (file) => {
-				if (!(file instanceof TFile) || file.extension !== 'md') {
-					return;
-				}
-				this.sessions.onModify(file);
-			}),
-		);
+  /** 第 depth 层（中心主题 0）的颜色；关着时 null。跟随标题颜色：超过 H6 用 H6；自定义：六色循环 */
+  levelColor(depth: number): string | null {
+    const mode = this.settings.levelColors;
+    if (mode !== LevelColors.Headings && mode !== LevelColors.Custom) {
+      return null;
+    }
+    if (!this.levelCache) {
+      const palette = parseColorList(this.settings.levelPalette);
+      const own = palette.length ? palette : parseColorList(DEFAULT_LEVEL_COLORS);
+      this.levelCache = mode === LevelColors.Custom ? own : this.headingColors(own);
+    }
+    const list = this.levelCache;
+    if (!list.length) {
+      return null;
+    }
+    return mode === LevelColors.Custom
+      ? list[depth % list.length]
+      : list[Math.min(depth, list.length - 1)];
+  }
 
+  /**
+   * 主题里 H1～H6 的标题颜色：在页面上放一段看不见的 Markdown 渲染区量出来（变量可能是 inherit、可能嵌套别的变量，量出来的才准）。
+   * 和正文同色的那级（主题没给标题设颜色，Obsidian 自带主题就是这样）用自定义颜色里对应的那个
+   */
+  private headingColors(fallback: string[]): string[] {
+    const doc = activeDocument;
+    const box = doc.body.createDiv({ cls: "markdown-rendered markdown-preview-view" });
+    box.setCssStyles({
+      position: "absolute",
+      visibility: "hidden",
+      pointerEvents: "none",
+      left: "-9999px",
+      top: "0",
+    });
+    try {
+      const body = getComputedStyle(box.createEl("p", { text: "x" })).color;
+      const out: string[] = [];
+      for (let i = 1; i <= 6; i++) {
+        const c = getComputedStyle(box.createEl(`h${i}` as "h1", { text: "x" })).color;
+        out.push(c && c !== body ? c : fallback[(i - 1) % fallback.length]);
+      }
+      return out;
+    } finally {
+      box.remove();
+    }
+  }
 
-		// 启动后恢复「声明为导图」的叶子。onLayoutReady 不可注销（返回 void，
-		// 非 EventRef），故由 `unloaded` 自行判定
-		this.app.workspace.onLayoutReady(() => {
-			if (this.unloaded) {
-				return;
-			}
-			opener.scheduleStartupRestore();
-		});
-	}
+  /**
+   * 节点文字里 PDF++ 链接（[[x.pdf#…&color=yellow]] 或 [](x.pdf#…color=…)）的标注颜色，换成外框颜色；
+   * 颜色名按 PDF++ 设置里的配色找（不分大小写，中文名也行），也认 PDF++ 的 r,g,b 写法。第一个认得出的为准
+   */
+  pdfBorderColor(text: string): string | null {
+    if (!this.settings.pdfBorder || !/color=/i.test(text)) {
+      return null;
+    }
+    const colors =
+      (
+        this.app as unknown as {
+          plugins?: {
+            plugins?: Record<string, { settings?: { colors?: Record<string, string> } }>;
+          };
+        }
+      ).plugins?.plugins?.["pdf-plus"]?.settings?.colors ?? {};
+    const re = /(?:\[\[|\]\()([^\])|]*?\.pdf#[^\])|]*)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text))) {
+      const hash = m[1].slice(m[1].indexOf("#") + 1);
+      for (const part of hash.split("&")) {
+        if (!/^color=/i.test(part)) {
+          continue;
+        }
+        let name = part.slice(6);
+        try {
+          name = decodeURIComponent(name);
+        } catch {
+          // 不是合法的转义就按原样
+        }
+        name = name.trim();
+        const key = Object.keys(colors).find((k) => k.toLowerCase() === name.toLowerCase());
+        const rgb = /^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(name) ? `rgb(${name})` : null;
+        const base = key ? colors[key] : rgb;
+        if (!base) {
+          continue;
+        }
+        const fade = Math.max(0, Math.min(100, this.settings.pdfBorderFade));
+        return fade ? `color-mix(in srgb, ${base} ${100 - fade}%, transparent)` : base;
+      }
+    }
+    return null;
+  }
 
-	/**
-	 * Vault 文件事件同步（重命名/删除时更新打开导图的引用与查找缓存，并经 hooks
-	 * 迁移/清理按路径键存的视图状态）。事件走**单一注册入口**，避免双订阅。
-	 */
-	private registerVaultSync(): void {
-		this.vaultSync = new VaultSyncService(this.app);
-		this.vaultSync.attach(this, {
-			onRename: (file, oldPath) => {
-				// 视图状态（布局/视口）按路径键存，改名即迁移；打开方式已不存
-				// data.json，故不再按「是不是导图」分流。
-				// 会话同样按路径键：只迁移键，会话与视图都不重建（官方实测：
-				// 两个 Markdown 视图改名后 file.path 原地更新、历史不变）。
-				this.sessions.rename(oldPath, file.path);
-				if (file instanceof TFile) {
-					this.viewState.renameKey(oldPath, file.path);
-				} else {
-					this.viewState.removeKey(oldPath);
-				}
-			},
-			onDelete: (file) => {
-				this.viewState.removeKey(file.path);
-			},
-		});
+  async onload(): Promise<void> {
+    this.register(() => {
+      void this.documents
+        .flushAll()
+        .catch((error) => console.error("mindmap-studio: document flush", error));
+    });
+    // 只在 Obsidian 启动时把打开着的脑图笔记换成脑图视图（工作区恢复时可能早于 setViewState 的拦截）。
+    // 插件被重新加载、更新、启用时工作区早就好了，用户这时以 Markdown 开着的是他自己选的，不去动。
+    // 要在任何 await 之前判断：启动时等加载设置的工夫里工作区就可能好了
+    const atStartup = !this.app.workspace.layoutReady;
+    // 界面语言跟随 Obsidian；必须在注册命令、视图、功能区图标和设置页之前定下来
+    setLocale(getLanguage());
+    setTableLanguage(getLanguage());
+    registerMindMapIcon();
+    await this.loadSettings();
+    const extension = createMindmapApi(
+      new ObsidianDocumentBackend(this.app, this.documents, {
+        open: (file) => this.openAsMindMap(file, this.app.workspace.getLeaf(true)),
+        isLocked: (path) => this.isLocked(path),
+        options: () => this.documentOptions(),
+      }),
+      this.renderers,
+    );
+    this.api = extension.api;
+    this.register(() => extension.dispose());
+    registerMindmapApi(this, this.api);
+    this.createReviewService();
+    this.register(() => this.pdfExcerpt.stop());
+    this.applyCustomThemes();
+    // 按层级着色、PDF++ 外框（设置里）：画布渲染节点时来问颜色；换主题、改 CSS 片段时标题颜色可能变了，重新取
+    nodeDecor.levelColor = (depth) => this.levelColor(depth);
+    nodeDecor.pdfBorder = (text) => this.pdfBorderColor(text);
+    this.register(() => {
+      nodeDecor.levelColor = undefined;
+      nodeDecor.pdfBorder = undefined;
+    });
+    this.registerEvent(
+      this.app.workspace.on("css-change", () => {
+        if (this.settings.levelColors !== LevelColors.Headings) {
+          return;
+        }
+        this.resetNodeDecor();
+        redrawAllCanvases();
+      }),
+    );
+    this.applyCustomMarkers(false);
+    this.applyEmbedToolbar();
+    this.applyDisplayScale(false);
+    this.registerEditorExtension(this.noteTagExt);
+    this.applyNoteTags(false);
+    // 脑图笔记用 Markdown 打开时，视图上挂 gg-mm-note：只给它们用的样式（颜色里的链接保持文字颜色）认这个类
+    const markNotes = () => this.markMindMapNotes();
+    this.registerEvent(this.app.workspace.on("layout-change", markNotes));
+    this.registerEvent(this.app.workspace.on("file-open", markNotes));
+    this.registerEvent(this.app.metadataCache.on("changed", markNotes));
+    this.app.workspace.onLayoutReady(markNotes);
+    this.register(() =>
+      this.app.workspace.iterateAllLeaves((l) => l.view.containerEl.classList.remove("gg-mm-note")),
+    );
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => this.injectCustomCss(win.doc)),
+    );
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => this.applyEmbedToolbar(win.doc)),
+    );
+    this.registerEvent(this.app.workspace.on("window-open", (win) => this.setFontScale(win.doc)));
+    this.register(() => {
+      this.applyEmbedToolbar(undefined, false);
+      for (const d of this.allDocs()) {
+        d.body.style.removeProperty("--mm-font-scale");
+        d.body.classList.remove("mm-strike-done");
+        d.body.style.removeProperty("--mm-img-thumb-w");
+        d.body.style.removeProperty("--mm-note-max-h");
+        d.body.style.removeProperty("--mm-note-max-w");
+      }
+    });
+    this.register(() => {
+      for (const m of [...this.openThemeEditors]) {
+        m.close();
+      }
+      for (const el of this.customCssEls) {
+        el.remove();
+      }
+      this.customCssEls = [];
+    });
+    // 公式和代码高亮的引擎按需加载；失败也不影响其他功能
+    void loadMathJax()
+      .then(() => (this.mathReady = true))
+      .catch(() => undefined);
+    void loadPrism().catch(() => undefined);
+    this.registerHoverLinkSource(HOVER_SOURCE, { display: t("hover.display"), defaultMod: true });
+    // 名字被别的插件先登记了，Obsidian 会直接抛错、整个插件加载失败（#34）：撞名时让一步，别的功能照常
+    try {
+      this.registerView(VIEW_TYPE_MINDMAP, (leaf) => new MindMapView(leaf, this));
+    } catch (e) {
+      console.warn(
+        `gogoga Mind Map: view type "${VIEW_TYPE_MINDMAP}" is taken by another plugin, using "${VIEW_TYPE_MINDMAP_FALLBACK}"`,
+        e,
+      );
+      useFallbackViewType();
+      this.registerView(VIEW_TYPE_MINDMAP, (leaf) => new MindMapView(leaf, this));
+    }
+    this.outlineSidebar = new OutlineSidebar(
+      this,
+      (leaf) => (leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null),
+      () => t("outline.title"),
+    );
+    this.registerView(VIEW_TYPE_XMIND, (leaf) => new XmindView(leaf, this));
+    this.setupReview();
+    try {
+      this.registerExtensions(["xmind"], VIEW_TYPE_XMIND);
+    } catch (e) {
+      console.warn("gogoga Mind Map: .xmind is opened by another plugin", e);
+      if (!this.settings.xmindTakenNoticed) {
+        new Notice(t("notice.xmindTaken"), 10000);
+        this.settings.xmindTakenNoticed = true;
+        void this.saveSettings();
+      }
+    }
+    this.addSettingTab(new MindMapSettingTab(this.app, this));
+    this.patchSetViewState();
+    // 记下用户最后在用的是不是 PDF（空标签页不算）：PDF++ 跳回笔记时先建好新标签页再打开，
+    // 那一刻「最近的标签页」已经是那个空标签页了，看不出是从 PDF 跳过来的
+    this.registerEvent(
+      this.app.workspace.on("active-leaf-change", (leaf) => {
+        const type = leaf?.view?.getViewType();
+        if (type && type !== "empty") {
+          this.lastLeafWasPdf = type === "pdf";
+        }
+      }),
+    );
+    this.registerCodeBlock();
+    registerMindMapEmbeds(this);
+    // 阅读视图里的节点颜色（设置「在笔记里显示节点颜色」）
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      if (this.settings.colorsInNotes) {
+        paintNoteColors(
+          el,
+          ctx,
+          (text) => this.isMindMapFile(ctx.sourcePath) || textIsMindMap(text),
+          () => {
+            let found = "";
+            this.app.workspace.iterateAllLeaves((leaf) => {
+              if (
+                !found &&
+                leaf.view instanceof MarkdownView &&
+                leaf.view.file?.path === ctx.sourcePath
+              ) {
+                found = leaf.view.data;
+              }
+            });
+            return found;
+          },
+        );
+      }
+    });
+    this.registerCommands();
+    registerStudioCommands(this);
 
-		this.pruneStaleViewStates();
-	}
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
+        if (file instanceof TFolder) {
+          this.addFolderMenuItems(menu, file);
+        } else {
+          this.addFileMenuItems(menu, file, leaf);
+        }
+      }),
+    );
+    // Notebook Navigator 自己吞掉右键菜单，不走 file-menu 事件，得单独接一份
+    this.register(
+      registerNotebookNavigatorMenus(this.app, {
+        folder: (menu, folder, tweak) => this.addFolderMenuItems(menu, folder, tweak),
+        file: (menu, file) => this.addFileMenuItems(menu, file),
+      }),
+    );
 
-	/**
-	 * 启动期补一次「插件没在跑时删掉的文件」的视图状态清理。
-	 *
-	 * 运行期的 `onDelete` 覆盖不到这种情况（插件禁用/未启动期间的删除）；放在
-	 * `onLayoutReady` 之后：库索引此时已就绪，不会把有效键误判为缺失（同
-	 * `registerAutoOpen` 的 onLayoutReady + unloaded 守卫口径）。
-	 */
-	private pruneStaleViewStates(): void {
-		this.app.workspace.onLayoutReady(() => {
-			if (this.unloaded) {
-				return;
-			}
-			this.viewState.pruneMissingPaths((path) => {
-				// 存在性检查（**非解析**）：`resolvePathToFile` 是形态路由（别名/
-				// 同名/编码变体会解析到别处），恰好不能回答「这个键指向的文件还在
-				// 不在」——误用它会把有效键判成缺失，删掉用户的布局/视口。
-				// eslint-disable-next-line no-restricted-syntax -- 存在性检查（非解析），理由见上
-				return this.app.vault.getAbstractFileByPath(path) !== null;
-			});
-		});
-	}
+    // 属性面板里的 icon 一行：加图标预览，去掉被误判成外链的观感
+    this.propertyIcons = new PropertyIconDecorator(this.app);
+    const refreshProps = () => this.propertyIcons?.schedule();
+    this.registerEvent(this.app.workspace.on("file-open", refreshProps));
+    this.registerEditorSync();
+    this.registerSplitSync();
+    this.registerFoldFollow();
+    this.registerFollowActive();
+    this.registerReuseOpenLinks();
+    const syncButtons = () => this.syncMapButtons();
+    this.registerEvent(this.app.workspace.on("layout-change", syncButtons));
+    this.registerEvent(this.app.workspace.on("file-open", syncButtons));
+    this.registerEvent(this.app.metadataCache.on("changed", syncButtons));
+    this.app.workspace.onLayoutReady(syncButtons);
+    this.register(() => {
+      for (const el of this.mapButtons.values()) {
+        el.remove();
+      }
+      this.mapButtons.clear();
+    });
+    this.registerEvent(this.app.workspace.on("layout-change", refreshProps));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", refreshProps));
+    // 记住的视口、锁定、标注隐藏这些状态跟着文件改名 / 删除走
+    this.registerEvent(
+      this.app.vault.on("rename", (f, oldPath) => {
+        this.fileState.rename(oldPath, f.path);
+        this.viewports.rename(oldPath, f.path);
+        this.janitor.rename(oldPath, f.path);
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on("delete", (f) => {
+        this.fileState.remove(f.path);
+        this.viewports.remove(f.path);
+      }),
+    );
+    // 别的设备同步过来改了 state.json：切回 Obsidian 时读回来，打开着的脑图跟上
+    const refreshState = () =>
+      void this.fileState.refresh().then((changed) => changed && this.applyFileState());
+    this.registerDomEvent(window, "focus", refreshState);
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) =>
+        this.registerDomEvent(win.win, "focus", refreshState),
+      ),
+    );
+    this.register(() => void this.fileState.flush());
+    this.register(() => {
+      if (this.saveTimer === null) {
+        return;
+      }
+      window.clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+      void this.saveSettings();
+    });
+    this.registerEvent(this.app.metadataCache.on("changed", refreshProps));
+    this.register(() => {
+      this.propertyIcons?.destroy();
+      this.propertyIcons = null;
+    });
 
-	override onunload(): void {
-		this.unloaded = true;
-		// 全库文件索引（模块级单例，缓存 path→TFile）：插件禁用后不该继续驻留
-		fileLookupIndex.invalidate();
-		// 排空未落盘的视图状态（防抖定时器）：同步 onunload 无法 await 写盘，
-		// 尽力启动在途写盘（flushNow 返回 PluginDataWriter.write 的 Promise，
-		// write 内部吞错，无未处理拒绝风险）。
-		void this.viewState.flushNow();
-		// 设置防抖有挂起时立即落盘（尽力，同上不等待）
-		if (this.settingsPersistDebouncer.isPending()) {
-			this.settingsPersistDebouncer.cancel();
-			void this.saveSettings();
-		}
-		// 挂起的「设置应用到视图」直接丢弃：此刻视图正在关闭，重建引擎无意义
-		this.settingsApplyDebouncer.cancel();
-		// 会话注册表：视图侧 onClose 已各自 flush；这里只销毁挂起的广播 / 防抖
-		// 定时器，避免它们活过插件生命周期。
-		this.sessions?.dispose();
-		this.statusBarEl = null;
-	}
+    this.app.workspace.onLayoutReady(() => {
+      if (atStartup) {
+        this.convertOpenLeaves();
+      }
+      this.propertyIcons?.schedule();
+      // styles.css 没加载（手动安装漏了这个文件、同步盘没同步过来）时脑图整个是乱的：提示一下
+      const timer = window.setTimeout(() => {
+        if (!getComputedStyle(document.body).getPropertyValue("--gg-mm-styles-loaded").trim()) {
+          new Notice(t("notice.stylesMissing", { dir: this.manifest.dir ?? "" }), 0);
+        }
+      }, 3000);
+      this.register(() => window.clearTimeout(timer));
+    });
+  }
 
-	/**
-	 * 把该文件已在**任意**标签打开的导图视图带到前台，并复用视图自带的返回入口
-	 * （恢复进入前的编辑/阅读模式、持久化视口——与工具栏/命令同语义）。
-	 *
-	 * 按**文件**查找而非活跃 leaf：导图在后台标签时也应切它，而不是顶掉当前标签页；
-	 * 全库至多一个导图实例（见 onLoadFile 的 P0 互斥），故命中即停。
-	 *
-	 * @returns 是否命中；未命中时调用方走 `openAsMarkdown` 返回路径
-	 */
-	private revealOpenMindMap(file: TFile): boolean {
-		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
-			const view = leaf.view;
-			if (view instanceof MindMapView && view.file?.path === file.path) {
-				this.app.workspace.setActiveLeaf(leaf, { focus: true });
-				view.backToMarkdown();
-				return true;
-			}
-		}
-		return false;
-	}
+  async loadSettings(): Promise<void> {
+    const saved = ((await this.loadData()) as Partial<MindMapSettings> | null) ?? {};
+    const raw = Object.fromEntries(
+      Object.keys(DEFAULT_SETTINGS)
+        .filter((key) => key in saved)
+        .map((key) => [key, saved[key as keyof MindMapSettings]]),
+    ) as Partial<MindMapSettings>;
+    this.settings = { ...DEFAULT_SETTINGS, ...raw };
+    // 复习选项是嵌套的：缺的项用默认值补上，也别和默认值共用一个对象
+    this.settings.review = { ...DEFAULT_REVIEW_PREFS, ...(raw.review ?? {}) };
+    // 嵌套的对象要自己一份，不能和默认值共用（记颜色时会改它）
+    this.settings.colorMemory = {
+      last: { ...raw.colorMemory?.last },
+      recent: { ...raw.colorMemory?.recent },
+    };
+    this.fileState = new FileStateStore(this.app.vault.adapter, `${this.manifest.dir}/state.json`);
+    await this.fileState.load();
+    this.viewports = new ViewportStore(this.app);
+    this.settings.customThemes = this.settings.customThemes.map(normalizeCustomTheme);
+  }
 
-	/** Markdown 文件菜单：打开与返回只切视图，正文保存由已有文档会话负责。 */
-	private addMarkdownFileMenuItems(menu: Menu, file: TFile): void {
-		const lang = this.settings.language;
-		if (isMindMapFile(this.app, file)) {
-			menu.addItem((item) =>
-				item
-					.setTitle(t(lang, 'command.openAsMarkdown'))
-					.setIcon('file-text')
-					.onClick(() => {
-						// 已是本文件的导图视图 → 复用其返回入口；否则（声明刚写入 /
-						// auto-open 未跑）直接切回 Markdown
-						if (!this.revealOpenMindMap(file)) {
-							void openAsMarkdown(
-								this.app.workspace.getLeaf(false),
-								file,
-								'source',
-							);
-						}
-					}),
-			);
-			return;
-		}
-		menu.addItem((item) =>
-			item
-				.setTitle(t(lang, 'command.openAsMindMap'))
-				.setIcon('dot-network')
-				.onClick(() => {
-					void openAsMindMap(
-						this.app.workspace.getLeaf(false),
-						file,
-					);
-				}),
-		);
-	}
+  /**
+   * 嵌入的脑图（代码块、![[笔记]]）自动隐藏工具栏：开关挂在 body 上，样式表按阅读 / 编辑模式分别处理。
+   * 新开的独立窗口也要挂；卸载插件时摘掉
+   */
+  applyEmbedToolbar(doc?: Document, on = true): void {
+    for (const d of doc ? [doc] : this.allDocs()) {
+      d.body.classList.toggle(
+        "gg-mm-embed-toolbar-autohide",
+        on && this.settings.embedToolbar === EmbedToolbar.Autohide,
+      );
+      // 大纲面板显示完整标题（换行），默认一行放不下就省略
+      d.body.classList.toggle("gg-mm-outline-wrap", on && this.settings.outlineWrap);
+      // 触屏上的折叠按钮只在选中、已折叠时显示（和电脑上一样）；默认一直显示
+      d.body.classList.toggle(
+        "gg-mm-touch-toggle-auto",
+        on && this.settings.touchToggles === TouchToggles.Selected,
+      );
+    }
+  }
 
-	async loadSettings(): Promise<void> {
-		let data: unknown;
-		try {
-			data = await this.loadData();
-		} catch (error) {
-			// 配置读取失败（如 data.json 被占用/损坏）不应拖垮插件启动
-			console.error('读取插件配置失败，回退默认设置', error);
-			data = null;
-		}
-		// 非对象 data.json（数组/字符串等）会把索引当键展开，必须丢弃
-		if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-			data = {};
-		}
-		const raw = data as Record<string, unknown>;
-		// hydrate 期望收到「整个 data.json 对象」（内部读取 data['viewState']），
-		// 而非视图状态对象本身；传错会导致 viewState 映射从未载入，重启后视口丢失。
-		this.viewState.hydrate(raw);
-		delete raw.viewState;
-		// 坏值静默回退会让用户看到「设置没生效」——汇总留痕一次（进程内）
-		const report: SettingsSanitizeReport = { dropped: [] };
-		this.settings = sanitizeSettings(raw, report);
-		reportDroppedSettings(report.dropped);
-	}
+  /** 主窗口和打开着的独立窗口 */
+  private allDocs(): Document[] {
+    const docs = new Set<Document>([document]);
+    this.app.workspace.iterateAllLeaves((l) => docs.add(l.view.containerEl.ownerDocument));
+    return [...docs];
+  }
 
-	/**
-	 * 设置落盘（历史格式：设置位于 data.json 顶层）。
-	 * 只写设置键——viewState 由其自身防抖回调经写前重读合并落盘，
-	 * 设置变更无需携带全量视图状态快照（PluginDataWriter 合并保证互不丢键，
-	 * 免去每次设置变更对整个 viewState 映射的序列化与写放大）。
-	 * 写盘排队与重读合并在 PluginDataWriter 内部完成。
-	 */
-	async saveSettings(): Promise<void> {
-		await this.dataWriter.write({ ...this.settings });
-	}
+  /**
+   * 设置里的节点间距、节点字号：间距交给排版，字号写成 body 上的 --mm-font-scale（样式表和自定义主题都乘它）。
+   * 改了以后所有画布重新量、重新排
+   */
+  applyDisplayScale(redraw = true): void {
+    setSpacingScale(this.settings.spacingScale / 100);
+    setImageMaxWidth(this.settings.imageMaxWidth);
+    for (const d of this.allDocs()) {
+      this.setFontScale(d);
+    }
+    if (redraw) {
+      redrawAllCanvases();
+    }
+  }
 
-	/**
-	 * 设置变更后的防抖持久化（设置面板 setControlValue 调用）：
-	 * 滑块等高频控件逐档触发，写盘合并为最后落盘一次。
-	 */
-	scheduleSettingsPersist(): void {
-		this.settingsPersistDebouncer.schedule(() => {
-			void this.saveSettings();
-		});
-	}
+  private setFontScale(doc: Document): void {
+    const k = this.settings.fontScale / 100;
+    if (k === 1) {
+      doc.body.style.removeProperty("--mm-font-scale");
+    } else {
+      doc.body.style.setProperty("--mm-font-scale", String(k));
+    }
+    // 节点字体（#48）：样式表的 --mm-font 先看 --mm-font-user，没有就跟界面字体
+    const fontName = this.settings.mapFontName.trim().replace(/["\\;{}]/g, "");
+    const font =
+      this.settings.mapFont === MapFont.Text
+        ? "var(--font-text)"
+        : this.settings.mapFont === MapFont.Custom && fontName
+          ? `"${fontName}", var(--font-interface)`
+          : "";
+    if (font) {
+      doc.body.style.setProperty("--mm-font-user", font);
+    } else {
+      doc.body.style.removeProperty("--mm-font-user");
+    }
+    // 没设宽度的图片默认显示多宽（样式表按它算高度上限和中心主题里的宽度）
+    const thumb = this.settings.imageThumbWidth;
+    if (thumb === DEFAULT_SETTINGS.imageThumbWidth) {
+      doc.body.style.removeProperty("--mm-img-thumb-w");
+    } else {
+      doc.body.style.setProperty("--mm-img-thumb-w", `${thumb}px`);
+    }
+    // 完成的任务（[x]）显示删除线：样式表按这个类画
+    doc.body.classList.toggle("mm-strike-done", this.settings.strikeDoneTasks);
+    const fsz = this.settings.noteFontSize;
+    if (fsz === DEFAULT_SETTINGS.noteFontSize) {
+      doc.body.style.removeProperty("--mm-note-size");
+    } else {
+      doc.body.style.setProperty("--mm-note-size", `${fsz}px`);
+    }
+    const h = this.settings.noteMaxHeight;
+    if (h === DEFAULT_SETTINGS.noteMaxHeight) {
+      doc.body.style.removeProperty("--mm-note-max-h");
+    } else {
+      doc.body.style.setProperty("--mm-note-max-h", `${h}px`);
+    }
+    const w = this.settings.noteMaxWidth;
+    if (w === DEFAULT_SETTINGS.noteMaxWidth) {
+      doc.body.style.removeProperty("--mm-note-max-w");
+    } else {
+      doc.body.style.setProperty("--mm-note-max-w", `${w}px`);
+    }
+    const tw = this.settings.tableMaxWidth;
+    if (tw === DEFAULT_SETTINGS.tableMaxWidth) {
+      doc.body.style.removeProperty("--mm-table-max-w");
+    } else {
+      doc.body.style.setProperty("--mm-table-max-w", `${tw}px`);
+    }
+    const th = this.settings.tableMaxHeight;
+    if (th === DEFAULT_SETTINGS.tableMaxHeight) {
+      doc.body.style.removeProperty("--mm-table-max-h");
+    } else {
+      doc.body.style.setProperty("--mm-table-max-h", `${th}px`);
+    }
+  }
 
-	/**
-	 * 设置变更后应用到所有打开的思维导图视图（**防抖合并突发**：拖一次滑块只
-	 * 重建一轮引擎；内存设置已即时生效，落盘另有 settingsPersistDebouncer）。
-	 *
-	 * 取「叶子列表」放在回调里：防抖窗口内打开/关闭的视图按**触发时刻**的实际
-	 * 集合处理，不会给已关闭的视图补刷新、也不会漏掉刚打开的视图。
-	 */
-	applySettingsToViews(): void {
-		this.settingsApplyDebouncer.schedule(() => {
-			this.applySettingsToViewsNow();
-		});
-	}
+  /** 所有文件和会话使用相同的标题、列表和隐藏节点规则。 */
+  /** 会话与 API 解析共用同一配置来源，避免生成不同层级或缩进。 */
+  private documentOptions() {
+    return {
+      ...this.rootRule(),
+      style: {
+        maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      },
+    };
+  }
 
-	/** 立即应用到所有打开的思维导图视图（防抖回调本体；测试与卸载路径可直接调） */
-	applySettingsToViewsNow(): void {
-		// 差集 = 本次真正变化的 LIVE_REFRESH 键：视图据此走最小刷新路径
-		//（主题原地生效；默认布局/默认连线样式对已打开的图本就不生效，跳过重建）
-		const changedKeys = diffLiveRefreshKeys(
-			this.appliedSettingsSnapshot,
-			this.settings,
-		);
-		this.appliedSettingsSnapshot = { ...this.settings };
-		this.forEachMindMapView((view) => {
-			view.refreshToolbar();
-			view.applySettingsChange(changedKeys);
-		});
-	}
+  rootRule(): RootRule {
+    return {
+      headingsOnly: this.settings.headingsOnly,
+      showHidden: this.showHidden,
+      quoteListNotes: this.settings.quoteListNotes,
+    };
+  }
 
-	/**
-	 * 作用范围从「仅本节点」切回「含子节点」后，询问是否清理已打开导图里旧的
-	 * `%%none%%`（K175）。
-	 *
-	 * 只遍历**当前打开**的导图：清理走活引擎的原文通道，关闭的文件没有可写的节点
-	 * 实例（也不该为一次询问去读全库）。
-	 */
-	offerColorSentinelCleanup(): void {
-		const views: MindMapView[] = [];
-		this.forEachMindMapView((view) => views.push(view));
-		void offerColorSentinelCleanup(views);
-	}
+  /** 「在笔记里隐藏格式标签」：开关时换掉注册给编辑器的扩展，updateOptions 让打开着的笔记立刻生效 */
+  private readonly noteTagExt: Extension[] = [];
+  private markMindMapNotes(): void {
+    this.app.workspace.iterateAllLeaves((l) => {
+      const v = l.view;
+      if (v.getViewType() !== "markdown") {
+        return;
+      }
+      const file = (v as { file?: TFile | null }).file;
+      v.containerEl.classList.toggle("gg-mm-note", !!file && this.isMindMapFile(file.path));
+    });
+  }
 
-	/**
-	 * 语言变更后刷新用户入口文案：命令面板重注册，
-	 * 状态栏与已打开视图的搜索栏就地刷新。
-	 * 视图工具栏已由 applySettingsToViews（language 属 LIVE_REFRESH 键）重建。
-	 *
-	 * **不触碰任何文件**：导图声明键恒为标准键 `Mindmap`，与界面语言无关
-	 * （2026-10-28 单键化，全库键名迁移已删除）。
-	 */
-	refreshLanguageUi(): void {
-		refreshCommandLabels(this);
-		this.markdownAction?.refresh();
-		this.refreshStatusBarLabel();
-		this.forEachMindMapView((view) => {
-			view.refreshSearchBarLabels();
-		});
-		// 静态标签「思维导图」只作无视图时的占位：活动导图存在时用视图自身的
-		// 计数 + 保存状态覆盖它（否则切一次语言，状态栏的「已保存 / 未保存」消失）。
-		// 引擎未建好（加载中，`mindMap === null`）时不推：`updateStatusBar` 那条
-		// 分支会 `clear()`，把刚写上的静态标签一起抹掉，状态栏变空白。
-		const active = this.app.workspace.getActiveViewOfType(MindMapView);
-		if (active?.mindMap) {
-			updateStatusBar(active);
-		}
-	}
+  applyNoteTags(refresh = true): void {
+    this.noteTagExt.length = 0;
+    if (this.settings.hideTagsInNotes) {
+      this.noteTagExt.push(noteTagsExtension());
+    }
+    if (this.settings.colorsInNotes) {
+      this.noteTagExt.push(
+        noteColorsExtension((view) => {
+          if (!view.state.field(editorLivePreviewField, false)) {
+            return false;
+          }
+          const path = view.state.field(editorInfoField, false)?.file?.path;
+          return (
+            (!!path && this.isMindMapFile(path)) || textIsMindMap(view.state.sliceDoc(0, 2000))
+          );
+        }),
+      );
+    }
+    if (refresh) {
+      this.rerenderReadingViews();
+    }
+    if (!Platform.isMobile) {
+      // 脑图备注的编辑框自己挂了一份（不看设置），这里跳过它。但备注里 Obsidian 原生表格的每个格子是它另建的小编辑器，
+      // 编辑框那份管不到：格子里选中文字不出格式栏（群友反馈，以为是字多被挡住）。备注编辑框里的格子由这份负责，不看设置；
+      // 普通笔记照旧只在打开「笔记里的格式栏」时出
+      const inLive = (view: EditorView) => !!view.dom.closest(".mm-note-live");
+      this.noteTagExt.push(
+        noteFormatBarExtension({
+          bar: () => this.noteBarOptions(),
+          skip: (view) =>
+            inLive(view) ? !isTableCellEditor(view) : !this.settings.formatBarInNotes,
+          cell: isTableCellEditor,
+        }),
+      );
+    }
+    if (this.settings.markersInNotes !== NoteMarkerMode.Show) {
+      // 只在实时预览、只在脑图笔记（frontmatter 有 mindmap）里
+      this.noteTagExt.push(
+        noteMarkersExtension(this.settings.markersInNotes, (s) => {
+          if (!s.field(editorLivePreviewField, false)) {
+            return false;
+          }
+          const path = s.field(editorInfoField, false)?.file?.path;
+          return (!!path && this.isMindMapFile(path)) || textIsMindMap(s.sliceDoc(0, 2000));
+        }),
+      );
+    }
+    if (refresh) {
+      this.app.workspace.updateOptions();
+    }
+  }
 
-	/**
-	 * 遍历当前打开的导图视图（类型窄化只此一份）。
-	 *
-	 * 设置应用与语言刷新都要「对每个导图 leaf 做同一件事」，此前各自抄了一遍
-	 * `getLeavesOfType + instanceof MindMapView`——漏掉窄化就会把非导图视图
-	 * 当导图调方法。
-	 */
-	private forEachMindMapView(visit: (view: MindMapView) => void): void {
-		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
-			const view = leaf.view;
-			if (view instanceof MindMapView) {
-				visit(view);
-			}
-		}
-	}
+  /** 设置改了以后，打开着的阅读视图重新渲染（节点颜色是渲染时加上去的） */
+  private rerenderReadingViews(): void {
+    this.app.workspace.iterateAllLeaves((l) => {
+      if (l.view instanceof MarkdownView && l.view.getMode() === "preview") {
+        l.view.previewMode.rerender(true);
+      }
+    });
+  }
 
-	/**
-	 * 状态栏文案随语言刷新（onload 首绘与语言变更共用）。
-	 * 元素缺失时静默：onunload 已置空，服务层亦按惰性取值器跳过。
-	 */
-	private refreshStatusBarLabel(): void {
-		this.statusBarEl?.setText(t(this.settings.language, 'common.mindMap'));
-	}
+  /** 「显示隐藏的节点」：只在这次运行里有效，所有脑图一起切换 */
+  showHidden = false;
+
+  toggleShowHidden(): void {
+    this.showHidden = !this.showHidden;
+    this.reloadMaps();
+  }
+
+  /** 工具栏「快捷设置」面板里的几项：编辑、拆分这些常调的细节设置；和设置页是同一份 */
+  quickSettings(): QuickSetting[] {
+    const s = this.settings;
+    const save = () => void this.saveSettings();
+    // 手机屏幕小，浮动工具栏、触屏的折叠按钮常要随手开关，放进快捷设置（zhiqiang 的建议）
+    const touch = Platform.isMobile || window.matchMedia("(pointer: coarse)").matches;
+    return [
+      {
+        label: t("settings.showNodebar.name"),
+        value: s.showNodebar,
+        set: (v) => {
+          s.showNodebar = !!v;
+          save();
+          refreshAllNodebars();
+        },
+      },
+      ...(touch
+        ? [
+            {
+              label: t("settings.touchToggles.name"),
+              value: s.touchToggles,
+              options: [
+                // 面板窄（手机上），用短一点的说法
+                { value: "always", label: t("quick.touchToggles.always") },
+                { value: "selected", label: t("quick.touchToggles.selected") },
+              ],
+              set: (v: boolean | string) => {
+                s.touchToggles = v === "selected" ? TouchToggles.Selected : TouchToggles.Always;
+                save();
+                this.applyEmbedToolbar();
+              },
+            },
+          ]
+        : []),
+      {
+        label: t("settings.editCaret.name"),
+        value: s.editCaret,
+        options: [
+          { value: "select", label: t("settings.editCaret.select") },
+          { value: "end", label: t("settings.editCaret.end") },
+        ],
+        set: (v) => {
+          s.editCaret = v === "end" ? EditSelection.End : EditSelection.Select;
+          save();
+        },
+      },
+      {
+        label: t("settings.formatBar.name"),
+        value: s.formatBar,
+        set: (v) => {
+          s.formatBar = !!v;
+          save();
+        },
+      },
+      {
+        label: t("settings.widthHandleOnHover.name"),
+        value: s.widthHandleOnHover,
+        set: (v) => {
+          s.widthHandleOnHover = !!v;
+          save();
+        },
+      },
+      {
+        label: t("settings.keepBlankLines.name"),
+        value: s.keepBlankLines,
+        set: (v) => {
+          s.keepBlankLines = !!v;
+          save();
+        },
+      },
+      {
+        label: t("settings.splitKeepOriginal.name"),
+        value: s.splitKeepOriginal,
+        set: (v) => {
+          s.splitKeepOriginal = !!v;
+          save();
+        },
+      },
+      {
+        label: t("settings.splitKeepDelims.name"),
+        value: s.splitKeepDelims,
+        set: (v) => {
+          s.splitKeepDelims = !!v;
+          save();
+        },
+      },
+    ];
+  }
+
+  /** 拆成子节点的偏好（设置里的保留原文字、保留拆分符号、自定义拆分方式） */
+  splitPrefs(): { keepOriginal: boolean; keepDelims: boolean; custom: CustomSplit[] } {
+    return {
+      keepOriginal: this.settings.splitKeepOriginal,
+      keepDelims: this.settings.splitKeepDelims,
+      custom: parseCustomSplits(this.settings.customSplits),
+    };
+  }
+
+  /** 颜色下拉记住的颜色（上次用的、最近使用），脑图、嵌入的脑图、笔记里的格式栏共用一份 */
+  readonly colorMemory: ColorMemory = {
+    last: (k) => this.settings.colorMemory?.last?.[k] ?? null,
+    recent: (k) => this.settings.colorMemory?.recent?.[k] ?? [],
+    remember: (k, c) => {
+      const m = (this.settings.colorMemory ??= { last: {}, recent: {} });
+      m.last ??= {};
+      m.recent ??= {};
+      m.last[k] = c;
+      m.recent[k] = pushRecent(m.recent[k] ?? [], c);
+      this.saveSettingsSoon();
+    },
+  };
+
+  async saveSettings(): Promise<void> {
+    await this.saveData(this.settings);
+  }
+
+  private saveTimer: number | null = null;
+  /** 连续改设置（拖滑块之类）时攒一下再写 data.json */
+  saveSettingsSoon(): void {
+    if (this.saveTimer !== null) {
+      window.clearTimeout(this.saveTimer);
+    }
+    this.saveTimer = window.setTimeout(() => {
+      this.saveTimer = null;
+      void this.saveSettings();
+    }, 1500);
+  }
+
+  /** state.json 读回了别的设备的改动：打开着的脑图跟上 */
+  private applyFileState(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.applyFileState();
+      }
+    }
+  }
+
+  // ---------- 标注的显示 / 隐藏（按文件记） ----------
+
+  isCalloutsHidden(path: string): boolean {
+    return !!path && !!this.fileState.get("hiddenCallouts", path);
+  }
+
+  setCalloutsHidden(path: string, hidden: boolean): void {
+    this.fileState.set("hiddenCallouts", path, hidden || undefined);
+  }
+
+  // ---------- 备注展开（默认值在设置里，工具栏上切换过的按文件记） ----------
+
+  isNotesExpanded(path: string): boolean {
+    return (
+      (path ? this.fileState.get("notesExpanded", path) : undefined) ?? this.settings.notesExpanded
+    );
+  }
+
+  setNotesExpanded(path: string, expanded: boolean): void {
+    this.fileState.set("notesExpanded", path, expanded);
+  }
+
+  /** 每条展开备注单独的状态（单独收起、拖出来的大小） */
+  getNoteCards(path: string): NoteCards | undefined {
+    return path ? this.fileState.get("noteCards", path) : undefined;
+  }
+
+  setNoteCards(path: string, cards: NoteCards): void {
+    this.fileState.set("noteCards", path, Object.keys(cards).length ? cards : undefined);
+  }
+
+  // ---------- 锁定编辑（按文件记，不写进笔记） ----------
+
+  isLocked(path: string): boolean {
+    return !!path && !!this.fileState.get("locked", path);
+  }
+
+  setLocked(path: string, locked: boolean): void {
+    if (!path) {
+      return;
+    }
+    this.fileState.set("locked", path, locked || undefined);
+    // 同一个文件开在别的标签页里的脑图跟着锁上 / 解开
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      const v = leaf.view;
+      if (v instanceof MindMapView && v.file?.path === path) {
+        v.applyLock(locked);
+      }
+    }
+  }
+
+  // ---------- 记住视口 ----------
+
+  /** 这个文件按路径记下的全部状态（视口、锁定、备注、隐藏标注）都丢掉：它们坏了让图打不开时用 */
+  forgetFileState(path: string): void {
+    this.viewports.remove(path);
+    this.fileState.remove(path);
+  }
+
+  getViewport(path: string): SavedViewport | undefined {
+    return this.settings.rememberViewport ? this.viewports.get(path) : undefined;
+  }
+
+  rememberViewport(path: string, vp: Omit<SavedViewport, "at">): void {
+    // 文件刚被删掉时视图随后关闭还会再记一次，跳过已经不存在的文件
+    if (!this.settings.rememberViewport || !path || !this.app.vault.getAbstractFileByPath(path)) {
+      return;
+    }
+    this.viewports.set(path, { ...vp, at: Date.now() });
+  }
+
+  // ---------- 自定义主题 ----------
+
+  private customCssEls: HTMLStyleElement[] = [];
+  /** 打开着的主题编辑器：插件卸载 / 重载时一并关掉，免得旧代码继续往样式表里写 */
+  openThemeEditors = new Set<{ close(): void }>();
+
+  /** 设置里的自定义主题 → 注册表 + 样式表，并让已打开的脑图重画 */
+  applyCustomThemes(): void {
+    setCustomThemes(this.settings.customThemes);
+    this.refreshCustomCss();
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.refreshTheme();
+      }
+    }
+  }
+
+  /** 设置里的自定义标记 → 标记面板；redraw 时让已打开的脑图按新的标记重新识别、重画 */
+  applyCustomMarkers(redraw = true): void {
+    setCustomMarkers(
+      parseCustomMarkers(this.settings.customMarkers),
+      this.settings.customMarkersExclusive,
+    );
+    if (!redraw) {
+      return;
+    }
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.redrawAll();
+      }
+    }
+  }
+
+  /**
+   * 标题改名后修别的笔记里的链接：[[笔记#旧标题]] / [[笔记#上级#旧标题]] / ![[笔记#旧标题]] 改成新标题。
+   * 只改链接目标确实是这篇笔记、而且那一段标题完全一致的；笔记自己里面的 [[#旧标题]] 不动（正在写这篇）
+   */
+  fixHeadingLinks(file: TFile, renames: Map<string, string>): void {
+    if (!renames.size) {
+      return;
+    }
+    const sources = Object.entries(this.app.metadataCache.resolvedLinks)
+      .filter(([src, targets]) => src !== file.path && targets[file.path])
+      .map(([src]) => src);
+    void (async () => {
+      let count = 0;
+      for (const src of sources) {
+        const srcFile = this.app.vault.getAbstractFileByPath(src);
+        const cache =
+          srcFile instanceof TFile ? this.app.metadataCache.getFileCache(srcFile) : null;
+        if (!(srcFile instanceof TFile) || !cache) {
+          continue;
+        }
+        const swaps: [string, string][] = [];
+        for (const l of [...(cache.links ?? []), ...(cache.embeds ?? [])]) {
+          const hash = l.link.indexOf("#");
+          if (hash < 0) {
+            continue;
+          }
+          if (this.app.metadataCache.getFirstLinkpathDest(l.link.slice(0, hash), src) !== file) {
+            continue;
+          }
+          const parts = l.link.slice(hash + 1).split("#");
+          const last = parts[parts.length - 1];
+          const to = renames.get(last);
+          if (to === undefined) {
+            continue;
+          }
+          // 原文里的写法：wikilink 是原样，Markdown 链接可能是编码过的
+          for (const from of [`#${last}`, `#${encodeURI(last)}`, `#${last.replace(/ /g, "%20")}`]) {
+            if (!l.original.includes(from)) {
+              continue;
+            }
+            const enc =
+              from === `#${last}`
+                ? to
+                : from === `#${encodeURI(last)}`
+                  ? encodeURI(to)
+                  : to.replace(/ /g, "%20");
+            swaps.push([l.original, l.original.replace(from, `#${enc}`)]);
+            break;
+          }
+        }
+        if (!swaps.length) {
+          continue;
+        }
+        await this.documents.process(srcFile, (text) => {
+          for (const [a, b] of swaps) {
+            if (!text.includes(a)) {
+              continue;
+            }
+            text = text.split(a).join(b);
+            count++;
+          }
+          return text;
+        });
+      }
+      if (count) {
+        new Notice(t("notice.headingLinksUpdated", { n: count }));
+      }
+    })();
+  }
+
+  /** 中心主题规则这类影响解析的设置变了：已打开的脑图重新解析 */
+  reloadMaps(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.reloadFromSettings();
+      }
+    }
+  }
+
+  /** 重新生成样式表（含编辑器里的预览主题），主窗口和弹出窗口都写一份 */
+  refreshCustomCss(): void {
+    this.customCssEls = this.customCssEls.filter((el) => el.isConnected);
+    const docs = new Set<Document>([document, ...this.customCssEls.map((el) => el.ownerDocument)]);
+    for (const doc of docs) {
+      this.injectCustomCss(doc);
+    }
+  }
+
+  /** 写进指定窗口的样式表；设置页开在单独窗口时，主题编辑器要把样式直接写进那个窗口 */
+  injectCustomCss(doc: Document): void {
+    const preview = getCustomTheme(PREVIEW_ID);
+    const css = customThemeCss([...this.settings.customThemes, ...(preview ? [preview] : [])]);
+    // 同一个 id 只留一份（插件重载前留下的旧元素直接接管）
+    let el =
+      this.customCssEls.find((e) => e.ownerDocument === doc) ??
+      (doc.getElementById("gogoga-mindmap-custom-themes") as HTMLStyleElement | null) ??
+      undefined;
+    if (el && !this.customCssEls.includes(el)) {
+      this.customCssEls.push(el);
+    }
+    if (!el) {
+      el = doc.createElement("style");
+      el.id = "gogoga-mindmap-custom-themes";
+      doc.head.append(el);
+      this.customCssEls.push(el);
+    }
+    if (el.textContent !== css) {
+      el.textContent = css;
+    }
+  }
+
+  /** 给所有还没有 icon 属性的脑图笔记补上，返回处理数量 */
+  async addListIcons(): Promise<void> {
+    const icon = this.settings.listIcon;
+    if (!icon) {
+      new Notice(t("notice.setIconFirst"));
+      return;
+    }
+    const targets = this.app.vault
+      .getMarkdownFiles()
+      .filter(
+        (f) =>
+          this.isMindMapFile(f.path) &&
+          !this.app.metadataCache.getCache(f.path)?.frontmatter?.[ICON_KEY],
+      );
+    if (!targets.length) {
+      new Notice(t("notice.allHaveIcons"));
+      return;
+    }
+    let done = 0;
+    for (const file of targets) {
+      try {
+        await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+          fm[ICON_KEY] = icon;
+        });
+        done += 1;
+      } catch (e) {
+        console.error(t("log.iconWriteFailed", { path: file.path }), e);
+      }
+    }
+    new Notice(t("notice.iconsAdded", { count: done }));
+  }
+
+  /** 把设置里的工具栏位置应用到所有打开的脑图视图（except 可跳过刚发起改动的那个） */
+  applyToolbarPosition(except?: MindMapView): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      const view = leaf.view;
+      if (view instanceof MindMapView && view !== except) {
+        view.setToolbarPosition(this.settings.toolbarPosition);
+      }
+    }
+  }
+
+  // ---------- 视图切换 ----------
+
+  isMindMapFile(path: string): boolean {
+    return isMindmapPath(path);
+  }
+
+  private patchSetViewState(): void {
+    const shouldRedirect = (file: string) =>
+      !this.markdownOverride.has(file) && this.isMindMapFile(file);
+    const proto = WorkspaceLeaf.prototype;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- 下面换掉的原型方法里 this 是 leaf，插件要另外拿着
+    const plugin = this;
+    // 原型上的方法要留着以后还原，取的是未绑定的函数本身，调用时再 call 回当前 leaf
+    const original = Object.getOwnPropertyDescriptor(proto, "setViewState")!.value as (
+      this: WorkspaceLeaf,
+      state: ViewState,
+      eState?: unknown,
+    ) => Promise<void>;
+    proto.setViewState = function (
+      this: WorkspaceLeaf,
+      state: ViewState,
+      eState?: unknown,
+    ): Promise<void> {
+      const file = state?.state?.file;
+      // 已经以 Markdown 打开的同一文件（阅读/编辑模式切换等）不再拦回脑图
+      const current = this.view as { file?: TFile } | undefined;
+      const alreadyMarkdown =
+        this.view?.getViewType() === "markdown" && current?.file?.path === file;
+      if (
+        state?.type === "markdown" &&
+        typeof file === "string" &&
+        !alreadyMarkdown &&
+        shouldRedirect(file)
+      ) {
+        const reused = plugin.reuseOpenMindMap(this, file, eState);
+        if (reused) {
+          return reused;
+        }
+        state = { ...state, type: VIEW_TYPE_MINDMAP };
+      }
+      return original.call(this, state, eState);
+    };
+    this.register(() => {
+      proto.setViewState = original;
+    });
+  }
+
+  /**
+   * 从 PDF 里点被引用的标注跳回笔记（PDF++）：它只在 markdown 类型的标签页里找这篇笔记，找不到就新开一个标签页。
+   * 这篇笔记已经以脑图开着时，就在那张脑图里跳到对应的行（选中节点），新开的空标签页关掉，不再多出一张脑图。
+   * 只管「从 PDF 视图发起、带行号、要打开到一个空的新标签页」这一种，别的打开方式（⌘ 点链接想再开一个）照旧。
+   * PDF 在主区域、侧边栏、单独的窗口里都算；脑图开在哪个窗口都能找到
+   */
+  /** 用户最后在用的（不算空标签页）是不是 PDF：判断「是不是从 PDF 跳回来的」 */
+  private lastLeafWasPdf = false;
+
+  private reuseOpenMindMap(
+    leaf: WorkspaceLeaf,
+    path: string,
+    eState: unknown,
+  ): Promise<void> | null {
+    const st = eState as { line?: unknown } | undefined;
+    if (typeof st?.line !== "number" || leaf.view?.getViewType() !== "empty") {
+      return null;
+    }
+    if (!this.lastLeafWasPdf) {
+      return null;
+    }
+    const existing = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l !== leaf && (l.view as { file?: TFile }).file?.path === path);
+    if (!existing) {
+      return null;
+    }
+    existing.view.setEphemeralState(eState);
+    void this.app.workspace.revealLeaf(existing);
+    // PDF++ 打开完还会去显示它新开的那个标签页：等它做完再把这个空标签页关掉
+    window.setTimeout(() => {
+      if (leaf.view?.getViewType() === "empty") {
+        leaf.detach();
+      }
+      void this.app.workspace.revealLeaf(existing);
+    }, 300);
+    return Promise.resolve();
+  }
+
+  private convertOpenLeaves(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const file = (leaf.view as { file?: TFile }).file;
+      if (file && this.isMindMapFile(file.path)) {
+        void this.openAsMindMap(file, leaf);
+      }
+    }
+  }
+
+  /** 从脑图切到 Markdown：选中了节点就跳到它那一行（先落盘，行号按文件里的实际文本算） */
+  /** mode 给了就用它（脑图视图里的 📖 打开阅读模式），否则回到上次在这篇 Markdown 里的模式 */
+  async openAsMarkdown(file: TFile, leaf: WorkspaceLeaf, mode?: MarkdownMode): Promise<void> {
+    const from = leaf.view;
+    let path: string | null = null;
+    if (from instanceof MindMapView && from.file === file) {
+      path = from.getFocusPath();
+      from.rememberViewportNow();
+      await from.save();
+    }
+    // 回到上次在这篇笔记 Markdown 里的样子：阅读模式还是阅读模式，滚动位置、光标都不变（群里反馈：来回切焦点要固定住）
+    const spot = this.mdSpot.get(file.path);
+    this.markdownOverride.add(file.path);
+    try {
+      // 滚动位置跟着打开一起交给 Obsidian（它会等内容排好再滚），和它自己恢复标签页位置走同一条路
+      await leaf.setViewState(
+        {
+          type: "markdown",
+          state: { file: file.path, mode: mode ?? spot?.mode ?? MarkdownMode.Source },
+          active: true,
+        },
+        spot ? { scroll: spot.scroll } : undefined,
+      );
+    } finally {
+      this.markdownOverride.delete(file.path);
+    }
+    const view = leaf.view;
+    if (!(view instanceof MarkdownView) || view.file !== file) {
+      return;
+    }
+    const editor = view.editor;
+    const line = path === null ? null : lineOfPath(editor.getValue(), path, this.rootRule());
+    const rule = this.rootRule();
+    // 原来的光标就在这个节点里（同一个节点的备注、续行）：光标不动
+    const keepCursor =
+      !!spot?.cursor &&
+      line !== null &&
+      spot.cursor.line < editor.lineCount() &&
+      pathAtLine(editor.getValue(), spot.cursor.line, rule) === path;
+    if (view.getMode() === "preview") {
+      if (line !== null) {
+        this.revealPreviewLine(view, line, {
+          flash: false,
+          onlyIfHidden: !!spot,
+          restoring: spot?.scroll,
+        });
+      }
+      return;
+    }
+    const cm = (editor as unknown as { cm: EditorView }).cm;
+    if (spot?.cursor && (keepCursor || line === null)) {
+      editor.setCursor(clampCursor(editor, spot.cursor));
+    } else if (line !== null) {
+      editor.setCursor({ line, ch: editor.getLine(line).length });
+    }
+    editor.focus();
+    if (line === null) {
+      return;
+    }
+    const target = keepCursor && spot?.cursor ? spot.cursor.line : line;
+    // CodeMirror 量好高度再看：那一行就在眼前就不滚，看不到才滚到中间
+    const win = view.containerEl.win;
+    win.setTimeout(() => {
+      // 打开时恢复的滚动位置是按估算的行高算的，机器忙时会差零点几行：量好之后对一下，差了就再滚一次
+      if (spot && Math.abs(view.currentMode.getScroll() - spot.scroll) > 0.05) {
+        view.currentMode.applyScroll(spot.scroll);
+      }
+      if (!spot || !editorLineVisible(cm, target)) {
+        scrollEditorLineToCenter(cm, target);
+      }
+    }, 30);
+  }
+
+  /** 同一个标签页在 Markdown 和脑图之间来回切：每篇笔记记住 Markdown 那边的模式、滚动位置和光标（只在这次运行里） */
+  /** 阅读模式里上次点的位置（每个 Markdown 视图一份） */
+  private previewPick = new WeakMap<
+    MarkdownView,
+    { el: HTMLElement; line: number; path: string }
+  >();
+  private mdSpot = new Map<
+    string,
+    { mode: MarkdownMode; scroll: number; cursor: EditorPosition | null }
+  >();
+
+  /**
+   * Markdown 与导图之间的临时视图切换不写 frontmatter。
+   */
+  /** 和脑图视图右上角的「以 Markdown 打开」对称：带 mindmap: true 的笔记在 Markdown 里显示时给一个回脑图的按钮 */
+  private syncMapButtons(): void {
+    const live = new Set<MarkdownView>();
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const view = leaf.view;
+      if (!(view instanceof MarkdownView) || !view.file || view.file.extension !== "md") {
+        continue;
+      }
+      live.add(view);
+      if (this.mapButtons.has(view)) {
+        continue;
+      }
+      const el = view.addAction(MINDMAP_ICON, t("menu.openAsMindMap"), () => {
+        if (view.file) {
+          void this.openAsMindMap(view.file, view.leaf);
+        }
+      });
+      el.addClass("mm-view-switch");
+      this.mapButtons.set(view, el);
+    }
+    for (const [view, el] of this.mapButtons) {
+      if (live.has(view)) {
+        continue;
+      }
+      el.remove();
+      this.mapButtons.delete(view);
+    }
+  }
+
+  /**
+   * 分屏联动（设置里打开）：同一文件的脑图和 Markdown 同时显示时，Markdown 里的光标换了行，
+   * 脑图选中对应节点。光标移动没有公开事件，用 document 的 selectionchange（CodeMirror 会同步 DOM 选区），
+   * 只认有焦点的编辑器 —— 脑图那边带过来的光标不会再弹回去
+   */
+  /** 分屏联动最近一次对上的「文件 + 行」：两边互相带的时候靠它别来回弹 */
+  private lastFollowKey = "";
+
+  private registerSplitSync(): void {
+    // 工具栏的分屏联动按钮：布局变了（开关分屏、换标签页、换文件）就看一下要不要显示
+    const refresh = () => window.setTimeout(() => this.updateSplitSyncButtons(), 0);
+    this.registerEvent(this.app.workspace.on("layout-change", refresh));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", refresh));
+    this.registerEvent(this.app.workspace.on("file-open", refresh));
+    this.app.workspace.onLayoutReady(refresh);
+    let timer: number | null = null;
+    const onSelectionChange = (ev: Event) => {
+      if (!this.settings.syncSplit) {
+        return;
+      }
+      // 找这个窗口里光标所在的编辑器：不用 activeLeaf，独立窗口里的编辑器不一定是它
+      const doc = ev.target as Document;
+      const view = this.app.workspace
+        .getLeavesOfType("markdown")
+        .map((l) => l.view)
+        .find(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView && v.containerEl.doc === doc && v.editor.hasFocus(),
+        );
+      const file = view?.file;
+      if (!view || !file || !view.editor.hasFocus()) {
+        return;
+      }
+      const maps = this.visibleMapsOf(file.path);
+      if (!maps.length) {
+        return;
+      }
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+      // 比 editor-change 的 150ms 晚一点：打字换行时等脑图先跟上新内容
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (!view.editor.hasFocus()) {
+          return;
+        }
+        const line = view.editor.getCursor().line;
+        const key = `${file.path}\u0001${line}`;
+        if (key === this.lastFollowKey) {
+          return;
+        }
+        this.lastFollowKey = key;
+        const text = view.editor.getValue();
+        for (const m of this.visibleMapsOf(file.path)) {
+          m.followLine(text, line);
+        }
+      }, 200);
+    };
+    // 阅读模式没有光标：点到哪一段（列表项）就让脑图选中哪个节点
+    const onPreviewClick = (ev: MouseEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (!target?.closest?.(".markdown-reading-view")) {
+        return;
+      }
+      const view = this.app.workspace
+        .getLeavesOfType("markdown")
+        .map((l) => l.view)
+        .find(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView &&
+            v.getMode() === "preview" &&
+            v.containerEl.contains(target),
+        );
+      const file = view?.file;
+      if (!view || !file) {
+        return;
+      }
+      const line = previewLineAt(view, target);
+      if (line === null) {
+        return;
+      }
+      // 记下点的位置：切到脑图时选中这里（不开分屏联动也记）
+      this.previewPick.set(view, { el: target, line, path: file.path });
+      if (!this.settings.syncSplit) {
+        return;
+      }
+      const maps = this.visibleMapsOf(file.path);
+      if (!maps.length) {
+        return;
+      }
+      this.lastFollowKey = `${file.path}\u0001${line}`;
+      const text = view.editor.getValue();
+      for (const m of maps) {
+        m.followLine(text, line);
+      }
+    };
+    // 每个窗口有自己的 document：主窗口之外，独立窗口打开时也要挂上
+    const watched = new WeakSet<Document>();
+    const watch = (doc: Document) => {
+      if (watched.has(doc)) {
+        return;
+      }
+      watched.add(doc);
+      this.registerDomEvent(doc, "selectionchange", onSelectionChange);
+      this.registerDomEvent(doc, "click", onPreviewClick);
+    };
+    watch(document);
+    this.registerEvent(this.app.workspace.on("window-open", (win) => watch(win.doc)));
+    this.app.workspace.onLayoutReady(() => this.allDocs().forEach(watch));
+    this.register(() => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    });
+  }
+
+  /**
+   * 跟随当前笔记（设置里打开）：编辑器里换了一篇 Markdown 笔记，旁边正显示着的脑图也换成它。
+   * 只动一个脑图标签页（最近用过的那个），钉住的不动；那篇已经有脑图在显示就不用换
+   */
+  /**
+   * 设置「链接的笔记已经开着时直接跳到那里」也管 Markdown 里点的链接（zhiqiang 反馈）：Markdown 跳脑图、Markdown 跳 Markdown，
+   * 块链接、标题链接都一样。Obsidian 点内部链接走 workspace.openLinkText，不新开（没按 ⌘ 等）时先看链到的笔记是不是已经开着
+   */
+  private registerReuseOpenLinks(): void {
+    const ws = this.app.workspace;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- 原方法要原样存着、卸载时放回去，调用时用 call 带上 this
+    const orig = ws.openLinkText;
+    const reveal = (linktext: string, sourcePath: string) =>
+      this.revealInOpenLeaf(linktext, sourcePath);
+    const on = () => this.settings.linkReuseOpen;
+    ws.openLinkText = function (this: Workspace, linktext, sourcePath, newLeaf, openViewState) {
+      if (!newLeaf && on() && reveal(linktext, sourcePath)) {
+        return Promise.resolve();
+      }
+      return orig.call(this, linktext, sourcePath, newLeaf, openViewState);
+    };
+    this.register(() => {
+      ws.openLinkText = orig;
+    });
+  }
+
+  private registerFollowActive(): void {
+    /** 换一次；换了返回 true（等切换完成） */
+    const followOnce = async (): Promise<boolean> => {
+      if (!this.settings.followActiveNote) {
+        return false;
+      }
+      const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+      const file = view?.file;
+      if (!view || !file || file.extension !== "md") {
+        return false;
+      }
+      const maps = this.app.workspace
+        .getLeavesOfType(VIEW_TYPE_MINDMAP)
+        .filter(
+          (l) => l !== view.leaf && l.view instanceof MindMapView && l.view.containerEl.isShown(),
+        );
+      if (!maps.length || maps.some((l) => (l.view as MindMapView).file?.path === file.path)) {
+        return false;
+      }
+      const target = maps
+        .filter((l) => !(l as WorkspaceLeaf & { pinned?: boolean }).pinned)
+        .sort(
+          (a, b) =>
+            ((b as unknown as { activeTime?: number }).activeTime ?? 0) -
+            ((a as unknown as { activeTime?: number }).activeTime ?? 0),
+        )[0];
+      if (!target) {
+        return false;
+      }
+      const mapView = target.view as MindMapView;
+      mapView.rememberViewportNow();
+      await target.setViewState({
+        type: VIEW_TYPE_MINDMAP,
+        state: { file: file.path },
+        active: false,
+      });
+      return true;
+    };
+    // 一次只换一个：上一次还没换完（库外文件读得慢）又来一次时，Obsidian 可能把后一次丢掉，脑图停在上一篇，
+    // 和左边的笔记对不上（#30）。换完再对一遍，还不一致就接着换（最多几次，防止来回抖）
+    let running = false;
+    let again = false;
+    const follow = async () => {
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
+      try {
+        for (let i = 0; i < 4; i++) {
+          again = false;
+          const switched = await followOnce();
+          if (!switched && !again) {
+            break;
+          }
+        }
+      } catch (e) {
+        console.error("gogoga-mindmap: follow active note failed", e);
+      } finally {
+        running = false;
+      }
+    };
+    this.registerEvent(this.app.workspace.on("file-open", () => void follow()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => void follow()));
+  }
+
+  /** Markdown 跟着脑图折叠：每个 Markdown 视图上次跟着脑图折起来的节点（路径）。按它算增减，用户自己折的不碰 */
+  private appliedFolds = new WeakMap<MarkdownView, { mode: string; paths: Set<string> }>();
+
+  private registerFoldFollow(): void {
+    let timer: number | null = null;
+    // 脑图改了折叠要等文件写回、Markdown 视图更新；打开 Markdown、切换编辑 / 阅读模式时 layout-change 会来
+    const soon = () => {
+      if (!this.settings.foldFollow) {
+        return;
+      }
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+      timer = window.setTimeout(() => {
+        timer = null;
+        this.syncFolds();
+      }, 300);
+    };
+    this.registerEvent(this.app.workspace.on("layout-change", soon));
+    this.registerEvent(
+      this.app.vault.on("modify", (f) => {
+        if (
+          f instanceof TFile &&
+          this.app.workspace
+            .getLeavesOfType("markdown")
+            .some((l) => (l.view as MarkdownView).file?.path === f.path)
+        ) {
+          soon();
+        }
+      }),
+    );
+    this.register(() => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    });
+  }
+
+  /**
+   * 把文件里的 %%fold%% 应用到打开着的同一篇 Markdown（编辑器和阅读视图都有 getFoldInfo / applyFoldInfo，
+   * Obsidian 记折叠状态用的就是它们，没有公开 API，取不到就跳过）。只增减跟着脑图走的那些节点的折叠
+   */
+  syncFolds(): void {
+    if (!this.settings.foldFollow) {
+      return;
+    }
+    type FoldInfo = { folds: { from: number; to: number }[]; lines: number };
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const view = leaf.view;
+      if (!(view instanceof MarkdownView) || !view.file) {
+        continue;
+      }
+      if (!this.isMindMapFile(view.file.path) && !this.visibleMapsOf(view.file.path).length) {
+        continue;
+      }
+      const mode = view.currentMode as unknown as {
+        getFoldInfo?: () => FoldInfo | null;
+        applyFoldInfo?: (info: FoldInfo) => void;
+      };
+      if (typeof mode?.getFoldInfo !== "function" || typeof mode.applyFoldInfo !== "function") {
+        continue;
+      }
+      const plan = foldPlan(view.editor.getValue(), this.rootRule());
+      const now = new Set(plan.paths);
+      const prev = this.appliedFolds.get(view);
+      const modeName = `${view.file.path}\u0001${view.getMode()}`;
+      // 换了笔记或模式（编辑 ⇄ 阅读的折叠状态各管各的），当成第一次
+      const before = prev && prev.mode === modeName ? prev.paths : new Set<string>();
+      if (
+        prev &&
+        prev.mode === modeName &&
+        before.size === now.size &&
+        [...now].every((p) => before.has(p))
+      ) {
+        continue;
+      }
+      this.appliedFolds.set(view, { mode: modeName, paths: now });
+      const unfold = new Set(
+        [...before]
+          .filter((p) => !now.has(p))
+          .map((p) => plan.lineOf.get(p))
+          .filter((l): l is number => l !== undefined),
+      );
+      const add = plan.folds.filter((f) => !before.has(plan.paths[plan.folds.indexOf(f)]));
+      const cur = mode.getFoldInfo()?.folds ?? [];
+      const kept = cur.filter((f) => !unfold.has(f.from) && !add.some((a) => a.from === f.from));
+      const folds = [...kept, ...add].sort((a, b) => a.from - b.from);
+      const keep = this.keepScroll(view);
+      mode.applyFoldInfo({ folds, lines: view.editor.lineCount() });
+      keep();
+    }
+  }
+
+  /**
+   * 重新套一遍折叠（applyFoldInfo）后 Obsidian 会把滚动位置算歪：长笔记里前面折着很多段时，
+   * 在脑图里展开一个分支，旁边 Markdown 一下子跳到几十行开外。套之前记下顶端是哪一行、离顶端多远，
+   * 套完把同一行放回原处（编辑器按 CodeMirror 的行块高度算，阅读视图按行号）
+   */
+  private keepScroll(view: MarkdownView): () => void {
+    type Block = { from: number; top: number };
+    type CM = {
+      scrollDOM: HTMLElement;
+      lineBlockAtHeight(h: number): Block;
+      lineBlockAt(pos: number): Block;
+      state: { doc: { length: number } };
+    };
+    if (view.getMode() === "preview") {
+      const line = view.previewMode.getScroll();
+      return () => view.previewMode.applyScroll(line);
+    }
+    const cm = (view.editor as unknown as { cm?: CM }).cm;
+    if (!cm) {
+      return () => {};
+    }
+    const top = cm.scrollDOM.scrollTop;
+    const block = cm.lineBlockAtHeight(top);
+    const offset = top - block.top;
+    return () => {
+      if (block.from > cm.state.doc.length) {
+        return;
+      }
+      cm.scrollDOM.scrollTop = cm.lineBlockAt(block.from).top + offset;
+    };
+  }
+
+  /** 正在显示（不是藏在别的标签页后面）的同一文件的脑图 */
+  /** 设置里的分屏联动开关（工具栏按钮也改它）：存下来，所有脑图的按钮跟着变 */
+  async setSyncSplit(on: boolean): Promise<void> {
+    this.settings.syncSplit = on;
+    await this.saveSettings();
+    this.updateSplitSyncButtons();
+  }
+
+  /** 每个脑图看一下同一篇的 Markdown 有没有显示着，有才在工具栏显示分屏联动按钮 */
+  updateSplitSyncButtons(): void {
+    const shownMd = new Set(
+      this.app.workspace
+        .getLeavesOfType("markdown")
+        .map((l) => l.view)
+        .filter(
+          (v): v is MarkdownView =>
+            v instanceof MarkdownView && !!v.file && v.containerEl.isShown(),
+        )
+        .map((v) => v.file!.path),
+    );
+    for (const l of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
+      const v = l.view;
+      if (v instanceof MindMapView) {
+        v.updateSplitSync(!!v.file && shownMd.has(v.file.path));
+      }
+    }
+  }
+
+  private visibleMapsOf(path: string): MindMapView[] {
+    return this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .map((l) => l.view)
+      .filter(
+        (v): v is MindMapView =>
+          v instanceof MindMapView && v.file?.path === path && v.containerEl.isShown(),
+      );
+  }
+
+  /** 分屏联动的另一半：脑图里选中了节点，旁边显示着的同一文件的 Markdown 滚到那一行，不抢焦点 */
+  syncMarkdownToMap(from: MindMapView): void {
+    if (!this.settings.syncSplit || !from.file) {
+      return;
+    }
+    const path = from.getSelectedPath();
+    if (path === null) {
+      return;
+    }
+    // 脑图里刚改过（移动节点之类）还没写盘：Markdown 那边还是旧内容，按旧内容定位会跳到错的行（#30）。
+    // 先写盘，等旁边的 Markdown 换成新内容（最多一秒）再定位
+    const file = from.file;
+    const stale = this.app.workspace
+      .getLeavesOfType("markdown")
+      .some(
+        (l) =>
+          l.view instanceof MarkdownView &&
+          l.view.file === file &&
+          l.view.containerEl.isShown() &&
+          l.view.editor.getValue() !== from.getViewData(),
+      );
+    if (stale && from.hasUnsavedChanges()) {
+      void (async () => {
+        await from.save();
+        const win = from.containerEl.win;
+        const started = win.performance.now();
+        const ready = () =>
+          this.app.workspace
+            .getLeavesOfType("markdown")
+            .every(
+              (l) =>
+                !(l.view instanceof MarkdownView) ||
+                l.view.file !== file ||
+                l.view.editor.getValue() === from.getViewData(),
+            );
+        while (!ready() && win.performance.now() - started < 1000) {
+          await new Promise((r) => win.setTimeout(r, 30));
+        }
+        if (from.file === file && from.getSelectedPath() === path) {
+          this.revealSelectedInMarkdown(from, path);
+        }
+      })();
+      return;
+    }
+    this.revealSelectedInMarkdown(from, path);
+  }
+
+  private revealSelectedInMarkdown(from: MindMapView, path: string): void {
+    if (!from.file) {
+      return;
+    }
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const view = leaf.view;
+      if (
+        !(view instanceof MarkdownView) ||
+        view.file?.path !== from.file.path ||
+        !view.containerEl.isShown()
+      ) {
+        continue;
+      }
+      if (view.getMode() === "preview") {
+        const line = lineOfPath(view.editor.getValue(), path, this.rootRule());
+        if (line === null) {
+          continue;
+        }
+        this.lastFollowKey = `${from.file.path}\u0001${line}`;
+        this.revealPreviewLine(view, line);
+        continue;
+      }
+      // 用户正在那边打字：光标是他的，不去动。各窗口各记各的焦点：Markdown 开在别的窗口时，
+      // 它的编辑器一直显示「有焦点」，可人正在这边点脑图，不算在打字
+      if (view.editor.hasFocus() && view.containerEl.doc === from.containerEl.doc) {
+        continue;
+      }
+      const editor = view.editor;
+      const line = lineOfPath(editor.getValue(), path, this.rootRule());
+      if (line === null) {
+        continue;
+      }
+      // 记成已跟随过的那一行：别的窗口里的编辑器还带着焦点，这次移光标引起的 selectionchange 不再弹回脑图
+      this.lastFollowKey = `${from.file.path}\u0001${line}`;
+      editor.setCursor({ line, ch: editor.getLine(line).length });
+      // 只滚编辑器自己：scrollIntoView 会连外层容器一起滚（#29）
+      scrollEditorLineToCenter((editor as unknown as { cm: EditorView }).cm, line);
+      this.flashLine(view, line);
+    }
+  }
+
+  /**
+   * 阅读模式：滚到那一行并闪一下。阅读视图是按段懒渲染的，先用 applyScroll 让那一段画出来，
+   * 等它渲染好再找到元素居中（列表项找到那一项，其余是整段）
+   */
+  private revealPreviewLine(
+    view: MarkdownView,
+    line: number,
+    opts: { flash?: boolean; onlyIfHidden?: boolean; restoring?: number } = {},
+  ): void {
+    const win = view.containerEl.win;
+    // onlyIfHidden：刚恢复了原来的滚动位置，那一行已经在眼前就什么都不做（等那一段渲染出来再判断，最多约 0.3 秒）。
+    // restoring：交给 Obsidian 恢复的滚动位置。它要等内容排好才滚（刚打开时还在最顶上），先等它滚到再判断，
+    // 否则在最顶上就判断「看得到」不滚、随后被它滚走；或者先滚过去、又被它拉回原处（机器慢时，测试在虚拟机里抓到的）
+    if (opts.onlyIfHidden) {
+      const t0 = win.performance.now();
+      let settled = opts.restoring === undefined ? t0 : null;
+      const wait = () => {
+        const now = win.performance.now();
+        if (settled === null) {
+          if (Math.abs(view.previewMode.getScroll() - opts.restoring!) > 1 && now - t0 < 1500) {
+            win.setTimeout(wait, 16);
+            return;
+          }
+          settled = now;
+        }
+        const hit = previewElAtLine(view, line);
+        if (!hit?.ready && now - settled < 300) {
+          win.setTimeout(wait, 16);
+          return;
+        }
+        const scroller = hit?.ready ? scrollParentWithin(hit.el, view.containerEl) : null;
+        if (hit?.ready && scroller) {
+          const s = scroller.getBoundingClientRect();
+          const r = hit.el.getBoundingClientRect();
+          if (r.bottom > s.top && r.top < s.bottom) {
+            return;
+          }
+        }
+        this.revealPreviewLine(view, line, { flash: opts.flash });
+      };
+      win.setTimeout(wait, 16);
+      return;
+    }
+    unfoldPreviewLine(view, line);
+    view.previewMode.applyScroll(line);
+    const started = win.performance.now();
+    const tick = () => {
+      const hit = previewElAtLine(view, line);
+      // 用 setTimeout 不用 requestAnimationFrame：Markdown 在被挡住的独立窗口里时动画帧不触发
+      // 那一段还没渲染出来（机器忙时 applyScroll 之后要等几帧）：接着等，最多约一秒；等不到渲染好也先滚过去
+      if (!hit?.ready && win.performance.now() - started < 1000) {
+        win.setTimeout(tick, 16);
+        return;
+      }
+      if (!hit) {
+        return;
+      }
+      const el = hit.el;
+      // 只滚阅读视图自己：el.scrollIntoView 会连外层容器一起滚（#29）
+      // 阅读视图真正在滚的是里面的 .markdown-preview-view，不是 previewMode.containerEl：从元素往外找
+      const scroller = scrollParentWithin(el, view.containerEl);
+      if (!scroller) {
+        return;
+      }
+      scrollWithin(scroller, el, ScrollBlock.Center);
+      // 滚过去之后，上面的段落才陆续渲染、高度变了，目标会被挤出画面：半秒内被挤出去就再居中（元素被重画了就重新找）
+      const settleFrom = win.performance.now();
+      const recheck = () => {
+        if (win.performance.now() - settleFrom > 600) {
+          return;
+        }
+        const cur = el.isConnected ? el : previewElAtLine(view, line)?.el;
+        if (cur) {
+          const s = scroller.getBoundingClientRect();
+          const r = cur.getBoundingClientRect();
+          if (r.top < s.top || r.bottom > s.bottom) {
+            scrollWithin(scroller, cur, ScrollBlock.Center);
+          }
+        }
+        win.setTimeout(recheck, 16);
+      };
+      win.setTimeout(recheck, 16);
+      if (opts.flash === false || !el.animate) {
+        return;
+      }
+      flashEl(el);
+    };
+    win.requestAnimationFrame(tick);
+  }
+
+  /**
+   * 联动跳到的那一行底色闪一下。直接对行元素放 Web Animation：不碰 CodeMirror 的装饰，
+   * 它重设 class 也不影响；滚动后那一行要等 CodeMirror 画出来，所以晚两帧再找
+   */
+  private flashLine(view: MarkdownView, line: number): void {
+    type CM = {
+      state: { doc: { lines: number; line(n: number): { from: number } } };
+      domAtPos(pos: number): { node: Node };
+    };
+    const cm = (view.editor as unknown as { cm?: CM }).cm;
+    if (!cm || line + 1 > cm.state.doc.lines) {
+      return;
+    }
+    const pos = cm.state.doc.line(line + 1).from;
+    // 用编辑器所在窗口的：Markdown 开在独立窗口里时，主窗口在后台，它的动画帧会被节流
+    const win = view.containerEl.win;
+    win.requestAnimationFrame(() =>
+      win.requestAnimationFrame(() => {
+        const node = cm.domAtPos(pos).node;
+        const el = (node.instanceOf(HTMLElement) ? node : node.parentElement)?.closest<HTMLElement>(
+          ".cm-line",
+        );
+        if (!el?.animate) {
+          return;
+        }
+        flashEl(el);
+      }),
+    );
+  }
+
+  /** Markdown 编辑器打字时，同一文件的脑图视图随之更新（分屏预览靠它做到实时） */
+  private registerEditorSync(): void {
+    registerEditorDocumentSync(this, (file) => this.documents.get(file));
+  }
+
+  /**
+   * 分屏对照：当前显示的这一边不动，另一种（脑图 ↔ Markdown）开在对面，都不写 frontmatter。
+   * 已经分好屏（左右、上下）的：开在旁边那个分屏里（另一边已经开着就切过去），不再多分一屏（群里反馈）；
+   * 还没分屏的：新分一屏，脑图在哪边按设置「分屏对照时脑图在」。
+   * 没给 leaf、或 leaf 显示的不是这篇：先在当前标签页打开 Markdown
+   */
+  async openSideBySide(file: TFile, leaf?: WorkspaceLeaf): Promise<void> {
+    const target = leaf ?? this.app.workspace.getLeaf(false);
+    const shows = (l: WorkspaceLeaf, type: string) =>
+      l.view.getViewType() === type && (l.view as { file?: TFile }).file?.path === file.path;
+    if (!shows(target, VIEW_TYPE_MINDMAP) && !shows(target, "markdown")) {
+      await this.openAsMarkdown(file, target);
+    }
+    const want = shows(target, VIEW_TYPE_MINDMAP) ? "markdown" : VIEW_TYPE_MINDMAP;
+    const restore = () => this.app.workspace.setActiveLeaf(target, { focus: true });
+    // 另一边已经开在别的分屏里：切过去就行
+    const other: WorkspaceLeaf[] = [];
+    this.app.workspace.iterateAllLeaves((l) => {
+      if (l.parent !== target.parent && shows(l, want)) {
+        other.push(l);
+      }
+    });
+    if (other.length) {
+      await this.app.workspace.revealLeaf(
+        other.find((l) => l.view.containerEl.isShown()) ?? other[0],
+      );
+      restore();
+      return;
+    }
+    const pane = this.neighborPane(target);
+    let side: WorkspaceLeaf;
+    if (pane) {
+      side = this.app.workspace.createLeafInParent(
+        pane,
+        (pane as unknown as { children: unknown[] }).children.length,
+      );
+    } else {
+      const mapLeft = this.settings.splitMapSide === BranchSide.Left;
+      side = this.app.workspace.createLeafBySplit(
+        target,
+        "vertical",
+        want === VIEW_TYPE_MINDMAP ? mapLeft : !mapLeft,
+      );
+    }
+    if (want === VIEW_TYPE_MINDMAP) {
+      await side.setViewState({
+        type: VIEW_TYPE_MINDMAP,
+        state: { file: file.path },
+        active: false,
+      });
+    } else {
+      await this.openAsMarkdown(file, side);
+    }
+    await this.app.workspace.revealLeaf(side);
+    // 新开的会抢走焦点；对照是给人看的，焦点留在原来那一边
+    restore();
+  }
+
+  /**
+   * 旁边那个分屏（一组标签页）：和 leaf 所在的这组挨着的那组，先找后面（右、下）的，没有再找前面的。
+   * 只在主区域、单独窗口里找，侧边栏不算；没分屏就是 null
+   */
+  private neighborPane(leaf: WorkspaceLeaf): WorkspaceTabs | null {
+    type Node = { parent?: Node; children?: Node[] };
+    const tabs = leaf.parent as unknown as Node;
+    const root = leaf.getRoot();
+    const ws = this.app.workspace;
+    if (root === ws.leftSplit || root === ws.rightSplit) {
+      return null;
+    }
+    const leafOf = (n: Node, last: boolean): Node | null => {
+      if (n instanceof WorkspaceTabs) {
+        return n;
+      }
+      const kids = n.children ?? [];
+      for (const k of last ? [...kids].reverse() : kids) {
+        const hit = leafOf(k, last);
+        if (hit) {
+          return hit;
+        }
+      }
+      return null;
+    };
+    // 从这组往上找：哪一层有兄弟，就取挨着的那个兄弟里离得最近的一组
+    let cur: Node = tabs;
+    while (cur.parent) {
+      const kids = cur.parent.children ?? [];
+      const i = kids.indexOf(cur);
+      const next = kids[i + 1] ? leafOf(kids[i + 1], false) : null;
+      const prev = !next && i > 0 ? leafOf(kids[i - 1], true) : null;
+      if (next || prev) {
+        return (next ?? prev) as unknown as WorkspaceTabs;
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  /** 分屏对照的另一边：和 leaf 不在同一组、正显示着同一篇的另一种视图 */
+  private sidePartner(leaf: WorkspaceLeaf): WorkspaceLeaf | null {
+    const file = (leaf.view as { file?: TFile }).file;
+    const type = leaf.view.getViewType();
+    if (!file || (type !== "markdown" && type !== VIEW_TYPE_MINDMAP)) {
+      return null;
+    }
+    const want = type === "markdown" ? VIEW_TYPE_MINDMAP : "markdown";
+    let hit: WorkspaceLeaf | null = null;
+    this.app.workspace.iterateAllLeaves((l) => {
+      if (
+        !hit &&
+        l.parent !== leaf.parent &&
+        l.view.getViewType() === want &&
+        (l.view as { file?: TFile }).file?.path === file.path &&
+        l.view.containerEl.isShown()
+      ) {
+        hit = l;
+      }
+    });
+    return hit;
+  }
+
+  /** 分屏对照时左右（上下）互换：两边的脑图和 Markdown 对调，焦点跟着原来那种视图走（群里反馈） */
+  async swapSides(leaf: WorkspaceLeaf): Promise<boolean> {
+    const partner = this.sidePartner(leaf);
+    const file = (leaf.view as { file?: TFile }).file;
+    if (!partner || !file) {
+      return false;
+    }
+    const mapLeaf = leaf.view instanceof MindMapView ? leaf : partner;
+    const mdLeaf = mapLeaf === leaf ? partner : leaf;
+    const focusMap = mapLeaf === leaf;
+    if (mapLeaf.view instanceof MindMapView) {
+      mapLeaf.view.rememberViewportNow();
+      await mapLeaf.view.save();
+    }
+    if (mdLeaf.view instanceof MarkdownView) {
+      await mdLeaf.view.save();
+    }
+    const mdState = mdLeaf.getViewState();
+    await mdLeaf.setViewState({
+      type: VIEW_TYPE_MINDMAP,
+      state: { file: file.path },
+      active: false,
+    });
+    this.markdownOverride.add(file.path);
+    try {
+      await mapLeaf.setViewState({ ...mdState, active: false });
+    } finally {
+      this.markdownOverride.delete(file.path);
+    }
+    this.app.workspace.setActiveLeaf(focusMap ? mdLeaf : mapLeaf, { focus: true });
+    this.updateSplitSyncButtons();
+    return true;
+  }
+
+  async openAsMindMap(file: TFile, leaf: WorkspaceLeaf): Promise<void> {
+    // 从 Markdown 切过来：选中眼前那一行所在的节点（中心主题那行不算，回到上次的位置更有用）。
+    // 编辑模式看光标，光标被滚出画面了就看画面中间那一行；阅读模式没有光标，看画面中间那一行
+    const from = leaf.view;
+    let path: string | null = null;
+    if (from instanceof MarkdownView && from.file === file) {
+      const mode = from.getMode() === "source" ? MarkdownMode.Source : MarkdownMode.Preview;
+      this.mdSpot.set(file.path, {
+        mode,
+        scroll: from.currentMode.getScroll(),
+        cursor:
+          mode === MarkdownMode.Source
+            ? from.editor.getCursor()
+            : (this.mdSpot.get(file.path)?.cursor ?? null),
+      });
+      const line =
+        mode === MarkdownMode.Preview
+          ? previewFocusLine(
+              from,
+              this.previewPick.get(from)?.path === file.path
+                ? this.previewPick.get(from)
+                : undefined,
+            )
+          : sourceFocusLine(from);
+      path = line === null ? null : pathAtLine(from.editor.getValue(), line, this.rootRule());
+      if (path === "") {
+        path = null;
+      }
+    }
+    await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
+    if (path !== null && leaf.view instanceof MindMapView) {
+      leaf.view.revealPath(path, true);
+    }
+  }
+
+  /** 把 toggleTableMarkerAt 算好的那一行写回编辑器（一次改动，⌘Z 能撤销） */
+  private applyTableMarker(editor: Editor, hit: { line: number; text: string; on: boolean }): void {
+    const old = editor.getLine(hit.line);
+    editor.replaceRange(hit.text, { line: hit.line, ch: 0 }, { line: hit.line, ch: old.length });
+    new Notice(t(hit.on ? "notice.tableInNodeMd" : "notice.tableToNoteMd"));
+  }
+
+  /** Markdown 里光标所在的行 → 脑图里对应的节点：旁边开着这篇的脑图就在那边选中、居中；没开就把这个标签页切成脑图（切过去时本来就按光标选中） */
+  async revealInMindMap(view: MarkdownView): Promise<void> {
+    const file = view.file;
+    if (!file) {
+      return;
+    }
+    const side = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l !== view.leaf && l.view instanceof MindMapView && l.view.file === file);
+    if (!side) {
+      await this.openAsMindMap(file, view.leaf);
+      return;
+    }
+    const line =
+      view.getMode() === "preview"
+        ? previewFocusLine(
+            view,
+            this.previewPick.get(view)?.path === file.path ? this.previewPick.get(view) : undefined,
+          )
+        : view.editor.getCursor().line;
+    const path = line === null ? null : pathAtLine(view.editor.getValue(), line, this.rootRule());
+    if (path === null) {
+      return;
+    }
+    await this.app.workspace.revealLeaf(side);
+    (side.view as MindMapView).revealPath(path, true);
+  }
+
+  // ---------- 间隔复习 ----------
+
+  /** 复习服务要在注册脑图视图之前建好：Obsidian 注册视图时就会恢复开着的脑图，它们一打开就要用 */
+  private createReviewService(): void {
+    this.review = new ReviewService({
+      app: this.app,
+      processDocument: (file, update) => this.documents.process(file, update),
+      dir: this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`,
+      prefs: () => this.settings.review,
+      rootRule: () => this.rootRule(),
+      style: () => ({
+        maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      }),
+    });
+  }
+
+  private setupReview(): void {
+    this.registerView(
+      VIEW_TYPE_REVIEW,
+      (leaf) =>
+        new ReviewView(leaf, {
+          service: this.review,
+          settings: () => this.settings,
+          openNode: (file, rv, path) => this.openReviewNode(file, rv, path),
+          openSettings: () => {
+            const s = (
+              this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }
+            ).setting;
+            s?.open();
+            s?.openTabById(this.manifest.id);
+          },
+        }),
+    );
+    this.addRibbonIcon("layers", t("command.openReview"), () => void this.openReview());
+    this.addCommand({
+      id: "open-review",
+      name: t("command.openReview"),
+      callback: () => void this.openReview(),
+    });
+    this.addCommand({
+      id: "add-map-to-review",
+      name: t("command.reviewAdd"),
+      checkCallback: (checking) => {
+        const file = this.reviewTarget();
+        if (!file || this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, true);
+        }
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "remove-map-from-review",
+      name: t("command.reviewRemove"),
+      checkCallback: (checking) => {
+        const file = this.reviewTarget();
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, false);
+        }
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "review-map",
+      name: t("command.reviewMap"),
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.openReview({ file, branch: null });
+        }
+        return true;
+      },
+    });
+    // 状态栏：全库今天要复习多少，点了打开复习
+    const status = this.addStatusBarItem();
+    status.addClass("mm-review-status", "mod-clickable");
+    status.addEventListener("click", () => void this.openReview());
+    this.reviewStatus = status;
+    this.register(this.review.onChange(() => this.updateReviewStatusSoon()));
+    // 笔记改了（加入、移出复习，改了题）：缓存作废、数字重算
+    this.registerEvent(
+      this.app.metadataCache.on("changed", (file) => {
+        const fm: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.[REVIEW_KEY];
+        if (fm === undefined && !this.reviewKnown.has(file.path)) {
+          return;
+        }
+        if (fm === undefined) {
+          this.reviewKnown.delete(file.path);
+        } else {
+          this.reviewKnown.add(file.path);
+        }
+        this.review.forget(file.path);
+        this.review.changed();
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (f, old) => void this.review.renamed(old, f.path)),
+    );
+    this.registerEvent(this.app.vault.on("delete", (f) => this.review.forget(f.path)));
+    // 学习中的卡到点、换天：每分钟重算一次
+    this.registerInterval(window.setInterval(() => this.review.changed(), 60_000));
+    this.app.workspace.onLayoutReady(() => {
+      for (const f of this.review.deckFiles()) {
+        this.reviewKnown.add(f.path);
+      }
+      void this.review.loadIndex();
+      this.updateReviewStatusSoon();
+    });
+  }
+
+  private reviewKnown = new Set<string>();
+
+  /** 命令作用的脑图：当前开着的笔记，是脑图（脑图视图里，或 frontmatter 标了 mindmap）才算 */
+  private reviewTarget(): TFile | null {
+    const view = this.app.workspace.getActiveViewOfType(MindMapView);
+    if (view?.file) {
+      return view.file;
+    }
+    const file = this.app.workspace.getActiveFile();
+    return file && file.extension === "md" && this.isMindMapFile(file.path) ? file : null;
+  }
+
+  /** 整张图加入 / 移出复习：脑图开着就走画布（能撤销），没开就直接改笔记 */
+  async setReviewFor(file: TFile, on: boolean): Promise<void> {
+    const leaf = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l.view instanceof MindMapView && l.view.file === file);
+    if (leaf && leaf.view instanceof MindMapView && leaf.view.setWholeReview(on)) {
+      new Notice(t(on ? "notice.reviewAdded" : "notice.reviewRemoved", { name: file.basename }));
+      return;
+    }
+    await this.review.setFileReview(file, on);
+    new Notice(t(on ? "notice.reviewAdded" : "notice.reviewRemoved", { name: file.basename }));
+  }
+
+  private updateReviewStatusSoon(): void {
+    window.clearTimeout(this.reviewTimer);
+    this.reviewTimer = window.setTimeout(() => void this.updateReviewStatus(), 300);
+  }
+
+  private async updateReviewStatus(): Promise<void> {
+    const el = this.reviewStatus;
+    if (!el) {
+      return;
+    }
+    if (!this.review.deckFiles().length) {
+      el.hide();
+      return;
+    }
+    const n = await this.review.totalDue();
+    el.setText(t("review.statusbar", { n }));
+    el.show();
+  }
+
+  /** 打开复习标签页：给了图就到这张图（或它的一个分支）的概览，否则到复习主页 */
+  async openReview(target?: { file: TFile; branch: string | null }): Promise<void> {
+    let leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_REVIEW)[0];
+    if (!leaf) {
+      leaf = this.app.workspace.getLeaf("tab");
+      await leaf.setViewState({ type: VIEW_TYPE_REVIEW, active: true });
+    }
+    await this.app.workspace.revealLeaf(leaf);
+    const view = leaf.view;
+    if (!(view instanceof ReviewView)) {
+      return;
+    }
+    if (!target) {
+      return view.show({ kind: ReviewScreen.Home });
+    }
+    const title = target.branch
+      ? `${target.file.basename} › ${await this.branchTitle(target.file, target.branch)}`
+      : target.file.basename;
+    await view.show({
+      kind: ReviewScreen.Overview,
+      scope: { files: [target.file], branch: target.branch ?? undefined, title },
+    });
+  }
+
+  private async branchTitle(file: TFile, path: string): Promise<string> {
+    const parsed = await this.review.read(file);
+    let n = parsed.doc.root;
+    for (const i of path.split("/").filter(Boolean)) {
+      n = n.children[Number(i)] ?? n;
+    }
+    return n.text.replace(/[*_=~`<>]/g, "").slice(0, 30);
+  }
+
+  /** 复习时按「编辑」：在脑图里打开这张图，选中这道题（已经开着就切过去） */
+  private async openReviewNode(
+    file: TFile,
+    reviewId: string | undefined,
+    path: string,
+  ): Promise<void> {
+    let leaf = this.app.workspace
+      .getLeavesOfType(VIEW_TYPE_MINDMAP)
+      .find((l) => l.view instanceof MindMapView && l.view.file === file);
+    if (!leaf) {
+      leaf = this.app.workspace.getLeaf("tab");
+      await this.openAsMindMap(file, leaf);
+    }
+    await this.app.workspace.revealLeaf(leaf);
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    // 图刚打开时还没画好：等一会儿再定位
+    for (let i = 0; i < 20; i++) {
+      const v = leaf.view;
+      if (v instanceof MindMapView && v.revealReview(reviewId, path)) {
+        return;
+      }
+      await new Promise((r) => window.setTimeout(r, 100));
+    }
+  }
+
+  /** 这道题（节点的 rv）有暂停的卡没有：右键「恢复这道题的复习」 */
+  reviewSuspended(file: TFile, reviewId: string): boolean {
+    const deckId = this.deckIdOfFile(file);
+    const deck = deckId ? this.review.store.cached(deckId) : null;
+    if (!deck) {
+      return false;
+    }
+    return Object.entries(deck.cards).some(([id, r]) => id.startsWith(`${reviewId}:`) && r.susp);
+  }
+
+  async reviewUnsuspend(file: TFile, reviewId: string): Promise<void> {
+    const deckId = this.deckIdOfFile(file);
+    if (!deckId) {
+      return;
+    }
+    const deck = await this.review.store.deck(deckId, file.path);
+    for (const [id, r] of Object.entries(deck.cards)) {
+      if (id.startsWith(`${reviewId}:`)) {
+        delete r.susp;
+      }
+    }
+    await this.review.store.save(deckId);
+    this.review.changed();
+  }
+
+  private deckIdOfFile(file: TFile): string | null {
+    const v: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.[REVIEW_KEY];
+    return typeof v === "string" && /^[a-z0-9]{4,32}$/i.test(v) ? v : null;
+  }
+
+  // ---------- 命令 ----------
+
+  private registerCommands(): void {
+    this.addCommand({
+      id: "toggle-view",
+      name: t("command.toggleView"),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(FileView);
+        const leaf = view?.leaf;
+        const file = view?.file;
+        if (!leaf || !file || !view) {
+          return false;
+        }
+        const type = view.getViewType();
+        if (type !== "markdown" && type !== VIEW_TYPE_MINDMAP) {
+          return false;
+        }
+        if (!checking) {
+          void (type === "markdown"
+            ? this.openAsMindMap(file, leaf)
+            : this.openAsMarkdown(file, leaf));
+        }
+        return true;
+      },
+    });
+
+    // 反过来定位（群友反馈：脑图能定位到 Markdown，Markdown 没法定位到脑图）：光标所在的行 → 脑图里对应的节点。
+    // 旁边开着这篇的脑图就在那边选中，没开就把这个标签页切成脑图
+    this.addCommand({
+      id: "reveal-in-mindmap",
+      name: t("command.revealInMindMap"),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.revealInMindMap(view);
+        }
+        return true;
+      },
+    });
+    // Markdown 里把光标所在的表格设为 / 取消节点表格（给它所属的节点加减 %%table%%）
+    this.addCommand({
+      id: "toggle-node-table-in-markdown",
+      name: t("command.toggleNodeTableMd"),
+      editorCheckCallback: (checking, editor, info) => {
+        const view = info instanceof MarkdownView ? info : null;
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        const hit = toggleTableMarkerAt(
+          editor.getValue(),
+          editor.getCursor().line,
+          this.rootRule(),
+        );
+        if (!hit) {
+          return false;
+        }
+        if (!checking) {
+          this.applyTableMarker(editor, hit);
+        }
+        return true;
+      },
+    });
+    this.registerEvent(
+      this.app.workspace.on("editor-menu", (menu, editor, info) => {
+        const view = info instanceof MarkdownView ? info : null;
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return;
+        }
+        menu.addItem((item) =>
+          item
+            .setTitle(t("menu.revealInMindMap"))
+            .setIcon(MINDMAP_ICON)
+            .setSection("view")
+            .onClick(() => void this.revealInMindMap(view)),
+        );
+        const hit = toggleTableMarkerAt(
+          editor.getValue(),
+          editor.getCursor().line,
+          this.rootRule(),
+        );
+        if (hit) {
+          menu.addItem((item) =>
+            item
+              .setTitle(t(hit.on ? "menu.tableInNodeMd" : "menu.tableToNoteMd"))
+              .setIcon("table")
+              .setSection("view")
+              .onClick(() => this.applyTableMarker(editor, hit)),
+          );
+        }
+      }),
+    );
+
+    this.addCommand({
+      id: "new-mindmap",
+      name: t("command.newMindMap"),
+      callback: () => void this.createMindMap(),
+    });
+
+    this.addCommand({
+      id: "open-guide",
+      name: t("command.openGuide"),
+      callback: () => void this.openGuide(),
+    });
+
+    const exportCommand = (id: string, name: string, run: (view: MindMapView) => Promise<void>) =>
+      this.addCommand({
+        id,
+        name,
+        checkCallback: (checking) => {
+          const view = this.app.workspace.getActiveViewOfType(MindMapView);
+          if (!view) {
+            return false;
+          }
+          if (!checking) {
+            void run(view);
+          }
+          return true;
+        },
+      });
+    this.addCommand({
+      id: "swap-sides",
+      name: t("command.swapSides"),
+      checkCallback: (checking) => {
+        const leaf =
+          this.app.workspace.getActiveViewOfType(MarkdownView)?.leaf ??
+          this.app.workspace.getActiveViewOfType(MindMapView)?.leaf;
+        if (!leaf || !this.sidePartner(leaf)) {
+          return false;
+        }
+        if (!checking) {
+          void this.swapSides(leaf);
+        }
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "open-preview",
+      name: t("command.openPreview"),
+      checkCallback: (checking) => {
+        // Markdown 和脑图视图里都能用：当前显示哪一边，另一边就开到右侧
+        const view =
+          this.app.workspace.getActiveViewOfType(MarkdownView) ??
+          this.app.workspace.getActiveViewOfType(MindMapView);
+        const file = view?.file;
+        if (!view || !file || file.extension !== "md") {
+          return false;
+        }
+        if (!checking) {
+          void this.openSideBySide(file, view.leaf);
+        }
+        return true;
+      },
+    });
+
+    exportCommand("link-note", t("command.linkNote"), (v) => v.linkSelectedToNote());
+    exportCommand("toggle-outline", t("command.toggleOutline"), (v) => v.toggleOutline());
+
+    this.addCommand({
+      id: "add-list-icons",
+      name: t("command.addListIcons"),
+      callback: () => void this.addListIcons(),
+    });
+    exportCommand("focus-branch", t("command.focusBranch"), async (v) => v.focusSelected());
+    exportCommand("exit-focus", t("command.exitFocus"), async (v) => v.exitFocus());
+    exportCommand("copy-node-link", t("command.copyNodeLink"), (v) => v.copySelectedNodeLink());
+    exportCommand("copy-node-link-alias", t("command.copyNodeLinkAlias"), (v) =>
+      v.copySelectedNodeLink(true),
+    );
+    exportCommand("search", t("command.search"), async (v) => v.openSearch());
+    // 画布里的按键（/、数字键、⌘⇧B…）不是命令，快捷键面板里看不到；这里再注册一份，用户可以自己绑键。不设默认热键
+    exportCommand("toggle-fold", t("command.toggleFold"), async (v) => v.toggleFoldSelected());
+    for (const n of [1, 2, 3, 4, 5]) {
+      exportCommand(`show-level-${n}`, t("command.showLevel", { n }), async (v) =>
+        v.showLevelFromSelected(n),
+      );
+    }
+    exportCommand("fit-branch", t("command.fitBranch"), async (v) => v.fitSelectedBranch());
+    exportCommand("toggle-box", t("command.toggleBox"), async (v) => v.toggleBoxOnSelected());
+    exportCommand("toggle-summary", t("command.toggleSummary"), async (v) =>
+      v.toggleSummaryOnSelected(),
+    );
+    exportCommand("toggle-numbering", t("command.toggleNumbering"), async (v) =>
+      v.toggleNumberingOnSelected(),
+    );
+    exportCommand("toggle-recite", t("command.toggleRecite"), async (v) => v.toggleRecite());
+    exportCommand("toggle-zen", t("command.toggleZen"), async (v) => v.toggleZen());
+    exportCommand("toggle-pdf-excerpt", t("command.togglePdfExcerpt"), async (v) =>
+      this.pdfExcerpt.toggle(v),
+    );
+    exportCommand("toggle-callouts", t("command.toggleCallouts"), async (v) => v.toggleCallouts());
+    exportCommand("toggle-notes", t("command.toggleNotes"), async (v) => v.toggleNotes());
+    exportCommand("toggle-hidden", t("command.toggleHidden"), async () => this.toggleShowHidden());
+    exportCommand("toggle-lock", t("command.toggleLock"), async (v) => v.toggleLock());
+    exportCommand("reveal-in-markdown", t("command.revealInMarkdown"), async (v) => {
+      if (v.file) {
+        await this.openAsMarkdown(v.file, v.leaf);
+      }
+    });
+    // 画布里的基础按键（Tab、Enter、Delete…）也注册成命令，用户可以绑成 XMind 的习惯；原来的按键照常可用
+    const nodeCommands: [string, NodeCommand, Key][] = [
+      ["add-child", NodeCommand.AddChild, "command.addChild"],
+      ["add-sibling", NodeCommand.AddSibling, "command.addSibling"],
+      ["insert-before", NodeCommand.InsertBefore, "command.insertBefore"],
+      ["insert-parent", NodeCommand.InsertParent, "command.insertParent"],
+      ["edit-node", NodeCommand.Edit, "command.editNode"],
+      ["edit-callout", NodeCommand.Callout, "command.editCallout"],
+      ["edit-note", NodeCommand.Note, "command.editNote"],
+      ["add-relationship", NodeCommand.AddRel, "command.addRel"],
+      ["delete-node", NodeCommand.Delete, "command.deleteNode"],
+      ["delete-node-only", NodeCommand.DeleteOnly, "command.deleteNodeOnly"],
+      ["move-up", NodeCommand.MoveUp, "command.moveUp"],
+      ["move-down", NodeCommand.MoveDown, "command.moveDown"],
+      ["outdent", NodeCommand.Outdent, "command.outdent"],
+      ["indent", NodeCommand.Indent, "command.indent"],
+      ["expand-branch", NodeCommand.ExpandBranch, "command.expandBranch"],
+      ["collapse-branch", NodeCommand.CollapseBranch, "command.collapseBranch"],
+      ["expand-level", NodeCommand.ExpandLevel, "command.expandLevel"],
+      ["collapse-level", NodeCommand.CollapseLevel, "command.collapseLevel"],
+    ];
+    for (const [id, cmd, name] of nodeCommands) {
+      exportCommand(id, t(name), async (v) => v.runNodeCommand(cmd));
+    }
+    exportCommand("format-bold", t("command.formatBold"), async (v) =>
+      v.formatText({ kind: InlineFormatKind.Bold }),
+    );
+    exportCommand("format-italic", t("command.formatItalic"), async (v) =>
+      v.formatText({ kind: InlineFormatKind.Italic }),
+    );
+    exportCommand("format-underline", t("command.formatUnderline"), async (v) =>
+      v.formatText({ kind: InlineFormatKind.Underline }),
+    );
+    exportCommand("format-highlight", t("command.formatHighlight"), async (v) =>
+      v.formatText({ kind: InlineFormatKind.Highlight }),
+    );
+    for (const n of [1, 2, 3, 4, 5]) {
+      exportCommand(`format-text-color-${n}`, t("command.formatTextColor", { n }), async (v) =>
+        v.formatColor(InlineFormatKind.Color, n - 1),
+      );
+      exportCommand(
+        `format-highlight-color-${n}`,
+        t("command.formatHighlightColor", { n }),
+        async (v) => v.formatColor(InlineFormatKind.Bg, n - 1),
+      );
+    }
+    exportCommand("format-clear", t("command.formatClear"), async (v) =>
+      v.formatText({ kind: InlineFormatKind.Clear }),
+    );
+    // 开关型命令：按一下打开 / 关掉对应的设置（和去设置页拨开关一样，会记住），可以绑快捷键
+    const toggleSetting = (
+      id: string,
+      key: keyof Pick<MindMapSettings, "showNodebar" | "formatBar" | "formatBarInNotes">,
+      name: Parameters<typeof t>[0],
+      label: Parameters<typeof t>[0],
+    ) =>
+      this.addCommand({
+        id,
+        name: t(name),
+        callback: async () => {
+          this.settings[key] = !this.settings[key];
+          await this.saveSettings();
+          if (key === "formatBarInNotes") {
+            this.applyNoteTags();
+          } else {
+            refreshAllBars();
+          }
+          new Notice(
+            t(this.settings[key] ? "notice.toggledOn" : "notice.toggledOff", { name: t(label) }),
+          );
+        },
+      });
+    toggleSetting(
+      "toggle-nodebar",
+      "showNodebar",
+      "command.toggleNodebar",
+      "settings.showNodebar.name",
+    );
+    toggleSetting(
+      "toggle-format-bar",
+      "formatBar",
+      "command.toggleFormatBar",
+      "settings.formatBar.name",
+    );
+    toggleSetting(
+      "toggle-note-format-bar",
+      "formatBarInNotes",
+      "command.toggleNoteFormatBar",
+      "settings.formatBarInNotes.name",
+    );
+    exportCommand("expand-all", t("command.expandAll"), async (v) => v.setFoldLevel(null));
+    exportCommand("collapse-all", t("command.collapseAll"), async (v) => v.setFoldLevel(1));
+    exportCommand("export-png", t("command.exportPng"), (v) => v.exportPng());
+    if (Platform.isDesktopApp) {
+      exportCommand("export-pdf", t("command.exportPdf"), (v) => v.exportPdf());
+    }
+    exportCommand("export-svg", t("command.exportSvg"), (v) => v.exportSvg());
+    exportCommand("copy-png", t("command.copyPng"), (v) => v.copyPng());
+  }
+
+  private addFolderMenuItems(
+    menu: MenuLike,
+    folder: TFolder,
+    tweak?: (item: MenuItem) => void,
+  ): void {
+    menu.addItem((item) => {
+      item
+        .setTitle(t("command.newMindMap"))
+        .setIcon(MINDMAP_ICON)
+        // 核心文件列表里跟「新建笔记 / 新建文件夹 / 新建画布」同组，我们注册得晚，自然排在最后
+        .setSection("action-primary")
+        .onClick(() => void this.createMindMap(folder));
+      tweak?.(item);
+    });
+  }
+
+  /**
+   * 文件菜单里切换项按「这个文件当前怎么显示」来定，而不是只看 frontmatter：
+   * 带 mindmap: true 的笔记临时切成 Markdown 后，菜单要给出「以思维导图打开」才回得去。
+   * leaf 是标签页 ⋯ 菜单传进来的；文件列表右键没有 leaf，就看当前活动标签页是不是这个文件。
+   */
+  private addFileMenuItems(menu: MenuLike, file: TAbstractFile, leaf?: WorkspaceLeaf): void {
+    if (!(file instanceof TFile) || file.extension !== "md") {
+      return;
+    }
+    const active = this.app.workspace.getMostRecentLeaf();
+    const shown =
+      leaf ?? ((active?.view as { file?: TFile } | undefined)?.file === file ? active : null);
+    const shownType = shown?.view.getViewType();
+    const isMap =
+      shownType === "markdown"
+        ? false
+        : shownType === VIEW_TYPE_MINDMAP
+          ? true
+          : this.isMindMapFile(file.path);
+    menu.addItem((item) =>
+      item
+        .setTitle(isMap ? t("menu.openAsMarkdown") : t("menu.openAsMindMap"))
+        .setIcon(isMap ? MARKDOWN_ICON : MINDMAP_ICON)
+        .onClick(() => {
+          const target = shown ?? this.app.workspace.getLeaf(false);
+          void (isMap ? this.openAsMarkdown(file, target) : this.openAsMindMap(file, target));
+        }),
+    );
+    // 脑图笔记也给：最想左右对照着看的往往就是它
+    menu.addItem((item) =>
+      item
+        .setTitle(t("command.openPreview"))
+        .setIcon("columns-2")
+        .onClick(() => void this.openSideBySide(file, shown ?? undefined)),
+    );
+    // 间隔复习：脑图笔记才有。加入了的给「复习这张图」「移出」，没加入的给「加入」
+    if (!isMap) {
+      return;
+    }
+    if (this.review.isDeck(file.path)) {
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewStudy"))
+          .setIcon("layers")
+          .onClick(() => void this.openReview({ file, branch: null })),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewRemove"))
+          .setIcon("x")
+          .onClick(() => void this.setReviewFor(file, false)),
+      );
+    } else {
+      menu.addItem((item) =>
+        item
+          .setTitle(t("menu.fileReviewAdd"))
+          .setIcon("layers")
+          .onClick(() => void this.setReviewFor(file, true)),
+      );
+    }
+  }
+
+  /** 不传文件夹就按 Obsidian 的新建笔记位置设置来 */
+  async createMindMap(target?: TFolder): Promise<void> {
+    const active = this.app.workspace.getActiveFile();
+    const folder: TFolder = target ?? this.app.fileManager.getNewFileParent(active?.path ?? "");
+    const base = t("newFile.baseName");
+    const { path, title } = newMindmapPath(
+      folder.path,
+      base,
+      (path) => !!this.app.vault.getAbstractFileByPath(path),
+    );
+    const content = (await this.templateContent(title)) ?? this.defaultContent(title);
+    const file = await this.app.vault.create(path, content);
+    const leaf = this.app.workspace.getLeaf(false);
+    await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
+    new Notice(t("notice.created", { path: file.path }));
+  }
+
+  /**
+   * 「打开使用指南」：库里没有就把指南和它链接到的示例放进根目录的「脑图示例」文件夹，再用脑图打开指南。
+   * 库里已有同名笔记（比如用户复制过 examples 文件夹）就直接打开那篇，绝不覆盖；链接到的示例同理，有就不再建一份
+   */
+  private async openGuide(): Promise<void> {
+    const find = (name: string) =>
+      this.app.metadataCache.getFirstLinkpathDest(name.replace(/\.md$/, ""), "");
+    const [guide] = GUIDE_FILES;
+    let file = find(guide.name);
+    if (!file) {
+      const folder = t("guide.folder");
+      const taken = this.app.vault.getAbstractFileByPath(folder);
+      const dir = !taken
+        ? (await this.app.vault.createFolder(folder), folder)
+        : taken instanceof TFolder
+          ? folder
+          : "";
+      for (const f of GUIDE_FILES) {
+        if (find(f.name)) {
+          continue;
+        }
+        const path = joinPath(dir, f.name);
+        if (this.app.vault.getAbstractFileByPath(path)) {
+          continue;
+        }
+        await this.app.vault.create(path, f.text);
+      }
+      file = this.app.vault.getFileByPath(joinPath(dir, guide.name));
+      if (!file) {
+        return;
+      }
+      new Notice(t("notice.guideAdded", { folder: dir || "/" }));
+    }
+    const leaf = this.app.workspace.getLeaf(false);
+    await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
+  }
+
+  /** 内置的起始内容：跟随界面语言；只影响新建的文件 */
+  private defaultContent(title: string): string {
+    return newMindmapContent(title, this.settings.listIcon);
+  }
+
+  /** 设置里指定了模板笔记就用它；没设返回 null，设了但找不到也提示一下再用内置内容 */
+  private async templateContent(title: string): Promise<string | null> {
+    const path = this.settings.newFileTemplate.trim();
+    if (!path) {
+      return null;
+    }
+    const file =
+      this.app.vault.getAbstractFileByPath(path) ??
+      this.app.metadataCache.getFirstLinkpathDest(path.replace(/\.md$/, ""), "");
+    if (!(file instanceof TFile)) {
+      new Notice(t("notice.templateMissing", { path }));
+      return null;
+    }
+    // obsidian 导出的 moment 在 esModuleInterop 下类型上不可调用，运行时就是 moment 函数本身
+    const text = fillTemplate(await this.app.vault.cachedRead(file), title, (p) =>
+      (moment as unknown as () => moment.Moment)().format(p),
+    );
+    // 模板里自己写了 icon 就听模板的；mindmap: true 一定要有，不然新建出来不会用脑图打开
+    const values: [string, string][] = [[FRONTMATTER_KEY, "true"]];
+    if (this.settings.listIcon) {
+      values.push([ICON_KEY, this.settings.listIcon]);
+    }
+    return withFrontmatter(text, values, [ICON_KEY]);
+  }
+
+  // ---------- 代码块 ----------
+
+  /** 代码块重新渲染之间要保住的状态，按「文件路径:起始行」缓存 */
+  private blockStates = new Map<string, BlockState>();
+
+  private registerCodeBlock(): void {
+    const processor = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+      const wrap = el.createDiv({ cls: "mm-codeblock" });
+      const child = new MarkdownRenderChild(wrap);
+      const info = ctx.getSectionInfo(el);
+      const key = `${ctx.sourcePath}:${info?.lineStart ?? "?"}`;
+      const state: BlockState = this.blockStates.get(key) ?? {
+        view: null,
+        viewAuto: true,
+        keepView: false,
+        selected: null,
+        editable: false,
+        focused: false,
+        history: new History(),
+      };
+      this.blockStates.set(key, state);
+
+      const style = {
+        maxHeadingLevel: this.settings.maxHeadingLevel,
+        indent: indentString(this.settings.indent),
+      };
+      const doc = parseMarkdown(source, { style });
+      const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
+      const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
+      let current = source.replace(/\n$/, "");
+      let lastHeight = 0;
+      let writing = Promise.resolve();
+
+      // 代码块里没被这次编辑碰到的行保持原样，和脑图笔记一样
+      const keepFormat = (next: string) =>
+        blankBeforeNodeTables(
+          preserveFormat(current, next.replace(/\n$/, ""), (text) =>
+            serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, ""),
+          ),
+        );
+      const writeBack = (next: string, pushHistory = true) => {
+        next = next.replace(/\n$/, "");
+        if (next === current) {
+          return;
+        }
+        if (pushHistory) {
+          state.history.push(current);
+        }
+        const prev = current;
+        current = next;
+        state.selected = canvas.getSelectedPath();
+        state.view = canvas.getViewState();
+        state.viewAuto = !canvas.hasUserView();
+        // 写回后代码块会重画：接着用现在的视口，画面别跳
+        state.keepView = true;
+        state.focused = wrap.contains(wrap.ownerDocument.activeElement);
+        writing = writing.then(async () => {
+          try {
+            await this.replaceCodeBlock(ctx, el, prev, next);
+          } catch (e) {
+            new Notice(t("notice.writeBackFailed", { error: (e as Error).message }));
+          }
+        });
+      };
+
+      const canvas = new MindMapCanvas(wrap, {
+        structure: isStructure(structure) ? structure : this.settings.defaultStructure,
+        theme: isThemeId(theme) ? theme : this.settings.defaultTheme,
+        edge: edgeFromFrontmatter((k) => frontmatterValue(doc.frontmatter, k)),
+        editable: state.editable,
+        embedded: true,
+        autoRefit: true,
+        embedWheelLock: () => this.settings.embedWheel !== EmbedWheel.Always,
+        ...this.canvasPreferences(),
+        toolbarLayout: () => embedToolbarLayout(this.settings),
+        host: this.canvasHost(() => ctx.sourcePath, child),
+        onBigEdit: () => {
+          state.focused = false;
+          this.openBlockEditor(ctx, el, state, current);
+        },
+        onChange: (d) => {
+          writeBack(keepFormat(serializeMarkdown(d)));
+        },
+        onUndo: () => {
+          const prev = state.history.undo(current);
+          if (prev !== null) {
+            writeBack(prev, false);
+          }
+        },
+        onRedo: () => {
+          const next = state.history.redo(current);
+          if (next !== null) {
+            writeBack(next, false);
+          }
+        },
+        onStructureChange: (s) => {
+          const d = canvas.getDoc();
+          if (!d) {
+            return;
+          }
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-structure",
+            s === this.settings.defaultStructure ? null : s,
+          );
+          writeBack(keepFormat(serializeMarkdown(d)));
+        },
+        onEdgeChange: (e) => {
+          const d = canvas.getDoc();
+          if (!d) {
+            return;
+          }
+          d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge", e.shape ?? null);
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-edge-dash",
+            e.dashed === undefined ? null : String(e.dashed),
+          );
+          d.frontmatter = setFrontmatterValue(
+            d.frontmatter,
+            "mindmap-edge-corner",
+            e.sharp === undefined ? null : e.sharp ? "sharp" : "round",
+          );
+          writeBack(keepFormat(serializeMarkdown(d)));
+        },
+        onLayout: (bounds) => {
+          // 工具栏在上下边时多留出它的高度，最靠边的节点才不会被挡住
+          const bar = canvas.toolbarInsets();
+          const h = Math.min(
+            this.settings.codeBlockMaxHeight,
+            Math.max(200, Math.round(bounds.h + 96 + bar.top + bar.bottom)),
+          );
+          if (h !== lastHeight) {
+            lastHeight = h;
+            // 布局回调可能处在 ResizeObserver 链路里，直接改高度会触发 "loop completed" 警告；推到下一帧
+            wrap.win.requestAnimationFrame(() => {
+              wrap.style.height = `${h}px`;
+            });
+          }
+        },
+        onViewChange: (v) => {
+          state.view = v;
+          state.viewAuto = !canvas.hasUserView();
+        },
+        onEditableChange: (e) => {
+          state.editable = e;
+          wrap.classList.toggle("is-editable", e);
+        },
+      });
+      wrap.classList.toggle("is-editable", state.editable);
+      // 自动适应出来的视口只在编辑写回后的重画里接着用；切阅读 / 实时预览、重新打开时框的大小不一样，重新适应（蝈蝈反馈）。
+      // 手动拖过、缩放过的照旧恢复
+      if (state.view && (!state.viewAuto || state.keepView)) {
+        canvas.setViewState(state.view, state.viewAuto);
+      }
+      state.keepView = false;
+      canvas.setDoc(doc);
+      if (state.selected) {
+        canvas.selectPath(state.selected);
+      }
+      if (state.focused) {
+        // 写回后 Obsidian 会把整个代码块重新渲染成新元素，旧画布上的焦点跟着没了；
+        // 新元素挂进页面之后再把焦点给它（处理器跑的时候它可能还没进 DOM）
+        state.focused = false;
+        let tries = 0;
+        const refocus = () => {
+          if (wrap.isConnected) {
+            canvas.focus();
+          } else if (++tries < 10) {
+            wrap.win.requestAnimationFrame(refocus);
+          }
+        };
+        wrap.win.requestAnimationFrame(refocus);
+      }
+      child.register(() => {
+        state.selected = canvas.getSelectedPath();
+        state.view = canvas.getViewState();
+        state.viewAuto = !canvas.hasUserView();
+        if (wrap.contains(wrap.ownerDocument.activeElement)) {
+          state.focused = true;
+        }
+        canvas.destroy();
+      });
+      ctx.addChild(child);
+    };
+    // gogoga-mindmap 是专属名字，总能用；mindmap 和 Markmind 撞名，设置里可以让给它（改了重新加载插件生效）
+    this.registerMarkdownCodeBlockProcessor("gogoga-mindmap", processor);
+    // mindmap 已经被别的插件（Markmind 等）登记了：让给它，不然整个插件加载失败（#34）
+    if (this.settings.claimMindmapBlock) {
+      try {
+        this.registerMarkdownCodeBlockProcessor("mindmap", processor);
+      } catch (e) {
+        console.warn(
+          "gogoga Mind Map: the mindmap code block is taken by another plugin; use gogoga-mindmap",
+          e,
+        );
+      }
+    }
+  }
+
+  /** 选中文字时浮出的格式栏（Markdown 笔记里、脑图备注编辑框里）：颜色跟着设置 */
+  noteBarOptions(): Omit<FormatBarOptions, "onFormat"> {
+    return {
+      textColors: parseColorList(this.settings.textColors),
+      highlightColors: parseColorList(this.settings.highlightColors, true),
+      memory: this.colorMemory,
+      underlineKey: Platform.isMacOS ? "⌘U" : "Ctrl+U",
+      icon: (name) => {
+        const span = createSpan({ cls: "mm-icon" });
+        setIcon(span, name);
+        return span;
+      },
+      tip: (el, text) => setTooltip(el, text, { placement: "top" }),
+    };
+  }
+
+  /** 把新的块内容写回宿主笔记：文件在编辑器里打开就走编辑器，否则直接改文件 */
+  /** 代码块嵌入和大窗口编辑共用的画布设置 */
+  canvasPreferences(): Partial<CanvasOptions> {
+    return {
+      toolbarPosition: this.settings.toolbarPosition,
+      wheelZoom: () => this.settings.wheelAction === WheelAction.Zoom,
+      notePreview: () => this.settings.notePreview,
+      noteLiveEdit: () => this.settings.noteLiveEdit,
+      formatBar: () => this.settings.formatBar,
+      split: () => this.splitPrefs(),
+      keepBlankLines: () => this.settings.keepBlankLines,
+      keepEdgeSpaces: () => this.settings.keepEdgeSpaces,
+      centerOnSelect: () => this.settings.centerOnSelect,
+      hideSyntax: () => this.settings.hideSyntax,
+      widthHandleOnHover: () => this.settings.widthHandleOnHover,
+      newNodeName: () => this.settings.newNodeName,
+      autoNumber: () => this.settings.numberByTyping,
+      autoSplitMixedLinks: () => this.settings.autoSplitMixedLinks,
+      copyPlain: () => this.settings.copyPlain,
+      showNodebar: () => this.settings.showNodebar,
+      nodebarLayout: () =>
+        mergeLayout(this.settings.nodebarLayout, nodebarDefault(Platform.isMobile)),
+      nodeColors: () => parseNodeColors(this.settings.nodeColors),
+      textColors: () => parseColorList(this.settings.textColors),
+      highlightColors: () => parseColorList(this.settings.highlightColors, true),
+      colorMemory: this.colorMemory,
+      marqueeDrag: () => this.settings.leftDrag === LeftDrag.Select,
+      caretAtEnd: () => this.settings.editCaret === EditSelection.End,
+      dragToFloat: () => this.settings.dragToFloat,
+      notesExpanded: () => this.settings.notesExpanded,
+      noteCardFilter: () => this.settings.noteCardShow,
+      taskProgress: () => this.settings.taskProgress,
+      taskProgressPos: () => this.settings.taskProgressPos,
+      relShape: () => this.settings.relShape,
+      notePopoverSize: this.notePopoverSize,
+    };
+  }
+
+  /**
+   * 代码块的「大窗口编辑」（#41）：铺满窗口的编辑框里放一张完整的脑图，改动照样实时写回代码块，
+   * 撤销记录和嵌入的图共用；关掉框就回到笔记，嵌入的图已经是改好的样子
+   */
+  private openBlockEditor(
+    ctx: MarkdownPostProcessorContext,
+    el: HTMLElement,
+    state: BlockState,
+    source: string,
+  ): void {
+    const target = this.blockTarget(ctx, el);
+    const style = {
+      maxHeadingLevel: this.settings.maxHeadingLevel,
+      indent: indentString(this.settings.indent),
+    };
+    let current = source.replace(/\n$/, "");
+    let writing = Promise.resolve();
+    const name =
+      this.app.vault.getAbstractFileByPath(ctx.sourcePath)?.name.replace(/\.md$/, "") ?? "";
+    const modal = new BlockEditorModal(
+      this.app,
+      t("blockEditor.title", { name }),
+      (host, component) => {
+        const doc = parseMarkdown(current, { style });
+        const structure = frontmatterValue(doc.frontmatter, "mindmap-structure");
+        const theme = frontmatterValue(doc.frontmatter, "mindmap-theme");
+        const keepFormat = (next: string) =>
+          blankBeforeNodeTables(
+            preserveFormat(current, next.replace(/\n$/, ""), (text) =>
+              serializeMarkdown(parseMarkdown(text, { style })).replace(/\n$/, ""),
+            ),
+          );
+        const writeBack = (next: string, pushHistory = true) => {
+          next = next.replace(/\n$/, "");
+          if (next === current) {
+            return;
+          }
+          if (pushHistory) {
+            state.history.push(current);
+          }
+          const prev = current;
+          current = next;
+          writing = writing.then(async () => {
+            try {
+              await this.replaceBlockAt(target, prev, next);
+              // 块变长变短了：闭围栏跟着挪，下次写回先按新的行号找
+              if (target.hint) {
+                target.hint = {
+                  lineStart: target.hint.lineStart,
+                  lineEnd: target.hint.lineStart + 1 + (next === "" ? 0 : next.split("\n").length),
+                };
+              }
+            } catch (e) {
+              new Notice(t("notice.writeBackFailed", { error: (e as Error).message }));
+            }
+          });
+        };
+        const canvas = new MindMapCanvas(host, {
+          ...this.canvasPreferences(),
+          structure: isStructure(structure) ? structure : this.settings.defaultStructure,
+          theme: isThemeId(theme) ? theme : this.settings.defaultTheme,
+          edge: edgeFromFrontmatter((k) => frontmatterValue(doc.frontmatter, k)),
+          editable: true,
+          toolbarLayout: () => mergeLayout(this.settings.toolbarLayout, TOOLBAR_DEFAULT),
+          host: this.canvasHost(() => ctx.sourcePath, component),
+          onChange: (d) => {
+            writeBack(keepFormat(serializeMarkdown(d)));
+          },
+          onUndo: () => {
+            const prev = state.history.undo(current);
+            if (prev !== null) {
+              writeBack(prev, false);
+              canvas.setDoc(parseMarkdown(prev, { style }));
+            }
+          },
+          onRedo: () => {
+            const next = state.history.redo(current);
+            if (next !== null) {
+              writeBack(next, false);
+              canvas.setDoc(parseMarkdown(next, { style }));
+            }
+          },
+          onStructureChange: (s) => {
+            const d = canvas.getDoc();
+            if (!d) {
+              return;
+            }
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-structure",
+              s === this.settings.defaultStructure ? null : s,
+            );
+            writeBack(keepFormat(serializeMarkdown(d)));
+          },
+          onEdgeChange: (e) => {
+            const d = canvas.getDoc();
+            if (!d) {
+              return;
+            }
+            d.frontmatter = setFrontmatterValue(d.frontmatter, "mindmap-edge", e.shape ?? null);
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-edge-dash",
+              e.dashed === undefined ? null : String(e.dashed),
+            );
+            d.frontmatter = setFrontmatterValue(
+              d.frontmatter,
+              "mindmap-edge-corner",
+              e.sharp === undefined ? null : e.sharp ? "sharp" : "round",
+            );
+            writeBack(keepFormat(serializeMarkdown(d)));
+          },
+        });
+        canvas.setDoc(doc);
+        if (state.selected) {
+          canvas.selectPath(state.selected);
+        }
+        host.win.requestAnimationFrame(() => canvas.focus());
+        return () => {
+          state.selected = canvas.getSelectedPath();
+          canvas.destroy();
+        };
+      },
+      () => {},
+    );
+    modal.open();
+  }
+
+  private async replaceCodeBlock(
+    ctx: MarkdownPostProcessorContext,
+    el: HTMLElement,
+    expectedInner: string,
+    nextInner: string,
+  ): Promise<void> {
+    await this.replaceBlockAt(this.blockTarget(ctx, el), expectedInner, nextInner);
+  }
+
+  /** 代码块在哪：宿主笔记、渲染时的行号、所在的编辑器视图或白板卡片。大窗口编辑时块的元素会被重画掉，要先记下来 */
+  private blockTarget(ctx: MarkdownPostProcessorContext, el: HTMLElement): BlockTarget {
+    const info = ctx.getSectionInfo(el);
+    const views = this.app.workspace
+      .getLeavesOfType("markdown")
+      .map((l) => l.view as MarkdownView)
+      .filter((v) => v.file?.path === ctx.sourcePath);
+    return {
+      sourcePath: ctx.sourcePath,
+      hint: info ? { lineStart: info.lineStart, lineEnd: info.lineEnd } : null,
+      // 白板的文本卡片没有宿主笔记（sourcePath 是空的），块在卡片自己的文字里
+      card: this.canvasTextCard(el),
+      view: views.find((v) => v.containerEl.contains(el)) ?? views[0] ?? null,
+    };
+  }
+
+  private async replaceBlockAt(
+    target: BlockTarget,
+    expectedInner: string,
+    nextInner: string,
+  ): Promise<void> {
+    const { hint, card } = target;
+    if (card) {
+      const range = locateBlock(card.node.text, hint, expectedInner);
+      if (!range) {
+        throw new Error(t("error.blockNotFound"));
+      }
+      card.node.setText(replaceBlock(card.node.text, range, nextInner));
+      card.canvas.requestSave();
+      return;
+    }
+    const file = this.app.vault.getAbstractFileByPath(target.sourcePath);
+    if (!(file instanceof TFile)) {
+      throw new Error(t("error.fileNotFound", { path: target.sourcePath }));
+    }
+
+    // 记下的视图可能已经关掉或换了笔记，换一个还开着这篇的
+    const views = this.app.workspace
+      .getLeavesOfType("markdown")
+      .map((l) => l.view as MarkdownView)
+      .filter((v) => v.file?.path === file.path);
+    const editorView = target.view && views.includes(target.view) ? target.view : views[0];
+    if (editorView && editorView.getMode() === "source") {
+      const editor = editorView.editor;
+      const before = editor.getValue();
+      const range = locateBlock(before, hint, expectedInner);
+      if (!range) {
+        throw new Error(t("error.blockNotFound"));
+      }
+      const patch = textChange(before, replaceBlock(before, range, nextInner));
+      if (patch) {
+        editor.replaceRange(
+          patch.insert,
+          editor.offsetToPos(patch.from),
+          editor.offsetToPos(patch.to),
+        );
+      }
+      return;
+    }
+    let failed = false;
+    await this.documents.process(file, (data) => {
+      const range = locateBlock(data, hint, expectedInner);
+      if (!range) {
+        failed = true;
+        return data;
+      }
+      return replaceBlock(data, range, nextInner);
+    });
+    if (failed) {
+      throw new Error(t("error.blockNotFound"));
+    }
+  }
+
+  /**
+   * 代码块所在的白板文本卡片。白板没有公开 API：从打开着的白板视图里找 nodeEl 包含它、带 text 的卡片；
+   * 文件卡片（嵌入的笔记）有自己的宿主笔记，不在这里处理
+   */
+  private canvasTextCard(el: HTMLElement): {
+    canvas: { requestSave(): void };
+    node: { text: string; setText(text: string): void };
+  } | null {
+    if (!el.closest(".canvas-node")) {
+      return null;
+    }
+    type CanvasNode = { nodeEl?: HTMLElement; text?: unknown; setText?: (text: string) => void };
+    type Canvas = { nodes?: Map<string, CanvasNode>; requestSave?: () => void };
+    for (const leaf of this.app.workspace.getLeavesOfType("canvas")) {
+      const canvas = (leaf.view as unknown as { canvas?: Canvas }).canvas;
+      if (!canvas?.nodes || typeof canvas.requestSave !== "function") {
+        continue;
+      }
+      for (const node of canvas.nodes.values()) {
+        if (!node.nodeEl?.contains(el)) {
+          continue;
+        }
+        if (typeof node.text !== "string" || typeof node.setText !== "function") {
+          return null;
+        }
+        const setText = node.setText.bind(node);
+        const requestSave = canvas.requestSave.bind(canvas);
+        return {
+          canvas: { requestSave },
+          node: {
+            get text() {
+              return node.text as string;
+            },
+            setText,
+          },
+        };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 按键是否命中用户给本插件命令设的快捷键。读的是 Obsidian 内部的 hotkeyManager（没有公开 API），
+   * 读不到就当没有，画布按原来的方式处理
+   */
+  /** 各处画布共用的备注弹窗尺寸存取 */
+  readonly notePopoverSize = {
+    get: () => this.settings.notePopoverSize,
+    set: (size: { w: number; h: number }) => {
+      this.settings.notePopoverSize = size;
+      void this.saveSettings();
+    },
+  };
+
+  isOwnHotkey(ev: KeyboardEvent): boolean {
+    return this.ownHotkeyCommand(ev) !== null;
+  }
+
+  /** 按键命中的本插件命令 id（用户在快捷键设置里绑的），没有返回 null */
+  ownHotkeyCommand(ev: KeyboardEvent): string | null {
+    const hm = (
+      this.app as unknown as {
+        hotkeyManager?: {
+          bakedIds?: string[];
+          bakedHotkeys?: { modifiers: string; key: string }[];
+        };
+      }
+    ).hotkeyManager;
+    const ids = hm?.bakedIds;
+    const keys = hm?.bakedHotkeys;
+    if (!ids || !keys) {
+      return null;
+    }
+    const mods = [
+      ev.altKey && "Alt",
+      ev.ctrlKey && "Ctrl",
+      ev.metaKey && "Meta",
+      ev.shiftKey && "Shift",
+    ]
+      .filter(Boolean)
+      .join(",");
+    const key = ev.key.toLowerCase();
+    // Alt 组合在 macOS 上 ev.key 是变形字符，再按物理键比一次
+    const code = ev.code.replace(/^(Key|Digit)/, "").toLowerCase();
+    const prefix = `${this.manifest.id}:`;
+    const i = ids.findIndex((id, i) => {
+      const hk = keys[i];
+      if (!id.startsWith(prefix) || !hk || hk.modifiers !== mods) {
+        return false;
+      }
+      const k = hk.key.toLowerCase();
+      return k === key || k === code;
+    });
+    return i < 0 ? null : ids[i];
+  }
+
+  /**
+   * 链接指向一个已经在别的标签页里打开的 PDF：在那个标签页里跳到对应位置（页码、选区高亮），
+   * 不把脑图所在的标签页换成 PDF。左脑图右 PDF 边读边记时，点节点就在右边定位
+   */
+  private revealInOpenPdf(href: string, sourcePath: string): boolean {
+    const hash = href.indexOf("#");
+    const path = hash < 0 ? href : href.slice(0, hash);
+    const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+    if (!file || file.extension !== "pdf") {
+      return false;
+    }
+    let target: WorkspaceLeaf | null = null;
+    this.app.workspace.iterateAllLeaves((l) => {
+      if (
+        !target &&
+        l.view.getViewType() === "pdf" &&
+        (l.view as unknown as { file?: TFile }).file?.path === file.path
+      ) {
+        target = l;
+      }
+    });
+    if (!target) {
+      return false;
+    }
+    const leaf: WorkspaceLeaf = target;
+    void leaf.openFile(file, { eState: { subpath: hash < 0 ? "" : href.slice(hash) } }).then(() => {
+      void this.app.workspace.revealLeaf(leaf);
+      // Obsidian 自己的 PDF 阅读器在文件已经打开时只滚动、不画选区高亮（高亮要等页面重新渲染）；
+      // 内部接口在就补画一次，没有就算了。PDF++ 自己会画
+      type Child = {
+        subpathHighlight?: { type: string; page: number; range: unknown } | null;
+        highlightText?: (page: number, range: unknown) => void;
+      };
+      const child = (leaf.view as unknown as { viewer?: { child?: Child } }).viewer?.child;
+      const h = child?.subpathHighlight;
+      if (h?.type === "text" && typeof child?.highlightText === "function") {
+        try {
+          child.highlightText(h.page, h.range);
+        } catch {
+          // 内部接口变了：只滚动到位置
+        }
+      }
+    });
+    return true;
+  }
+
+  /** 抓网页标题；10 秒没回来、出错、不是网页都当没有 */
+  private async fetchPageTitle(url: string): Promise<string | null> {
+    const fetch = (async () => {
+      const res = await requestUrl({ url, method: "GET", throw: false });
+      if (res.status >= 400) {
+        return null;
+      }
+      const type = res.headers["content-type"] ?? res.headers["Content-Type"];
+      if (type && !/html/i.test(type)) {
+        return null;
+      }
+      const bytes = res.arrayBuffer;
+      // 先按 latin1 看一眼开头找 <meta charset>，再用声明的编码解（GBK 的中文网页不少）
+      const head = new TextDecoder("latin1").decode(bytes.slice(0, 4096));
+      let html: string;
+      try {
+        html = new TextDecoder(htmlCharset(type, head)).decode(bytes);
+      } catch {
+        html = new TextDecoder().decode(bytes);
+      }
+      return titleFromHtml(html);
+    })();
+    const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10000));
+    try {
+      return await Promise.race([fetch, timeout]);
+    } catch {
+      return null;
+    }
+  }
+
+  canvasHost(
+    sourcePath: () => string,
+    component: Component,
+    hoverParent?: HoverParent,
+    opts: { mapPreview?: boolean } = {},
+  ): CanvasHost {
+    const content = new ContentRenderer(this.app, component, sourcePath, this.renderers);
+    return {
+      prepareContent: () => content.prepare(),
+      refreshContentContext: () => content.refreshContext(),
+      // 节点里的 ![[另一张脑图]]：显示成只读预览（预览里的节点再嵌脑图就不展开了，只嵌一层；嵌自己也不展开）
+      mapPreview:
+        opts.mapPreview === false
+          ? undefined
+          : (link, el) => {
+              const hash = link.indexOf("#");
+              const path = hash < 0 ? link : link.slice(0, hash);
+              const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath());
+              if (!file || file.path === sourcePath()) {
+                return null;
+              }
+              if (
+                file.extension !== "xmind" &&
+                !(file.extension === "md" && this.isMindMapFile(file.path))
+              ) {
+                return null;
+              }
+              const embed = new MindMapEmbed(
+                this,
+                { app: this.app, containerEl: el, sourcePath: sourcePath() },
+                file,
+                hash < 0 ? "" : link.slice(hash + 1),
+                true,
+              );
+              component.addChild(embed);
+              void embed.loadFile();
+              return { dispose: () => component.removeChild(embed), fit: () => embed.fitView() };
+            },
+      claimKeys: (el, onKey) => {
+        // Obsidian 的热键在 window 捕获阶段就处理了，画布自己的 keydown 来不及拦：
+        // F2 默认是「重命名文件」，在笔记里嵌入的图上按 F2 会跑去改文件名。
+        // 焦点在图里时压一层 Scope 先截下来交给画布，返回 false 让 Obsidian 不再往下处理
+        const scope = new Scope(this.app.scope);
+        scope.register([], "F2", (ev) => {
+          onKey(ev);
+          return false;
+        });
+        // ⌘B / ⌘I 同理：不截的话会交给外面笔记的编辑器去加粗它自己的选区
+        for (const k of ["b", "i"]) {
+          scope.register(["Mod"], k, (ev) => {
+            onKey(ev);
+            return false;
+          });
+        }
+        let pushed = false;
+        const pop = () => {
+          if (!pushed) {
+            return;
+          }
+          this.app.keymap.popScope(scope);
+          pushed = false;
+        };
+        const onIn = () => {
+          if (pushed) {
+            return;
+          }
+          this.app.keymap.pushScope(scope);
+          pushed = true;
+        };
+        const onOut = (ev: FocusEvent) => {
+          if (!el.contains(ev.relatedTarget as Node | null)) {
+            pop();
+          }
+        };
+        el.addEventListener("focusin", onIn);
+        el.addEventListener("focusout", onOut);
+        return () => {
+          el.removeEventListener("focusin", onIn);
+          el.removeEventListener("focusout", onOut);
+          pop();
+        };
+      },
+      createNoteEditor: (parent, o) => {
+        const f = this.app.vault.getAbstractFileByPath(sourcePath());
+        // 选中文字浮出格式栏：备注里一律有，不看「选中文字时显示格式栏」这些设置
+        if (/^\s*\|.*\|\s*$/m.test(o.text)) {
+          this.warnOldTablePlugin();
+        }
+        return createLiveNoteEditor(this.app, parent, {
+          ...o,
+          file: f instanceof TFile ? f : null,
+          extensions: [noteFormatBarExtension({ bar: () => this.noteBarOptions() })],
+        });
+      },
+      notePreviewScope: () => {
+        const scope = new Component();
+        scope.load();
+        let child: Component | null = null;
+        return {
+          render: (el, markdown) => {
+            if (child) {
+              scope.removeChild(child);
+            }
+            child = scope.addChild(new Component());
+            el.empty();
+            void MarkdownRenderer.render(this.app, markdown, el, sourcePath(), child);
+          },
+          dispose: () => scope.unload(),
+        };
+      },
+      renderNote: (el, markdown, target, presentation) =>
+        content.render(el, markdown, target, presentation),
+      renderMath: (tex) => {
+        if (!this.mathReady) {
+          return null;
+        }
+        try {
+          return renderMath(tex, false);
+        } catch {
+          return null;
+        }
+      },
+      afterRender: () => {
+        if (this.mathReady) {
+          void finishRenderMath();
+        }
+      },
+      renderPdfCrop: (link, el, onImage) => {
+        // 截区是 PDF++ 的写法，Obsidian 自己只会显示整页，没装就退回成链接
+        const plugins = (this.app as unknown as { plugins?: { enabledPlugins?: Set<string> } })
+          .plugins;
+        if (!plugins?.enabledPlugins?.has("pdf-plus")) {
+          return false;
+        }
+        let done = false;
+        const settle = (img: HTMLImageElement) => {
+          if (done) {
+            return;
+          }
+          done = true;
+          observer.disconnect();
+          onImage(img);
+        };
+        // PDF++ 先放一个占位、渲染好了才换成 <img>（data URL），等图片真正加载完再交回去量尺寸
+        const observer = new MutationObserver(() => {
+          const img = el.querySelector("img");
+          if (!img) {
+            return;
+          }
+          if (img.complete && img.naturalWidth) {
+            settle(img);
+          } else {
+            img.addEventListener("load", () => settle(img), { once: true });
+          }
+        });
+        observer.observe(el, { childList: true, subtree: true });
+        void MarkdownRenderer.render(this.app, `![[${link}]]`, el, sourcePath(), component);
+        return true;
+      },
+      resolveImage: (link) => {
+        if (/^(https?:|data:|app:|blob:)/.test(link)) {
+          return link;
+        }
+        const file = this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0], sourcePath());
+        return file ? this.app.vault.getResourcePath(file) : null;
+      },
+      showMenu: (entries, ev, onClose) => {
+        const menu = new Menu();
+        if (onClose) {
+          menu.onHide(onClose);
+        }
+        // 二级菜单用的是 Obsidian 自己也在用的 MenuItem.setSubmenu()（不在公开 API 里）；
+        // 没有这个方法时把子项平铺开，功能一样
+        let canSub = false;
+        // 用一个不显示的菜单探一下 MenuItem 有没有 setSubmenu
+        new Menu().addItem((item) => {
+          canSub = typeof (item as unknown as { setSubmenu?: unknown }).setSubmenu === "function";
+        });
+        const fill = (m: Menu, list: MenuEntry[]) => {
+          for (const e of list) {
+            if (e.separator) {
+              m.addSeparator();
+              continue;
+            }
+            m.addItem((item) => {
+              item.setTitle(e.title ?? "");
+              if (e.icon) {
+                item.setIcon(e.icon);
+              }
+              if (e.checked) {
+                item.setChecked(true);
+              }
+              item.setDisabled(!!e.disabled);
+              if (e.submenu) {
+                const sub = (item as unknown as { setSubmenu: () => Menu }).setSubmenu();
+                fixNestedSubmenu(sub);
+                fill(sub, e.submenu);
+              } else {
+                item.onClick(() => e.run?.());
+              }
+            });
+          }
+        };
+        fill(menu, canSub ? entries : flattenMenu(entries));
+        menu.showAtMouseEvent(ev);
+      },
+      openTag: (tag) => {
+        const search = (
+          this.app as unknown as {
+            internalPlugins: {
+              getPluginById(
+                id: string,
+              ): { instance?: { openGlobalSearch?: (q: string) => void } } | null;
+            };
+          }
+        ).internalPlugins.getPluginById("global-search");
+        search?.instance?.openGlobalSearch?.(`tag:${tag}`);
+      },
+      getDraggedFiles: () => {
+        const d = (
+          this.app as unknown as {
+            dragManager?: { draggable?: { type?: string; file?: TFile; files?: TFile[] } | null };
+          }
+        ).dragManager?.draggable;
+        if (!d) {
+          return null;
+        }
+        const files =
+          d.type === "file" && d.file ? [d.file] : d.type === "files" && d.files ? d.files : [];
+        return files
+          .filter((f): f is TFile => f instanceof TFile)
+          .map((f) => ({
+            name: f.name,
+            basename: f.basename,
+            linktext: this.app.metadataCache.fileToLinktext(f, sourcePath()),
+            // 图片、视频、音频拖进来是嵌入（显示在节点上），别的文件是链接
+            isImage: IMAGE_EXTS.has(f.extension.toLowerCase()) || !!mediaKind(f.name),
+          }));
+      },
+      saveBinary: async (name, data) => {
+        const path = await this.app.fileManager.getAvailablePathForAttachment(name, sourcePath());
+        const file = await this.app.vault.createBinary(path, data);
+        return this.app.metadataCache.fileToLinktext(file, sourcePath());
+      },
+      fileBasename: () => {
+        const p = sourcePath();
+        const f = this.app.vault.getAbstractFileByPath(p);
+        return f instanceof TFile ? f.basename : (p.replace(/\.md$/, "").split("/").pop() ?? p);
+      },
+      notice: (m) => new Notice(m),
+      linkTitle: (url) => (this.settings.pasteLinkTitle ? this.fetchPageTitle(url) : null),
+      // 工具栏按钮只有图标：提示别让人等（Obsidian 默认要停一会儿才出）
+      setTooltip: (el, text, placement) => setTooltip(el, text, { placement, delay: 150 }),
+      setIcon: (el, name) => setIcon(el, name),
+      dailyNote: () => dailyNote(this.app),
+      // 节点表格的加密格子：用 gogoga Table 的主密码会话（两边共用主密码、一起锁定）；没装、没开就只能看到 ••••••
+      tableSecrets: () =>
+        (
+          this.app as unknown as {
+            plugins?: { plugins?: Record<string, { secrets?: SecretBox | null } | undefined> };
+          }
+        ).plugins?.plugins?.["gogoga-table"]?.secrets ?? null,
+      confirm: (message, ok) => confirmBox(this.app, message, ok, t("customTheme.cancel")),
+      listTags: () =>
+        Object.keys(
+          (
+            this.app.metadataCache as unknown as { getTags?: () => Record<string, number> }
+          ).getTags?.() ?? {},
+        ).map((x) => x.replace(/^#/, "")),
+      openLink: (href, internal, ev) => {
+        if (!internal) {
+          window.open(href, "_blank");
+          return;
+        }
+        // ⌘ 点新标签页、⌘⌥ 点右侧分屏……照 Obsidian 的习惯；不按修饰键时按设置
+        const mod = Keymap.isModEvent(ev);
+        const sp = sourcePath();
+        if (!mod && this.revealInOpenPdf(href, sp)) {
+          return;
+        }
+        if (!mod && this.settings.linkReuseOpen && this.revealInOpenLeaf(href, sp)) {
+          return;
+        }
+        void (async () => {
+          // 链到还不存在的笔记：按设置「从脑图新建的笔记放在」先建好，再照常打开
+          await this.ensureLinkTarget(href, sp);
+          if (mod === "split" || (!mod && this.settings.linkOpen === LinkOpen.Split)) {
+            await this.openInLinkSplit(href, sp);
+          } else {
+            await this.app.workspace.openLinkText(
+              href,
+              sp,
+              mod || (this.settings.linkOpen === LinkOpen.Tab ? "tab" : false),
+            );
+          }
+        })();
+      },
+      linkContextMenu: (ev, linktext, extra) => {
+        const menu = new Menu();
+        for (const x of extra) {
+          menu.addItem((item) => {
+            item
+              .setSection(x.warning ? "danger" : "action")
+              .setTitle(x.title)
+              .setIcon(x.icon)
+              .onClick(() => x.run());
+            if (x.warning) {
+              item.setWarning(true);
+            }
+          });
+        }
+        // Obsidian 给链接右键用的内部方法：菜单和笔记里一模一样，别的插件加的项也在；没有就只放 extra
+        const ws = this.app.workspace as unknown as {
+          handleLinkContextMenu?: (menu: Menu, linktext: string, sourcePath: string) => boolean;
+        };
+        if (linktext) {
+          ws.handleLinkContextMenu?.(menu, linktext, sourcePath());
+        }
+        menu.showAtMouseEvent(ev);
+      },
+      deleteLinkedFile: async (linktext) => {
+        const file = this.app.metadataCache.getFirstLinkpathDest(linktext, sourcePath());
+        return file ? this.app.fileManager.promptForDeletion(file) : false;
+      },
+      hoverLink: hoverParent
+        ? (event, linktext, targetEl) => {
+            this.app.workspace.trigger("hover-link", {
+              event,
+              source: HOVER_SOURCE,
+              hoverParent,
+              targetEl,
+              linktext,
+              sourcePath: sourcePath(),
+            });
+          }
+        : undefined,
+      listLinkTargets: () =>
+        this.app.vault
+          .getFiles()
+          .sort((a, b) => b.stat.mtime - a.stat.mtime)
+          .map((f) => ({
+            name: f.extension === "md" ? f.basename : f.name,
+            folder: f.parent && f.parent.path !== "/" ? f.parent.path : "",
+            linktext: this.app.metadataCache.fileToLinktext(f, sourcePath(), true),
+            isNote: f.extension === "md",
+          })),
+      pickNote: (suggested) =>
+        new Promise<string | null>((resolve) => {
+          new NotePickerModal(this.app, suggested, (item) => {
+            if (!item) {
+              return resolve(null);
+            }
+            if (item.kind === NoteChoiceKind.File) {
+              return resolve(item.file.basename);
+            }
+            void this.createLinkedNote(item.name, sourcePath()).then((f) =>
+              resolve(f ? f.basename : null),
+            );
+          }).open();
+        }),
+    };
+  }
+
+  /** 从脑图新建的笔记放在哪个文件夹（设置「从脑图新建的笔记放在」）；要建的文件夹建不了就退回 Obsidian 的新文件位置 */
+  private async newNoteFolder(sourcePath: string): Promise<TFolder> {
+    const fallback = this.app.fileManager.getNewFileParent(sourcePath);
+    const mode = this.settings.newNoteFolder;
+    if (mode === NewNoteFolder.Default) {
+      return fallback;
+    }
+    const map = this.app.vault.getAbstractFileByPath(sourcePath);
+    const parent = map instanceof TFile ? map.parent : null;
+    let path = "";
+    if (mode === NewNoteFolder.Map) {
+      path = parent?.path ?? "/";
+    } else if (mode === NewNoteFolder.MapSub) {
+      path = map instanceof TFile ? joinPath(parent?.path ?? "", map.basename) : "";
+    } else {
+      path = normalizePath(this.settings.newNoteFolderPath.trim() || "/");
+    }
+    if (!path) {
+      return fallback;
+    }
+    if (path === "/") {
+      return this.app.vault.getRoot();
+    }
+    const hit = this.app.vault.getAbstractFileByPath(path);
+    if (hit instanceof TFolder) {
+      return hit;
+    }
+    if (hit) {
+      return fallback;
+    }
+    try {
+      return await this.app.vault.createFolder(path);
+    } catch {
+      return fallback;
+    }
+  }
+
+  /**
+   * 点到还不存在的笔记链接：设置选了别的位置时，先在那里建好空笔记，Obsidian 再按名字找到它打开。
+   * 跟随 Obsidian 时不管（交给 Obsidian 照常新建）；链接写了文件夹路径、或者链的不是 Markdown 时也不管
+   */
+  private async ensureLinkTarget(href: string, sourcePath: string): Promise<void> {
+    if (this.settings.newNoteFolder === NewNoteFolder.Default) {
+      return;
+    }
+    const { path } = parseLinktext(href);
+    if (
+      !path ||
+      path.includes("/") ||
+      this.app.metadataCache.getFirstLinkpathDest(path, sourcePath)
+    ) {
+      return;
+    }
+    const ext = /\.([^./]+)$/.exec(path)?.[1];
+    if (ext && ext.toLowerCase() !== "md") {
+      return;
+    }
+    const name = path.replace(/\.md$/i, "");
+    const folder = await this.newNoteFolder(sourcePath);
+    const file = joinPath(folder.path, `${name}.md`);
+    if (this.app.vault.getAbstractFileByPath(file)) {
+      return;
+    }
+    try {
+      await this.app.vault.create(file, "");
+    } catch (e) {
+      new Notice(t("notice.createNoteFailed", { error: (e as Error).message }));
+    }
+  }
+
+  /**
+   * 设置「链接的笔记已经开着时直接跳到那里」：链到的笔记在别的标签页、分屏里开着（脑图优先），就在那里跳到链到的位置，不再开一个。
+   * 同一组标签页里的（切过去就看不到脑图了）焦点跟过去；别的分屏里的，焦点按「分屏打开链接后把焦点放到笔记」走
+   */
+  private revealInOpenLeaf(href: string, sourcePath: string): boolean {
+    const { path, subpath } = parseLinktext(href);
+    if (!path) {
+      return false;
+    }
+    const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+    if (!file) {
+      return false;
+    }
+    const origin = this.app.workspace.getActiveViewOfType(ItemView)?.leaf;
+    // 链到自己这篇（[[本篇#标题]]）：留在原地，照常滚过去
+    if ((origin?.view as { file?: TFile } | undefined)?.file?.path === file.path) {
+      return false;
+    }
+    const open: WorkspaceLeaf[] = [];
+    this.app.workspace.iterateAllLeaves((l) => {
+      if (l !== origin && (l.view as { file?: TFile }).file?.path === file.path) {
+        open.push(l);
+      }
+    });
+    const leaf = open.find((l) => l.view.getViewType() === VIEW_TYPE_MINDMAP) ?? open[0];
+    if (!leaf) {
+      return false;
+    }
+    void this.app.workspace.revealLeaf(leaf);
+    if (subpath) {
+      leaf.view.setEphemeralState({ subpath });
+    }
+    if (origin && leaf.parent !== origin.parent) {
+      this.focusAfterLinkSplit(origin, leaf);
+    } else {
+      this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    }
+    return true;
+  }
+
+  /** 在右侧分屏打开链接以后，焦点放哪：设置打开时给笔记，否则回到脑图（方便接着加节点） */
+  private focusAfterLinkSplit(origin: WorkspaceLeaf | undefined, leaf: WorkspaceLeaf): void {
+    if (this.settings.linkFocusNote) {
+      this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    } else if (origin) {
+      this.app.workspace.setActiveLeaf(origin, { focus: true });
+    }
+  }
+
+  /** 从节点新建笔记：按设置放在对应的文件夹，已存在就直接复用，并在右侧分栏打开 */
+  private async createLinkedNote(name: string, sourcePath: string): Promise<TFile | null> {
+    const folder = await this.newNoteFolder(sourcePath);
+    const path = joinPath(folder.path, `${name}.md`);
+    let file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) {
+      try {
+        file = await this.app.vault.create(path, "");
+      } catch (e) {
+        new Notice(t("notice.createNoteFailed", { error: (e as Error).message }));
+        return null;
+      }
+    }
+    if (!(file instanceof TFile)) {
+      return null;
+    }
+    const origin = this.app.workspace.getActiveViewOfType(ItemView)?.leaf;
+    const leaf = this.linkSplit(origin);
+    await leaf.openFile(file, { active: false });
+    // 新笔记在右侧打开；焦点默认留在脑图上，方便继续加节点
+    this.focusAfterLinkSplit(origin, leaf);
+    return file;
+  }
+
+  /** 上次从脑图打开链接用的右侧分屏：还开着就接着用，免得每点一个链接多分一屏 */
+  private linkLeaf: WorkspaceLeaf | null = null;
+
+  private linkSplit(origin?: WorkspaceLeaf): WorkspaceLeaf {
+    let alive = false;
+    const prev = this.linkLeaf;
+    if (prev && prev !== origin) {
+      this.app.workspace.iterateAllLeaves((l) => (alive ||= l === prev));
+    }
+    if (alive && prev) {
+      return prev;
+    }
+    const leaf = this.app.workspace.getLeaf("split", "vertical");
+    this.linkLeaf = leaf;
+    return leaf;
+  }
+
+  /** 在右侧分屏里打开链接，焦点留在脑图上 */
+  private async openInLinkSplit(href: string, sourcePath: string): Promise<void> {
+    const origin = this.app.workspace.getActiveViewOfType(ItemView)?.leaf;
+    const { path, subpath } = parseLinktext(href);
+    const file = this.app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+    // 还没建的笔记：交给 Obsidian 照常处理（它会新建），在新分屏里打开
+    if (!file) {
+      await this.app.workspace.openLinkText(href, sourcePath, "split");
+      return;
+    }
+    const leaf = this.linkSplit(origin);
+    await leaf.openFile(file, { active: false, eState: subpath ? { subpath } : undefined });
+    this.focusAfterLinkSplit(origin, leaf);
+  }
+}
+
+interface BlockTarget {
+  sourcePath: string;
+  hint: { lineStart: number; lineEnd: number } | null;
+  card: {
+    canvas: { requestSave(): void };
+    node: { text: string; setText(text: string): void };
+  } | null;
+  view: MarkdownView | null;
+}
+
+interface BlockState {
+  view: { tx: number; ty: number; k: number } | null;
+  /** 记下的视口是自动适应出来的（没手动拖过、缩放过） */
+  viewAuto: boolean;
+  /** 下一次重画是编辑写回引起的：接着用记下的视口 */
+  keepView: boolean;
+  selected: string | null;
+  editable: boolean;
+  /** 重新渲染前画布有焦点：新画布接着拿焦点，键盘操作不断 */
+  focused: boolean;
+  history: History;
+}
+
+function joinPath(folder: string, name: string): string {
+  return folder && folder !== "/" ? `${folder}/${name}` : name;
+}
+
+/**
+ * Obsidian（1.15.1）的二级菜单里再套子菜单时，开着一个三级菜单就切不到另一个：Menu.openSubmenu 里
+ * `parentMenu.selected !== this.parentMenu.items.indexOf(e)` 拿二级菜单的项去父菜单里找下标，永远是 -1，
+ * 直接 return —— 旧的不关、新的不开，看着像卡住（「更多」里的拆成子节点、分支结构、文字颜色之间来回移）。
+ * 第一层菜单没有 parentMenu，不受影响。这里给我们建的二级菜单换掉打开子菜单的两个方法：要开的不是现在这个就先关掉，
+ * 再交给原来的逻辑；延迟和原来一样 250ms。都是内部方法，拿不到就不动
+ */
+function fixNestedSubmenu(menu: Menu): void {
+  type Item = { submenu?: Menu; disabled?: boolean };
+  type Soon = ((item: Item) => void) & { cancel: () => void };
+  const m = menu as unknown as {
+    openSubmenu?: (item: Item) => void;
+    openSubmenuSoon?: Soon;
+    closeSubmenu?: () => void;
+    currentSubmenu?: Menu | null;
+  };
+  const open = m.openSubmenu;
+  const close = m.closeSubmenu;
+  if (
+    typeof open !== "function" ||
+    typeof close !== "function" ||
+    typeof m.openSubmenuSoon?.cancel !== "function"
+  ) {
+    return;
+  }
+  const fixed = (item: Item) => {
+    if (m.currentSubmenu && item.submenu && m.currentSubmenu !== item.submenu && !item.disabled) {
+      close.call(menu);
+    }
+    open.call(menu, item);
+  };
+  let timer = 0;
+  const soon = ((item: Item) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => fixed(item), 250);
+  }) as Soon;
+  soon.cancel = () => window.clearTimeout(timer);
+  m.openSubmenu = fixed;
+  m.openSubmenuSoon = soon;
 }

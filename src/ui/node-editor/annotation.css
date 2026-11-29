@@ -1,0 +1,17 @@
+/* Explicit annotations remain visible and take part in the node's normal size measurement. */
+.mm-annotation-text {
+  margin-top: 6px;
+  padding-left: 8px;
+  border-left: 2px solid currentColor;
+  font-size: 0.8em;
+  font-weight: var(--font-normal);
+  line-height: 1.5;
+  opacity: 0.75;
+  text-align: left;
+}
+
+/* Annotation alignment is independent of centered root labels and host editor themes. */
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-content,
+:is(.gg-mm-root, .mm-outline) .mm-annotation-text .cm-line {
+  text-align: left;
+}

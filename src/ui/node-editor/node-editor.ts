@@ -1,134 +1,75 @@
-/**
- * 节点原文编辑组件：骨架、内联样式、缩放后的尺寸、输入与焦点。
- * 调用方提供屏幕矩形/内容样式及回调；组件不读取节点、引擎、视图或文件。
- * 编辑期只更新 DOM，任何写回均由提交回调承接。
- */
-import { EventBinder } from '@/src/core/event-binder';
-import { resolveInlineEditKey } from '@/src/domain/node-edit-key';
-import { EDITOR_STYLES } from './node-editor.styles';
-import { TextareaInput } from './textarea-input';
-import type { EditorInputBehavior, EditorInputSurface } from '@/src/core/editor-input';
+import { InlineEditor, type InlineEditorOptions } from "./inline-editor";
 
-interface NodeEditorOptions {
-	value: string;
-	label: string;
-	onInput: () => void;
-	onCommit: () => void;
-	sourcePath?: () => string;
-}
+/** 节点编辑区同时拥有标题与显式批注；两份草稿由画布一次提交，不独立写文件。 */
+export class NodeEditor extends InlineEditor {
+  private annotationEditor: InlineEditor | null = null;
+  private annotationHost: HTMLElement | null = null;
+  private annotationPreview: HTMLElement | null;
 
-export interface NodeEditorLayout {
-	rect: Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
-	scale: number;
-	computed?: CSSStyleDeclaration;
-	/** 内容盒未缩放的显式宽度；空字符串表示随原文测量。 */
-	fixedWidth: string;
-	appearance: Pick<CSSStyleDeclaration, 'background' | 'color' | 'borderRadius' | 'boxShadow'>;
-}
+  constructor(
+    host: HTMLElement,
+    private options: InlineEditorOptions,
+    readonly initialAnnotation: string,
+  ) {
+    // 标题与批注共用标签容器；先取出批注，避免基础编辑器清空容器时一并移除。
+    const preview = host.querySelector<HTMLElement>(".mm-annotation-text");
+    super(host, options);
+    this.annotationPreview = preview;
+    if (preview) {
+      host.append(preview);
+    }
+  }
 
-export class NodeEditor {
-	readonly element: HTMLTextAreaElement;
-	readonly input: EditorInputSurface;
-	private readonly events = new EventBinder();
-	private readonly behaviors = new Set<EditorInputBehavior>();
-	private measureContext: CanvasRenderingContext2D | null;
-	private disposed = false;
+  /** 标题 API 保持原义；格式操作使用当前真正获得焦点的编辑器。 */
+  get activeEditor(): InlineEditor {
+    return this.annotationEditor?.view.hasFocus ? this.annotationEditor : this;
+  }
 
-	constructor(private readonly doc: Document, options: NodeEditorOptions) {
-		const el = doc.body.createEl('textarea', {
-			cls: 'mindmap-node-inline-editor',
-			attr: { spellcheck: 'false', 'aria-label': options.label },
-		});
-		this.element = el;
-		this.input = new TextareaInput(el, options.sourcePath);
-		Object.assign(el.style, EDITOR_STYLES);
-		el.value = options.value;
-		// 所属窗口的公开 Elements API；Canvas 仅测量，不挂进 DOM。
-		const domWindow = doc.win as (Window & { createEl?: typeof createEl }) | undefined;
-		this.measureContext = domWindow?.createEl?.('canvas').getContext('2d') ?? null;
-		this.events.onDom(el, 'input', options.onInput);
-		this.events.onDom(el, 'keydown', (event) => {
-			event.stopPropagation();
-			if (event.isComposing || event.key === 'Process') return;
-			if (Array.from(this.behaviors).some(behavior => behavior.onKeyDown?.(event))) return;
-			const action = resolveInlineEditKey(event);
-			if (action !== 'commit') return;
-			event.preventDefault();
-			options.onCommit();
-		});
-		for (const type of ['keyup', 'mousedown', 'click'] as const) {
-			this.events.onDom(el, type, (event) => event.stopPropagation());
-		}
-		// capture 先于画布拖拽/右键处理；编辑器内部按下保持编辑。
-		this.events.onDom(doc, 'mousedown', (event) => {
-			const target = event.target as Node | null;
-			if (target && (el.contains(target) || Array.from(this.behaviors).some(behavior => behavior.contains?.(target)))) return;
-			options.onCommit();
-		}, true);
-	}
+  get hasAnnotation(): boolean {
+    return this.annotationEditor !== null;
+  }
 
-	get value(): string { return this.input.text; }
+  /** undefined 表示尚未进入批注；空串表示用户明确清空批注。 */
+  get annotationDraft(): string | undefined {
+    return this.annotationEditor?.savedText;
+  }
 
-	useInputBehavior(behavior: EditorInputBehavior): void {
-		if (this.disposed) { behavior.dispose(); return; }
-		this.behaviors.add(behavior);
-	}
+  /** 标题 Enter 后在标题下面打开批注；再回到标题时可复用同一份批注草稿。 */
+  enterAnnotation(): void {
+    if (this.annotationEditor) {
+      this.annotationEditor.view.focus();
+      return;
+    }
+    this.annotationPreview?.remove();
+    this.annotationPreview = null;
+    const note = this.host.createDiv({ cls: "mm-annotation-text is-editing" });
+    this.annotationHost = note;
+    this.annotationEditor = new InlineEditor(note, {
+      text: this.initialAnnotation,
+      selectAll: false,
+      multiline: true,
+      hideSyntax: this.options.hideSyntax,
+      linkTitle: this.options.linkTitle,
+      onKey: this.options.onKey,
+      onChange: this.options.onChange,
+      onSelect: this.options.onSelect,
+      onBlur: () => {
+        // 回到标题继续改字不提交，离开整个节点编辑区才提交两份草稿。
+        if (!this.view.hasFocus) {
+          this.options.onBlur?.();
+        }
+      },
+    });
+    this.options.onChange?.();
+  }
 
-	focusAtEnd(): void {
-		if (this.disposed) return;
-		this.input.focusAtEnd();
-	}
-
-	/** 沿用原内容盒起点与字号，不取整；原文增长到 maxWidth 后换行增高。 */
-	updateLayout({ rect, scale, computed, fixedWidth, appearance }: NodeEditorLayout): void {
-		if (this.disposed) return;
-		const el = this.element;
-		Object.assign(el.style, appearance);
-		if (computed) {
-			const pixels = (value: string): string => `${(Number.parseFloat(value) || 0) * scale}px`;
-			Object.assign(el.style, {
-				fontFamily: computed.fontFamily,
-				fontSize: pixels(computed.fontSize),
-				fontWeight: computed.fontWeight,
-				fontStyle: computed.fontStyle,
-				letterSpacing: computed.letterSpacing === 'normal' ? 'normal' : pixels(computed.letterSpacing),
-				lineHeight: computed.lineHeight === 'normal' ? 'normal' : pixels(computed.lineHeight),
-				paddingTop: pixels(computed.paddingTop),
-				paddingRight: pixels(computed.paddingRight),
-				paddingBottom: pixels(computed.paddingBottom),
-				paddingLeft: pixels(computed.paddingLeft),
-			});
-		}
-		el.style.left = `${rect.left}px`;
-		el.style.top = `${rect.top}px`;
-		let width = rect.width;
-		const context = this.measureContext;
-		if (computed && context) {
-			context.font = `${computed.fontStyle} ${computed.fontWeight} ${el.style.fontSize} ${computed.fontFamily}`;
-			context.letterSpacing = el.style.letterSpacing;
-			let textWidth = 0;
-			for (const line of el.value.split('\n')) textWidth = Math.max(textWidth, context.measureText(line).width);
-			const padding = Number.parseFloat(el.style.paddingLeft) + Number.parseFloat(el.style.paddingRight);
-			const maxWidth = Number.parseFloat(computed.maxWidth) * scale;
-			const naturalWidth = textWidth + padding + 2 * scale;
-			const explicitWidth = Number.parseFloat(fixedWidth) * scale;
-			width = explicitWidth > 0 ? explicitWidth : Math.max(rect.width, Math.min(naturalWidth, maxWidth || naturalWidth));
-		}
-		el.style.width = `${width}px`;
-		Object.assign(el.style, { height: '0' });
-		el.style.height = `${Math.max(rect.height, el.scrollHeight ? el.scrollHeight + 1 : 0)}px`;
-		el.scrollTop = 0;
-	}
-
-	/** 解绑所有局部监听并释放测量上下文；焦点归还所属文档 body。 */
-	dispose(): void {
-		if (this.disposed) return;
-		this.disposed = true;
-		for (const behavior of this.behaviors) behavior.dispose();
-		this.behaviors.clear();
-		this.events.destroy();
-		this.measureContext = null;
-		this.element.remove();
-		this.doc.body.focus();
-	}
+  override destroy(): void {
+    this.annotationPreview?.remove();
+    this.annotationPreview = null;
+    this.annotationEditor?.destroy();
+    this.annotationEditor = null;
+    this.annotationHost?.remove();
+    this.annotationHost = null;
+    super.destroy();
+  }
 }

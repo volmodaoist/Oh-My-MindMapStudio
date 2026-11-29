@@ -1,0 +1,1304 @@
+/**
+ * 表格上的各种改动。每个函数都返回一张新表，不改传进来的那张（撤销就是存旧表）。
+ * 增删、移动行列时，注释里按坐标记的东西（底色）和按列记的东西（列宽）跟着挪。
+ */
+
+import { type Align, type Calc, type CellColor, type ColType, cellFromSource, cellRef, parseRange, parseRef, rangeRef, type Rect, type Table, type TableDensity, type TableMeta, type TableStyle, type VAlign } from "./table";
+import { fillSeries } from "./fill";
+import { formatNumber, joinTags, type NumFmt, readDate, reformatDate, reformatNumber, splitTags, type Ymd } from "./coltype";
+import { evalFormula, type FxEmpty, type FxError, type FxNode, formatFx, formulaRefs, fxEmptyOf, fxErrorOf, nameOk, parseFormula, renameInFormula } from "./formula";
+
+export function cloneTable(t: Table): Table {
+  return {
+    cells: t.cells.map((r) => r.slice()),
+    align: t.align.slice(),
+    meta: cloneMeta(t.meta),
+    style: { ...t.style },
+  };
+}
+
+function cloneMeta(m: TableMeta): TableMeta {
+  const out: TableMeta = { ...m };
+  if (m.w) out.w = m.w.slice();
+  if (m.bg) out.bg = { ...m.bg };
+  if (m.fg) out.fg = { ...m.fg };
+  if (m.fz) out.fz = { ...m.fz };
+  if (m.calc) out.calc = m.calc.slice();
+  if (m.fx) out.fx = m.fx.slice();
+  if (m.fxd) out.fxd = m.fxd.slice();
+  if (m.opts) out.opts = m.opts.map((o) => (o ? { ...o } : null));
+  if (m.ty) out.ty = m.ty.map((x) => (x ? { ...x } : null));
+  if (m.merge) out.merge = m.merge.slice();
+  return out;
+}
+
+export const rowCount = (t: Table) => t.cells.length;
+
+/** 表头最多几行 */
+export const MAX_HEAD_ROWS = 3;
+
+/** 表头占几行（注释里的 head，没写是 1）；至少留一行数据 */
+export function headRows(t: Table): number {
+  const h = t.meta.head;
+  return typeof h === "number" && h > 1 ? Math.max(1, Math.min(h, MAX_HEAD_ROWS, t.cells.length - 1)) : 1;
+}
+
+/** 表头设成 h 行：要有足够的数据行，也不能有合并区域横跨表头和正文的分界线 */
+export function canSetHead(t: Table, h: number): boolean {
+  if (h < 1 || h > MAX_HEAD_ROWS || t.cells.length - h < 1) return false;
+  return !merges(t).some((m) => m.r1 < h && m.r2 >= h);
+}
+
+function withHead(n: Table, h: number): void {
+  if (h > 1) n.meta.head = h;
+  else delete n.meta.head;
+}
+export const colCount = (t: Table) => t.align.length;
+
+/** 按坐标记的设置换位置：map 返回新的 (行, 列)，null 表示这格没了 */
+function remapCells(meta: TableMeta, map: (r: number, c: number) => [number, number] | null): void {
+  // 底色、文字颜色、文字大小都按格子坐标记，一起挪
+  for (const key of ["bg", "fg", "fz"] as const) {
+    const src = meta[key] as Record<string, unknown> | undefined;
+    if (!src) continue;
+    const next: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(src)) {
+      const p = parseRef(k);
+      const to = p && map(p.r, p.c);
+      if (to) next[cellRef(to[0], to[1])] = v;
+    }
+    (meta as Record<string, unknown>)[key] = next;
+  }
+}
+
+/**
+ * 合并区域跟着行列变：fr / fc 给出旧行号 / 列号的新位置（null 是删掉了）。
+ * grow：插入行列时，插在合并区域中间的新行列算进去（区域变大）；挪动时要求还连在一起，断开了就取消这个合并
+ */
+function remapMerges(meta: TableMeta, fr: (r: number) => number | null, fc: (c: number) => number | null, grow: boolean): void {
+  if (!meta.merge) return;
+  const out: string[] = [];
+  const span = (a: number, b: number, f: (i: number) => number | null): [number, number] | null => {
+    const v: number[] = [];
+    for (let i = a; i <= b; i++) {
+      const x = f(i);
+      if (x !== null) v.push(x);
+    }
+    if (!v.length) return null;
+    const lo = Math.min(...v);
+    const hi = Math.max(...v);
+    if (!grow && hi - lo + 1 !== v.length) return null;
+    return [lo, hi];
+  };
+  for (const m of meta.merge) {
+    const r = parseRange(m);
+    if (!r) continue;
+    const rows = span(r.r1, r.r2, fr);
+    const cols = span(r.c1, r.c2, fc);
+    if (!rows || !cols || (rows[0] === rows[1] && cols[0] === cols[1])) continue;
+    out.push(rangeRef({ r1: rows[0], r2: rows[1], c1: cols[0], c2: cols[1] }));
+  }
+  meta.merge = out;
+}
+
+/** 按列记的设置（列宽、合计方式、状态选项）：插、删、挪列时一起改 */
+const COL_KEYS = ["w", "calc", "opts", "va", "fx", "fxd", "ty"] as const;
+function spliceCols(meta: TableMeta, n: number, op: (a: unknown[]) => void): void {
+  for (const key of COL_KEYS) {
+    const src = meta[key] as unknown[] | undefined;
+    if (!src) continue;
+    const a = src.slice(0, n);
+    while (a.length < n) a.push(null);
+    op(a);
+    (meta as Record<string, unknown>)[key] = a;
+  }
+}
+
+/** 列宽数组补到 n 列，方便按列号增删 */
+function widths(meta: TableMeta, n: number): (number | null)[] {
+  const w = (meta.w ?? []).slice(0, n);
+  while (w.length < n) w.push(null);
+  return w;
+}
+
+export function setCell(t: Table, r: number, c: number, text: string): Table {
+  if (t.cells[r]?.[c] === undefined || t.cells[r][c] === text) return t;
+  const n = cloneTable(t);
+  n.cells[r][c] = text;
+  return n;
+}
+
+/** 在第 at 行前面插入一行（at = 行数时加在最后）。表头（第 0 行）前面不能插 */
+export function insertRow(t: Table, at: number): Table {
+  let i = Math.max(1, Math.min(at, rowCount(t)));
+  // 合计行一直在最后：往最后加的行加在它前面
+  if (hasTotal(t) && i === rowCount(t)) i = rowCount(t) - 1;
+  const n = cloneTable(t);
+  const h = headRows(t);
+  n.cells.splice(i, 0, Array.from({ length: colCount(t) }, () => ""));
+  remapCells(n.meta, (r, c) => [r >= i ? r + 1 : r, c]);
+  remapMerges(n.meta, (r) => (r >= i ? r + 1 : r), (c) => c, true);
+  // 插在表头区里：表头跟着多一行
+  if (i < h) withHead(n, h + 1);
+  return n;
+}
+
+/** 删第 r 行；第一行表头和最后一行数据删不掉（至少留一行数据）。删的是表头区的行，表头跟着少一行 */
+export function deleteRow(t: Table, r: number): Table {
+  const h = headRows(t);
+  if (r === 0 && h === 1) return deleteFirstHeadRow(t);
+  if (r < 0 || r >= rowCount(t) || (r >= h && rowCount(t) - h <= 1)) return t;
+  const n = cloneTable(t);
+  if (r < h) withHead(n, h - 1);
+  if (hasTotal(t) && r === rowCount(t) - 1) delete n.meta.calc;
+  n.cells.splice(r, 1);
+  remapCells(n.meta, (rr, c) => (rr === r ? null : [rr > r ? rr - 1 : rr, c]));
+  remapMerges(n.meta, (rr) => (rr === r ? null : rr > r ? rr - 1 : rr), (c) => c, false);
+  return n;
+}
+
+/**
+ * 删掉唯一的表头行（gogoga-table#17：从别处复制来的表第一行常是空的）：下一行变成表头。
+ * 和删正文的行一样，正文至少留一行（不算合计行）：正文不到两行时不删；
+ * 顶上来以后会横跨表头和正文的合并拆开（字留在各格里）
+ */
+function deleteFirstHeadRow(t: Table): Table {
+  const body = rowCount(t) - 1 - (hasTotal(t) ? 1 : 0);
+  if (body < 2) return t;
+  const n = cloneTable(t);
+  n.cells.splice(0, 1);
+  remapCells(n.meta, (rr, c) => (rr === 0 ? null : [rr - 1, c]));
+  remapMerges(n.meta, (rr) => (rr === 0 ? null : rr - 1), (c) => c, false);
+  if (n.meta.merge) {
+    n.meta.merge = n.meta.merge.filter((m) => {
+      const q = parseRange(m);
+      return !q || !(q.r1 < 1 && q.r2 >= 1);
+    });
+    if (!n.meta.merge.length) delete n.meta.merge;
+  }
+  return n;
+}
+
+export function insertCol(t: Table, at: number): Table {
+  const i = Math.max(0, Math.min(at, colCount(t)));
+  const n = cloneTable(t);
+  for (const row of n.cells) row.splice(i, 0, "");
+  n.align.splice(i, 0, null);
+  spliceCols(n.meta, colCount(t), (a) => a.splice(i, 0, null));
+  remapCells(n.meta, (r, c) => [r, c >= i ? c + 1 : c]);
+  remapMerges(n.meta, (r) => r, (c) => (c >= i ? c + 1 : c), true);
+  return n;
+}
+
+/** 删第 c 列；只剩一列时不删 */
+export function deleteCol(t: Table, c: number): Table {
+  if (c < 0 || c >= colCount(t) || colCount(t) <= 1) return t;
+  const n = cloneTable(t);
+  for (const row of n.cells) row.splice(c, 1);
+  n.align.splice(c, 1);
+  spliceCols(n.meta, colCount(t), (a) => a.splice(c, 1));
+  remapCells(n.meta, (r, cc) => (cc === c ? null : [r, cc > c ? cc - 1 : cc]));
+  remapMerges(n.meta, (r) => r, (cc) => (cc === c ? null : cc > c ? cc - 1 : cc), false);
+  return n;
+}
+
+/** 把第 from 行挪到第 to 的位置（都是数据行，表头不动） */
+export function moveRow(t: Table, from: number, to: number): Table {
+  const last = rowCount(t) - 1 - (hasTotal(t) ? 1 : 0);
+  const h = headRows(t);
+  if (from < h || from > last) return t;
+  const dest = Math.max(h, Math.min(to, last));
+  if (dest === from) return t;
+  const n = cloneTable(t);
+  const [row] = n.cells.splice(from, 1);
+  n.cells.splice(dest, 0, row);
+  remapCells(n.meta, (r, c) => [movedIndex(r, from, dest), c]);
+  remapMerges(n.meta, (r) => movedIndex(r, from, dest), (c) => c, false);
+  return n;
+}
+
+export function moveCol(t: Table, from: number, to: number): Table {
+  const last = colCount(t) - 1;
+  if (from < 0 || from > last) return t;
+  const dest = Math.max(0, Math.min(to, last));
+  if (dest === from) return t;
+  const n = cloneTable(t);
+  for (const row of n.cells) row.splice(dest, 0, ...row.splice(from, 1));
+  n.align.splice(dest, 0, ...n.align.splice(from, 1));
+  spliceCols(n.meta, colCount(t), (a) => a.splice(dest, 0, ...a.splice(from, 1)));
+  remapCells(n.meta, (r, c) => [r, movedIndex(c, from, dest)]);
+  remapMerges(n.meta, (r) => r, (c) => movedIndex(c, from, dest), false);
+  return n;
+}
+
+/** 一项从 from 挪到 to 之后，原来在 i 的那一项现在在哪 */
+function movedIndex(i: number, from: number, to: number): number {
+  if (i === from) return to;
+  if (from < to && i > from && i <= to) return i - 1;
+  if (from > to && i >= to && i < from) return i + 1;
+  return i;
+}
+
+export function setAlign(t: Table, c: number, a: Align): Table {
+  if (c < 0 || c >= colCount(t) || t.align[c] === a) return t;
+  const n = cloneTable(t);
+  n.align[c] = a;
+  return n;
+}
+
+/** 第 c 列的垂直对齐；null 是顶端 */
+export function vAlignOf(t: Table, c: number): VAlign | null {
+  return t.meta.va?.[c] ?? null;
+}
+
+/** 设一列的垂直对齐（null 是顶端） */
+export function setVAlign(t: Table, c: number, v: VAlign | null): Table {
+  if (c < 0 || c >= colCount(t) || vAlignOf(t, c) === v) return t;
+  const n = cloneTable(t);
+  const va = (n.meta.va ?? []).slice(0, colCount(t));
+  while (va.length < colCount(t)) va.push(null);
+  va[c] = v;
+  if (va.some(Boolean)) n.meta.va = va;
+  else delete n.meta.va;
+  return n;
+}
+
+/** 整表垂直对齐 */
+export function vAlignAll(t: Table, v: VAlign | null): Table {
+  let n = t;
+  for (let c = 0; c < colCount(t); c++) n = setVAlign(n, c, v);
+  return n;
+}
+
+/** 列宽：null 是自动 */
+export function setWidth(t: Table, c: number, w: number | null): Table {
+  if (c < 0 || c >= colCount(t)) return t;
+  const n = cloneTable(t);
+  const ws = widths(n.meta, colCount(t));
+  ws[c] = w == null ? null : Math.max(40, Math.min(2000, Math.round(w)));
+  n.meta.w = ws;
+  return n;
+}
+
+/** 给一片格子设底色，color 为 null 是去掉 */
+export function setBg(t: Table, cells: readonly { r: number; c: number }[], color: CellColor | null): Table {
+  const n = cloneTable(t);
+  const bg = { ...(n.meta.bg ?? {}) };
+  for (const { r, c } of cells) {
+    if (r < 0 || r >= rowCount(t) || c < 0 || c >= colCount(t)) continue;
+    const k = cellRef(r, c);
+    if (color) bg[k] = color;
+    else delete bg[k];
+  }
+  n.meta.bg = bg;
+  return n;
+}
+
+/** 给一片格子设文字颜色，color 为 null 是去掉 */
+export function setFg(t: Table, cells: readonly { r: number; c: number }[], color: CellColor | null): Table {
+  const n = cloneTable(t);
+  const fg = { ...(n.meta.fg ?? {}) };
+  for (const { r, c } of cells) {
+    if (r < 0 || r >= rowCount(t) || c < 0 || c >= colCount(t)) continue;
+    const k = cellRef(r, c);
+    if (color) fg[k] = color;
+    else delete fg[k];
+  }
+  n.meta.fg = fg;
+  return n;
+}
+
+/** 设格子的文字大小倍数（null 或 1 是正常） */
+export function setFontSize(t: Table, cells: readonly { r: number; c: number }[], size: number | null): Table {
+  const n = cloneTable(t);
+  const fz = { ...(n.meta.fz ?? {}) };
+  for (const p of cells) {
+    const k = cellRef(p.r, p.c);
+    if (size && size !== 1) fz[k] = size;
+    else delete fz[k];
+  }
+  if (Object.keys(fz).length) n.meta.fz = fz;
+  else delete n.meta.fz;
+  return n;
+}
+
+export function fontSizeOf(t: Table, r: number, c: number): number | null {
+  return t.meta.fz?.[cellRef(r, c)] ?? null;
+}
+
+/** 整表文字大小倍数（null 或 1 是正常） */
+export function setTableFontSize(t: Table, size: number | null): Table {
+  if ((t.meta.fs ?? null) === (size === 1 ? null : size)) return t;
+  const n = cloneTable(t);
+  if (size && size !== 1) n.meta.fs = size;
+  else delete n.meta.fs;
+  return n;
+}
+
+export function fgOf(t: Table, r: number, c: number): CellColor | null {
+  return t.meta.fg?.[cellRef(r, c)] ?? null;
+}
+
+/** 这张表要不要左右滑动（拖列宽时拉得比正文宽了）：要的话「列宽按比例缩放」不缩它 */
+export function setWide(t: Table, wide: boolean): Table {
+  if (!!t.meta.wide === wide) return t;
+  const n = cloneTable(t);
+  if (wide) n.meta.wide = 1;
+  else delete n.meta.wide;
+  return n;
+}
+
+/** 一次设好所有列宽（平均分布、撑满页面） */
+export function setWidths(t: Table, ws: readonly number[]): Table {
+  const n = cloneTable(t);
+  n.meta.w = Array.from({ length: colCount(t) }, (_, c) => (ws[c] ? Math.max(40, Math.min(2000, Math.round(ws[c]))) : null));
+  return n;
+}
+
+export function bgOf(t: Table, r: number, c: number): CellColor | null {
+  return t.meta.bg?.[cellRef(r, c)] ?? null;
+}
+
+export function widthOf(t: Table, c: number): number | null {
+  return t.meta.w?.[c] ?? null;
+}
+
+// ---------- 合并 ----------
+
+/** 解析好的合并区按 meta.merge 数组缓存：画表时每格都要问一次（2 万格就是 2 万次），每次都重新解析字符串太慢 */
+const mergeCache = new WeakMap<string[], { sig: string; rows: number; cols: number; rects: Rect[] }>();
+
+export function merges(t: Table): Rect[] {
+  const list = t.meta.merge;
+  if (!list || list.length === 0) return [];
+  const rows = rowCount(t);
+  const cols = colCount(t);
+  const sig = list.join(",");
+  const hit = mergeCache.get(list);
+  if (hit && hit.sig === sig && hit.rows === rows && hit.cols === cols) return hit.rects.slice();
+  const rects = list.map(parseRange).filter((r): r is Rect => r !== null && r.r2 < rows && r.c2 < cols);
+  mergeCache.set(list, { sig, rows, cols, rects });
+  return rects.slice();
+}
+
+/** (r, c) 所在的合并区域 */
+export function mergeAt(t: Table, r: number, c: number): Rect | null {
+  return merges(t).find((m) => r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2) ?? null;
+}
+
+const overlaps = (a: Rect, b: Rect) => a.r1 <= b.r2 && b.r1 <= a.r2 && a.c1 <= b.c2 && b.c1 <= a.c2;
+
+/**
+ * 合并一片格子：碰到的已有合并区域整块并进来（区域跟着扩大）。各格的内容都不动：合并后显示左上角那格，
+ * 其余格子的内容原样留在文件里（被盖住、不显示），取消合并就原样回来；没装插件看到的还是原来的表格。只有一格时不动
+ */
+export function mergeCells(t: Table, rect: Rect): Table {
+  let r = { ...rect };
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const m of merges(t)) {
+      if (overlaps(m, r) && (m.r1 < r.r1 || m.c1 < r.c1 || m.r2 > r.r2 || m.c2 > r.c2)) {
+        r = { r1: Math.min(r.r1, m.r1), c1: Math.min(r.c1, m.c1), r2: Math.max(r.r2, m.r2), c2: Math.max(r.c2, m.c2) };
+        grew = true;
+      }
+    }
+  }
+  r = { r1: Math.max(0, r.r1), c1: Math.max(0, r.c1), r2: Math.min(rowCount(t) - 1, r.r2), c2: Math.min(colCount(t) - 1, r.c2) };
+  if (r.r1 === r.r2 && r.c1 === r.c2) return t;
+  // 不跨表头和正文的分界线（表头吸顶时会被拆开）
+  if (crossesHead(t, r)) return t;
+  const n = cloneTable(t);
+  n.meta.merge = [...merges(t).filter((m) => !overlaps(m, r)).map(rangeRef), rangeRef(r)];
+  return n;
+}
+
+/** 这片格子横跨表头和正文 */
+export function crossesHead(t: Table, r: Rect): boolean {
+  const h = headRows(t);
+  return r.r1 < h && r.r2 >= h;
+}
+
+/** (r, c) 是不是被合并盖住的格子（在合并区域里、但不是左上角） */
+export function isCovered(t: Table, r: number, c: number): boolean {
+  const m = mergeAt(t, r, c);
+  return !!m && (m.r1 !== r || m.c1 !== c);
+}
+
+/** 取消 (r, c) 所在的合并：被盖住的格子重新显示出原来的内容 */
+export function unmergeAt(t: Table, r: number, c: number): Table {
+  const m = mergeAt(t, r, c);
+  if (!m) return t;
+  const n = cloneTable(t);
+  n.meta.merge = merges(t)
+    .filter((x) => x !== m && rangeRef(x) !== rangeRef(m))
+    .map(rangeRef);
+  return n;
+}
+
+// ---------- 批量 ----------
+
+/** 清空一片格子的内容 */
+export function clearCells(t: Table, cells: readonly { r: number; c: number }[]): Table {
+  if (!cells.some(({ r, c }) => t.cells[r]?.[c])) return t;
+  const n = cloneTable(t);
+  for (const { r, c } of cells) if (n.cells[r]?.[c] !== undefined) n.cells[r][c] = "";
+  return n;
+}
+
+/** 从 (r, c) 开始贴一片格子（复制来的表格）；超出范围就在后面加行加列 */
+export function pasteGrid(t: Table, r: number, c: number, grid: readonly (readonly string[])[]): Table {
+  if (!grid.length) return t;
+  let n = cloneTable(t);
+  const width = Math.max(...grid.map((row) => row.length));
+  // 有合计行时贴到它上面为止：不够就在它前面加行
+  const total = () => (hasTotal(n) && r < rowCount(n) - 1 ? 1 : 0);
+  while (rowCount(n) - total() < r + grid.length) n = insertRow(n, rowCount(n));
+  while (colCount(n) < c + width) n = insertCol(n, colCount(n));
+  grid.forEach((row, i) => row.forEach((v, j) => (n.cells[r + i][c + j] = v)));
+  return followRenames(t, n);
+}
+
+// ---------- 下拉填充 ----------
+
+export type FillDir = "down" | "up" | "right" | "left";
+
+/**
+ * 把选区 src 往 dir 方向填 count 格：每一列（上下填）或每一行（左右填）各自按 fillSeries 推值。
+ * 往下 / 往右超出表格就加行加列；往上填不进表头（除非选区本身就从表头开始）
+ */
+/** copy：一律照抄，不按规律（拖的时候按住 ⌥） */
+export function fillRange(t: Table, src: Rect, dir: FillDir, count: number, copy = false): { table: Table; filled: Rect } {
+  let n = cloneTable(t);
+  const vertical = dir === "down" || dir === "up";
+  let cnt = count;
+  if (dir === "up") cnt = Math.min(count, src.r1 - (src.r1 >= headRows(t) ? headRows(t) : 0));
+  if (dir === "left") cnt = Math.min(count, src.c1);
+  if (cnt <= 0) return { table: t, filled: src };
+  // 有合计行时数据只填到它上面：不够就在它前面加行
+  const total = () => (hasTotal(n) && src.r2 < rowCount(n) - 1 ? 1 : 0);
+  if (dir === "down") while (rowCount(n) - total() < src.r2 + 1 + cnt) n = insertRow(n, rowCount(n));
+  if (dir === "right") while (colCount(n) < src.c2 + 1 + cnt) n = insertCol(n, colCount(n));
+  if (vertical) {
+    for (let c = src.c1; c <= src.c2; c++) {
+      const source: string[] = [];
+      for (let r = src.r1; r <= src.r2; r++) source.push(n.cells[r][c]);
+      const vals = fillSeries(source, cnt, dir === "up", copy);
+      vals.forEach((v, k) => (n.cells[dir === "down" ? src.r2 + 1 + k : src.r1 - 1 - k][c] = v));
+    }
+  } else {
+    for (let r = src.r1; r <= src.r2; r++) {
+      const source = n.cells[r].slice(src.c1, src.c2 + 1);
+      const vals = fillSeries(source, cnt, dir === "left", copy);
+      vals.forEach((v, k) => (n.cells[r][dir === "right" ? src.c2 + 1 + k : src.c1 - 1 - k] = v));
+    }
+  }
+  const filled: Rect =
+    dir === "down" ? { ...src, r2: src.r2 + cnt } : dir === "up" ? { ...src, r1: src.r1 - cnt } : dir === "right" ? { ...src, c2: src.c2 + cnt } : { ...src, c1: src.c1 - cnt };
+  return { table: n, filled };
+}
+
+// ---------- 整张表 ----------
+
+/** 这张表自己的样式 / 行距；null 是跟着设置走 */
+export function setTableLook(t: Table, look: { style?: TableStyle | null; density?: TableDensity | null; headerCol?: boolean; freeze?: boolean; head?: number }): Table {
+  if (look.head !== undefined && !canSetHead(t, look.head)) return t;
+  const n = cloneTable(t);
+  if (look.headerCol !== undefined) {
+    if (look.headerCol) n.meta.headerCol = true;
+    else {
+      delete n.meta.headerCol;
+      // 冻结是标题列的一个选项：标题列关了，冻结也去掉
+      delete n.meta.freeze;
+    }
+  }
+  if (look.freeze !== undefined) {
+    if (look.freeze && n.meta.headerCol) n.meta.freeze = 1;
+    else delete n.meta.freeze;
+  }
+  if (look.head !== undefined) withHead(n, look.head);
+  if (look.style !== undefined) {
+    if (look.style) n.meta.style = look.style;
+    else delete n.meta.style;
+  }
+  if (look.density !== undefined) {
+    if (look.density) n.meta.density = look.density;
+    else delete n.meta.density;
+  }
+  return n;
+}
+
+/** 折叠 / 展开整张表（只显示表头）；没有表头以外的行时折了也没意义，不折 */
+export function setFolded(t: Table, on: boolean): Table {
+  if (on === (t.meta.fold === 1)) return t;
+  if (on && rowCount(t) <= headRows(t)) return t;
+  const n = cloneTable(t);
+  if (on) n.meta.fold = 1;
+  else delete n.meta.fold;
+  return n;
+}
+
+/** 整表对齐 */
+export function alignAll(t: Table, a: Align): Table {
+  const n = cloneTable(t);
+  n.align = n.align.map(() => a);
+  return n;
+}
+
+/** 去掉所有底色和文字颜色 */
+export function clearAllBg(t: Table): Table {
+  const has = (m?: Record<string, unknown>) => !!m && Object.keys(m).length > 0;
+  if (!has(t.meta.bg) && !has(t.meta.fg)) return t;
+  const n = cloneTable(t);
+  delete n.meta.bg;
+  delete n.meta.fg;
+  return n;
+}
+
+/** 所有列恢复自动宽度 */
+export function autoWidthAll(t: Table): Table {
+  if (!t.meta.w?.some((x) => x != null)) return t;
+  const n = cloneTable(t);
+  delete n.meta.w;
+  delete n.meta.wide;
+  return n;
+}
+
+/**
+ * 合并格看到的内容：区域里各格不空的内容按顺序排、每格一行，一样的只留一个
+ * （几行「Q1」合并成一格还是「Q1」）
+ */
+export function mergedText(t: Table, m: Rect): string {
+  const seen: string[] = [];
+  for (let r = m.r1; r <= m.r2; r++)
+    for (let c = m.c1; c <= m.c2; c++) {
+      const v = t.cells[r]?.[c] ?? "";
+      if (v.trim() && !seen.includes(v)) seen.push(v);
+    }
+  return seen.join("\n");
+}
+
+/** 一格（或合并格）看到的内容 */
+export function shownText(t: Table, r: number, c: number): string {
+  const m = mergeAt(t, r, c);
+  return m ? mergedText(t, m) : (t.cells[r]?.[c] ?? "");
+}
+
+/**
+ * 改一格的文字。改的是合并格时：没改（和看到的一样）就不动；改了就写进左上角、其余格子清空（内容已经合成一段）
+ */
+export function editCell(t: Table, r: number, c: number, text: string): Table {
+  const m = mergeAt(t, r, c);
+  if (!m) return followRenames(t, setCell(t, r, c, text));
+  if (text === mergedText(t, m)) return t;
+  const n = cloneTable(t);
+  for (let i = m.r1; i <= m.r2; i++) for (let j = m.c1; j <= m.c2; j++) n.cells[i][j] = "";
+  n.cells[m.r1][m.c1] = text;
+  return followRenames(t, n);
+}
+
+// ---------- 排序、复制行列、多行多列 ----------
+
+const NUM_LIKE = /^[-+]?[¥$€£]?\s*[\d,]*\.?\d+\s*%?$/;
+const DATE_LIKE = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/;
+
+/** 排序用的比较：空的总在最后；都是数字按数值，都是日期按时间，其余按中文（拼音）和数字自然顺序 */
+function compareCells(a: string, b: string): number {
+  const ea = !a.trim();
+  const eb = !b.trim();
+  if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
+  const na = NUM_LIKE.test(a.trim());
+  const nb = NUM_LIKE.test(b.trim());
+  if (na && nb) return parseFloat(a.replace(/[^\d.+-]/g, "")) - parseFloat(b.replace(/[^\d.+-]/g, ""));
+  const da = DATE_LIKE.exec(a.trim());
+  const db = DATE_LIKE.exec(b.trim());
+  if (da && db) return Date.UTC(+da[1], +da[2] - 1, +da[3]) - Date.UTC(+db[1], +db[2] - 1, +db[3]);
+  return a.localeCompare(b, "zh-Hans-CN", { numeric: true, sensitivity: "base" });
+}
+
+/** 有跨行的合并时不能排序（排完合并区域就散了） */
+export function canSortRows(t: Table): boolean {
+  return !merges(t).some((m) => m.r2 > m.r1 && m.r2 >= headRows(t));
+}
+
+/**
+ * 日期列排序：读得出日子的按时间（倒序就倒过来），读不出的（待定、2 月 30 日）跟在后面、按文字排，空的最后。
+ * 读不出的和空的，正序倒序都在后面
+ */
+function dateSortKey(text: string, parseNote?: (name: string) => Ymd | null): { g: number; d: number } {
+  if (!text.trim()) return { g: 2, d: 0 };
+  const v = readDate(text, parseNote);
+  return v ? { g: 0, d: Date.UTC(v.y, v.m - 1, v.d) } : { g: 1, d: 0 };
+}
+
+/**
+ * 按第 c 列给数据行排序（表头不动）；底色跟着行走。lastFixed：最后一行不参与（合计行）。
+ * 日期列按日子排（parseNote 读日记链接）。一样的保持原来的先后
+ */
+export function sortRows(t: Table, c: number, desc: boolean, lastFixed = false, parseNote?: (name: string) => Ymd | null): Table {
+  if (!canSortRows(t)) return t;
+  const last = rowCount(t) - (lastFixed ? 1 : 0);
+  const h = headRows(t);
+  const idx = Array.from({ length: Math.max(0, last - h) }, (_, i) => i + h);
+  const isDate = colTypeOf(t, c)?.t === "date" && !formulaOf(t, c);
+  const keys = isDate ? new Map(idx.map((r) => [r, dateSortKey(t.cells[r][c], parseNote)])) : null;
+  const sorted = [...idx].sort((x, y) => {
+    if (keys) {
+      const a = keys.get(x)!;
+      const b = keys.get(y)!;
+      if (a.g !== b.g) return a.g - b.g || x - y;
+      const d = a.g === 0 ? a.d - b.d : a.g === 1 ? compareCells(t.cells[x][c], t.cells[y][c]) : 0;
+      return (desc ? -d : d) || x - y;
+    }
+    const d = compareCells(t.cells[x][c], t.cells[y][c]);
+    const empty = !t.cells[x][c].trim() || !t.cells[y][c].trim();
+    return (desc && !empty ? -d : d) || x - y;
+  });
+  if (sorted.every((v, i) => v === idx[i])) return t;
+  const n = cloneTable(t);
+  const pos = new Map<number, number>();
+  sorted.forEach((from, i) => {
+    n.cells[i + h] = t.cells[from].slice();
+    pos.set(from, i + h);
+  });
+  remapCells(n.meta, (r, cc) => [pos.get(r) ?? r, cc]);
+  return n;
+}
+
+/** 在第 r 行下面复制一行（底色一起复制） */
+export function duplicateRow(t: Table, r: number): Table {
+  if (r < 1 || r >= rowCount(t)) return t;
+  const n = insertRow(t, r + 1);
+  n.cells[r + 1] = t.cells[r].slice();
+  for (const key of ["bg", "fg", "fz"] as const) {
+    const m: Record<string, unknown> = { ...(n.meta[key] ?? {}) };
+    for (let c = 0; c < colCount(t); c++) {
+      const v = t.meta[key]?.[cellRef(r, c)];
+      if (v) m[cellRef(r + 1, c)] = v;
+    }
+    (n.meta as Record<string, unknown>)[key] = m;
+  }
+  return n;
+}
+
+/** 在第 c 列右边复制一列（对齐、列宽、底色一起复制） */
+export function duplicateCol(t: Table, c: number): Table {
+  if (c < 0 || c >= colCount(t)) return t;
+  let n = insertCol(t, c + 1);
+  for (let r = 0; r < rowCount(t); r++) n.cells[r][c + 1] = t.cells[r][c];
+  n.align[c + 1] = t.align[c];
+  n = setVAlign(n, c + 1, vAlignOf(t, c));
+  const w = widthOf(t, c);
+  if (w) n = setWidth(n, c + 1, w);
+  // 计算列复制出来还是计算列（列名重名了，要引用它得先改个名）
+  if (colTypeOf(t, c)) n = setColType(n, c + 1, colTypeOf(t, c));
+  if (t.meta.opts?.[c]) {
+    n = cloneTable(n);
+    const opts = Array.from({ length: colCount(n) }, (_, i) => n.meta.opts?.[i] ?? null);
+    opts[c + 1] = { ...t.meta.opts[c] };
+    n.meta.opts = opts;
+  }
+  if (formulaOf(t, c)) n = setFormula(n, c + 1, formulaOf(t, c), fxPlacesOf(t, c));
+  for (const key of ["bg", "fg", "fz"] as const) {
+    const m: Record<string, unknown> = { ...(n.meta[key] ?? {}) };
+    for (let r = 0; r < rowCount(t); r++) {
+      const v = t.meta[key]?.[cellRef(r, c)];
+      if (v) m[cellRef(r, c + 1)] = v;
+    }
+    (n.meta as Record<string, unknown>)[key] = m;
+  }
+  return n;
+}
+
+/** 在第 at 行前面插入 k 行 */
+export function insertRows(t: Table, at: number, k: number): Table {
+  let n = t;
+  for (let i = 0; i < k; i++) n = insertRow(n, at);
+  return n;
+}
+
+/** 在第 at 列前面插入 k 列 */
+export function insertCols(t: Table, at: number, k: number): Table {
+  let n = t;
+  for (let i = 0; i < k; i++) n = insertCol(n, at);
+  return n;
+}
+
+// ---------- 勾选框 ----------
+
+export const CHECK_RE = /^\[( |x|X)\](?=\s|$)/;
+
+/** 格子以 [ ] / [x] 开头：切换勾选；不是勾选框返回原表 */
+export function toggleCheck(t: Table, r: number, c: number): Table {
+  const v = t.cells[r]?.[c];
+  const m = v === undefined ? null : CHECK_RE.exec(v);
+  if (!m) return t;
+  return setCell(t, r, c, (m[1] === " " ? "[x]" : "[ ]") + v.slice(3));
+}
+
+// ---------- 合计行 ----------
+
+export function hasTotal(t: Table): boolean {
+  return !!t.meta.calc?.some(Boolean);
+}
+
+/** 格子里的数：去掉千分位、货币符号、百分号；不是数返回 null */
+function parseNum(s: string): { v: number; places: number; pct: boolean } | null {
+  // 去掉包在外面的格式（**加粗**、==高亮==、`代码`……），再去掉千分位、货币符号
+  const raw = s
+    .trim()
+    .replace(/^(\*\*|__|\*|_|==|~~|`)(.*)\1$/, "$2")
+    .replace(/[,，\s]/g, "")
+    .replace(/^[+]/, "")
+    .replace(/^[¥$€£]/, "");
+  const pct = raw.endsWith("%");
+  const body = pct ? raw.slice(0, -1) : raw;
+  if (!/^-?\d+(\.\d+)?$/.test(body)) return null;
+  const i = body.indexOf(".");
+  return { v: Number(body), places: i < 0 ? 0 : body.length - i - 1, pct };
+}
+
+function fmt(v: number, places: number, pct: boolean): string {
+  const p = Math.min(4, places);
+  return (Number.isInteger(v) && p === 0 ? String(v) : v.toFixed(p)) + (pct ? "%" : "");
+}
+
+/** 一列的合计：数据行里能读成数的格子（计数算不空的格子） */
+export function calcColumn(t: Table, c: number, how: Calc): string {
+  const last = rowCount(t) - 1;
+  const cells = t.cells.slice(headRows(t), last).map((r) => r[c] ?? "");
+  if (how === "count") return String(cells.filter((x) => x.trim()).length);
+  const nums = cells.map(parseNum).filter((x): x is NonNullable<ReturnType<typeof parseNum>> => !!x);
+  if (!nums.length) return "";
+  const places = Math.max(...nums.map((x) => x.places));
+  const pct = nums.every((x) => x.pct);
+  const vals = nums.map((x) => x.v);
+  if (how === "sum") return fmt(vals.reduce((a, b) => a + b, 0), places, pct);
+  if (how === "avg") {
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return fmt(avg, Number.isInteger(avg) ? places : Math.max(places, 2), pct);
+  }
+  return fmt(how === "max" ? Math.max(...vals) : Math.min(...vals), places, pct);
+}
+
+/** 合计行第一格的默认名字：各列都是求和叫「合计」，混着平均、最大、计数这些叫「统计」（B 站 lucent2019 的建议） */
+export interface TotalLabels {
+  sum: string;
+  mixed: string;
+}
+/** 认得出是自动写上的名字（中英文都认）：是这些才跟着改，用户自己改过的不动 */
+const AUTO_LABELS = new Set(["合计", "统计", "Total", "Summary"]);
+
+/** 合计行里是不是全是求和（没有合计行也算 true） */
+export function totalsAllSum(t: Table): boolean {
+  return (t.meta.calc ?? []).every((x) => !x || x === "sum");
+}
+
+/**
+ * 设第 c 列的合计方式（null 去掉）。第一次设：在最后加一行合计行，第一列空着就写「合计」。
+ * 第一列的名字还是自动写的，就按现在的统计方式改成「合计」或「统计」。
+ * 全都去掉后合计行留着（变成普通的一行），不再自动算
+ */
+export function setCalc(t: Table, c: number, how: Calc | null, labels: TotalLabels | string = { sum: "合计", mixed: "统计" }): Table {
+  const names = typeof labels === "string" ? { sum: labels, mixed: labels } : labels;
+  let n = cloneTable(t);
+  const added = !!how && !hasTotal(t);
+  if (added) n.cells.push(Array.from({ length: colCount(t) }, () => ""));
+  const calc = Array.from({ length: colCount(n) }, (_, i) => n.meta.calc?.[i] ?? null);
+  calc[c] = how;
+  n.meta.calc = calc;
+  if (!calc.some(Boolean)) delete n.meta.calc;
+  if (hasTotal(n) && !calc[0]) {
+    const last = rowCount(n) - 1;
+    const cur = n.cells[last][0].trim();
+    if ((added && !cur) || AUTO_LABELS.has(cur)) n.cells[last][0] = totalsAllSum(n) ? names.sum : names.mixed;
+  }
+  n = computeTotals(n);
+  return n;
+}
+
+/** 重算合计行（数据变了之后调）；没变返回原表 */
+export function computeTotals(t: Table): Table {
+  if (!hasTotal(t)) return t;
+  const last = rowCount(t) - 1;
+  let n: Table | null = null;
+  t.meta.calc?.forEach((how, c) => {
+    if (!how || c >= colCount(t)) return;
+    const raw = calcColumn(t, c, how);
+    const nf = how === "count" ? null : numFmtOf(t, c);
+    const v = nf && raw ? reformatNumber(raw, nf) : raw;
+    if (t.cells[last][c] !== v) {
+      n ??= cloneTable(t);
+      n.cells[last][c] = v;
+    }
+  });
+  return n ?? t;
+}
+
+// ---------- 状态列 ----------
+
+/** 状态标签的颜色依次用这些（不先用灰色） */
+const OPT_COLORS: CellColor[] = ["blue", "green", "orange", "purple", "red", "yellow", "gray"];
+
+/** 状态列里的格子（数据行，不含合计行） */
+function optionValues(t: Table, c: number): string[] {
+  const end = rowCount(t) - (hasTotal(t) ? 1 : 0);
+  const out: string[] = [];
+  const multi = t.meta.ty?.[c]?.t === "multi";
+  for (let r = headRows(t); r < end; r++) {
+    const raw = t.cells[r]?.[c] ?? "";
+    for (const v of multi ? splitTags(raw) : [raw.trim()]) if (v && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+/** 把第 c 列设成状态列（on 为 false 取消）：现有的值各分一个颜色 */
+export function setOptionsCol(t: Table, c: number, on: boolean): Table {
+  const n = cloneTable(t);
+  const opts = Array.from({ length: colCount(n) }, (_, i) => n.meta.opts?.[i] ?? null);
+  opts[c] = on ? {} : null;
+  n.meta.opts = opts;
+  if (!opts.some(Boolean)) delete n.meta.opts;
+  return syncOptions(n);
+}
+
+/** 状态列里出现了新的值：分一个还没用过的颜色（都用过了就轮着用）；没变返回原表 */
+export function syncOptions(t: Table): Table {
+  if (!t.meta.opts?.some(Boolean)) return t;
+  let n: Table | null = null;
+  t.meta.opts.forEach((m, c) => {
+    if (!m || c >= colCount(t)) return;
+    for (const v of optionValues(t, c)) {
+      const cur = (n ?? t).meta.opts?.[c] ?? {};
+      if (cur[v]) continue;
+      const used = new Set(Object.values(cur));
+      const color = OPT_COLORS.find((x) => !used.has(x)) ?? OPT_COLORS[Object.keys(cur).length % OPT_COLORS.length];
+      n ??= cloneTable(t);
+      const opts = n.meta.opts!;
+      opts[c] = { ...(opts[c] ?? {}), [v]: color };
+    }
+  });
+  return n ?? t;
+}
+
+/** 改一个状态值的颜色（整列这个值都跟着变） */
+export function setOptionColor(t: Table, c: number, value: string, color: CellColor): Table {
+  if (!t.meta.opts?.[c]) return t;
+  const n = cloneTable(t);
+  n.meta.opts![c] = { ...n.meta.opts![c]!, [value.trim()]: color };
+  return n;
+}
+
+/** 状态列的选项（编辑时下拉用） */
+export function optionsOf(t: Table, c: number): string[] {
+  return Object.keys(t.meta.opts?.[c] ?? {});
+}
+
+/** 交给宿主之前统一整理：状态列的新值分颜色、计算列重算、合计行重算 */
+export function normalize(t: Table): Table {
+  return computeTotals(computeFormulas(syncOptions(applyColTypes(t))));
+}
+
+// ---------- 列类型（日期、数字、进度条、多选） ----------
+
+/** 第 c 列的类型（ty 里的那项）；普通列、状态列是 null */
+export function colTypeOf(t: Table, c: number): ColType | null {
+  return t.meta.ty?.[c] ?? null;
+}
+
+/** 菜单里的「列类型」：状态列只看 opts，别的看 ty */
+export type ColKind = "text" | "status" | "multi" | "date" | "num" | "bar" | "enc";
+export const COL_KINDS: readonly ColKind[] = ["text", "status", "multi", "date", "num", "bar", "enc"];
+
+export function colKindOf(t: Table, c: number): ColKind {
+  const ty = colTypeOf(t, c);
+  if (ty) return ty.t;
+  return t.meta.opts?.[c] ? "status" : "text";
+}
+
+/** 只设 ty 的第 c 项（null 去掉），不碰 opts */
+export function setColType(t: Table, c: number, ty: ColType | null): Table {
+  if (c < 0 || c >= colCount(t)) return t;
+  const n = cloneTable(t);
+  const a = Array.from({ length: colCount(n) }, (_, i) => n.meta.ty?.[i] ?? null);
+  a[c] = ty ? { ...ty } : null;
+  if (a.some(Boolean)) n.meta.ty = a;
+  else delete n.meta.ty;
+  return applyColTypes(n);
+}
+
+/**
+ * 换列类型。状态、多选要 opts（原来有的颜色留着）；别的类型去掉 opts。同类型的选项（日期写法、数字格式）留着。
+ * 计算列只能是普通或数字（算出来的结果按数字格式写）
+ */
+export function setColKind(t: Table, c: number, kind: ColKind): Table {
+  if (c < 0 || c >= colCount(t) || colKindOf(t, c) === kind) return t;
+  if (formulaOf(t, c) && kind !== "text" && kind !== "num") return t;
+  const cur = colTypeOf(t, c);
+  const ty: ColType | null = kind === "text" || kind === "status" ? null : cur?.t === kind ? cur : { t: kind };
+  let n = setColType(t, c, ty);
+  const wantOpts = kind === "status" || kind === "multi";
+  if (wantOpts !== !!n.meta.opts?.[c]) n = setOptionsCol(n, c, wantOpts);
+  return normalize(n);
+}
+
+/** 数据行（表头下面、合计行上面）里第 c 列能写的格子（合并格只算左上角） */
+function dataCells(t: Table, c: number): number[] {
+  const out: number[] = [];
+  const end = rowCount(t) - (hasTotal(t) ? 1 : 0);
+  for (let r = headRows(t); r < end; r++) {
+    const m = mergeAt(t, r, c);
+    if (m && (m.r1 !== r || m.c1 !== c)) continue;
+    out.push(r);
+  }
+  return out;
+}
+
+/** 按列类型整理格子：数字列按格式重写、日期列统一写法、多选列写成「甲, 乙」；计算列由公式写，不动。没变返回原表 */
+export function applyColTypes(t: Table): Table {
+  if (!t.meta.ty?.some(Boolean)) return t;
+  let n: Table | null = null;
+  t.meta.ty.forEach((ty, c) => {
+    if (!ty || c >= colCount(t) || formulaOf(t, c)) return;
+    const fix = ty.t === "num" ? (s: string) => reformatNumber(s, ty) : ty.t === "date" ? (s: string) => reformatDate(s, ty.f) : ty.t === "multi" ? (s: string) => joinTags(splitTags(s)) : null;
+    if (!fix) return;
+    for (const r of dataCells(t, c)) {
+      const v = (n ?? t).cells[r][c];
+      const next = fix(v);
+      if (next !== v) {
+        n ??= cloneTable(t);
+        n.cells[r][c] = next;
+      }
+    }
+  });
+  return n ?? t;
+}
+
+/** 数字列的格式；不是数字列返回 null */
+function numFmtOf(t: Table, c: number): NumFmt | null {
+  const ty = colTypeOf(t, c);
+  return ty?.t === "num" ? ty : null;
+}
+
+// ---------- 计算列 ----------
+
+/** 第 c 列的公式；不是计算列返回 null */
+export function formulaOf(t: Table, c: number): string | null {
+  return t.meta.fx?.[c] ?? null;
+}
+
+/** 计算列的小数位：null 是自动 */
+export function fxPlacesOf(t: Table, c: number): number | null {
+  return t.meta.fxd?.[c] ?? null;
+}
+
+/** 这一格是计算列算出来的（数据行，不含表头、合计行） */
+export function isFxCell(t: Table, r: number, c: number): boolean {
+  if (!formulaOf(t, c) || r < headRows(t) || r >= rowCount(t)) return false;
+  return !(hasTotal(t) && r === rowCount(t) - 1);
+}
+
+/** 每列的列名：表头最后一行的文字（合并的取左上角那格），换行算空格 */
+export function columnNames(t: Table): string[] {
+  const r = headRows(t) - 1;
+  return Array.from({ length: colCount(t) }, (_, c) => {
+    const m = mergeAt(t, r, c);
+    const src = m ? t.cells[m.r1][m.c1] : (t.cells[r]?.[c] ?? "");
+    return cellFromSource(src).replace(/\\\|/g, "|").replace(/\s+/g, " ").trim();
+  });
+}
+
+/** 列名 → 列号；重名的是 -1（不能引用） */
+function nameIndex(t: Table): Map<string, number> {
+  const idx = new Map<string, number>();
+  columnNames(t).forEach((name, c) => {
+    if (!nameOk(name)) return;
+    idx.set(name, idx.has(name) ? -1 : c);
+  });
+  return idx;
+}
+
+/** 一列公式的状况：能算（node、引用的列号）或者出错（error） */
+export interface FxInfo {
+  node?: FxNode;
+  deps: number[];
+  error?: FxError;
+}
+
+/** 检查每个计算列的公式：写错、引用的列不存在或重名、引用自己、互相引用绕成圈都算出错 */
+function analyze(t: Table): Map<number, FxInfo> {
+  const out = new Map<number, FxInfo>();
+  const fx = t.meta.fx;
+  if (!fx) return out;
+  const idx = nameIndex(t);
+  const names = columnNames(t);
+  for (let c = 0; c < colCount(t); c++) {
+    const src = fx[c];
+    if (!src) continue;
+    let node: FxNode;
+    try {
+      node = parseFormula(src);
+    } catch (e) {
+      out.set(c, { deps: [], error: fxErrorOf(e) ?? { code: "syntax" } });
+      continue;
+    }
+    const deps: number[] = [];
+    let error: FxError | undefined;
+    for (const name of formulaRefs(node)) {
+      const at = idx.get(name);
+      if (at === undefined) error ??= { code: "unknownCol", name };
+      else if (at === -1) error ??= { code: "ambiguous", name };
+      else if (at === c || name === names[c]) error ??= { code: "self", name };
+      else deps.push(at);
+    }
+    out.set(c, error ? { deps: [], error } : { node, deps });
+  }
+  // 互相引用绕成圈：圈上的列都出错
+  const state = new Map<number, 1 | 2>();
+  const stack: number[] = [];
+  const visit = (c: number) => {
+    const info = out.get(c);
+    if (!info || info.error) return;
+    if (state.get(c) === 2) return;
+    if (state.get(c) === 1) {
+      for (const x of stack.slice(stack.indexOf(c))) out.set(x, { deps: [], error: { code: "cycle" } });
+      return;
+    }
+    state.set(c, 1);
+    stack.push(c);
+    for (const d of info.deps) visit(d);
+    stack.pop();
+    state.set(c, 2);
+  };
+  for (const c of out.keys()) visit(c);
+  return out;
+}
+
+/** 格子里的数：去掉千分位、货币符号；百分数按小数算（80% 是 0.8）。空的、不是数的返回 null */
+function cellNumber(s: string): number | null {
+  const p = parseNum(s);
+  if (!p) return null;
+  return p.pct ? p.v / 100 : p.v;
+}
+
+/** 计算列的数据行：表头下面到合计行上面 */
+function fxRows(t: Table): [number, number] {
+  return [headRows(t), rowCount(t) - (hasTotal(t) ? 1 : 0)];
+}
+
+/** 先算被别的计算列引用的列 */
+function fxOrder(info: Map<number, FxInfo>): number[] {
+  const order: number[] = [];
+  const seen = new Set<number>();
+  const visit = (c: number) => {
+    if (seen.has(c)) return;
+    seen.add(c);
+    const i = info.get(c);
+    if (i && !i.error) i.deps.forEach(visit);
+    if (i) order.push(c);
+  };
+  for (const c of info.keys()) visit(c);
+  return order;
+}
+
+/** 一行里算第 c 列（cells 是当前的格子）：算不出来返回 FxEmpty */
+function evalRow(t: Table, cells: string[][], info: FxInfo, r: number, idx = nameIndex(t)): number | FxEmpty {
+  try {
+    return evalFormula(info.node!, (name) => {
+      const c = idx.get(name)!;
+      const m = mergeAt(t, r, c);
+      return cellNumber(m ? cells[m.r1][m.c1] : (cells[r]?.[c] ?? ""));
+    });
+  } catch (e) {
+    const why = fxEmptyOf(e);
+    if (why) return why;
+    throw e;
+  }
+}
+
+/** 重算所有计算列（数据变了之后调）：公式出错的列整列留空；没变返回原表 */
+export function computeFormulas(t: Table): Table {
+  if (!t.meta.fx?.some(Boolean)) return t;
+  const info = analyze(t);
+  const [r1, r2] = fxRows(t);
+  const idx = nameIndex(t);
+  let n: Table | null = null;
+  for (const c of fxOrder(info)) {
+    const i = info.get(c)!;
+    for (let r = r1; r < r2; r++) {
+      const m = mergeAt(t, r, c);
+      if (m && (m.r1 !== r || m.c1 !== c)) continue;
+      const cells = (n ?? t).cells;
+      const v = i.error ? "" : evalRow(t, cells, i, r, idx);
+      const nf = numFmtOf(t, c);
+      const text = typeof v !== "number" ? "" : nf ? formatNumber(v, nf, fxPlacesOf(t, c) ?? nf.d ?? null) : formatFx(v, fxPlacesOf(t, c));
+      if (cells[r][c] !== text) {
+        n ??= cloneTable(t);
+        n.cells[r][c] = text;
+      }
+    }
+  }
+  return n ?? t;
+}
+
+/** 计算列出错的原因（表头的 ƒx 标记用）；没出错返回 null */
+export function formulaError(t: Table, c: number): FxError | null {
+  if (!formulaOf(t, c)) return null;
+  return analyze(t).get(c)?.error ?? null;
+}
+
+/** 计算列的一格为什么是空的（鼠标停上去显示）：公式出错、引用的格子空着、除以 0；有数返回 null */
+export function fxCellNote(t: Table, r: number, c: number): FxError | FxEmpty | null {
+  if (!isFxCell(t, r, c)) return null;
+  const i = analyze(t).get(c);
+  if (!i) return null;
+  if (i.error) return i.error;
+  const v = evalRow(t, t.cells, i, r);
+  return typeof v === "number" ? null : v;
+}
+
+/** 编辑框里检查公式：出错给 error；没错给第一行数据的预览（各列的值、结果或算不出来的原因） */
+export function checkFormula(
+  t: Table,
+  c: number,
+  src: string,
+  places: number | null = null,
+): { error: FxError } | { refs: { name: string; value: number | null }[]; result: string | null; empty?: FxEmpty } {
+  const n = cloneTable(t);
+  const fx = Array.from({ length: colCount(t) }, (_, i) => n.meta.fx?.[i] ?? null);
+  fx[c] = src.trim() || " ";
+  n.meta.fx = fx;
+  const i = analyze(n).get(c)!;
+  if (i.error) return { error: i.error };
+  const [r1, r2] = fxRows(n);
+  const idx = nameIndex(n);
+  const refs = formulaRefs(i.node!).map((name) => {
+    const at = idx.get(name)!;
+    return { name, value: r1 < r2 ? cellNumber(n.cells[r1][at] ?? "") : null };
+  });
+  if (r1 >= r2) return { refs, result: null };
+  const v = evalRow(n, n.cells, i, r1);
+  return typeof v === "number" ? { refs, result: formatFx(v, places) } : { refs, result: null, empty: v };
+}
+
+/** 把第 c 列设成计算列（src 为 null 取消：格子里留着最后算出的数，变回普通的列） */
+export function setFormula(t: Table, c: number, src: string | null, places: number | null = null): Table {
+  if (c < 0 || c >= colCount(t)) return t;
+  const n = cloneTable(t);
+  const len = colCount(t);
+  const fx = Array.from({ length: len }, (_, i) => n.meta.fx?.[i] ?? null);
+  const fxd = Array.from({ length: len }, (_, i) => n.meta.fxd?.[i] ?? null);
+  fx[c] = src?.trim() ? src.trim() : null;
+  fxd[c] = fx[c] && places !== null ? places : null;
+  if (fx.some(Boolean)) n.meta.fx = fx;
+  else delete n.meta.fx;
+  if (fxd.some((x) => x !== null)) n.meta.fxd = fxd;
+  else delete n.meta.fxd;
+  // 计算列只能是数字格式：日期、进度条、多选去掉
+  let m = n;
+  if (fx[c] && colTypeOf(n, c) && colTypeOf(n, c)!.t !== "num") m = setColType(n, c, null);
+  if (fx[c] && m.meta.opts?.[c]) m = setOptionsCol(m, c, false);
+  return computeTotals(computeFormulas(m));
+}
+
+/** 改了表头的列名：公式里的旧名换成新名（旧名、新名都得是能引用的、不重名的；列号不变时才比） */
+function followRenames(prev: Table, next: Table): Table {
+  if (next === prev || !next.meta.fx?.some(Boolean)) return next;
+  const a = columnNames(prev);
+  const b = columnNames(next);
+  const ia = nameIndex(prev);
+  const ib = nameIndex(next);
+  let out = next;
+  for (let c = 0; c < Math.min(a.length, b.length); c++) {
+    if (a[c] === b[c] || ia.get(a[c]) !== c || ib.get(b[c]) !== c) continue;
+    const fx = out.meta.fx!.map((f) => (f ? renameInFormula(f, a[c], b[c]) : f));
+    if (fx.every((f, i) => f === out.meta.fx![i])) continue;
+    if (out === next) out = cloneTable(next);
+    out.meta.fx = fx;
+  }
+  return out;
+}
+
+/** 截出来的一块里，引用的列不全在这块里的公式去掉（格子里的数留着），不然贴到别处整列变空 */
+function keepWorkingFormulas(t: Table): Table {
+  if (!t.meta.fx?.some(Boolean)) {
+    delete t.meta.fx;
+    delete t.meta.fxd;
+    return t;
+  }
+  const info = analyze(t);
+  for (const [c, i] of info) {
+    if (!i.error) continue;
+    t.meta.fx[c] = null;
+    if (t.meta.fxd) t.meta.fxd[c] = null;
+  }
+  if (!t.meta.fx.some(Boolean)) delete t.meta.fx;
+  if (!t.meta.fxd?.some((x) => x !== null)) delete t.meta.fxd;
+  return t;
+}
+
+// ---------- 截取一块 ----------
+
+/**
+ * 把一片格子截成一张新表（复制到别的笔记时用）：列宽、对齐、状态列只取这几列，底色、文字颜色的坐标跟着平移，
+ * 合并区域裁到这片里（裁完只剩一格、或横跨新表头分界线的不要）。没包含表头时第一行当表头；
+ * 包含了原来的合计行（最后一行）才保留合计；标题列、冻结只在包含第一列时保留。样式、行距和不认识的键照抄
+ */
+export function subTable(t: Table, rect: Rect): Table {
+  const r1 = Math.max(0, rect.r1);
+  const c1 = Math.max(0, rect.c1);
+  const r2 = Math.min(rowCount(t) - 1, rect.r2);
+  const c2 = Math.min(colCount(t) - 1, rect.c2);
+  if (r1 === 0 && c1 === 0 && r2 === rowCount(t) - 1 && c2 === colCount(t) - 1) return cloneTable(t);
+  const cols = (a?: readonly unknown[]) => (a ? a.slice(c1, c2 + 1) : undefined);
+  const shift = <V>(m?: Record<string, V>) => {
+    if (!m) return undefined;
+    const out: Record<string, V> = {};
+    for (const [k, v] of Object.entries(m)) {
+      const p = parseRef(k);
+      if (p && p.r >= r1 && p.r <= r2 && p.c >= c1 && p.c <= c2) out[cellRef(p.r - r1, p.c - c1)] = v;
+    }
+    return out;
+  };
+  const meta: TableMeta = { ...cloneMeta(t.meta) };
+  const oldHead = headRows(t);
+  const head = r1 < oldHead ? Math.max(1, oldHead - r1) : 1;
+  if (head > 1) meta.head = head;
+  else delete meta.head;
+  meta.w = cols(t.meta.w) as TableMeta["w"];
+  meta.opts = cols(t.meta.opts) as TableMeta["opts"];
+  meta.ty = cols(t.meta.ty) as TableMeta["ty"];
+  meta.calc = hasTotal(t) && r2 === rowCount(t) - 1 ? (cols(t.meta.calc) as TableMeta["calc"]) : undefined;
+  meta.fx = cols(t.meta.fx) as TableMeta["fx"];
+  meta.fxd = cols(t.meta.fxd) as TableMeta["fxd"];
+  meta.bg = shift(t.meta.bg);
+  meta.fg = shift(t.meta.fg);
+  meta.fz = shift(t.meta.fz);
+  if (c1 > 0) {
+    delete meta.headerCol;
+    delete meta.freeze;
+  }
+  const crosses = (m: Rect) => m.r1 < head && m.r2 >= head;
+  meta.merge = merges(t)
+    .map((m) => ({ r1: Math.max(m.r1, r1) - r1, c1: Math.max(m.c1, c1) - c1, r2: Math.min(m.r2, r2) - r1, c2: Math.min(m.c2, c2) - c1 }))
+    .filter((m) => m.r1 <= m.r2 && m.c1 <= m.c2 && (m.r1 !== m.r2 || m.c1 !== m.c2) && !crosses(m))
+    .map(rangeRef);
+  if (!meta.merge.length) delete meta.merge;
+  if (meta.bg && !Object.keys(meta.bg).length) delete meta.bg;
+  if (meta.fg && !Object.keys(meta.fg).length) delete meta.fg;
+  if (meta.fz && !Object.keys(meta.fz).length) delete meta.fz;
+  for (const k of Object.keys(meta)) if (meta[k] === undefined) delete meta[k];
+  const cells = t.cells.slice(r1, r2 + 1).map((row) => row.slice(c1, c2 + 1));
+  // 合并区域的左上角在这片外面：裁剪后的新左上角显示原来那块的内容（不然显示的是被盖住的那格）
+  for (const m of merges(t)) {
+    const nr = Math.max(m.r1, r1);
+    const nc = Math.max(m.c1, c1);
+    if ((nr !== m.r1 || nc !== m.c1) && nr <= Math.min(m.r2, r2) && nc <= Math.min(m.c2, c2)) cells[nr - r1][nc - c1] = t.cells[m.r1][m.c1];
+  }
+  const sub: Table = {
+    cells,
+    align: t.align.slice(c1, c2 + 1),
+    meta,
+    style: { ...t.style },
+  };
+  return keepWorkingFormulas(sub);
+}

@@ -1,37 +1,8 @@
-# vscode
-.vscode
-
-# Intellij
-*.iml
-.idea
-
-# npm
-node_modules
-
-# Python documentation tools
-.venv/
-.venv-docs/
-__pycache__/
-*.pyc
-
-# vitest coverage report
-coverage/
-
-# vitest 失败快照 / 输出重定向产物（诊断用，勿入库）
-vitest-out*.txt
-
-# verify:visual 的诊断日志（--log-dir 产物，仅 CI 归档用，不入库）
-verify-visual-logs/
-
-# Don't include the compiled main.js file in the repo.
-# They should be uploaded to GitHub releases instead.
-main.js
-
-# Exclude sourcemaps
-*.map
-
-# obsidian
-data.json
-
-# Exclude macOS Finder (System Explorer) View States
+node_modules/
+dist/
+*.log
 .DS_Store
+
+# Local recording dependencies and copied plugin build output
+/.venv-docs/
+/main.js
