@@ -1,3 +1,4 @@
+import "@/src/ui/stroke/node-effects.css";
 import "@/src/ui/node-editor/annotation.css";
 import "@/src/ui/formatting/text-style.css";
 import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";

@@ -306,7 +306,10 @@
       - [inline.ts](../src/ui/rendering/inline.ts)
     - `stroke/`
       - [index.ts](../src/ui/stroke/index.ts)
+      - [node-effects.css](../src/ui/stroke/node-effects.css)
+      - [node-effects.ts](../src/ui/stroke/node-effects.ts)
       - [path.ts](../src/ui/stroke/path.ts)
+      - [slices.ts](../src/ui/stroke/slices.ts)
       - [trail.ts](../src/ui/stroke/trail.ts)
     - `themes/`
       - [custom-theme.ts](../src/ui/themes/custom-theme.ts)
@@ -370,6 +373,7 @@
       - [selection.test.ts](../tests/engine/nodes/selection.test.ts)
       - [split-links.test.ts](../tests/engine/nodes/split-links.test.ts)
       - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
+      - [visible-subtrees.test.ts](../tests/engine/nodes/visible-subtrees.test.ts)
   - `features/`
     - `canvas/`
       - `input/`
@@ -458,6 +462,7 @@
       - [inline.test.ts](../tests/ui/rendering/inline.test.ts)
     - `stroke/`
       - [path.test.ts](../tests/ui/stroke/path.test.ts)
+      - [slices.test.ts](../tests/ui/stroke/slices.test.ts)
     - `themes/`
       - [custom-theme.test.ts](../tests/ui/themes/custom-theme.test.ts)
     - `toolbar/`
@@ -476,7 +481,7 @@
 | `src/domain/review/session.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2312 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1264 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15601 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15641 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 362 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 436 | 上游导入存量；分期收敛 |
@@ -486,7 +491,7 @@
 | `src/features/settings/themes/theme-editor.ts` | 553 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 1341 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 861 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4366 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4367 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 411 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |

@@ -1,5 +1,11 @@
 import type { Position } from "@/src/domain/document";
 
+/** 一段采样线段；坐标系由调用者决定，必须与命中矩形一致。 */
+export interface HitSegment {
+  from: Position;
+  to: Position;
+}
+
 /** 调用者提供的矩形快照；矩形与采样点必须使用同一坐标系，索引不读取实时布局。 */
 export interface HitTarget {
   /** 矩形身份，用于去重跨网格的候选。 */

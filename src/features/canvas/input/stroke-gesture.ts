@@ -1,5 +1,5 @@
 import { StrokeAction } from "./stroke";
-import { SegmentHits, type HitTarget } from "@/src/engine/geometry";
+import { SegmentHits, type HitTarget, type HitSegment } from "@/src/engine/geometry";
 import type { Position } from "@/src/domain/document";
 
 /** 可替换的视觉端口；命中与取消逻辑不依赖 DOM，也不写文档。 */
@@ -15,6 +15,8 @@ export interface StrokeFeedback {
 export interface StrokeResult {
   action: StrokeAction;
   ids: ReadonlySet<string>;
+  /** 每个目标第一次命中的线段；重复划过不会改变已确定的切开方向。 */
+  cuts: ReadonlyMap<string, HitSegment>;
 }
 
 /** 一次右键轨迹拥有固定操作、命中索引和视觉反馈；结束后释放所有预览。 */
@@ -24,6 +26,7 @@ export class StrokeGesture {
     hits: SegmentHits;
     trail: ReturnType<StrokeFeedback["createTrail"]>;
     last: Position;
+    cuts: Map<string, HitSegment>;
   } | null = null;
 
   constructor(private feedback: StrokeFeedback) {}
@@ -37,7 +40,7 @@ export class StrokeGesture {
     this.end(false);
     const trail = this.feedback.createTrail(action);
     trail.add(point);
-    this.state = { action, hits: new SegmentHits(targets), trail, last: point };
+    this.state = { action, hits: new SegmentHits(targets), trail, last: point, cuts: new Map() };
   }
 
   /** 用连续采样之间的线段命中，快速划过也能检测；重复命中不重复反馈。 */
@@ -47,6 +50,7 @@ export class StrokeGesture {
       return;
     }
     for (const id of state.hits.add(state.last, point)) {
+      state.cuts.set(id, { from: { ...state.last }, to: { ...point } });
       this.feedback.preview(id, state.action, true);
     }
     state.trail.add(point);
@@ -64,6 +68,6 @@ export class StrokeGesture {
     for (const id of state.hits.ids) {
       this.feedback.preview(id, state.action, false);
     }
-    return { action: state.action, ids: state.hits.ids };
+    return { action: state.action, ids: state.hits.ids, cuts: state.cuts };
   }
 }

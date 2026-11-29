@@ -28,6 +28,7 @@ test("右键轨迹固定操作与目标，重复划过只预览一次，松手�
   const result = gesture.end(true)!;
   assert.equal(result.action, StrokeAction.Fold);
   assert.deepEqual([...result.ids], ["parent"]);
+  assert.deepEqual(result.cuts.get("parent"), { from: { x: 0, y: 20 }, to: { x: 40, y: 20 } });
   assert.equal(events.filter((event) => event === "parent:fold:true").length, 1);
   assert(events.includes("parent:fold:false"));
   assert(events.includes("destroy:true"));
@@ -45,6 +46,7 @@ test("取消或重新开始轨迹释放旧预览，新轨迹不沿用旧命中",
   const result = gesture.end(false)!;
   assert.equal(result.action, StrokeAction.Delete);
   assert.equal(result.ids.size, 0);
+  assert.equal(result.cuts.size, 0);
   assert(!gesture.active);
   const before = events.length;
   gesture.update({ x: 40, y: 20 });

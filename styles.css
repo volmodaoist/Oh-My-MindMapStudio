@@ -5925,4 +5925,23 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
 .mm-text-style-colors.is-scale {
   grid-template-rows: repeat(3, 20px);
 }
+
+/* Visual snapshots are independent of the engine's measured nodes and hit areas. */
+.mm-stroke-effects {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+.mm-stroke-piece {
+  position: absolute;
+  transform-origin: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.mm-stroke-piece[data-effect="slice"] {
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--interactive-accent) 30%, transparent));
+}
 /* === component styles end === */
