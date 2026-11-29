@@ -39,3 +39,24 @@ export type { SplitRule, SplitResult, CustomSplit } from "./split";
 export { TOKEN_RE } from "./tokens";
 export { splitMixedWikiLinks } from "./split";
 export { isImageTarget } from "./paste-link";
+export {
+  ANSWER_MARKER,
+  MarkerGroupKind,
+  MARKER_GROUPS,
+  parseCustomMarkers,
+  setCustomMarkers,
+  splitMarkers,
+  joinMarkers,
+  toggleMarker,
+  isAnswer,
+  toggleTask,
+  taskState,
+} from "./markers";
+export {
+  noteHref,
+  wikilinkOf,
+  linkWholeText,
+  linkRange,
+  unlinkText,
+  carryAcrossBreaks,
+} from "./node-links";

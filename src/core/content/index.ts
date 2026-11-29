@@ -1,20 +1,2 @@
-/** content 能力的具名入口。 */
-export {
-  ANSWER_MARKER,
-  MARKER_GROUPS,
-  parseCustomMarkers,
-  setCustomMarkers,
-  splitMarkers,
-  joinMarkers,
-  toggleMarker,
-  isAnswer,
-  toggleTask,
-  taskState,
-  noteHref,
-  wikilinkOf,
-  linkWholeText,
-  linkRange,
-  unlinkText,
-  carryAcrossBreaks,
-} from "./markers";
+/** 通用正文差异计算；节点内容语义由 domain/content 拥有。 */
 export { textChange } from "./text-change";

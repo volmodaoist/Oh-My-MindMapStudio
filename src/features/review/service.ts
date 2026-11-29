@@ -1,6 +1,6 @@
 /**
  * 间隔复习和 Obsidian 之间的胶水：哪些笔记是牌组、读出卡片、复习数据存哪、补卡片 id 写回笔记、状态栏的数字。
- * 复习数据放在插件文件夹的 review/ 下，一张图一个 JSON（见 core/store.ts）。
+ * 复习数据放在插件文件夹的 review/ 下，一张图一个 JSON（见 services/review/store.ts）。
  */
 import { type App, normalizePath, TFile } from "obsidian";
 import type { FSRS } from "ts-fsrs";
@@ -13,10 +13,11 @@ import {
 import { preserveFormat } from "@/src/markdown/merge";
 import { type MindDoc, pathOf } from "@/src/engine/nodes";
 import { blankBeforeNodeTables } from "@/src/features/table";
-import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "@/src/review/core";
-import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "@/src/review/core";
-import { ReviewStore } from "@/src/review/core";
+import { DEFAULT_REVIEW_PREFS, makeScheduler, type ReviewPrefs } from "@/src/domain/review";
+import { type CardRef, type Counts, countsOf, plan, type ScopeDeck } from "@/src/domain/review";
+import { ReviewStore } from "@/src/services/review";
 import {
+  under,
   assignReviewIds,
   deckIdOf,
   extractCards,
@@ -327,11 +328,6 @@ export class ReviewService {
     }
     return { ids, count: p.learn.length + p.review.length + p.fresh.length, paths };
   }
-}
-
-/** 节点路径在分支下面（含分支自己） */
-export function under(path: string, branch: string): boolean {
-  return branch === "" || path === branch || path.startsWith(`${branch}/`);
 }
 
 function frontmatterOf(app: App, f: TFile): string {

@@ -6,7 +6,7 @@
  * 卡片按节点上的 %%rv=…%% 认（改字、挪位置都跟着）；还没有的由 assignReviewIds 补上。
  * 整张图加入复习写 frontmatter mindmap-review；只加入分支的在分支节点写 %%review%%。
  */
-import { isAnswer, splitMarkers, taskState } from "@/src/core/content";
+import { isAnswer, splitMarkers, taskState } from "@/src/domain/content";
 import { frontmatterValue } from "@/src/markdown";
 import type { MindDoc, MindNode } from "@/src/engine/nodes";
 
@@ -185,4 +185,9 @@ export function plain(md: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/(\*\*|__|==|~~|\*|_|`)/g, "")
     .trim();
+}
+
+/** 节点路径在分支下面（含分支自己） */
+export function under(path: string, branch: string): boolean {
+  return branch === "" || path === branch || path.startsWith(`${branch}/`);
 }

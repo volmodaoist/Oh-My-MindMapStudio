@@ -14,12 +14,12 @@ import {
 import { mergeLayout, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
 import { buildSvg, svgToPdf, svgToPng } from "@/src/features/export";
 import { preserveFormat } from "@/src/markdown/merge";
-import { under } from "@/src/review/service";
+import { under } from "@/src/features/review";
 import { blankBeforeNodeTables } from "@/src/features/table";
 import { type MapReviewDriver, MindMapCanvas, NodeCommand } from "@/src/features/canvas";
-import { formatInterval, type Grade } from "@/src/review/core";
-import { Session } from "@/src/review/core";
-import { deckIdOf, extractCards } from "@/src/review";
+import { formatInterval, type Grade } from "@/src/domain/review";
+import { Session } from "@/src/domain/review";
+import { deckIdOf, extractCards } from "@/src/features/review";
 import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/common";
 import { type InlineFormat } from "@/src/domain/content";
 import { t } from "@/src/core/i18n";

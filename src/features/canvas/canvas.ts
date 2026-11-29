@@ -1,3 +1,4 @@
+import { markerGroups } from "@/src/ui/common";
 import { toolIcon } from "@/src/ui/toolbar";
 import { colorLabel } from "@/src/ui/common";
 import { StrokeTrail } from "@/src/ui/stroke";
@@ -108,7 +109,6 @@ import { InlineEditor, NodeEditor } from "@/src/ui/node-editor";
 import {
   ANSWER_MARKER,
   isAnswer,
-  MARKER_GROUPS,
   splitMarkers,
   taskState,
   toggleMarker,
@@ -117,7 +117,7 @@ import {
   linkRange,
   linkWholeText,
   unlinkText,
-} from "@/src/core/content";
+} from "@/src/domain/content";
 import { plainText } from "@/src/domain/content";
 import {
   fromEditableText,
@@ -155,7 +155,13 @@ import { paletteText, t } from "@/src/core/i18n";
 import { alignedTiers, tierOf } from "@/src/ui/themes";
 import { clampCard, NOTE_CARD_MAX, type NoteCards, type NoteCardState } from "@/src/platform/state";
 import { TableEditor, type EditorHost } from "@/src/table/editor/editor";
-import { assignReviewIds, deckIdOf, newReviewId, REVIEW_KEY, reviewBranches } from "@/src/review";
+import {
+  assignReviewIds,
+  deckIdOf,
+  newReviewId,
+  REVIEW_KEY,
+  reviewBranches,
+} from "@/src/features/review";
 import type { Table } from "@/src/table/core/table";
 import type { SecretBox } from "@/src/table/core/secret-box";
 import {
@@ -12627,7 +12633,7 @@ export class MindMapCanvas {
         .querySelectorAll<HTMLElement>(".mm-marker-btn")
         .forEach((b) => b.classList.toggle("is-active", current.has(b.dataset.emoji ?? "")));
     };
-    for (const group of MARKER_GROUPS) {
+    for (const group of markerGroups()) {
       const row = createDiv();
       row.className = "mm-marker-row";
       const label = createSpan();

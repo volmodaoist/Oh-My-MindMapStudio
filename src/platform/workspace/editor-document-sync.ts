@@ -2,6 +2,7 @@ import { EditorView } from "@codemirror/view";
 import type { Text } from "@codemirror/state";
 import { editorInfoField, MarkdownView, type Editor, type Plugin, type TFile } from "obsidian";
 import { textChange } from "@/src/core/content";
+
 interface EditPort {
   readonly text: string;
   submitText(candidate: string, baseline: string, origin?: object): boolean;

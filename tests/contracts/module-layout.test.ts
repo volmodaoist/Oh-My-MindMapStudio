@@ -51,6 +51,23 @@ test("引擎不得反向依赖 Markdown、会话或 UI", () => {
   }
 });
 
+test("领域规则不导入画布、宿主、会话或展示模块", () => {
+  for (const name of readdirSync("src/domain", { recursive: true }) as string[]) {
+    if (!name.endsWith(".ts")) {
+      continue;
+    }
+    const file = join("src/domain", name);
+    const source = readFileSync(file, "utf8");
+    const imports = source.matchAll(/(?:from\s*|import\s*\(\s*)["'](@\/src\/[^"']+)["']/g);
+    for (const match of imports) {
+      assert(match[1].startsWith("@/src/domain/"), `${file} 越过领域边界 ${match[1]}`);
+    }
+  }
+  const entry = readFileSync("src/domain/review/index.ts", "utf8");
+  assert(!entry.includes("ReviewStore"));
+  assert(!entry.includes("StoreIO"));
+});
+
 test("组合根之外的源码与测试不再平铺", () => {
   assert.deepEqual(
     readdirSync("src")

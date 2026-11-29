@@ -151,7 +151,7 @@ test("改写图片宽度参数：wiki 与 Markdown 两种写法，去参数时�
   assert.equal(setImageWidth("没有图片", 100), "没有图片");
 });
 
-import { MARKER_GROUPS, splitMarkers, toggleMarker, toggleTask } from "@/src/core/content";
+import { MARKER_GROUPS, splitMarkers, toggleMarker, toggleTask } from "@/src/domain/content";
 
 test("标记 emoji：同组互斥、再点移除、顺序固定", () => {
   assert.equal(toggleMarker("任务", "2️⃣"), "2️⃣ 任务");

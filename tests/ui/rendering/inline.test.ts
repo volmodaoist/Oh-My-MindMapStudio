@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ANSWER_MARKER, isAnswer, taskState, toggleMarker } from "@/src/core/content";
+import { ANSWER_MARKER, isAnswer, taskState, toggleMarker } from "@/src/domain/content";
 import {
   mapSize,
   mayBeMap,
@@ -214,7 +214,7 @@ test("选择题选项：[x] 正确、[ ] 错误，前面可以有标记 emoji，
 
 test("自定义标记：只认 emoji 和非 ASCII 符号，和内置重复的跳过；加进来后能识别、切换，同组互斥可选", async () => {
   const { parseCustomMarkers, setCustomMarkers, splitMarkers, toggleMarker, MARKER_GROUPS } =
-    await import("@/src/core/content");
+    await import("@/src/domain/content");
   assert.deepEqual(parseCustomMarkers("🎯 📎, ★◆ A 1 # - 中 👨‍👩‍👧 ⭐ 🎯"), [
     "🎯",
     "📎",
