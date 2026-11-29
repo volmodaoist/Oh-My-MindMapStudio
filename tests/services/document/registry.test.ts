@@ -1,18 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { App, TFile } from "obsidian";
 import { DocumentRegistry } from "@/src/services/document";
 
 function fixture() {
   let disk = "# A\n";
-  const file = { path: "a.md" } as TFile;
-  const app = {
-    vault: {
-      read: async () => disk,
-      process: async (_file: TFile, update: (text: string) => string) => (disk = update(disk)),
-    },
-  } as unknown as App;
-  return { file, registry: new DocumentRegistry(app, () => ({})), read: () => disk };
+  const file = { path: "a.md" };
+  const storage = {
+    read: async () => disk,
+    process: async (_file: typeof file, update: (text: string) => string) => (disk = update(disk)),
+  };
+  return { file, registry: new DocumentRegistry(storage, () => ({})), read: () => disk };
 }
 
 test("文件重命名保持会话，最后引用释放前保存草稿", async () => {
@@ -52,4 +49,31 @@ test("非视图修改使用当前草稿并持有引用，关闭文件也使用�
   await registry.process(file, (text) => text.replace("Draft", "Closed"));
   assert.equal(read(), "# Closed\n\n## Review\n");
   assert.equal(registry.get(file), undefined);
+});
+
+test("存储端口写入失败时保留同一会话与草稿，允许后续重试", async () => {
+  let fail = true;
+  let disk = "# A\n";
+  const registry = new DocumentRegistry(
+    {
+      read: async (_file: string) => disk,
+      process: async (_file: string, update: (text: string) => string) => {
+        if (fail) {
+          throw new Error("write failed");
+        }
+        disk = update(disk);
+        return disk;
+      },
+    },
+    () => ({}),
+  );
+  const session = registry.attach("a.md", disk);
+  session.submitText("# Draft\n");
+  await assert.rejects(registry.release("a.md", session), /write failed/);
+  assert.equal(registry.get("a.md"), session);
+  assert.equal(session.dirty, true);
+  fail = false;
+  await registry.release("a.md", session);
+  assert.equal(disk, "# Draft\n");
+  assert.equal(registry.get("a.md"), undefined);
 });

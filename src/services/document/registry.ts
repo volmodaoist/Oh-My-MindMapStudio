@@ -1,25 +1,30 @@
-import type { App, TFile } from "obsidian";
 import type { ParseOptions } from "@/src/markdown";
 import { DocumentSession } from "./session";
+/** 文件身份由宿主提供；对象身份可跨重命名保持稳定，服务不依赖 Vault。 */
+export interface DocumentStorage<File> {
+  read(file: File): Promise<string>;
+  process(file: File, update: (disk: string) => string): Promise<string>;
+}
+
 interface Entry {
   session: DocumentSession;
   refs: number;
 }
-/** TFile identity survives renames; closing the final view releases its document after flushing. */
-export class DocumentRegistry {
-  private sessions = new Map<TFile, Entry>();
+/** 同一文件身份共享会话；最后引用保存后释放，文件路径和宿主读写由 storage 提供。 */
+export class DocumentRegistry<File> {
+  private sessions = new Map<File, Entry>();
   constructor(
-    private app: App,
+    private storage: DocumentStorage<File>,
     private options: () => ParseOptions,
   ) {}
-  get(file: TFile): DocumentSession | undefined {
+  get(file: File): DocumentSession | undefined {
     return this.sessions.get(file)?.session;
   }
-  attach(file: TFile, text: string): DocumentSession {
+  attach(file: File, text: string): DocumentSession {
     const entry = this.sessions.get(file) ?? {
       session: new DocumentSession(
         text,
-        { process: (update) => this.app.vault.process(file, update) },
+        { process: (update) => this.storage.process(file, update) },
         this.options,
       ),
       refs: 0,
@@ -28,7 +33,7 @@ export class DocumentRegistry {
     this.sessions.set(file, entry);
     return entry.session;
   }
-  async release(file: TFile, session: DocumentSession): Promise<void> {
+  async release(file: File, session: DocumentSession): Promise<void> {
     const entry = this.sessions.get(file);
     if (!entry || entry.session !== session) {
       return;
@@ -39,8 +44,8 @@ export class DocumentRegistry {
       this.sessions.delete(file);
     }
   }
-  async process(file: TFile, update: (text: string) => string): Promise<void> {
-    const text = this.get(file)?.text ?? (await this.app.vault.read(file));
+  async process(file: File, update: (text: string) => string): Promise<void> {
+    const text = this.get(file)?.text ?? (await this.storage.read(file));
     const session = this.attach(file, text);
     try {
       const baseline = session.text;

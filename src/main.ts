@@ -365,7 +365,7 @@ export function versionBefore(a: string, b: string): boolean {
 
 export default class MindMapPlugin extends Plugin {
   outlineSidebar: OutlineSidebar | null = null;
-  readonly documents = new DocumentRegistry(this.app, () => ({
+  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => ({
     ...this.rootRule(),
     style: {
       maxHeadingLevel: this.settings.headingsOnly ? 6 : this.settings.maxHeadingLevel,
