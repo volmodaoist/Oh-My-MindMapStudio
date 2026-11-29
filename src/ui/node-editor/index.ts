@@ -2,3 +2,4 @@
 export { formatPreview, insertFormatBreak, visibleSelection } from "./cm-format";
 export { InlineEditor } from "./inline-editor";
 export type { InlineEditorOptions } from "./inline-editor";
+export { NodeEditor } from "./node-editor";
