@@ -1,7 +1,10 @@
-/** 在真实宿主 DOM 中验证系统取色器锚点、色板关闭后的回调和清理。 */
+/** 验证取色器回调和生命周期；macOS 直接检查原生弹窗边界，不能靠测量输入框代替。 */
 import { launchObsidianHost } from "./obsidian-host.mjs";
 import { build } from "esbuild";
-import { mkdir, copyFile } from "node:fs/promises";
+import { mkdir, copyFile, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { join } from "node:path";
 const artifact = "/tmp/mindmap-color-anchor-plugin";
 await mkdir(artifact, { recursive: true });
@@ -108,7 +111,77 @@ try {
       input?.remove();
     }
   });
-  console.log(JSON.stringify(report));
+  let native = null;
+  if (process.platform === "darwin") {
+    // CoreGraphics 读取当前测试进程的窗口，避免桌面截图混入其它应用。
+    const directory = await mkdtemp(join(tmpdir(), "mindmap-color-window-"));
+    const swift = join(directory, "bounds.swift");
+    const executable = join(directory, "bounds");
+    await writeFile(
+      swift,
+      `
+import CoreGraphics
+import Foundation
+let pid = Int(CommandLine.arguments[1])!
+let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
+let windows = info.filter { ($0[kCGWindowOwnerPID as String] as? Int) == pid }
+let data = try! JSONSerialization.data(withJSONObject: windows)
+print(String(data: data, encoding: .utf8)!)
+`,
+    );
+    const execute = promisify(execFile);
+    await execute("swiftc", [swift, "-o", executable]);
+    const expected = await host.page.evaluate(() => {
+      app.setting.close();
+      const palette = paletteTest.createPalette(document, {
+        text: { common: "Common", recent: "Recent", alpha: "Alpha", custom: "Native Custom" },
+        common: [],
+        recent: [],
+        alpha: false,
+        defaultAlpha: 100,
+        paint() {},
+        label: (c) => c,
+        noneLabel: "None",
+        onPick() {},
+      });
+      palette.style.cssText = "position:fixed;left:620px;top:240px;width:260px";
+      document.body.append(palette);
+      const remote = require("@electron/remote");
+      const win = remote.getCurrentWindow();
+      win.show();
+      win.focus();
+      const bounds = win.getContentBounds();
+      const zoom = win.webContents.getZoomFactor();
+      const button = palette.querySelector(".mm-palette-custom").getBoundingClientRect();
+      // 只测按钮；测量新插入的 input 会刷新布局，掩盖窗口拿到零坐标的缺陷。
+      return {
+        pid: remote.process.pid,
+        left: bounds.x + button.left * zoom,
+        top: bounds.y + button.top * zoom,
+        bottom: bounds.y + button.bottom * zoom,
+      };
+    });
+    await host.page.locator(".mm-palette-custom").filter({ hasText: "Native Custom" }).click();
+    await host.page.waitForTimeout(250);
+    const { stdout } = await execute(executable, [String(expected.pid)]);
+    const popup = JSON.parse(stdout).find((window) => window.kCGWindowLayer === 101);
+    if (!popup) {
+      throw Error("Native color window was not opened");
+    }
+    const bounds = popup.kCGWindowBounds;
+    const vertical = Math.min(
+      Math.abs(bounds.Y - expected.bottom),
+      Math.abs(bounds.Y + bounds.Height - expected.top),
+    );
+    if (Math.abs(bounds.X - expected.left) > 2 || vertical > 2) {
+      throw Error(
+        "Native popup is detached from its button: " + JSON.stringify({ bounds, expected }),
+      );
+    }
+    native = { bounds, anchored: true };
+    await host.page.keyboard.press("Escape");
+  }
+  console.log(JSON.stringify({ ...report, native }));
 } finally {
   await host.close();
 }
