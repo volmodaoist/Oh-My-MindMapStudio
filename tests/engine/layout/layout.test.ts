@@ -1,3 +1,6 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
+import { TaskToggleMode } from "@/src/domain/content/markers";
+import { LayoutSide } from "@/src/engine/layout/layout";
 import { BranchSide } from "@/src/domain/document/model";
 import { RelationLine } from "@/src/domain/document/model";
 import { test } from "node:test";
@@ -32,7 +35,10 @@ function overlaps(a: Placed, b: Placed): boolean {
 
 test("逻辑图：全部在右侧，父节点对子节点块居中，无重叠", () => {
   const doc = parseMarkdown(src);
-  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
+  const res = layoutTree(doc.root, measure, {
+    ...DEFAULT_LAYOUT,
+    structure: LayoutKind.LogicRight,
+  });
   const all = [...res.placed.values()];
   assert.equal(all.length, 9);
   for (const p of all) {
@@ -58,7 +64,7 @@ test("逻辑图：全部在右侧，父节点对子节点块居中，无重叠",
 
 test("思维导图：前一半在右、后一半在左且顺时针", () => {
   const doc = parseMarkdown(src);
-  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
+  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.Mindmap });
   const get = (path: string) => res.placed.get(findByPath(doc.root, path)!.id)!;
   assert.equal(get("0").side, "right");
   assert.equal(get("1").side, "right");
@@ -90,7 +96,7 @@ test("多行节点文本用 <br> 存储，编辑时还原成换行", () => {
 
 test("组织结构图：子节点水平排在父节点下方并居中，无重叠", () => {
   const doc = parseMarkdown(src);
-  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "org-down" });
+  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.OrgDown });
   const all = [...res.placed.values()];
   const root = all[0];
   for (const p of all) {
@@ -118,7 +124,7 @@ test("组织结构图：子节点水平排在父节点下方并居中，无重�
 
 test("树形图：子节点向右缩进、逐个向下堆叠", () => {
   const doc = parseMarkdown(src);
-  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "tree-right" });
+  const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.TreeRight });
   const get = (path: string) => res.placed.get(findByPath(doc.root, path)!.id)!;
   const root = res.placed.get(doc.root.id)!;
   const a = get("0");
@@ -174,28 +180,31 @@ test("任务复选框切换：点复选框只在空和勾之间来回，不会�
   assert.equal(toggleTask("[x] 事项"), "[ ] 事项");
   assert.equal(toggleTask("[X] 事项"), "[ ] 事项");
   assert.equal(toggleTask("🚩 [ ] 事项"), "🚩 [x] 事项");
-  assert.equal(toggleTask("[ ] 事项", "add-remove"), "事项");
-  assert.equal(toggleTask("[x] 事项", "add-remove"), "事项");
+  assert.equal(toggleTask("[ ] 事项", TaskToggleMode.AddRemove), "事项");
+  assert.equal(toggleTask("[x] 事项", TaskToggleMode.AddRemove), "事项");
 });
 
 test("#46 节点开头有标记时加任务框：加在标记前面（Obsidian 才认得出是任务），两种写法都认", () => {
   // 新加：放最前
   assert.equal(toggleTask("🙈 测试"), "[ ] 🙈 测试");
-  assert.equal(toggleTask("⭐ 🌟这里", "add-remove"), "[ ] ⭐ 🌟这里");
+  assert.equal(toggleTask("⭐ 🌟这里", TaskToggleMode.AddRemove), "[ ] ⭐ 🌟这里");
   assert.equal(toggleTask("1️⃣ ⭐ 事项"), "[ ] 1️⃣ ⭐ 事项");
   // 新写法：原地勾、去掉
   assert.equal(toggleTask("[ ] ⭐ 事项"), "[x] ⭐ 事项");
   assert.equal(toggleTask("[x] ⭐ 事项"), "[ ] ⭐ 事项");
-  assert.equal(toggleTask("[ ] ⭐ 事项", "add-remove"), "⭐ 事项");
+  assert.equal(toggleTask("[ ] ⭐ 事项", TaskToggleMode.AddRemove), "⭐ 事项");
   // 老写法「⭐ [ ] 事项」照样认：原地勾、去掉，不挪位置
   assert.equal(toggleTask("⭐ [x] 事项"), "⭐ [ ] 事项");
-  assert.equal(toggleTask("⭐ [ ] 事项", "add-remove"), "⭐ 事项");
+  assert.equal(toggleTask("⭐ [ ] 事项", TaskToggleMode.AddRemove), "⭐ 事项");
   // 老写法去掉任务框：后面是 emoji、符号就贴回标记（0.88 从「⭐🌟事项」加出来的，两边空格是当时插的），是文字照旧空一格
-  assert.equal(toggleTask("⭐ [ ] 🌟Example", "add-remove"), "⭐🌟Example");
-  assert.equal(toggleTask("⭐ 1️⃣ [x] 🌟事项", "add-remove"), "⭐ 1️⃣🌟事项");
-  assert.equal(toggleTask("🙈 [ ] Test", "add-remove"), "🙈 Test");
+  assert.equal(toggleTask("⭐ [ ] 🌟Example", TaskToggleMode.AddRemove), "⭐🌟Example");
+  assert.equal(toggleTask("⭐ 1️⃣ [x] 🌟事项", TaskToggleMode.AddRemove), "⭐ 1️⃣🌟事项");
+  assert.equal(toggleTask("🙈 [ ] Test", TaskToggleMode.AddRemove), "🙈 Test");
   // 先加再去掉：新写法原样回来
-  assert.equal(toggleTask(toggleTask("⭐🌟Example", "add-remove"), "add-remove"), "⭐🌟Example");
+  assert.equal(
+    toggleTask(toggleTask("⭐🌟Example", TaskToggleMode.AddRemove), TaskToggleMode.AddRemove),
+    "⭐🌟Example",
+  );
   // 两种写法拆出来一样：标记、带任务框的正文
   assert.deepEqual(splitMarkers("[ ] ⭐ 1️⃣ 事项"), { markers: ["⭐", "1️⃣"], rest: "[ ] 事项" });
   assert.deepEqual(splitMarkers("⭐ 1️⃣ [ ] 事项"), { markers: ["⭐", "1️⃣"], rest: "[ ] 事项" });
@@ -209,7 +218,7 @@ test("#46 节点开头有标记时加任务框：加在标记前面（Obsidian �
 test("聚焦分支时布局按相对深度算间距", () => {
   const doc = parseMarkdown(src);
   const a = findByPath(doc.root, "0")!;
-  const res = layoutTree(a, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
+  const res = layoutTree(a, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.LogicRight });
   const pa = res.placed.get(a.id)!;
   const a1 = res.placed.get(findByPath(doc.root, "0/0")!.id)!;
   assert.equal(pa.x, -pa.w / 2, "聚焦节点当作根放在原点");
@@ -247,7 +256,12 @@ test("外框：框住子树，同层兄弟让出留白不重叠，各结构都�
 ## C %%box:1%%
 - c1
 `;
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as const) {
     const doc = parseMarkdown(md);
     const res = layoutTree(doc.root, measure, { ...DEFAULT_LAYOUT, structure });
     const byText = (t: string) => [...res.placed.values()].find((p) => p.node.text === t)!;
@@ -294,7 +308,10 @@ test("左右分布：%%side:left%% / %%side:right%% 固定在那边，其余按�
   );
   s = splitSides(allLeft.root.children);
   assert.equal(names(s.right) + "|" + names(s.left), "|ABC");
-  const res = layoutTree(allLeft.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
+  const res = layoutTree(allLeft.root, measure, {
+    ...DEFAULT_LAYOUT,
+    structure: LayoutKind.Mindmap,
+  });
   for (const c of allLeft.root.children) {
     assert.equal(res.placed.get(c.id)!.side, "left");
   }
@@ -332,7 +349,12 @@ test("概要：括号在被括分支外侧，不压节点、不挪节点，整�
 `;
   const plain = md.replace(/ %%summary[^%]*%%/g, "");
   const ms = () => ({ w: 40, h: 20 });
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as const) {
     const res = layoutTree(parseMarkdown(md).root, measure, { ...DEFAULT_LAYOUT, structure }, ms);
     const base = layoutTree(parseMarkdown(plain).root, measure, { ...DEFAULT_LAYOUT, structure });
     const pos = (r: typeof res) =>
@@ -376,7 +398,7 @@ test("概要：括号在被括分支外侧，不压节点、不挪节点，整�
     for (const b of res.boxes) {
       members.push(b);
     }
-    if (ab.side === "down") {
+    if (ab.side === LayoutSide.Down) {
       for (const p of members) {
         assert.ok(ab.brace.y >= p.y + p.h, `${structure}: 括号应在下方`);
       }
@@ -409,7 +431,12 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
 - g1
 `;
   const without = `# Root\n\n## A\n- a1\n\n## B\n`;
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as const) {
     const d1 = parseMarkdown(withFloat);
     const d2 = parseMarkdown(without);
     const r1 = layoutMap(d1.root, measure, { ...DEFAULT_LAYOUT, structure });
@@ -428,7 +455,7 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
       `${structure} 自由主题中心在 (400,-200)`,
     );
     const kid = r1.placed.get(f.children[0].id)!;
-    if (structure === "org-down") {
+    if (structure === LayoutKind.OrgDown) {
       assert.ok(kid.y > pf.y + pf.h, "组织结构图向下展开");
     } else {
       assert.ok(kid.x > pf.x, `${structure} 向右展开`);
@@ -436,7 +463,7 @@ test("自由主题：不进主树、按位置单独排；主树坐标和去掉�
     const g = findByPath(d1.root, "3")!;
     const pg = r1.placed.get(g.id)!;
     const gk = r1.placed.get(g.children[0].id)!;
-    if (structure === "mindmap") {
+    if (structure === LayoutKind.Mindmap) {
       assert.ok(
         gk.x + gk.w <= pg.x && gk.side === BranchSide.Left,
         "左右分布时左边的自由主题向左展开",
@@ -465,7 +492,7 @@ test("自由主题：外框不会跨过它；聚焦分支时不参与", async ()
 
 ## B
 `);
-  const r = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
+  const r = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.LogicRight });
   assert.equal(r.boxes.length, 1);
   const box = r.boxes[0];
   assert.deepEqual(
@@ -475,7 +502,7 @@ test("自由主题：外框不会跨过它；聚焦分支时不参与", async ()
   const pf = r.placed.get(findByPath(doc.root, "1")!.id)!;
   assert.ok(pf.x > box.x + box.w, "外框没有把自由主题框进去");
   const focus = findByPath(doc.root, "0")!;
-  const rf = layoutMap(focus, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
+  const rf = layoutMap(focus, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.LogicRight });
   assert.ok(!rf.floating?.size);
 });
 
@@ -524,7 +551,12 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
     w: Math.abs(x2 - x1) || 0.02,
     h: Math.abs(y2 - y1) || 0.02,
   });
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as const) {
     const doc = parseMarkdown(md);
     const res = layoutMap(
       doc.root,
@@ -556,7 +588,7 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
     // 气泡在自己节点的上方（尖角能竖直落到节点顶边）或右边
     for (const c of cos) {
       const p = res.placed.get(c.node.id)!;
-      if (c.dir === "up") {
+      if (c.dir === LayoutSide.Up) {
         assert.ok(
           c.y + c.h <= p.y - CALLOUT_GAP + 0.01,
           `${structure} ${c.node.text} 的标注在节点上方`,
@@ -597,9 +629,9 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
       const parent = res.placed.get(parentNode.id)!;
       const e = edgeGeometry(parent, child);
       const segs: R[] =
-        child.side === "tree"
+        child.side === LayoutSide.Tree
           ? [seg(e.x1, e.y1, e.x1, e.y2), seg(e.x1, e.y2, e.x2, e.y2)]
-          : child.side === "down"
+          : child.side === LayoutSide.Down
             ? [
                 seg(e.x1, e.y1, e.x1, (e.y1 + e.y2) / 2),
                 seg(e.x1, (e.y1 + e.y2) / 2, e.x2, (e.y1 + e.y2) / 2),
@@ -634,7 +666,7 @@ test("标注：气泡不压任何节点和别的气泡，连线和尖角不穿�
     for (const s of res.summaries) {
       for (const m of s.members) {
         const c = cos.find((x) => x.node === m);
-        if (c && s.side !== "down") {
+        if (c && s.side !== LayoutSide.Down) {
           assert.ok(
             c.y >= s.brace.y - 0.01 && c.y + c.h <= s.brace.y + s.brace.h + 0.01,
             `${structure} 概要括住 ${m.text} 的标注`,
@@ -665,7 +697,12 @@ test("标注：隐藏时（尺寸函数返回 null）排布和没有标注一模
 ## B
 `);
   const b = parseMarkdown(`# R\n\n## A\n- a1\n\n## B\n`);
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as const) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as const) {
     const ra = layoutMap(a.root, measure, { ...DEFAULT_LAYOUT, structure }, undefined, () => null);
     const rb = layoutMap(b.root, measure, { ...DEFAULT_LAYOUT, structure });
     assert.equal(ra.callouts.length, 0);

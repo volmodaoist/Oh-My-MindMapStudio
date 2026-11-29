@@ -1,15 +1,22 @@
+/** 图标选择结果的判别标签。 */
+export enum IconChoiceKind {
+  Icon = "icon",
+  Emoji = "emoji",
+}
+
 import { App, FuzzyMatch, FuzzySuggestModal, getIconIds, setIcon } from "obsidian";
 import { MINDMAP_ICON } from "./icon";
 import { t } from "@/src/core/i18n";
 import { bareId } from "@/src/domain/content";
 
-export type PickedIcon = { kind: "icon"; id: string } | { kind: "emoji"; value: string };
+export type PickedIcon =
+  { kind: IconChoiceKind.Icon; id: string } | { kind: IconChoiceKind.Emoji; value: string };
 
 export { bareId, displayEmoji, iconIdOf, isEmojiValue } from "@/src/domain/content";
 
 /** 选中之后写进属性的值 */
 export function storedValue(pick: PickedIcon): string {
-  return pick.kind === "emoji" ? pick.value : `lucide:${bareId(pick.id)}`;
+  return pick.kind === IconChoiceKind.Emoji ? pick.value : `lucide:${bareId(pick.id)}`;
 }
 
 const RECOMMENDED = [
@@ -57,11 +64,11 @@ export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
         ordered.push(id);
       }
     }
-    return ordered.map((id) => ({ kind: "icon", id }));
+    return ordered.map((id) => ({ kind: IconChoiceKind.Icon, id }));
   }
 
   getItemText(item: PickedIcon): string {
-    return item.kind === "emoji" ? item.value : bareId(item.id);
+    return item.kind === IconChoiceKind.Emoji ? item.value : bareId(item.id);
   }
 
   getSuggestions(query: string): FuzzyMatch<PickedIcon>[] {
@@ -69,7 +76,10 @@ export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
     const q = query.trim();
     // 查询里有非 ASCII 字符时，大概率是粘了个 emoji
     if (q && !/^[\x20-\x7e]*$/.test(q)) {
-      return [{ item: { kind: "emoji", value: q }, match: { score: 0, matches: [] } }, ...list];
+      return [
+        { item: { kind: IconChoiceKind.Emoji, value: q }, match: { score: 0, matches: [] } },
+        ...list,
+      ];
     }
     return list;
   }
@@ -77,7 +87,7 @@ export class IconPickerModal extends FuzzySuggestModal<PickedIcon> {
   renderSuggestion(match: FuzzyMatch<PickedIcon>, el: HTMLElement): void {
     el.addClass("mm-icon-row");
     const preview = el.createSpan({ cls: "mm-icon-preview" });
-    if (match.item.kind === "emoji") {
+    if (match.item.kind === IconChoiceKind.Emoji) {
       preview.setText(match.item.value);
       el.createSpan({ text: t("iconPicker.useEmoji"), cls: "mm-icon-label" });
       return;

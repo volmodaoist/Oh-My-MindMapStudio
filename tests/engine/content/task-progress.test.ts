@@ -1,3 +1,4 @@
+import { TaskProgressMode } from "@/src/engine/content/task-progress";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown } from "@/src/markdown";
@@ -58,9 +59,9 @@ test("[X] 大写也算完成", () => {
 });
 
 test("显示文字：百分比向下取整", () => {
-  assert.equal(progressLabel({ done: 1, total: 5 }, "percent"), "20%");
-  assert.equal(progressLabel({ done: 2, total: 3 }, "percent"), "66%");
-  assert.equal(progressLabel({ done: 1, total: 5 }, "count"), "1/5");
-  assert.equal(progressLabel({ done: 1, total: 5 }, "both"), "1/5 · 20%");
-  assert.equal(progressLabel({ done: 5, total: 5 }, "percent"), "100%");
+  assert.equal(progressLabel({ done: 1, total: 5 }, TaskProgressMode.Percent), "20%");
+  assert.equal(progressLabel({ done: 2, total: 3 }, TaskProgressMode.Percent), "66%");
+  assert.equal(progressLabel({ done: 1, total: 5 }, TaskProgressMode.Count), "1/5");
+  assert.equal(progressLabel({ done: 1, total: 5 }, TaskProgressMode.Both), "1/5 · 20%");
+  assert.equal(progressLabel({ done: 5, total: 5 }, TaskProgressMode.Percent), "100%");
 });

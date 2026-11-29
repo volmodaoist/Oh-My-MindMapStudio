@@ -1,3 +1,15 @@
+/** 行内预览的格式段种类。 */
+export enum SpanKind {
+  Strong = "strong",
+  Em = "em",
+  Mark = "mark",
+  Del = "del",
+  Code = "code",
+  Color = "color",
+  Bg = "bg",
+  U = "u",
+}
+
 /**
  * 编辑框里的「实时预览」：算出文字里哪些段落带格式、两头的标记符在哪。
  * 规则直接用节点渲染的 TOKEN_RE，编辑时看到的效果和提交后渲染出来的一致；只认会改变文字外观的几种，
@@ -6,8 +18,6 @@
 
 import { highlightColor, type HighlightColor } from "./format";
 import { TOKEN_RE } from "./tokens";
-
-export type SpanKind = "strong" | "em" | "mark" | "del" | "code" | "color" | "bg" | "u";
 
 export interface FormatSpan {
   kind: SpanKind;
@@ -34,17 +44,31 @@ const GROUPS: {
   colorGroup?: number;
   html?: boolean;
 }[] = [
-  { group: 10, kind: "strong", close: 2, nested: true },
-  { group: 11, kind: "strong", close: 2, nested: true },
-  { group: 12, kind: "code", close: 1, nested: false },
-  { group: 13, kind: "del", close: 2, nested: true },
-  { group: 14, kind: "mark", close: 2, nested: true },
-  { group: 15, kind: "em", close: 1, nested: true },
-  { group: 16, kind: "em", close: 1, nested: true },
-  { group: 22, kind: "color", close: "</span>".length, nested: true, colorGroup: 21, html: true },
-  { group: 24, kind: "bg", close: "</mark>".length, nested: true, colorGroup: 23, html: true },
-  { group: 25, kind: "mark", close: "</mark>".length, nested: true, html: true },
-  { group: 26, kind: "u", close: "</u>".length, nested: true, html: true },
+  { group: 10, kind: SpanKind.Strong, close: 2, nested: true },
+  { group: 11, kind: SpanKind.Strong, close: 2, nested: true },
+  { group: 12, kind: SpanKind.Code, close: 1, nested: false },
+  { group: 13, kind: SpanKind.Del, close: 2, nested: true },
+  { group: 14, kind: SpanKind.Mark, close: 2, nested: true },
+  { group: 15, kind: SpanKind.Em, close: 1, nested: true },
+  { group: 16, kind: SpanKind.Em, close: 1, nested: true },
+  {
+    group: 22,
+    kind: SpanKind.Color,
+    close: "</span>".length,
+    nested: true,
+    colorGroup: 21,
+    html: true,
+  },
+  {
+    group: 24,
+    kind: SpanKind.Bg,
+    close: "</mark>".length,
+    nested: true,
+    colorGroup: 23,
+    html: true,
+  },
+  { group: 25, kind: SpanKind.Mark, close: "</mark>".length, nested: true, html: true },
+  { group: 26, kind: SpanKind.U, close: "</u>".length, nested: true, html: true },
 ];
 
 /** 编辑框文字（换行是 \n）里所有带格式的段落，外层在前 */

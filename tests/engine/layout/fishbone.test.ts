@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import { RelationLine } from "@/src/domain/document/model";
 /**
  * 鱼骨图（鱼头向右 / 向左）：程序生成各种写法的笔记排一遍，检查
@@ -19,7 +20,7 @@ import {
 } from "@/src/engine/layout";
 import { visibleChildren, walk, type MindNode } from "@/src/engine/nodes";
 
-const STRUCTS: Structure[] = ["fishbone-right", "fishbone-left"];
+const STRUCTS: Structure[] = [LayoutKind.FishboneRight, LayoutKind.FishboneLeft];
 const measure = (n: MindNode) => ({
   w: 24 + Math.min(n.text.length, 24) * 9,
   h: n.depth === 0 ? 48 : n.depth === 1 ? 34 : 26,
@@ -77,7 +78,7 @@ function crosses(s: Segment, b: Bounds): boolean {
 
 for (const structure of STRUCTS) {
   test(`鱼骨图 ${structure}：不重叠、上下交替、第一个离鱼头最近、骨头不穿过节点`, () => {
-    const d = structure === "fishbone-right" ? -1 : 1;
+    const d = structure === LayoutKind.FishboneRight ? -1 : 1;
     for (let seed = 1; seed <= 80; seed++) {
       const doc = parseMarkdown(genNote(seed));
       const res = layoutMap(
@@ -203,13 +204,16 @@ for (const structure of STRUCTS) {
 
 test("鱼骨图：主主题折叠了、没有子主题也能排；只有中心主题时没有主骨", () => {
   const doc = parseMarkdown("# 问题\n\n## 甲 %%fold:1%%\n- 子\n\n## 乙\n");
-  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "fishbone-right" });
+  const res = layoutMap(doc.root, measure, {
+    ...DEFAULT_LAYOUT,
+    structure: LayoutKind.FishboneRight,
+  });
   const [a, b] = visibleChildren(doc.root);
   assert.ok(res.placed.get(a.id) && res.placed.get(b.id));
   assert.equal(res.spine?.segs.size, 2);
   const solo = layoutMap(parseMarkdown("# 只有我\n").root, measure, {
     ...DEFAULT_LAYOUT,
-    structure: "fishbone-left",
+    structure: LayoutKind.FishboneLeft,
   });
   assert.equal(solo.spine?.end, null);
 });
@@ -217,7 +221,7 @@ test("鱼骨图：主主题折叠了、没有子主题也能排；只有中心�
 test("鱼头向右：概要挪到这一组的左边，小骨不从概要的括号、文字里穿过；鱼头向左照旧在右边", () => {
   const src =
     "# 问题\n\n## 人\n- 甲 %%sum:1 | 最关键%%\n- 乙\n- 丙 %%box:2 | 一组%%\n- 丁 %%sum:1%%\n";
-  for (const structure of ["fishbone-right", "fishbone-left"] as Structure[]) {
+  for (const structure of [LayoutKind.FishboneRight, LayoutKind.FishboneLeft] as Structure[]) {
     const doc = parseMarkdown(src);
     const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure }, () => ({
       w: 60,
@@ -227,7 +231,7 @@ test("鱼头向右：概要挪到这一组的左边，小骨不从概要的括�
     const main = res.placed.get(visibleChildren(doc.root)[0].id)!;
     for (const sm of res.summaries) {
       const first = res.placed.get(sm.members[0].id)!;
-      if (structure === "fishbone-right") {
+      if (structure === LayoutKind.FishboneRight) {
         assert.ok(sm.brace.x + sm.brace.w <= first.x, `${structure}：括号应在左边`);
       } else {
         assert.ok(sm.brace.x >= first.x + first.w, `${structure}：括号应在右边`);

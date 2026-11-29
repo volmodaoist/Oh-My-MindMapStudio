@@ -1,3 +1,27 @@
+/** Obsidian 彩色高亮的语义色名。 */
+export enum HighlightColor {
+  Red = "red",
+  Orange = "orange",
+  Yellow = "yellow",
+  Green = "green",
+  Blue = "blue",
+  Purple = "purple",
+}
+
+/** 行内格式操作；成员值保持现有 Markdown 格式语义。 */
+export enum InlineFormatKind {
+  Bold = "bold",
+  Italic = "italic",
+  Strike = "strike",
+  Underline = "underline",
+  Highlight = "highlight",
+  Color = "color",
+  Bg = "bg",
+  Nocolor = "nocolor",
+  Nobg = "nobg",
+  Clear = "clear",
+}
+
 /**
  * （和 gogoga-mindmap 的 src/format.ts 是同一份，两边改了要一起改）
  * 节点文字里的局部格式：粗体、斜体、高亮、文字颜色、荧光笔颜色。
@@ -8,20 +32,20 @@
  */
 
 export type InlineFormat =
-  | { kind: "bold" }
-  | { kind: "italic" }
-  | { kind: "strike" }
+  | { kind: InlineFormatKind.Bold }
+  | { kind: InlineFormatKind.Italic }
+  | { kind: InlineFormatKind.Strike }
   /** 下划线：<u>文字</u> */
-  | { kind: "underline" }
+  | { kind: InlineFormatKind.Underline }
   /** color：Obsidian 的彩色高亮 ==🔴文字==；不给就是普通的 ==高亮== */
-  | { kind: "highlight"; color?: HighlightColor }
-  | { kind: "color"; color: string }
-  | { kind: "bg"; color: string }
+  | { kind: InlineFormatKind.Highlight; color?: HighlightColor }
+  | { kind: InlineFormatKind.Color; color: string }
+  | { kind: InlineFormatKind.Bg; color: string }
   /** 去掉文字颜色（荧光笔、加粗这些不动） */
-  | { kind: "nocolor" }
+  | { kind: InlineFormatKind.Nocolor }
   /** 去掉荧光笔颜色和彩色高亮（文字颜色、加粗这些不动） */
-  | { kind: "nobg" }
-  | { kind: "clear" };
+  | { kind: InlineFormatKind.Nobg }
+  | { kind: InlineFormatKind.Clear };
 
 export interface FormatResult {
   text: string;
@@ -42,20 +66,20 @@ export const HIGHLIGHT_COLORS = {
   blue: "🔵",
   purple: "🟣",
 } as const;
-export type HighlightColor = keyof typeof HIGHLIGHT_COLORS;
+
 const HIGHLIGHT_EMOJI: Record<string, HighlightColor> = {
-  "🔴": "red",
-  "🟥": "red",
-  "🟠": "orange",
-  "🟧": "orange",
-  "🟡": "yellow",
-  "🟨": "yellow",
-  "🟢": "green",
-  "🟩": "green",
-  "🔵": "blue",
-  "🟦": "blue",
-  "🟣": "purple",
-  "🟪": "purple",
+  "🔴": HighlightColor.Red,
+  "🟥": HighlightColor.Red,
+  "🟠": HighlightColor.Orange,
+  "🟧": HighlightColor.Orange,
+  "🟡": HighlightColor.Yellow,
+  "🟨": HighlightColor.Yellow,
+  "🟢": HighlightColor.Green,
+  "🟩": HighlightColor.Green,
+  "🔵": HighlightColor.Blue,
+  "🟦": HighlightColor.Blue,
+  "🟣": HighlightColor.Purple,
+  "🟪": HighlightColor.Purple,
 };
 
 /** ==高亮== 里面的文字开头是不是颜色 emoji：是的话给出颜色和 emoji 占的长度 */
@@ -80,7 +104,7 @@ const COLOR = String.raw`#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgba?\([\d\s.,%]+\)`;
 export const COLOR_OPEN_SRC = String.raw`<span style="color:\s*(${COLOR})\s*;?\s*">`;
 export const BG_OPEN_SRC = String.raw`<mark style="background(?:-color)?:\s*(${COLOR})\s*;?\s*">`;
 
-type ColorKind = "color" | "bg";
+type ColorKind = InlineFormatKind.Color | InlineFormatKind.Bg;
 const TAG_RE: Record<ColorKind, RegExp> = {
   color: new RegExp(`${COLOR_OPEN_SRC}|</span>`, "g"),
   bg: new RegExp(`${BG_OPEN_SRC}|</mark>`, "g"),
@@ -105,9 +129,11 @@ export function highlightOf(entry: string): HighlightColor | null {
 }
 
 export function openTag(kind: ColorKind, color: string): string {
-  return kind === "color" ? `<span style="color:${color}">` : `<mark style="background:${color}">`;
+  return kind === InlineFormatKind.Color
+    ? `<span style="color:${color}">`
+    : `<mark style="background:${color}">`;
 }
-const closeTag = (kind: ColorKind) => (kind === "color" ? "</span>" : "</mark>");
+const closeTag = (kind: ColorKind) => (kind === InlineFormatKind.Color ? "</span>" : "</mark>");
 
 interface Pair {
   openStart: number;
@@ -318,13 +344,18 @@ function clearHighlightColors(text: string, start: number, end: number): FormatR
   return { text: out + text.slice(last), start: s, end: e };
 }
 
-function toggleMark(text: string, s: number, e: number, kind: "bold" | "italic"): FormatResult {
-  const m = kind === "bold" ? "**" : "*";
+function toggleMark(
+  text: string,
+  s: number,
+  e: number,
+  kind: InlineFormatKind.Bold | InlineFormatKind.Italic,
+): FormatResult {
+  const m = kind === InlineFormatKind.Bold ? "**" : "*";
   const len = m.length;
   // * 和 ** 共用一个字符：数一数前后有几个星号，奇数才有斜体，两个以上才有粗体
   const has = (before: number, after: number) => {
     const n = Math.min(before, after);
-    return kind === "bold" ? n >= 2 : n % 2 === 1;
+    return kind === InlineFormatKind.Bold ? n >= 2 : n % 2 === 1;
   };
   if (has(starsBefore(text, s), starsAfter(text, e))) {
     return {
@@ -358,12 +389,12 @@ function toggleMark(text: string, s: number, e: number, kind: "bold" | "italic")
  * 去掉空的颜色标签：编辑时颜色标签藏着，把一段彩色字整个删掉会留下看不见的 <span …></span>，提交时清掉
  */
 export function dropEmptyColors(text: string): string {
-  return dropEmpty(dropEmpty(text, "color"), "bg");
+  return dropEmpty(dropEmpty(text, InlineFormatKind.Color), InlineFormatKind.Bg);
 }
 
 function dropEmpty(text: string, kind: ColorKind): string {
   const re = new RegExp(
-    `${kind === "color" ? COLOR_OPEN_SRC : BG_OPEN_SRC}${closeTag(kind).replace("/", "\\/")}`,
+    `${kind === InlineFormatKind.Color ? COLOR_OPEN_SRC : BG_OPEN_SRC}${closeTag(kind).replace("/", "\\/")}`,
     "g",
   );
   return text.replace(re, "");
@@ -396,7 +427,7 @@ function alignToTags(text: string, s: number, e: number): [number, number] {
   }
   for (let changed = true; changed;) {
     changed = false;
-    for (const p of [...pairs(text, "color"), ...pairs(text, "bg")]) {
+    for (const p of [...pairs(text, InlineFormatKind.Color), ...pairs(text, InlineFormatKind.Bg)]) {
       const openIn = p.openStart >= s && p.openStart < e;
       const closeIn = p.closeEnd > s && p.closeEnd <= e;
       if (openIn !== closeIn) {
@@ -427,7 +458,8 @@ function applyColor(
     .sort((a, b) => b.openEnd - a.openEnd)[0];
   if (enclosing) {
     // 要从这段颜色里拆出选区：紧贴选区、正好包住它的另一种颜色标签一起带出来，免得标签交错
-    const other: ColorKind = kind === "color" ? "bg" : "color";
+    const other: ColorKind =
+      kind === InlineFormatKind.Color ? InlineFormatKind.Bg : InlineFormatKind.Color;
     for (let changed = true; changed;) {
       changed = false;
       for (const p of pairs(text, other)) {
@@ -491,33 +523,33 @@ export function applyInlineFormat(
     return { text, start, end };
   }
   switch (fmt.kind) {
-    case "bold":
-    case "italic":
+    case InlineFormatKind.Bold:
+    case InlineFormatKind.Italic:
       return toggleMark(text, s, e, fmt.kind);
-    case "strike":
+    case InlineFormatKind.Strike:
       return toggleStrike(text, s, e);
-    case "underline":
+    case InlineFormatKind.Underline:
       return toggleUnderline(text, s, e);
-    case "highlight":
+    case InlineFormatKind.Highlight:
       return toggleHighlight(text, s, e, fmt.color);
-    case "color":
+    case InlineFormatKind.Color:
       return applyColor(text, s, e, fmt.kind, fmt.color);
-    case "bg": {
+    case InlineFormatKind.Bg: {
       // 荧光笔换成指定颜色：原来包着的 ==高亮== 先去掉，不叠两层
       const h = removeHighlight(text, s, e);
-      return applyColor(h.text, h.start, h.end, "bg", fmt.color);
+      return applyColor(h.text, h.start, h.end, InlineFormatKind.Bg, fmt.color);
     }
-    case "nocolor":
-      return applyColor(text, s, e, "color", null);
-    case "nobg": {
+    case InlineFormatKind.Nocolor:
+      return applyColor(text, s, e, InlineFormatKind.Color, null);
+    case InlineFormatKind.Nobg: {
       // 去掉荧光笔：<mark style> 和 ==高亮==（主题高亮、彩色高亮）都去掉
-      const b = applyColor(text, s, e, "bg", null);
+      const b = applyColor(text, s, e, InlineFormatKind.Bg, null);
       const c = clearHighlightColors(b.text, b.start, b.end);
       return removeHighlight(c.text, c.start, c.end);
     }
-    case "clear": {
-      const a = applyColor(text, s, e, "color", null);
-      const b = applyColor(a.text, a.start, a.end, "bg", null);
+    case InlineFormatKind.Clear: {
+      const a = applyColor(text, s, e, InlineFormatKind.Color, null);
+      const b = applyColor(a.text, a.start, a.end, InlineFormatKind.Bg, null);
       return clearHighlightColors(b.text, b.start, b.end);
     }
   }

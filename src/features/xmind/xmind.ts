@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes";
 import { NodeKind } from "@/src/domain/document";
 /**
  * 读取 .xmind 文件（zip 包）：XMind Zen/2020+ 的 content.json 与 XMind 8 的 content.xml 都支持。
@@ -39,27 +40,27 @@ export interface XmindTopic {
  * 带的是都在一侧（插件只有朝下的一侧）；纵向时间轴按左右交错。电子表格这类插件没有的不认（跟随上级）
  */
 const XMIND_STRUCTURES: Record<string, Structure> = {
-  "org.xmind.ui.logic.right": "logic-right",
-  "org.xmind.ui.logic.left": "logic-right",
-  "org.xmind.ui.logic-chart.right": "logic-right",
-  "org.xmind.ui.logic-chart.left": "logic-right",
-  "org.xmind.ui.map": "mindmap",
-  "org.xmind.ui.map.unbalanced": "mindmap",
-  "org.xmind.ui.map.clockwise": "mindmap",
-  "org.xmind.ui.map.anticlockwise": "mindmap",
-  "org.xmind.ui.map.floating": "mindmap",
-  "org.xmind.ui.map.floating.clockwise": "mindmap",
-  "org.xmind.ui.map.floating.anticlockwise": "mindmap",
-  "org.xmind.ui.org-chart.down": "org-down",
-  "org.xmind.ui.org-chart.up": "org-down",
-  "org.xmind.ui.tree.right": "tree-right",
-  "org.xmind.ui.tree.left": "tree-right",
-  "org.xmind.ui.timeline.horizontal": "timeline-h-alt",
-  "org.xmind.ui.timeline.horizontal.down": "timeline-h",
-  "org.xmind.ui.timeline.horizontal.up": "timeline-h",
-  "org.xmind.ui.timeline.vertical": "timeline-v-alt",
-  "org.xmind.ui.fishbone.leftHeaded": "fishbone-left",
-  "org.xmind.ui.fishbone.rightHeaded": "fishbone-right",
+  "org.xmind.ui.logic.right": LayoutKind.LogicRight,
+  "org.xmind.ui.logic.left": LayoutKind.LogicRight,
+  "org.xmind.ui.logic-chart.right": LayoutKind.LogicRight,
+  "org.xmind.ui.logic-chart.left": LayoutKind.LogicRight,
+  "org.xmind.ui.map": LayoutKind.Mindmap,
+  "org.xmind.ui.map.unbalanced": LayoutKind.Mindmap,
+  "org.xmind.ui.map.clockwise": LayoutKind.Mindmap,
+  "org.xmind.ui.map.anticlockwise": LayoutKind.Mindmap,
+  "org.xmind.ui.map.floating": LayoutKind.Mindmap,
+  "org.xmind.ui.map.floating.clockwise": LayoutKind.Mindmap,
+  "org.xmind.ui.map.floating.anticlockwise": LayoutKind.Mindmap,
+  "org.xmind.ui.org-chart.down": LayoutKind.OrgDown,
+  "org.xmind.ui.org-chart.up": LayoutKind.OrgDown,
+  "org.xmind.ui.tree.right": LayoutKind.TreeRight,
+  "org.xmind.ui.tree.left": LayoutKind.TreeRight,
+  "org.xmind.ui.timeline.horizontal": LayoutKind.TimelineHAlt,
+  "org.xmind.ui.timeline.horizontal.down": LayoutKind.TimelineH,
+  "org.xmind.ui.timeline.horizontal.up": LayoutKind.TimelineH,
+  "org.xmind.ui.timeline.vertical": LayoutKind.TimelineVAlt,
+  "org.xmind.ui.fishbone.leftHeaded": LayoutKind.FishboneLeft,
+  "org.xmind.ui.fishbone.rightHeaded": LayoutKind.FishboneRight,
 };
 
 /** 整张图（中心主题）的结构；认不出返回 undefined */
@@ -70,11 +71,11 @@ export function xmindRootStructure(cls: string | undefined): Structure | undefin
 /** 分支的结构：左右分布的脑图只给中心主题，分支上不认；鱼骨图在分支上不分鱼头朝向 */
 export function xmindBranchLayout(cls: string | undefined): BranchLayout | undefined {
   const s = xmindRootStructure(cls);
-  if (!s || s === "mindmap") {
+  if (!s || s === LayoutKind.Mindmap) {
     return undefined;
   }
-  if (s === "fishbone-left" || s === "fishbone-right") {
-    return "fishbone";
+  if (s === LayoutKind.FishboneLeft || s === LayoutKind.FishboneRight) {
+    return LayoutKind.Fishbone;
   }
   return s;
 }
@@ -768,33 +769,33 @@ export function xmindSheetToDoc(
     if (!own || (axis && !float)) {
       return undefined;
     }
-    const same = own === inner || (own === "fishbone" && isFishbone(inner));
+    const same = own === inner || (own === LayoutKind.Fishbone && isFishbone(inner));
     return same ? undefined : own;
   };
   /** s 排在 t 上时，t 下面再往下一层按什么排：时间轴、鱼骨图的分支里面是树形图 / 逻辑图 */
   const below = (s: Structure): Structure =>
     isTimelineH(s) || isFishbone(s)
-      ? "tree-right"
+      ? LayoutKind.TreeRight
       : isTimeline(s)
-        ? "logic-right"
-        : s === "mindmap"
-          ? "logic-right"
+        ? LayoutKind.LogicRight
+        : s === LayoutKind.Mindmap
+          ? LayoutKind.LogicRight
           : s;
   const axisOf = (s: Structure) => isTimeline(s) || isFishbone(s);
   const build = (
     t: XmindTopic,
     parent: MindNode | null,
     depth: number,
-    inner: Structure = rootStructure ?? "logic-right",
+    inner: Structure = rootStructure ?? LayoutKind.LogicRight,
     axis = false,
   ): MindNode => {
     const asHeading = depth + 1 <= maxHeading;
     const isFloat = !!(parent && !parent.parent && t.float);
     // 自由主题跟着整张图的结构单独排（组织结构图、树形图照旧，其余按逻辑图）
     const ctx: Structure = isFloat
-      ? inner === "org-down" || inner === "tree-right"
+      ? inner === LayoutKind.OrgDown || inner === LayoutKind.TreeRight
         ? inner
-        : "logic-right"
+        : LayoutKind.LogicRight
       : inner;
     const layout = parent ? layoutOf(t, ctx, axis, isFloat) : undefined;
     const node = createNode({
@@ -821,10 +822,10 @@ export function xmindSheetToDoc(
     }
     // 子节点：中心主题下按整张图的结构；设了自己结构的按它的；其余往下一层（时间轴、鱼骨图的分支里面换成树形图 / 逻辑图）
     const mine: Structure | undefined = !parent
-      ? (rootStructure ?? "logic-right")
+      ? (rootStructure ?? LayoutKind.LogicRight)
       : layout
-        ? layout === "fishbone"
-          ? "fishbone-left"
+        ? layout === LayoutKind.Fishbone
+          ? LayoutKind.FishboneLeft
           : layout
         : undefined;
     const kidsInner = mine ?? (axis ? below(inner) : ctx);

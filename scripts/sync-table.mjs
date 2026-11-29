@@ -4,7 +4,7 @@
  * 「gogoga-table 同步开始 / 结束」两行注释之间的部分。改表格功能去 gogoga-table 改，改完在这里跑
  * `node scripts/sync-table.mjs`；tests/table/table-sync.test.ts 在两个仓库都在时检查是否同步了。
  */
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export const TABLE_SRC = path.resolve("../gogoga-table");
@@ -31,9 +31,62 @@ export function portableSharedSource(name, source) {
   const target =
     name === "cm-format.ts" ? "./live-preview" : name === "color-palette.ts" ? "./format" : null;
   return target
-    ? source.replace(/from ["']@\/src\/domain\/content["']/g, `from "${target}"`)
+    ? source.replace(
+        /from ["']@\/src\/domain\/content(?:\/(?:format|live-preview))?["']/g,
+        `from "${target}"`,
+      )
     : source;
 }
+/** 本仓共享格式类型已采用 enum；只适配表格调用方，不修改第三方自身类型。 */
+export function portableTableSource(part, name, source) {
+  if (part === "core" && SHARED.includes(name)) {
+    return portableSharedSource(name, readFileSync(SHARED_SOURCES[name], "utf8"));
+  }
+  if (part !== "editor" || name !== "editor.ts") {
+    return source;
+  }
+  const members = {
+    bold: "Bold",
+    italic: "Italic",
+    strike: "Strike",
+    underline: "Underline",
+    highlight: "Highlight",
+    color: "Color",
+    bg: "Bg",
+    nocolor: "Nocolor",
+    nobg: "Nobg",
+    clear: "Clear",
+  };
+  let result = source.replace(
+    /kind: "(bold|italic|strike|underline|highlight|color|bg|nocolor|nobg|clear)"/g,
+    (_match, value) => `kind: InlineFormatKind.${members[value]}`,
+  );
+  // 这段只包含格式栏的文字/背景色通道；不改变表格列类型里的 text。
+  const start = result.indexOf("  private buildFormatBar(");
+  const end = result.indexOf("  private customColorTarget(", start);
+  if (start >= 0 && end > start) {
+    result =
+      result.slice(0, start) +
+      result
+        .slice(start, end)
+        .replace(/"text" \| "bg"/g, "ColorKind.Text | ColorKind.Bg")
+        .replace(/"text"/g, "ColorKind.Text")
+        .replace(/"bg"/g, "ColorKind.Bg") +
+      result.slice(end);
+  }
+  const imports = [
+    ["InlineFormatKind", "../core/format"],
+    ["ColorKind", "../core/color-palette"],
+  ];
+  for (const [member, module] of imports) {
+    const declaration = `import { ${member} } from "${module}";`;
+    if (!result.includes(declaration)) {
+      result = declaration + "\n" + result;
+    }
+  }
+  return result;
+}
+
 export const CSS_BEGIN =
   "/* ==== gogoga-table 同步开始（scripts/sync-table.mjs 生成，别直接改） ==== */";
 export const CSS_END = "/* ==== gogoga-table 同步结束 ==== */";
@@ -66,7 +119,10 @@ function main() {
     rmSync(to, { recursive: true, force: true });
     mkdirSync(to, { recursive: true });
     for (const f of readdirSync(from).filter((x) => x.endsWith(".ts"))) {
-      copyFileSync(path.join(from, f), path.join(to, f));
+      writeFileSync(
+        path.join(to, f),
+        portableTableSource(part, f, readFileSync(path.join(from, f), "utf8")),
+      );
     }
   }
   const css = tableCss(readFileSync(path.join(TABLE_SRC, "styles.css"), "utf8"));

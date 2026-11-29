@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDocument, serializeDocument } from "@/src/markdown";
@@ -13,7 +14,7 @@ const layout = (text: string) => {
     doc,
     result: layoutMap(doc.root, () => ({ w: 100, h: 40 }), {
       ...DEFAULT_LAYOUT,
-      structure: "mindmap",
+      structure: LayoutKind.Mindmap,
     }),
   };
 };
@@ -53,7 +54,7 @@ test("折叠 H1 仅隐藏自己的子树，展开后恢复所有节点", () => {
   sceneRoots(doc)[0].folded = false;
   const expanded = layoutMap(doc.root, () => ({ w: 100, h: 40 }), {
     ...DEFAULT_LAYOUT,
-    structure: "mindmap",
+    structure: LayoutKind.Mindmap,
   });
   assert.equal(expanded.placed.size, 4);
 });

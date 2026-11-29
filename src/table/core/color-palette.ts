@@ -1,3 +1,11 @@
+import { InlineFormatKind } from "./format";
+/** 调色板操作的颜色目标。 */
+export enum ColorKind {
+  Text = "text",
+  Bg = "bg",
+  Node = "node",
+}
+
 /**
  * 颜色的「按钮 + 下拉」和下拉打开的色板。节点浮动工具栏、格式栏（脑图编辑框和笔记里）、设置页共用：
  * 文字颜色、荧光笔点左半边直接用色条上的颜色（上次用的），点 ▾ 打开色板：常用（设置里的）、色块网格、最近使用、
@@ -11,7 +19,6 @@
 import { highlightOf, type InlineFormat } from "./format";
 
 /** 三种颜色：文字颜色、荧光笔、节点颜色 */
-export type ColorKind = "text" | "bg" | "node";
 
 /** 「按钮 + 下拉」记住的颜色：上次用的（色条上那个）和最近使用；插件存在设置里 */
 export interface ColorMemory {
@@ -24,20 +31,29 @@ export interface ColorMemory {
 export const THEME_HIGHLIGHT = "==";
 
 /** 格式栏、命令里的一个颜色：荧光笔颜色表里的 🔴 之类写成 Obsidian 的 ==🔴文字==，其余照旧写颜色标签 */
-export function highlightFormat(kind: "color" | "bg", color: string): InlineFormat {
-  if (kind === "bg" && color === THEME_HIGHLIGHT) {
-    return { kind: "highlight" };
+export function highlightFormat(
+  kind: InlineFormatKind.Color | InlineFormatKind.Bg,
+  color: string,
+): InlineFormat {
+  if (kind === InlineFormatKind.Bg && color === THEME_HIGHLIGHT) {
+    return { kind: InlineFormatKind.Highlight };
   }
-  const hl = kind === "bg" ? highlightOf(color) : null;
-  return hl ? { kind: "highlight", color: hl } : { kind, color };
+  const hl = kind === InlineFormatKind.Bg ? highlightOf(color) : null;
+  return hl ? { kind: InlineFormatKind.Highlight, color: hl } : { kind, color };
 }
 
 /** 颜色下拉选了一个颜色（null = 去掉）要上的格式 */
-export function colorFormat(kind: "text" | "bg", color: string | null): InlineFormat {
+export function colorFormat(
+  kind: ColorKind.Text | ColorKind.Bg,
+  color: string | null,
+): InlineFormat {
   if (color === null) {
-    return { kind: kind === "text" ? "nocolor" : "nobg" };
+    return { kind: kind === ColorKind.Text ? InlineFormatKind.Nocolor : InlineFormatKind.Nobg };
   }
-  return highlightFormat(kind === "text" ? "color" : "bg", color);
+  return highlightFormat(
+    kind === ColorKind.Text ? InlineFormatKind.Color : InlineFormatKind.Bg,
+    color,
+  );
 }
 
 /**
@@ -59,7 +75,7 @@ export function paintColor(el: HTMLElement, color: string | null, kind: ColorKin
     return;
   }
   el.style.background =
-    kind === "node" && /^[a-z]+$/i.test(color) ? `var(--mm-c-${color}, ${color})` : color;
+    kind === ColorKind.Node && /^[a-z]+$/i.test(color) ? `var(--mm-c-${color}, ${color})` : color;
 }
 
 /** 色块网格：每列一种色相，从上到下由浅到深；最后两列是灰度 */

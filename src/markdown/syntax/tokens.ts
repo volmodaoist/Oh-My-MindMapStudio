@@ -1,23 +1,30 @@
-import { FENCE_RE, openCodeFence, closesCodeFence, type CodeFence } from "./fence";
+/** Markdown 结构 token 的判别标签。 */
+export enum TokenKind {
+  Heading = "heading",
+  List = "list",
+  Line = "line",
+}
+
+import { ProtectedBlock, FENCE_RE, openCodeFence, closesCodeFence, type CodeFence } from "./fence";
 export { FENCE_RE } from "./fence";
 export const HEADING_RE = /^(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 export const LIST_RE = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
 export type Token =
-  | { t: "heading"; level: number; text: string }
-  | { t: "list"; ws: string; bullet: string; text: string; raw: string }
-  | { t: "line"; raw: string };
+  | { t: TokenKind.Heading; level: number; text: string }
+  | { t: TokenKind.List; ws: string; bullet: string; text: string; raw: string }
+  | { t: TokenKind.Line; raw: string };
 
 export function tokenize(lines: string[]): Token[] {
   const out: Token[] = [];
   let fence: CodeFence | null = null;
-  let block: "math" | "comment" | "html-comment" | null = null;
+  let block: ProtectedBlock | null = null;
   for (const raw of lines) {
     if (block) {
-      out.push({ t: "line", raw });
+      out.push({ t: TokenKind.Line, raw });
       if (
-        (block === "math" && /^\s*\$\$\s*$/.test(raw)) ||
-        (block === "comment" && raw.includes("%%")) ||
-        (block === "html-comment" && raw.includes("-->"))
+        (block === ProtectedBlock.Math && /^\s*\$\$\s*$/.test(raw)) ||
+        (block === ProtectedBlock.Comment && raw.includes("%%")) ||
+        (block === ProtectedBlock.HtmlComment && raw.includes("-->"))
       ) {
         block = null;
       }
@@ -28,12 +35,12 @@ export function tokenize(lines: string[]): Token[] {
       if (closesCodeFence(raw, fence)) {
         fence = null;
       }
-      out.push({ t: "line", raw });
+      out.push({ t: TokenKind.Line, raw });
       continue;
     }
     if (f) {
       fence = f;
-      out.push({ t: "line", raw });
+      out.push({ t: TokenKind.Line, raw });
       continue;
     }
     if (
@@ -41,27 +48,27 @@ export function tokenize(lines: string[]): Token[] {
       (/^\s*%%/.test(raw) && !/%%.*%%/.test(raw)) ||
       /^\s*<!--/.test(raw)
     ) {
-      out.push({ t: "line", raw });
+      out.push({ t: TokenKind.Line, raw });
       if (/^\s*\$\$/.test(raw) && !/^\s*\$\$.*\S.*\$\$\s*$/.test(raw)) {
-        block = "math";
+        block = ProtectedBlock.Math;
       } else if (/^\s*%%/.test(raw)) {
-        block = "comment";
+        block = ProtectedBlock.Comment;
       } else if (!raw.includes("-->")) {
-        block = "html-comment";
+        block = ProtectedBlock.HtmlComment;
       }
       continue;
     }
     const h = HEADING_RE.exec(raw);
     if (h) {
-      out.push({ t: "heading", level: h[1].length, text: h[2] ?? "" });
+      out.push({ t: TokenKind.Heading, level: h[1].length, text: h[2] ?? "" });
       continue;
     }
     const l = LIST_RE.exec(raw);
     if (l) {
-      out.push({ t: "list", ws: l[1], bullet: l[2], text: l[3], raw });
+      out.push({ t: TokenKind.List, ws: l[1], bullet: l[2], text: l[3], raw });
       continue;
     }
-    out.push({ t: "line", raw });
+    out.push({ t: TokenKind.Line, raw });
   }
   return out;
 }
@@ -93,7 +100,8 @@ export function cannotInterrupt(
   tok: { bullet: string; text: string },
   prev: Token | undefined,
 ): boolean {
-  const afterText = prev?.t === "line" && prev.raw.trim() !== "" && !FENCE_RE.test(prev.raw);
+  const afterText =
+    prev?.t === TokenKind.Line && prev.raw.trim() !== "" && !FENCE_RE.test(prev.raw);
   return (
     afterText &&
     ((/^\d/.test(tok.bullet) && parseInt(tok.bullet, 10) !== 1) || tok.text.trim() === "")

@@ -1,3 +1,4 @@
+import { TokenKind } from "./tokens";
 import { tokenize, cannotInterrupt, FENCE_RE, LIST_RE } from "./tokens";
 const NOTE_CALLOUT = "> [!note]";
 
@@ -13,16 +14,16 @@ export function noteNeedsEscape(note: string, inList = true, listsOk = false): b
   }
   const tokens = tokenize(note.split("\n"));
   return tokens.some((t, i) => {
-    if (t.t === "heading") {
+    if (t.t === TokenKind.Heading) {
       return true;
     }
-    if (t.t !== "list" || listsOk) {
+    if (t.t !== TokenKind.List || listsOk) {
       return false;
     }
     if (inList || !cannotInterrupt(t, tokens[i - 1])) {
       return true;
     }
-    tokens[i] = { t: "line", raw: t.raw };
+    tokens[i] = { t: TokenKind.Line, raw: t.raw };
     return false;
   });
 }

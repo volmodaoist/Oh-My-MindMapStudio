@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseMarkdown } from "@/src/markdown";
@@ -14,7 +15,12 @@ import {
 } from "@/src/engine/layout";
 import { MindNode, visibleChildren, walk } from "@/src/engine/nodes";
 
-const STRUCTURES: Structure[] = ["logic-right", "mindmap", "org-down", "tree-right"];
+const STRUCTURES: Structure[] = [
+  LayoutKind.LogicRight,
+  LayoutKind.Mindmap,
+  LayoutKind.OrgDown,
+  LayoutKind.TreeRight,
+];
 const measure = (n: { text: string; depth: number }) => ({
   w: 20 + n.text.length * 8,
   h: n.depth === 0 ? 60 : 30,
@@ -88,7 +94,7 @@ function checkNotes(res: LayoutResult, structure: Structure, label: string): voi
     }
   }
   // 组织结构图、树形图：子节点连线从备注底下出来
-  if (structure === "org-down" || structure === "tree-right") {
+  if (structure === LayoutKind.OrgDown || structure === LayoutKind.TreeRight) {
     for (const n of res.notes) {
       const p = res.placed.get(n.node.id)!;
       for (const c of visibleChildren(n.node)) {

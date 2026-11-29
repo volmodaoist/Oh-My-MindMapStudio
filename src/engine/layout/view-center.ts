@@ -1,3 +1,9 @@
+/** 打开导图时的视口定位策略。 */
+export enum OpenView {
+  Fit = "fit",
+  Center = "center",
+}
+
 import { sceneRoots, type MindDoc, type MindNode } from "@/src/engine/nodes";
 import type { LayoutResult } from "./layout";
 import type { Position } from "@/src/domain/document";

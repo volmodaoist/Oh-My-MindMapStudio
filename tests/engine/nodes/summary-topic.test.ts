@@ -1,3 +1,4 @@
+import { GroupKind } from "@/src/engine/nodes/canvas-model";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -266,7 +267,7 @@ test("改概要范围：概要主题跟着挪到新范围后面", () => {
 - 主题 %%summaryTopic:1%%
 - c
 `);
-  const next = setGroupRange(doc.root.children[1], "summary", 0, 2);
+  const next = setGroupRange(doc.root.children[1], GroupKind.Summary, 0, 2);
   assert.equal(next.summary?.topic?.text, "主题");
   assert.equal(serializeMarkdown(doc), "# 根\n\n- a\n- b\n- c\n- 主题 %%summaryTopic:3%%\n");
 });

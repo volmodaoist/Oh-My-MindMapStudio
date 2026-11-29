@@ -1,3 +1,4 @@
+import { MarkdownMode } from "@/src/platform/workspace/markdown-mode";
 import type { Component, HoverParent, PluginManifest, TFile, WorkspaceLeaf } from "obsidian";
 import type { CanvasHost, CanvasOptions, QuickSetting } from "@/src/features/canvas";
 import type { MindMapSettings } from "@/src/features/settings";
@@ -34,7 +35,7 @@ export interface MindmapViewHost {
   fixHeadingLinks(file: TFile, renames: Map<string, string>): void;
   isOwnHotkey(ev: KeyboardEvent): boolean;
   ownHotkeyCommand(ev: KeyboardEvent): string | null;
-  openAsMarkdown(file: TFile, leaf: WorkspaceLeaf, mode?: "source" | "preview"): Promise<void>;
+  openAsMarkdown(file: TFile, leaf: WorkspaceLeaf, mode?: MarkdownMode): Promise<void>;
   openReview(target?: { file: TFile; branch: string | null }): Promise<void>;
   openSideBySide(file: TFile, leaf?: WorkspaceLeaf): Promise<void>;
   setSyncSplit(on: boolean): Promise<void>;

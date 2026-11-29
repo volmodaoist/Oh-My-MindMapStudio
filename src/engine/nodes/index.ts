@@ -50,16 +50,16 @@ export {
   numberLabel,
   adoptIds,
 } from "./canvas-model";
-export type {
-  BranchLayout,
-  MindNode,
-  Relation,
-  FloatPos,
-  Boundary,
-  HiddenSpan,
-  Summary,
-  DocStyle,
-  MindDoc,
+export {
+  type BranchLayout,
+  type MindNode,
+  type Relation,
+  type FloatPos,
+  type Boundary,
+  type HiddenSpan,
+  type Summary,
+  type DocStyle,
+  type MindDoc,
   GroupKind,
 } from "./canvas-model";
 export {
@@ -77,3 +77,5 @@ export { reconcileSelection, visibleSubtreeOrigins } from "./selection";
 export { foldTarget, toggleSubtreeFolds } from "./folding";
 
 export { NodeKind, RelShape } from "./canvas-model";
+
+export { LayoutKind } from "./layout-kind";

@@ -1,3 +1,9 @@
+/** 编辑器滚动目标对齐方式。 */
+export enum ScrollBlock {
+  Center = "center",
+  Nearest = "nearest",
+}
+
 /**
  * 只滚指定的那个滚动容器，不往外传（#29）。
  * 浏览器的 el.scrollIntoView 和 CodeMirror 的滚动都会一层层往外找能滚的祖先，`overflow: hidden` 的也照滚。
@@ -12,7 +18,7 @@ import { EditorView } from "@codemirror/view";
 export function scrollWithin(
   scroller: HTMLElement,
   el: HTMLElement,
-  block: "center" | "nearest" = "center",
+  block: ScrollBlock = ScrollBlock.Center,
 ): void {
   const s = scroller.getBoundingClientRect();
   const r = el.getBoundingClientRect();
@@ -39,11 +45,11 @@ function scrollRectWithin(
   scroller: HTMLElement,
   top: number,
   bottom: number,
-  block: "center" | "nearest",
+  block: ScrollBlock,
 ): void {
   const h = scroller.clientHeight;
   let delta = 0;
-  if (block === "center") {
+  if (block === ScrollBlock.Center) {
     delta = (top + bottom) / 2 - h / 2;
   } else if (top < 0) {
     delta = top;
@@ -67,7 +73,7 @@ export function scrollEditorLineToCenter(cm: EditorView, line: number): void {
     const block = cm.lineBlockAt(cm.state.doc.line(line + 1).from);
     const sd = cm.scrollDOM;
     const top = cm.documentTop - sd.getBoundingClientRect().top + block.top;
-    scrollRectWithin(sd, top, top + block.height, "center");
+    scrollRectWithin(sd, top, top + block.height, ScrollBlock.Center);
   };
   go();
   const win = cm.dom.ownerDocument.defaultView ?? window;
@@ -102,7 +108,7 @@ export function scrollInsideEditor(): Extension {
       if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) {
         const s = el.getBoundingClientRect();
         const before = el.scrollTop;
-        scrollRectWithin(el, top - s.top, bottom - s.top, "nearest");
+        scrollRectWithin(el, top - s.top, bottom - s.top, ScrollBlock.Nearest);
         top -= el.scrollTop - before;
         bottom -= el.scrollTop - before;
       }

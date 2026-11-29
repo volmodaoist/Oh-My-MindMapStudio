@@ -1,7 +1,14 @@
+/** 笔记选择结果的判别标签。 */
+export enum NoteChoiceKind {
+  New = "new",
+  File = "file",
+}
+
 import { App, FuzzyMatch, FuzzySuggestModal, TFile } from "obsidian";
 import { t } from "@/src/core/i18n";
 
-export type PickItem = { kind: "new"; name: string } | { kind: "file"; file: TFile };
+export type PickItem =
+  { kind: NoteChoiceKind.New; name: string } | { kind: NoteChoiceKind.File; file: TFile };
 
 /** 选一篇已有笔记，或按输入的名字新建一篇；第一项永远是「新建」 */
 export class NotePickerModal extends FuzzySuggestModal<PickItem> {
@@ -25,11 +32,11 @@ export class NotePickerModal extends FuzzySuggestModal<PickItem> {
     return this.app.vault
       .getMarkdownFiles()
       .sort((a, b) => b.stat.mtime - a.stat.mtime)
-      .map((file) => ({ kind: "file", file }));
+      .map((file) => ({ kind: NoteChoiceKind.File, file }));
   }
 
   getItemText(item: PickItem): string {
-    if (item.kind === "new") {
+    if (item.kind === NoteChoiceKind.New) {
       return item.name;
     }
     const folder = item.file.parent?.path;
@@ -39,15 +46,17 @@ export class NotePickerModal extends FuzzySuggestModal<PickItem> {
   getSuggestions(query: string): FuzzyMatch<PickItem>[] {
     const name = query.trim() || this.suggested;
     const list = super.getSuggestions(query);
-    const exact = list.find((m) => m.item.kind === "file" && m.item.file.basename === name);
+    const exact = list.find(
+      (m) => m.item.kind === NoteChoiceKind.File && m.item.file.basename === name,
+    );
     const head: FuzzyMatch<PickItem>[] = exact
       ? []
-      : [{ item: { kind: "new", name }, match: { score: 0, matches: [] } }];
+      : [{ item: { kind: NoteChoiceKind.New, name }, match: { score: 0, matches: [] } }];
     return [...head, ...list];
   }
 
   renderSuggestion(match: FuzzyMatch<PickItem>, el: HTMLElement): void {
-    if (match.item.kind === "new") {
+    if (match.item.kind === NoteChoiceKind.New) {
       el.createSpan({
         text: t("notePicker.create", { name: match.item.name }),
         cls: "mm-picker-new",

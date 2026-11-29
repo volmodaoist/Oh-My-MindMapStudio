@@ -1,3 +1,4 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown } from "@/src/markdown";
@@ -18,7 +19,12 @@ const measureSummary = (s: MindNode) => ({
   w: 16 + [...(s.summary?.text ?? "")].length * 8,
   h: 24,
 });
-const structures: Structure[] = ["logic-right", "mindmap", "org-down", "tree-right"];
+const structures: Structure[] = [
+  LayoutKind.LogicRight,
+  LayoutKind.Mindmap,
+  LayoutKind.OrgDown,
+  LayoutKind.TreeRight,
+];
 
 /** 概要主题比括住的两项高很多：下面还有兄弟、兄弟的分支向右伸得很远 */
 const TALL = `# 根
@@ -93,7 +99,7 @@ test("概要主题：四种结构下都排上了、互不重叠，括号不压�
 });
 
 test("概要主题紧跟在括号尖后面，括号只括被概括的两项", () => {
-  const { doc, res } = check(TALL, "logic-right");
+  const { doc, res } = check(TALL, LayoutKind.LogicRight);
   const pad = doc.root.children[0].children[1];
   const topic = pad.children[0].summary!.topic!;
   const sm = res.summaries.find((s) => s.topic === topic)!;
@@ -116,7 +122,7 @@ test("概要主题紧跟在括号尖后面，括号只括被概括的两项", ()
 test("概要主题比括住的一段高：后面的兄弟被推开，不和小树重叠", () => {
   const plain = TALL.replace(/\t- 注意事项[^\n]*\n(\t\t- [^\n]*\n)+/, "");
   const a = layoutMap(parseMarkdown(plain).root, measure, DEFAULT_LAYOUT, measureSummary);
-  const b = check(TALL, "logic-right");
+  const b = check(TALL, LayoutKind.LogicRight);
   const lamp = (r: ReturnType<typeof layoutMap>) =>
     [...r.placed.values()].find((p) => p.node.text === "露营灯")!;
   const pad = (r: ReturnType<typeof layoutMap>) =>
@@ -138,7 +144,7 @@ test("思维导图左边的概要主题镜像排：在括号左边，子节点�
 	- 子1
 	- 子2
 `;
-  const { doc, res } = check(src, "mindmap");
+  const { doc, res } = check(src, LayoutKind.Mindmap);
   const topic = doc.root.children[2].children[0].summary!.topic!;
   const sm = res.summaries.find((s) => s.topic === topic)!;
   const t = res.placed.get(topic.id)!;
@@ -151,7 +157,7 @@ test("思维导图左边的概要主题镜像排：在括号左边，子节点�
 
 test("概要主题折叠时只排它自己", () => {
   const src = TALL.replace("注意事项 %%summaryTopic:2%%", "注意事项 %%fold:1;summaryTopic:2%%");
-  const { doc, res } = check(src, "logic-right");
+  const { doc, res } = check(src, LayoutKind.LogicRight);
   const topic = doc.root.children[0].children[1].children[0].summary!.topic!;
   assert.ok(topic.folded);
   assert.ok(res.placed.has(topic.id));

@@ -1,3 +1,4 @@
+import { TokenKind } from "@/src/markdown/syntax/tokens";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fencedLines } from "@/src/markdown/syntax";
@@ -48,7 +49,7 @@ test("格式覆盖与节点解析共用闭合判定：带语言的围栏不闭�
     [true, true, true, true, true, true, false],
   );
   assert.deepEqual(
-    tokenize(lines).filter((token) => token.t === "heading"),
+    tokenize(lines).filter((token) => token.t === TokenKind.Heading),
     [{ t: "heading", level: 1, text: "outside" }],
   );
 });

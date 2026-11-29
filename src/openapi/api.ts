@@ -17,6 +17,7 @@ export enum ApiVersion {
 
 /** 消费者从运行时 API 获取冻结的枚举值，无需从声明文件导入运行时。 */
 export interface MindmapEnums {
+  readonly ApiVersion: Readonly<typeof ApiVersion>;
   readonly NodeKind: Readonly<typeof NodeKind>;
   readonly BranchSide: Readonly<typeof BranchSide>;
   readonly AnchorSide: Readonly<typeof AnchorSide>;
@@ -74,6 +75,7 @@ export function createMindmapApi(
   const api: MindmapApi = {
     version: ApiVersion.V1,
     enums: Object.freeze({
+      ApiVersion: Object.freeze({ ...ApiVersion }),
       NodeKind: Object.freeze({ ...NodeKind }),
       BranchSide: Object.freeze({ ...BranchSide }),
       AnchorSide: Object.freeze({ ...AnchorSide }),

@@ -15,7 +15,7 @@ export {
   customThemeCss,
   tierOf,
 } from "./custom-theme";
-export type { Spacing, TierStyle, CustomTheme } from "./custom-theme";
+export { Spacing, type TierStyle, type CustomTheme } from "./custom-theme";
 export {
   EDGE_STYLES,
   isEdgeStyle,
@@ -32,4 +32,6 @@ export {
   isThemeName,
   BRANCH_COLOR_COUNT,
 } from "./theme";
-export { type ThemeName, EdgeStyle, type EdgeOptions, type Theme, type ThemeId } from "./theme";
+export { ThemeName, EdgeStyle, type EdgeOptions, type Theme, type ThemeId } from "./theme";
+
+export { BorderStyle } from "./custom-theme";

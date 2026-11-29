@@ -1,3 +1,4 @@
+import { BarItemKind } from "@/src/ui/toolbar/bar-layout";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -81,21 +82,30 @@ test("挪一格、拖到任意位置", () => {
 });
 
 test("分隔线：头尾、连着两条、两边没有看得见的按钮时不显示", () => {
-  assert.deepEqual(visibleSeps(["sep", "tool", "sep", "tool", "sep"]), [
-    false,
-    false,
-    true,
-    false,
-    false,
-  ]);
-  assert.deepEqual(visibleSeps(["tool", "sep", "sep", "tool"]), [false, false, true, false]);
-  assert.deepEqual(visibleSeps(["tool", "sep", "gone", "sep", "tool"]), [
-    false,
-    false,
-    false,
-    true,
-    false,
-  ]);
+  assert.deepEqual(
+    visibleSeps([
+      BarItemKind.Sep,
+      BarItemKind.Tool,
+      BarItemKind.Sep,
+      BarItemKind.Tool,
+      BarItemKind.Sep,
+    ]),
+    [false, false, true, false, false],
+  );
+  assert.deepEqual(
+    visibleSeps([BarItemKind.Tool, BarItemKind.Sep, BarItemKind.Sep, BarItemKind.Tool]),
+    [false, false, true, false],
+  );
+  assert.deepEqual(
+    visibleSeps([
+      BarItemKind.Tool,
+      BarItemKind.Sep,
+      BarItemKind.Gone,
+      BarItemKind.Sep,
+      BarItemKind.Tool,
+    ]),
+    [false, false, false, true, false],
+  );
 });
 
 test("旧工具栏配置中的大纲按钮自动移除，保留缩略图", () => {

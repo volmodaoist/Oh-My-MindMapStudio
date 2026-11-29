@@ -1,3 +1,4 @@
+import { SpanKind } from "@/src/domain/content";
 /**
  * 「在笔记里隐藏格式标签」（设置，默认关）：Markdown 笔记的实时预览里，把脑图写进文字的格式标签
  * （文字颜色 <span style="color:…">、荧光笔 <mark style="background:…">、<mark>、下划线 <u>）藏起来，
@@ -66,16 +67,16 @@ function lineSpans(lineFrom: number, text: string): FormatSpan[] {
 
 /** 颜色值来自 COLOR_OPEN_SRC 的匹配（十六进制、颜色名、rgba(数字)），放进 style 是安全的 */
 function contentMark(span: FormatSpan): Decoration {
-  if (span.kind === "color") {
+  if (span.kind === SpanKind.Color) {
     return Decoration.mark({ attributes: { style: `color: ${span.color}` } });
   }
-  if (span.kind === "bg") {
+  if (span.kind === SpanKind.Bg) {
     return Decoration.mark({
       class: "mm-note-mark",
       attributes: { style: `background: ${span.color}` },
     });
   }
-  return span.kind === "u" ? U : MARK;
+  return span.kind === SpanKind.U ? U : MARK;
 }
 
 /** 光标不在里面的一整段标签：按脑图节点的样子画出来（颜色、荧光笔、下划线连同里面的加粗、高亮、链接） */

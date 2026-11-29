@@ -62,3 +62,7 @@ export {
   detectIndent,
   mostCommon,
 } from "./whitespace";
+
+export { TokenKind } from "./tokens";
+
+export { ProtectedBlock } from "./fence";

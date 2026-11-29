@@ -1,3 +1,24 @@
+/** 主题颜色的用途。 */
+export enum PaintRole {
+  Fill = "fill",
+  Text = "text",
+  Stroke = "stroke",
+}
+
+/** 主题节点边框样式。 */
+export enum BorderStyle {
+  None = "none",
+  Solid = "solid",
+  Dashed = "dashed",
+}
+
+/** 主题的预设间距档位。 */
+export enum Spacing {
+  Compact = "compact",
+  Normal = "normal",
+  Loose = "loose",
+}
+
 /**
  * 用户自定义主题：在某个内置主题的基础上，按 4 档层级（中心主题 / 主主题 / 子主题 / 第 3 层及以下）
  * 改字体、外形、边框、宽度和连线。不依赖 obsidian，画布和设置页都能用。
@@ -10,8 +31,6 @@
 
 import type { EdgeStyle, ThemeName } from "./theme";
 
-export type Spacing = "compact" | "normal" | "loose";
-
 export interface TierStyle {
   fontSize: number;
   bold: boolean;
@@ -22,7 +41,7 @@ export interface TierStyle {
   /** 下划线式：没有底色，文字下面一条线（线由连线画过去） */
   underline: boolean;
   radius: number;
-  borderStyle: "none" | "solid" | "dashed";
+  borderStyle: BorderStyle;
   borderWidth: number;
   borderColor: string;
   /** 最大宽度：内容短就按内容，超过就在这里换行；null 为沿用默认上限 */
@@ -156,16 +175,16 @@ function hsl(h: number, s: number, l: number): string {
  * 深色模式自动推算：浅底变深底（保留色相、降饱和），深字变浅字，太暗的线和边框提亮。
  * 本来就深的底色（比如中心主题的深蓝）、本来就浅的文字不动。
  */
-export function darkVariant(c: string, role: "fill" | "text" | "stroke"): string {
+export function darkVariant(c: string, role: PaintRole): string {
   const v = parseColor(c);
   if (!v) {
     return c;
   }
   const [h, s, l] = rgbToHsl(v);
-  if (role === "fill") {
+  if (role === PaintRole.Fill) {
     return l > 0.55 ? hsl(h, s * 0.45, 0.16 + (1 - l) * 0.35) : c;
   }
-  if (role === "text") {
+  if (role === PaintRole.Text) {
     return l < 0.5 ? hsl(h, Math.min(s, 0.25), 0.88) : c;
   }
   return l < 0.45 ? hsl(h, s * 0.7, 0.68) : c;
@@ -180,12 +199,12 @@ function tierRules(
   theme: CustomTheme,
   dark: boolean,
 ): string {
-  const col = (c: string, role: "fill" | "text" | "stroke") => (dark ? darkVariant(c, role) : c);
+  const col = (c: string, role: PaintRole) => (dark ? darkVariant(c, role) : c);
   const node = `${sel} .gg-mm-node[data-depth="${depth}"]`;
   const out: string[] = [];
   if (!dark) {
     const border =
-      t.borderStyle === "none" || t.underline
+      t.borderStyle === BorderStyle.None || t.underline
         ? "none"
         : `${t.borderWidth}px ${t.borderStyle} ${t.borderColor}`;
     out.push(
@@ -196,20 +215,22 @@ function tierRules(
     if (t.maxWidth) {
       out.push(`${node}:not(.has-width):not(.has-table) { max-width: ${t.maxWidth}px; }`);
     }
-  } else if (t.borderStyle !== "none" && !t.underline) {
-    out.push(`${node}:not(.is-underline) { border-color: ${col(t.borderColor, "stroke")}; }`);
+  } else if (t.borderStyle !== BorderStyle.None && !t.underline) {
+    out.push(
+      `${node}:not(.is-underline) { border-color: ${col(t.borderColor, PaintRole.Stroke)}; }`,
+    );
   }
   // 彩虹分支打开时主主题用分支色填充，这里不抢
   const branchFill = theme.branchColors && depth === 1;
   if (!branchFill) {
     out.push(
-      `${node}:not(.has-color):not(.is-underline) { background: ${t.fill ? col(t.fill, "fill") : "transparent"}; color: ${col(t.color, "text")}; }`,
+      `${node}:not(.has-color):not(.is-underline) { background: ${t.fill ? col(t.fill, PaintRole.Fill) : "transparent"}; color: ${col(t.color, PaintRole.Text)}; }`,
     );
   }
-  out.push(`${node}.is-underline:not(.has-color) { color: ${col(t.color, "text")}; }`);
+  out.push(`${node}.is-underline:not(.has-color) { color: ${col(t.color, PaintRole.Text)}; }`);
   if (depth > 0) {
     out.push(
-      `${sel} .mm-edge[data-depth="${depth}"] { stroke: ${col(t.lineColor, "stroke")}; stroke-width: ${t.lineWidth}px; }`,
+      `${sel} .mm-edge[data-depth="${depth}"] { stroke: ${col(t.lineColor, PaintRole.Stroke)}; stroke-width: ${t.lineWidth}px; }`,
     );
   }
   return out.join("\n");
@@ -222,7 +243,7 @@ export function customThemeCss(themes: CustomTheme[]): string {
     // 画布背景：写进 --mm-bg，折叠按钮、文字描边、导出图片的底色都跟着变；深色模式自动推一个深底
     if (th.canvasBg) {
       parts.push(`${sel} { --mm-bg: ${th.canvasBg}; }`);
-      parts.push(`.theme-dark ${sel} { --mm-bg: ${darkVariant(th.canvasBg, "fill")}; }`);
+      parts.push(`.theme-dark ${sel} { --mm-bg: ${darkVariant(th.canvasBg, PaintRole.Fill)}; }`);
     }
     th.tiers.forEach((t, depth) => {
       parts.push(tierRules(sel, t, depth, th, false));

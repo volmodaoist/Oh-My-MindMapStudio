@@ -1,3 +1,9 @@
+/** 界面语言；保留 Obsidian 语言代码值。 */
+export enum Locale {
+  Chinese = "zh",
+  English = "en",
+}
+
 /**
  * 界面文案的中英文字典。不依赖 obsidian 模块：canvas.ts 等纯渲染模块和浏览器调试页都要用。
  * 插件 onload 时按 Obsidian 的界面语言调一次 setLocale；之前默认英文。
@@ -2125,8 +2131,8 @@ export function setLocale(lang: string): void {
 }
 
 /** 当前生效的语言，"zh" 或 "en" */
-export function getLocale(): "zh" | "en" {
-  return current === zh ? "zh" : "en";
+export function getLocale(): Locale {
+  return current === zh ? Locale.Chinese : Locale.English;
 }
 
 /** 取文案；vars 按 `{name}` 插值，找不到的占位符原样保留 */

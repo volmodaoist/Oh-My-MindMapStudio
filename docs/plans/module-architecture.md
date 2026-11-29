@@ -1,11 +1,21 @@
 # 模块职责与插件扩展
 
+## 分类类型按所属能力维护
+
+- 有限分类使用具名字符串 enum，包括单值判别标签；调用方使用成员，子集使用成员并集。
+- 文档的 `NodeKind / BranchSide / AnchorSide / RelationLine / DocumentBlockKind` 归 `domain/document`；引擎与主题重用同一枚举。
+- 行内格式与卡片题型分别归 `domain/content` 和 `domain/review`；布局标识归 `engine/nodes`，工具栏位置归 `ui/toolbar`。
+- 设置策略归 `features/settings`；宿主 Markdown 模式归 `platform/workspace`，不让功能依赖组合根。
+- OpenAPI 的 `api.enums` 提供冻结的文档枚举值；Markdown 和第三方协议的字符串值保持原样。
+- `keyof Pick<…>`、`Record` 属性键描述结构，保留类型映射；原生宿主类型直接引用其声明。
+
 ## 目录按职责组织
 
 - `domain/`：文档模型、节点文字规则和复习规则。
   - 不读取文件、不接触 DOM、不导入插件主类。
   - `text / source / attrs` 是唯一持久节点结构。
 - `core/`：串行队列、历史、通用差异与语言资源。
+  - `input/` 提供与宿主无关的方向类型，不处理手势或画布状态。
   - 不拥有导图、文件或界面状态。
 - `engine/`：运行时节点、布局与几何。
   - `nodes/` 拥有运行时树操作：森林根查询、折叠目标与批量折叠；不接管撤销或写盘。

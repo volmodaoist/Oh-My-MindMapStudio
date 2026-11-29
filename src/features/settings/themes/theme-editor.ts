@@ -1,3 +1,5 @@
+import { BorderStyle } from "@/src/ui/themes";
+import { LayoutKind } from "@/src/engine/nodes";
 import { App, Modal, Setting } from "obsidian";
 import { MindMapCanvas } from "@/src/features/canvas";
 import {
@@ -73,10 +75,10 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
       const transparent = !bg || bg === "transparent" || /rgba\([^)]*,\s*0\)$/.test(bg);
       const borderStyle =
         cs.borderTopStyle === "dashed"
-          ? "dashed"
+          ? BorderStyle.Dashed
           : cs.borderTopStyle === "none" || parseFloat(cs.borderTopWidth) === 0
-            ? "none"
-            : "solid";
+            ? BorderStyle.None
+            : BorderStyle.Solid;
       tiers.push({
         fontSize: Math.round(parseFloat(cs.fontSize)) || 14,
         bold: Number(cs.fontWeight) >= 600,
@@ -86,8 +88,8 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
         underline,
         radius: Math.round(parseFloat(cs.borderTopLeftRadius)) || 0,
         borderStyle,
-        borderWidth: borderStyle === "none" ? 1 : parseFloat(cs.borderTopWidth) || 1,
-        borderColor: borderStyle === "none" ? "#8a8a8a" : toHex(cs.borderTopColor),
+        borderWidth: borderStyle === BorderStyle.None ? 1 : parseFloat(cs.borderTopWidth) || 1,
+        borderColor: borderStyle === BorderStyle.None ? "#8a8a8a" : toHex(cs.borderTopColor),
         maxWidth: null,
         align: false,
         lineColor: ps.stroke && ps.stroke !== "none" ? toHex(ps.stroke) : "#2b2b2b",
@@ -112,7 +114,7 @@ export function themeFromBase(base: ThemeName, name: string, id: string): Custom
     sharp: false,
     dashed: false,
     branchColors: th.branchColors,
-    spacing: "normal",
+    spacing: Spacing.Normal,
     tiers,
   };
 }
@@ -146,7 +148,7 @@ export class CustomThemeModal extends Modal {
     this.updatePreviewTheme();
     host.tabIndex = -1;
     this.canvas = new MindMapCanvas(host, {
-      structure: "logic-right",
+      structure: LayoutKind.LogicRight,
       theme: PREVIEW_ID,
       editable: false,
       embedded: true,
@@ -457,7 +459,7 @@ export class CustomThemeModal extends Modal {
             this.changed(true);
           }),
       );
-      if (tier.borderStyle !== "none") {
+      if (tier.borderStyle !== BorderStyle.None) {
         slider(
           new Setting(el).setName(t("customTheme.borderWidth")),
           0.5,

@@ -1,3 +1,9 @@
+/** 可播放媒体的渲染种类。 */
+export enum MediaKind {
+  Video = "video",
+  Audio = "audio",
+}
+
 import { isImageTarget } from "@/src/domain/content";
 import { noteHref } from "@/src/domain/content";
 const BR_RE = /<br\s*\/?>/i;
@@ -419,9 +425,9 @@ const VIDEO_EXTS = new Set(["mp4", "webm", "ogv", "mov", "mkv", "m4v"]);
 const AUDIO_EXTS = new Set(["mp3", "wav", "m4a", "ogg", "3gp", "flac", "aac", "opus"]);
 
 /** `![[片段.mp4]]` 这类嵌入是视频还是音频；都不是返回 null */
-export function mediaKind(link: string): "video" | "audio" | null {
+export function mediaKind(link: string): MediaKind | null {
   const ext = /\.([a-z0-9]+)$/i.exec(link.split(/[#?]/)[0])?.[1]?.toLowerCase() ?? "";
-  return VIDEO_EXTS.has(ext) ? "video" : AUDIO_EXTS.has(ext) ? "audio" : null;
+  return VIDEO_EXTS.has(ext) ? MediaKind.Video : AUDIO_EXTS.has(ext) ? MediaKind.Audio : null;
 }
 
 /**
@@ -429,7 +435,7 @@ export function mediaKind(link: string): "video" | "audio" | null {
  * 视频的宽度参数（`![[片段.mp4|400]]`）和图片一样，高度跟着画面比例走。复用已经建好的元素，重渲染不会从头播
  */
 function media(
-  kind: "video" | "audio",
+  kind: MediaKind,
   link: string,
   param: string | undefined,
   alt: string,
@@ -441,11 +447,12 @@ function media(
   }
   const reused = opts.reuseFrame?.(src);
   const existing =
-    reused && reused.tagName.toLowerCase() === kind ? (reused as HTMLMediaElement) : null;
+    reused && reused.tagName.toLowerCase() === String(kind) ? (reused as HTMLMediaElement) : null;
   const m = existing ?? createEl(kind);
   m.className = `mm-frame mm-media is-${kind}`;
   m.setCssStyles({ width: "" });
-  const width = kind === "video" && param && /^\d+$/.test(param.trim()) ? Number(param) : null;
+  const width =
+    kind === MediaKind.Video && param && /^\d+$/.test(param.trim()) ? Number(param) : null;
   if (width) {
     m.style.width = `${Math.max(IMAGE_MIN_WIDTH, Math.min(imageMaxWidth, width))}px`;
     m.classList.add("has-size");
@@ -453,7 +460,7 @@ function media(
   if (!existing) {
     m.controls = true;
     m.preload = "metadata";
-    if (kind === "video") {
+    if (kind === MediaKind.Video) {
       (m as HTMLVideoElement).playsInline = true;
     }
     // 视频要等读到画面尺寸才知道多高

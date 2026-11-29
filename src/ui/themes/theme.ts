@@ -1,3 +1,14 @@
+/** 内置主题标识；自定义主题仍允许开放 ID。 */
+export enum ThemeName {
+  Snow = "snow",
+  Rainbow = "rainbow",
+  Business = "business",
+  Warm = "warm",
+  Mono = "mono",
+  Line = "line",
+  Forest = "forest",
+}
+
 import { t } from "@/src/core/i18n";
 import { LayoutOptions } from "@/src/engine/layout";
 import {
@@ -8,7 +19,6 @@ import {
   tierOf,
 } from "./custom-theme";
 
-export type ThemeName = "snow" | "rainbow" | "business" | "warm" | "mono" | "line" | "forest";
 import { RelationLine as EdgeStyle } from "@/src/domain/document";
 export { RelationLine as EdgeStyle } from "@/src/domain/document";
 export const EDGE_STYLES: EdgeStyle[] = [EdgeStyle.Curve, EdgeStyle.Elbow, EdgeStyle.Straight];
@@ -73,7 +83,7 @@ export function isUnderlineAt(theme: Theme, rel: number): boolean {
  */
 export const THEMES: Record<ThemeName, Theme> = {
   snow: {
-    name: "snow",
+    name: ThemeName.Snow,
     rootEdge: EdgeStyle.Curve,
     edge: EdgeStyle.Elbow,
     branchColors: false,
@@ -81,7 +91,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: {},
   },
   rainbow: {
-    name: "rainbow",
+    name: ThemeName.Rainbow,
     rootEdge: EdgeStyle.Curve,
     edge: EdgeStyle.Curve,
     branchColors: true,
@@ -89,7 +99,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: { gapLevel: 44, gapSibling: 10, gapMain: 32 },
   },
   business: {
-    name: "business",
+    name: ThemeName.Business,
     rootEdge: EdgeStyle.Elbow,
     edge: EdgeStyle.Elbow,
     branchColors: false,
@@ -97,7 +107,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: { gapLevel: 40, gapSibling: 14, gapMain: 36 },
   },
   warm: {
-    name: "warm",
+    name: ThemeName.Warm,
     rootEdge: EdgeStyle.Curve,
     edge: EdgeStyle.Curve,
     branchColors: false,
@@ -105,7 +115,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: { gapLevel: 40, gapSibling: 14 },
   },
   mono: {
-    name: "mono",
+    name: ThemeName.Mono,
     rootEdge: EdgeStyle.Elbow,
     edge: EdgeStyle.Elbow,
     branchColors: false,
@@ -113,7 +123,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: { gapLevel: 34, gapSibling: 10, gapMain: 30 },
   },
   line: {
-    name: "line",
+    name: ThemeName.Line,
     rootEdge: EdgeStyle.Elbow,
     edge: EdgeStyle.Elbow,
     branchColors: false,
@@ -121,7 +131,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     layout: { gapLevel: 30, gapSibling: 14, gapMain: 18 },
   },
   forest: {
-    name: "forest",
+    name: ThemeName.Forest,
     rootEdge: EdgeStyle.Curve,
     edge: EdgeStyle.Curve,
     branchColors: true,
@@ -159,7 +169,7 @@ export function baseThemeOf(id: ThemeId): ThemeName {
   if (isThemeName(id)) {
     return id;
   }
-  return getCustomTheme(id)?.base ?? "snow";
+  return getCustomTheme(id)?.base ?? ThemeName.Snow;
 }
 
 export function isThemeId(v: unknown): v is ThemeId {

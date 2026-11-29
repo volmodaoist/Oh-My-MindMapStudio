@@ -1,3 +1,7 @@
+import { EmbedWheel } from "@/src/features/settings";
+import { WheelAction } from "@/src/features/settings";
+import { LeftDrag } from "@/src/features/settings";
+import { EditSelection } from "@/src/features/settings";
 /**
  * 在别的笔记里用 ![[脑图笔记]] / ![[文件.xmind]] 嵌入一张已有的脑图：显示只读预览，
  * 点工具栏的「打开」或双击节点打开原文件编辑。
@@ -136,9 +140,9 @@ export class MindMapEmbed extends Component {
         editable: false,
         embedded: true,
         // 节点里的预览激活了才接鼠标，激活后滚轮直接拿来缩放、平移，不用再点一下
-        embedWheelLock: () => !this.inNode && settings.embedWheel !== "always",
+        embedWheelLock: () => !this.inNode && settings.embedWheel !== EmbedWheel.Always,
         toolbarPosition: settings.toolbarPosition,
-        wheelZoom: () => settings.wheelAction === "zoom",
+        wheelZoom: () => settings.wheelAction === WheelAction.Zoom,
         notePreview: () => settings.notePreview,
         formatBar: () => settings.formatBar,
         centerOnSelect: () => settings.centerOnSelect,
@@ -154,8 +158,8 @@ export class MindMapEmbed extends Component {
         textColors: () => parseColorList(settings.textColors),
         highlightColors: () => parseColorList(settings.highlightColors, true),
         colorMemory: this.plugin.colorMemory,
-        marqueeDrag: () => settings.leftDrag === "select",
-        caretAtEnd: () => settings.editCaret === "end",
+        marqueeDrag: () => settings.leftDrag === LeftDrag.Select,
+        caretAtEnd: () => settings.editCaret === EditSelection.End,
         dragToFloat: () => settings.dragToFloat,
         notesExpanded: () => settings.notesExpanded,
         noteCardFilter: () => settings.noteCardShow,

@@ -1,3 +1,5 @@
+import { LayoutKind } from "@/src/engine/nodes/layout-kind";
+import { LayoutSide } from "@/src/engine/layout/layout";
 import { BranchSide } from "@/src/domain/document/model";
 /**
  * 混合结构（分支单独设结构，%%layout=…%%）：
@@ -108,15 +110,15 @@ const hit = (a: Bounds, b: Bounds) =>
   a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
 const STRUCTS: Structure[] = [
-  "logic-right",
-  "mindmap",
-  "org-down",
-  "tree-right",
-  "timeline-h",
-  "timeline-v-right",
-  "timeline-v-alt",
-  "fishbone-right",
-  "fishbone-left",
+  LayoutKind.LogicRight,
+  LayoutKind.Mindmap,
+  LayoutKind.OrgDown,
+  LayoutKind.TreeRight,
+  LayoutKind.TimelineH,
+  LayoutKind.TimelineVRight,
+  LayoutKind.TimelineVAlt,
+  LayoutKind.FishboneRight,
+  LayoutKind.FishboneLeft,
 ];
 
 for (const structure of STRUCTS) {
@@ -184,7 +186,7 @@ for (const structure of STRUCTS) {
       }
       // 每个设成时间轴、鱼骨图（而且生效）的分支都有自己的主轴，主主题的那一段在里面
       for (const n of set) {
-        if (!n.layout!.startsWith("timeline") && n.layout !== "fishbone") {
+        if (!n.layout!.startsWith("timeline") && n.layout !== LayoutKind.Fishbone) {
           continue;
         }
         const kids = visibleChildren(n);
@@ -201,7 +203,7 @@ for (const structure of STRUCTS) {
 
 test("混合结构：分支的子节点按它自己的方向长", () => {
   const doc = parseMarkdown("# 根\n\n- 组织 %%layout:org-down%%\n\t- 甲\n\t- 乙\n- 普通\n\t- 丙\n");
-  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "logic-right" });
+  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.LogicRight });
   const [org, plain] = doc.root.children;
   const po = res.placed.get(org.id)!;
   for (const c of org.children) {
@@ -218,7 +220,7 @@ test("混合结构：左右分布的左半边，逻辑图分支往左长、鱼�
   const doc = parseMarkdown(
     "# 根\n\n- 右 %%side:right%%\n- 逻辑 %%side:left;layout:logic-right%%\n\t- 甲\n- 鱼 %%side:left;layout:fishbone%%\n\t- 原因1\n\t\t- 细\n\t- 原因2\n",
   );
-  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
+  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.Mindmap });
   const [, logic, fish] = doc.root.children;
   const pl = res.placed.get(logic.id)!;
   const kid = res.placed.get(logic.children[0].id)!;
@@ -247,7 +249,12 @@ test("混合结构：没有标记时排版和以前一样（结构不受 layout 
 });
 
 test("混合结构：外框、概要框住设了自己结构的分支时，整块都在框里、不压到别的节点", () => {
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as Structure[]) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as Structure[]) {
     for (const lay of BRANCH_LAYOUTS) {
       const src = `# 根\n\n- 甲 %%box:2 | "框"%%\n\t- 甲一\n\t- 甲二\n- 乙 %%layout:${lay}%%\n\t- 乙一\n\t\t- 乙一一\n\t- 乙二\n\t- 乙三\n- 丙 %%sum:2 | "概要"%%\n\t- 丙一\n- 丁 %%layout:${lay}%%\n\t- 丁一\n\t- 丁二\n- 戊\n\t- 戊一\n`;
       const doc = parseMarkdown(src);
@@ -310,10 +317,15 @@ function toggleRect(p: {
 }
 
 test("混合结构：分支根节点的折叠按钮不被别的节点压住", () => {
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as Structure[]) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as Structure[]) {
     for (const lay of BRANCH_LAYOUTS) {
       for (const side of ["right", "left"]) {
-        if (side === "left" && structure !== "mindmap") {
+        if (side === "left" && structure !== LayoutKind.Mindmap) {
           continue;
         }
         const doc = parseMarkdown(
@@ -337,10 +349,15 @@ test("混合结构：分支根节点的折叠按钮不被别的节点压住", ()
 });
 
 test("混合结构：父节点连到分支根的线不从分支里穿过去", () => {
-  for (const structure of ["logic-right", "mindmap", "org-down", "tree-right"] as Structure[]) {
+  for (const structure of [
+    LayoutKind.LogicRight,
+    LayoutKind.Mindmap,
+    LayoutKind.OrgDown,
+    LayoutKind.TreeRight,
+  ] as Structure[]) {
     for (const lay of BRANCH_LAYOUTS) {
       for (const side of ["right", "left"]) {
-        if (side === "left" && structure !== "mindmap") {
+        if (side === "left" && structure !== LayoutKind.Mindmap) {
           continue;
         }
         if (side === "left" && lay.startsWith("timeline-h")) {
@@ -371,7 +388,7 @@ test("混合结构：父节点连到分支根的线不从分支里穿过去", ()
               : p.side === BranchSide.Left
                 ? parent.x
                 : parent.x + parent.w / 2;
-          const y1 = p.side === "down" ? parent.y + parent.h : parent.y + parent.h / 2;
+          const y1 = p.side === LayoutSide.Down ? parent.y + parent.h : parent.y + parent.h / 2;
           const curve: Bounds = horiz
             ? {
                 x: Math.min(x1, entry),
@@ -406,7 +423,7 @@ test("混合结构：自由主题按自己的结构排，左边的朝左", () =>
   const doc = parseMarkdown(
     "---\nmindmap-structure: mindmap\n---\n# 根\n\n- 甲\n- 右边自由 %%pos:500,0;layout:org-down%%\n\t- 一\n\t- 二\n- 左边自由 %%pos:-500,0;layout:fishbone%%\n\t- 原因一\n\t- 原因二\n",
   );
-  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: "mindmap" });
+  const res = layoutMap(doc.root, measure, { ...DEFAULT_LAYOUT, structure: LayoutKind.Mindmap });
   const [, r, l] = doc.root.children;
   const pr = res.placed.get(r.id)!;
   for (const c of r.children) {

@@ -1,3 +1,4 @@
+import { TooltipPlacement } from "@/src/features/canvas";
 import { isTreeRoot } from "@/src/engine/nodes";
 /**
  * 大纲面板：树的列表视图，和画布双向联动。
@@ -43,13 +44,13 @@ export class OutlinePanel {
     const close = createEl("button");
     close.type = "button";
     close.className = "mm-tool mm-outline-close";
-    canvas.tipFor(close, t("outline.close"), "left");
+    canvas.tipFor(close, t("outline.close"), TooltipPlacement.Left);
     close.textContent = "×";
     close.addEventListener("click", onClose);
     const levels = createEl("button");
     levels.type = "button";
     levels.className = "mm-tool mm-outline-levels";
-    canvas.tipFor(levels, t("outline.levels"), "left");
+    canvas.tipFor(levels, t("outline.levels"), TooltipPlacement.Left);
     levels.textContent = "≣";
     levels.addEventListener("click", (ev) => {
       ev.stopPropagation();

@@ -22,6 +22,9 @@ test("公开声明可在独立接入项目编译，不依赖本项目路径或�
     `
 import type { MindmapApi, MindmapErrorCode } from "./mindmap-api";
 declare const api: MindmapApi;
+export function supportsVersion(): boolean {
+  return api.version === api.enums.ApiVersion.V1;
+}
 export function isConflict(code: MindmapErrorCode): boolean {
   return code === api.errorCodes.Conflict;
 }

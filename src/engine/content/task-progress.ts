@@ -1,8 +1,22 @@
+import { TaskState } from "@/src/domain/content";
+/** 任务进度在节点中的位置。 */
+export enum TaskProgressPosition {
+  End = "end",
+  Below = "below",
+}
+
+/** 任务进度的显示方式。 */
+export enum TaskProgressMode {
+  Off = "off",
+  Percent = "percent",
+  Count = "count",
+  Both = "both",
+}
+
 import { taskState } from "@/src/domain/content";
 import type { MindNode } from "@/src/engine/nodes";
 
 /** 任务完成度怎么显示（群里蝈蝈的建议）：关、百分比、完成数/总数、两者都显示 */
-export type TaskProgressMode = "off" | "percent" | "count" | "both";
 
 /**
  * 节点下面任务的完成情况。只算在「清单的上一级非清单节点」上：节点自己不是任务、直接子节点里有任务。
@@ -21,7 +35,7 @@ export function taskProgress(node: MindNode): { done: number; total: number } | 
       return;
     }
     total += 1;
-    if (s === "done") {
+    if (s === TaskState.Done) {
       done += 1;
     }
     for (const c of n.children) {
@@ -38,10 +52,10 @@ export function taskProgress(node: MindNode): { done: number; total: number } | 
 export function progressLabel(p: { done: number; total: number }, mode: TaskProgressMode): string {
   const pct = `${Math.floor((p.done / p.total) * 100)}%`;
   const count = `${p.done}/${p.total}`;
-  if (mode === "percent") {
+  if (mode === TaskProgressMode.Percent) {
     return pct;
   }
-  if (mode === "count") {
+  if (mode === TaskProgressMode.Count) {
     return count;
   }
   return `${count} · ${pct}`;

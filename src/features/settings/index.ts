@@ -10,5 +10,16 @@ export {
   indentString,
   MindMapSettingTab,
 } from "./settings";
-export type { MindMapSettings, ToolbarPosition } from "./settings";
+export { type MindMapSettings, ToolbarPosition } from "./settings";
 export type { SettingsHost } from "./host";
+
+export { EmbedWheel } from "./settings";
+export { WheelAction } from "./settings";
+export { LeftDrag } from "./settings";
+export { EditSelection } from "./settings";
+export { LevelColors } from "./settings";
+export { EmbedToolbar } from "./settings";
+export { TouchToggles } from "./settings";
+export { MapFont } from "./settings";
+export { LinkOpen } from "./settings";
+export { NewNoteFolder } from "./settings";

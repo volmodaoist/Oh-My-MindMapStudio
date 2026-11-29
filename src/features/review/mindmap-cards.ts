@@ -1,3 +1,5 @@
+import { TaskState } from "@/src/domain/content";
+import { CardKind } from "@/src/domain/review/kinds";
 /**
  * 题目来源（脑图）：背诵模式里写的题变成复习卡片。纯函数，不碰 Obsidian，单测直接跑。
  * - 节点里有 ==高亮==（或 <mark>）：填空卡，挂在这个节点
@@ -12,7 +14,7 @@ import type { MindDoc, MindNode } from "@/src/engine/nodes";
 
 export const REVIEW_KEY = "mindmap-review";
 
-export type CardKind = "cloze" | "choice" | "answer";
+export { CardKind } from "@/src/domain/review/kinds";
 
 export interface MapCard {
   kind: CardKind;
@@ -86,13 +88,13 @@ export function extractCards(doc: MindDoc): MapCard[] {
     const option = !!n.parent && !!taskState(n.text);
     if (scope && !inside) {
       if (isQuestion(n)) {
-        add("choice", n);
+        add(CardKind.Choice, n);
       }
       if (answer && n.parent) {
-        add("answer", n);
+        add(CardKind.Answer, n);
       }
       if (!answer && !option && hasCloze(n.text)) {
-        add("cloze", n);
+        add(CardKind.Cloze, n);
       }
     }
     const deeper = inside || answer || option;
@@ -114,7 +116,7 @@ export function isQuestion(n: MindNode): boolean {
 
 /** 多选：正确选项不止一个 */
 export function isMultiChoice(n: MindNode): boolean {
-  return n.children.filter((c) => taskState(c.text) === "done").length > 1;
+  return n.children.filter((c) => taskState(c.text) === TaskState.Done).length > 1;
 }
 
 /** 新的卡片 id：6 位小写字母数字 */

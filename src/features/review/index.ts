@@ -14,4 +14,4 @@ export {
   crumbOf,
   plain,
 } from "./mindmap-cards";
-export type { CardKind, MapCard } from "./mindmap-cards";
+export { CardKind, type MapCard } from "./mindmap-cards";

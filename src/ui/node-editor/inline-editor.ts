@@ -1,3 +1,10 @@
+import { Direction } from "@/src/core/input";
+/** 原地编辑的初始光标位置。 */
+export enum EditCaret {
+  Start = "start",
+  End = "end",
+}
+
 /**
  * 画布上的行内编辑框（节点文字、标注、概要、关联线文字、外框标题）：CodeMirror 6。
  * Obsidian 自己的编辑器就是它，插件用 Obsidian 带的那份（构建时不打包，见 esbuild.config.mjs）。
@@ -301,7 +308,7 @@ export class InlineEditor {
    * 光标（没有选中文字）在第一个显示行（up）/ 最后一个显示行（down）上：再按上 / 下方向键就该出编辑框了。
    * 按显示出来的行算（长文字折了行也一样），不按换行符。整段全选着也算
    */
-  atEdge(dir: "up" | "down"): boolean {
+  atEdge(dir: Direction.Up | Direction.Down): boolean {
     const sel = this.view.state.selection.main;
     const len = this.view.state.doc.length;
     // 整段全选着（双击、F2 进来默认全选）也算：这时按上下本来也只是把全选收起来
@@ -311,8 +318,11 @@ export class InlineEditor {
     if (!sel.empty) {
       return false;
     }
-    const head = this.view.coordsAtPos(sel.head, dir === "up" ? 1 : -1);
-    const edge = this.view.coordsAtPos(dir === "up" ? 0 : len, dir === "up" ? 1 : -1);
+    const head = this.view.coordsAtPos(sel.head, dir === Direction.Up ? 1 : -1);
+    const edge = this.view.coordsAtPos(
+      dir === Direction.Up ? 0 : len,
+      dir === Direction.Up ? 1 : -1,
+    );
     if (!head || !edge) {
       return true;
     }
