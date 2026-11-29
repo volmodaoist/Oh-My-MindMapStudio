@@ -9,7 +9,6 @@ export class NodeEditor extends InlineEditor {
     host: HTMLElement,
     private options: InlineEditorOptions,
     readonly initialAnnotation: string,
-    private annotationPlaceholder: string,
   ) {
     super(host, options);
   }
@@ -40,7 +39,6 @@ export class NodeEditor extends InlineEditor {
       text: this.initialAnnotation,
       selectAll: false,
       multiline: true,
-      placeholder: this.annotationPlaceholder,
       hideSyntax: this.options.hideSyntax,
       linkTitle: this.options.linkTitle,
       onKey: this.options.onKey,
