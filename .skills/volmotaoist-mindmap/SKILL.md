@@ -1,173 +1,117 @@
 ---
-name: gogoga-mindmap
-description: Write mind maps for the gogoga Mind Map plugin for Obsidian. Use when the user asks to create, draft, or restructure a mind map, 思维导图 or 脑图 as an Obsidian note or as a mindmap code block inside a note, or to turn notes, an article, a book, a meeting or a plan into one. Covers which Markdown becomes nodes, the frontmatter keys for structure, theme and lines, and the %%…%% markers for color, folding, numbering, width, tables, boundaries, summaries, callouts, floating topics and relationships.
+name: volmotaoist-mindmap
+description: 为 Oh-My-Mindmap-Studio 创建、整理和修改 Obsidian 思维导图 Markdown。用于把笔记、文章、计划或知识体系整理成导图，以及编辑 H1 多树、左右分支、折叠、显式批注、脚注说明、双链和插件正文。保留 text/source/attrs 数据契约与已有原文。
 ---
 
-# gogoga Mind Map
+# Oh-My-Mindmap-Studio
 
-The plugin has no file format of its own: a mind map is a plain Markdown note. Headings and list items are the nodes, and styling lives in Obsidian comments (`%%…%%`) that don't show in Reading view. Write the note, and it opens as a mind map.
+## 先确定写入方式
 
-## Where to write it
+- 新建导图使用 `.mindmap.md`，属性头写 `mindmap: true`。
+- 修改普通 Markdown 时保留原文件名和属性头；临时导图查看不需要添加属性。
+- 修改已有导图前读取原文，保留不相关段落、围栏、脚注定义和未知指令。
+- 按用户授权写入文件；只要求生成内容时直接返回 Markdown。
 
-- **A mind map note**: a `.md` file with `mindmap: true` in its frontmatter. It opens as a map.
-- **A map inside an ordinary note**: a fenced code block named `mindmap` (or `gogoga-mindmap`, which works the same) holding the same Markdown. It can have its own frontmatter at the top of the block.
-- **An existing map shown in another note**: embed it like any note. `![[Map]]` shows the whole map read-only, `![[Map|80%]]` opens it at 80% zoom, and `![[Map#Heading]]` or `![[Map#^blockid]]` shows only that branch.
+## 用 Markdown 表达结构
 
-## What becomes a node
+- 每个 `#` 建立独立中心。同文件允许多棵树，文件名不提供中心文字。
+- 用 H2–H6 表达下级主题，保持层级连续；标题下的缩进列表也是节点。
+- 标题下的普通段落、公式、代码和 callout 属于该节点正文。
+  - 列表项正文按所在列表层缩进。
+  - 希望正文中的标题或列表保持正文时，用 Markdown callout 包裹，并在其后留空行。
+- 无 H1 的文件没有导图中心；不要为了预览而合成文件名根节点。
+- 标题保持简短，解释放正文；保留双链、公式和行内格式原文。
 
-- Every `#` heading starts an independent tree. Multiple H1 roots are allowed; the filename never supplies a root. Without H1 the note has no map tree.
-- `##` to `######` headings are the levels below it, in order. Don't skip levels.
-- Below headings, nested list items (`-`) are deeper levels. Indent with one tab per level.
-- Numbered children: write list children as an ordered list (`1.` `2.` `3.`); the map shows the numbers. For heading children, put `num` in the parent's marker instead (see Markers).
-- A plain paragraph right under a heading or list item is that node's **body** (shown behind a ≡ icon, not on the canvas). Under a list item, indent it to the item's child level.
-- A note that itself contains list items or headings must be wrapped in a `> [!note]` callout, every line prefixed with `> `. Otherwise those lines turn into nodes. Always leave one blank line after the last `>` line, even when the next node follows right away: without it, Obsidian's Live Preview pulls the next list items into the callout.
-- Keep node text short: a keyword or a short phrase. Put explanations in notes.
+## 把属性写在节点行尾
 
-Good shape for most maps: `##` for main topics, `###` for subtopics, lists below that.
+- 每个节点使用一个 `%%...%%`；字段用分号分隔，坐标内用逗号。
+- 只写需要的属性，不为所有节点补默认值。
+- 使用以下常用字段：
+  - `id:react`：持久节点锚点，使用字母、数字、下划线和连字符。
+  - `side:left` / `side:right`：固定分支方向；`auto` 由当前布局和原文顺序分配。
+  - `fold:1` / `fold:0`：折叠或展开；子节点仍保留在 Markdown 中。
+  - `pos:0,0`：H1 主题中心的画布坐标。
+  - `color:#8edbf7`：节点颜色；清除使用 `none`。
+  - `note:"先复习概念"`：直接可见的显式批注。
+- 文本值使用 JSON 引号；多行文本写 `\n`，不要把隐藏指令拆成独立正文行。
+- 更多字段和 `rel / sum` 语法按 [Markdown 数据契约](../../docs/markdown-mindmap-standard.md) 的对应章节处理，不凭名称猜测。
 
-## Frontmatter
+## 区分正文、批注与导航
 
-```yaml
----
-mindmap: true
-mindmap-structure: mindmap
-mindmap-theme: rainbow
----
-```
+- 正文：写在节点下方，导图中通过正文入口展开；保留其 Markdown 和插件代码。
+- 显式批注：写入行尾 `note`，直接显示在标题下方，可原地编辑。
+- 隐式批注：标题写 `[^shared]`，文件末尾写 `[^shared]: 说明`。
+  - 多个节点可以共享同一定义；悬停节点显示说明，脚注编号不负责跳转。
+  - 删除或移动一个引用节点时，保留仍被其它节点使用的定义。
+- 双链负责笔记导航；`rel` 负责节点联系线，目标引用节点的持久 `id`。
+- 修改数据模型时使用 `node.data.text / source / attrs`；来源基线、正文和属性各有职责，不把显示文字覆盖到原始 Markdown。
 
-A `# comment` after a value is fine (as in YAML), but keep the values themselves plain: one word from the lists above, no quotes needed.
-
-| Key | Values |
-|---|---|
-| `mindmap` | `true`. Only for a mind map note; not needed inside a code block |
-| `mindmap-structure` | `logic-right` (default), `mindmap` (left and right), `org-down`, `tree-right`, `timeline-h`, `timeline-h-alt`, `timeline-v-right`, `timeline-v-left`, `timeline-v-alt`, `fishbone-right`, `fishbone-left` |
-| `mindmap-theme` | `snow` (default), `rainbow`, `business`, `warm`, `mono`, `line`, `forest` |
-| `mindmap-edge` | Line shape: `curve` or `elbow`. Defaults to Bézier curves |
-| `mindmap-edge-dash` | `true` (dashed), `false` (solid). Leave out to follow the theme |
-| `mindmap-edge-corner` | Corners of elbow lines: `sharp`, `round`. Leave out to follow the theme |
-
-Leave structure, theme and the edge keys out unless the user asks or the content clearly calls for one (`org-down` for hierarchies and org charts, `mindmap` for a balanced overview with many main topics, a timeline for events in order, a fishbone for cause analysis). Timelines string the main topics along an arrowed axis in order: `timeline-h` is horizontal with every branch on one side, `timeline-h-alt` alternates above and below, `timeline-v-right` / `timeline-v-left` run vertically with branches to the right / left, and `timeline-v-alt` alternates left and right. A fishbone (`fishbone-right`: head on the right, the classic layout; `fishbone-left`: head on the left) puts the problem in the central topic and the cause categories (for example the 6M: people, machines, materials, methods, measurement, environment) as main topics; their children are the concrete causes, and anything deeper is a sub-cause. Keep it to three levels below the head.
-
-## Markers
-
-Each heading or list item stores its attributes in one comment at the end of the same line:
-
-```markdown
-## Topic %%id:topic;side:left;fold:1;pos:320,-80%%
-```
-
-Semicolons separate attributes. Commas belong to coordinates. Text values use JSON double quotes; semicolons inside quotes are ordinary text. Escape a literal comment delimiter with `\u0025\u0025`.
-
-| Attribute | Meaning |
-|---|---|
-| `color:#a3e5a2` | Node color in six-digit hex |
-| `fold:1` / `fold:0` | Collapse / expand children |
-| `numbered:1` | Number heading children; use ordered lists for list children |
-| `width:240` | Node width in pixels |
-| `side:left` / `side:right` / `side:auto` | Explicit or automatic branch direction |
-| `table:1` | Show the body's first Markdown table inside the node |
-| `box:3 \| "Title"` | Boundary covering this branch and the next two siblings |
-| `sum:2 \| "Text" \| width=240` | Summary covering two sibling branches |
-| `summaryTopic:2` | Summary topic placed after the two branches it covers |
-| `callout:"Text"`; `calloutColor:#f7e48e` | Callout content and color |
-| `note:"Text"` | Explicit visible node annotation; native `[^id]` footnotes provide hover notes |
-| `hidden:1` | Keep the node in Markdown while hiding it on the canvas |
-| `pos:320,-80` | Independent tree or floating topic center in canvas coordinates |
-| `id:r1`; `rel:r2 \| "Text"` | Persistent relationship anchors; repeated `rel` attributes are allowed |
-| `layout:org-down` | Layout for this branch |
-| `review:1`; `reviewId:abcdef` | Review metadata |
-
-Attributes on separate lines are ordinary Markdown comments and are not node metadata. Preserve unknown fields and existing relationship geometry when editing a node.
-
-### Tables in nodes
-
-A node with the `table` marker draws the first Markdown table of its note inside the node box. The table is a standard GFM table, optionally followed on the next line by a `<!-- gogoga-table: {...} -->` comment the plugin writes for widths, colors and the like (leave it out when writing by hand). Leave a blank line between the item and the table; under a list item, indent the table to the item's child level. A node that holds only a table can have no text: `- %%table:1%%`.
-
-```markdown
-- Pricing %%table:1%%
-
-	| Plan | Price |
-	| --- | ---: |
-	| Basic | 10 |
-	| Pro | 30 |
-```
-
-Use markers sparingly: color the main topics to tell branches apart, fold branches that are details, and add a callout or a summary only where it says something the nodes don't.
-
-## Inside node text
-
-Inline Markdown works: `**bold**`, `*italic*`, `~~strike~~`, `<u>underline</u>`, `==highlight==`, `[[Note]]` links, `[text](https://…)`, `#tags`, `$E=mc^2$` math, `![[image.png|160]]` images (the number is the width), `![[clip.mp4|400]]` video or `![[clip.mp3]]` audio players (the number is the video's width). `[ ]` / `[x]` at the start renders as a checkbox. Colored text is `<span style="color:#e03e3e">text</span>` and a colored highlighter is `<mark style="background:#ffd43b99">text</mark>`; both can wrap other inline formatting. Obsidian's colored highlights also work: `==🔴text==`, with one of 🔴 🟠 🟡 🟢 🔵 🟣 (or 🟥 🟧 🟨 🟩 🟦 🟪) right after the opening `==`. Markdown drops spaces at the start and end of a heading or list item, so write those as `&nbsp;`. Use `<br>` for a line break inside a node. Markers (priority, progress and so on) are emoji at the start of the text, such as ✅ ⏳ ❗ 1️⃣.
-
-## Example: a mind map note
+## 示例：两棵树、左右分支与两种批注
 
 ```markdown
 ---
 mindmap: true
 ---
 
-# Product launch
+# React 技术体系 %%id:react;pos:0,0%%
 
-The launch plan for Q3.
+学习 [[React笔记|React]]，结合项目练习。
 
-## Goals %%color:#8edbf7%%
+## 基础[^shared] %%side:left;fold:1;note:"先理解，再实践"%%
 
-- 10k sign-ups in the first month
-- Press coverage in two outlets
+- JSX
+- Hooks
 
-## Timeline %%color:#a3e5a2;callout:"Dates are tentative"%%
+## 生态 %%side:right;color:#8edbf7%%
 
-- Beta %%box:1 | "Phase 1"%%
-	- Invite 200 users
-	- Collect feedback
-- Public release
-	- Blog post
-	- Newsletter
+- React Router
+- Zustand
 
-## Risks %%fold:1;color:#f9a3a3%%
+# Vue 技术体系 %%id:vue;pos:700,100%%
 
-- ❗ Payment provider review
-	Approval can take up to three weeks.
-- Server capacity
-	> [!note]
-	> - Load test in week 2
-	> - Autoscaling as a fallback
+## Composition API[^shared]
 
-## Owners %%sum:1 | "Weekly sync on Mondays"%%
+- 响应式
+- 组合式函数
 
-- Alice: product
-- Bob: engineering
-
-## Next steps
-
-1. Sign the contract
-2. Hire a designer
-3. Book the venue
+[^shared]: 复习后补充一个实际项目中的例子。
 ```
 
-## Example: a map inside a note
+## 保留插件代码块
 
-````markdown
-```mindmap
----
-mindmap-structure: org-down
----
+- 保留插件要求的语言和内部语法，不将渲染结果替换成节点标题。
+- CodeTab 包含内部三反引号围栏时，外层使用四个或更多反引号。
+- 在代码块外再展示整个 Markdown 示例时，使用更长的围栏。
+- CodeTab/TikZ 是否渲染取决于对应插件；其它交互组件可以接入 [Mindmap OpenAPI](../../src/openapi/api-doc.md)。
 
-# Team
+`````markdown
+# 插件正文
 
-## Design
-- Research
-- UI
+````tab
+tab: 概览
+普通 Markdown 正文。
 
-## Engineering
-- Frontend
-- Backend
+tab: 命令
+```shell
+pnpm test
 ```
 ````
 
-## Checklist before handing it over
+# TikZ 图形
 
-- One or more independent H1 trees, no skipped heading levels, tabs for list indentation.
-- Attributes are in one line-end comment per node, separated by semicolons.
-- Valid YAML frontmatter; inline YAML comments are permitted.
-- Notes containing lists or headings are wrapped in `> [!note]` and followed by a blank line.
-- For a mind map note, `mindmap: true` is in the frontmatter.
+```tikz
+\begin{document}
+\begin{tikzpicture}
+\draw (0,0) circle (1);
+\end{tikzpicture}
+\end{document}
+```
+`````
+
+## 交付前检查
+
+- 检查 H1 数量与预期树数量一致，标题和列表层级正确。
+- 检查每个属性注释在节点行尾、使用分号，JSON 字符串转义有效。
+- 检查所有脚注引用都有定义；节点联系使用有效 `id`，不把脚注当导航。
+- 检查代码围栏完整，正文未意外变成节点。
+- 在项目中修改规则或示例后运行 `node scripts/run-tests.mjs features/guide/skill`，验证示例解析与原文往返。

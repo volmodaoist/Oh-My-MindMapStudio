@@ -1,61 +1,58 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseMarkdown, serializeMarkdown, unescapeNote } from "@/src/markdown";
+import { parseDocument, serializeDocument } from "@/src/markdown";
+import { fencedBlocks } from "@/src/markdown/blocks";
+import { documentRoots } from "@/src/domain/document";
 
-// .skills/volmotaoist-mindmap/SKILL.md 是给 AI 看的写法说明：里面的示例要真能读成说明里讲的样子，
-// 改了解析规则忘了改文档时这里会挂
 const skill = readFileSync(".skills/volmotaoist-mindmap/SKILL.md", "utf8");
-const blocks = [...skill.matchAll(/^(`{3,4})markdown\n([\s\S]*?)^\1$/gm)].map((m) => m[2]);
+const blocks = [...skill.matchAll(/^(`{3,})markdown\n([\s\S]*?)^\1$/gm)].map((match) => match[2]);
 
-test("SKILL.md 的脑图笔记示例：节点、备注、标记都按说明读出来，写回一字不差", () => {
-  const src = blocks.find((b) => b.includes("# Product launch"));
-  assert.ok(src);
-  const doc = parseMarkdown(src, {});
-  assert.equal(doc.root.text, "Product launch");
-  assert.equal(doc.root.body, "The launch plan for Q3.");
-  const [goals, timeline, risks, owners, next] = doc.root.children;
-  assert.deepEqual(
-    doc.root.children.map((n) => n.text),
-    ["Goals", "Timeline", "Risks", "Owners", "Next steps"],
-  );
-  assert.equal(goals.color, "#8edbf7");
-  assert.equal(timeline.color, "#a3e5a2");
-  assert.equal(timeline.callout, "Dates are tentative");
-  assert.equal(timeline.children[0].box?.title, "Phase 1");
-  assert.deepEqual(
-    timeline.children[1].children.map((n) => n.text),
-    ["Blog post", "Newsletter"],
-  );
-  assert.equal(risks.color, "#f9a3a3");
-  assert.equal(risks.folded, true);
-  assert.equal(risks.children[0].body, "Approval can take up to three weeks.");
-  assert.equal(risks.children[1].children.length, 0);
-  assert.equal(
-    unescapeNote(risks.children[1].body),
-    "- Load test in week 2\n- Autoscaling as a fallback",
-  );
-  assert.equal(owners.summary?.text, "Weekly sync on Mondays");
-  // 有序列表：子节点带编号，写回还是 1. 2. 3.
-  assert.deepEqual(
-    next.children.map((n) => n.text),
-    ["Sign the contract", "Hire a designer", "Book the venue"],
-  );
-  assert.equal(serializeMarkdown(doc), src);
+test("技能元数据使用当前名称，详细语法引用权威契约", () => {
+  assert.match(skill, /^---\nname: volmotaoist-mindmap\n/);
+  assert(skill.includes("Oh-My-Mindmap-Studio"));
+  assert(skill.includes("../../docs/markdown-mindmap-standard.md"));
+  assert(skill.includes("../../src/openapi/api-doc.md"));
+  assert(!skill.includes("# gogoga Mind Map"));
 });
 
-test("SKILL.md 的代码块示例：块里的 frontmatter 和节点", () => {
-  const src = blocks.find((b) => b.startsWith("```mindmap"));
-  assert.ok(src);
-  const body = src.replace(/^```mindmap\n/, "").replace(/```\n$/, "");
-  const doc = parseMarkdown(body, {});
-  assert.match(doc.frontmatter, /mindmap-structure: org-down/);
-  assert.equal(doc.root.text, "Team");
+test("技能示例保留 H1 多树、双链、方向、折叠与独立批注，并原文往返", () => {
+  const source = blocks.find((block) => block.includes("# React 技术体系"));
+  assert(source);
+  const document = parseDocument(source, {});
+  const [react, vue] = documentRoots(document);
+  assert.equal(documentRoots(document).length, 2);
+  assert.equal(react.data.text, "React 技术体系");
+  assert.deepEqual(react.data.attrs.pos, { x: 0, y: 0 });
+  assert.equal(react.data.attrs.id, "react");
+  assert(react.data.source.body?.includes("[[React笔记|React]]"));
+  assert.equal(react.children[0].data.attrs.side, "left");
+  assert.equal(react.children[0].data.attrs.fold, true);
+  assert.equal(react.children[0].data.attrs.note, "先理解，再实践");
+  assert(react.children[0].data.source.raw.includes("[^shared]"));
+  assert.equal(react.children[0].children.length, 2);
+  assert.equal(react.children[1].data.attrs.side, "right");
+  assert.equal(react.children[1].data.attrs.color, "#8edbf7");
+  assert.equal(vue.data.attrs.id, "vue");
+  assert(vue.children[0].data.source.raw.includes("[^shared]"));
+  assert(document.footnotes?.includes("[^shared]: 复习后补充一个实际项目中的例子。"));
+  assert.equal(serializeDocument(document), source);
+});
+
+test("插件示例的嵌套围栏和伪标题保留在正文，不生成额外树", () => {
+  const source = blocks.find((block) => block.includes("# 插件正文"));
+  assert(source);
+  const document = parseDocument(source, {});
+  const roots = documentRoots(document);
   assert.deepEqual(
-    doc.root.children.map((n) => n.children.map((c) => c.text)),
-    [
-      ["Research", "UI"],
-      ["Frontend", "Backend"],
-    ],
+    roots.map((root) => root.data.text),
+    ["插件正文", "TikZ 图形"],
   );
+  assert.equal(roots[0].children.length, 0);
+  const tabs = fencedBlocks(roots[0].data.source.body ?? "");
+  assert.equal(tabs.length, 1);
+  assert.equal(tabs[0].language, "tab");
+  assert(tabs[0].source.includes("```shell\npnpm test\n```"));
+  assert.equal(fencedBlocks(roots[1].data.source.body ?? "")[0].language, "tikz");
+  assert.equal(serializeDocument(document), source);
 });
