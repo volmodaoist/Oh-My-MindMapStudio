@@ -1,3 +1,4 @@
+import type { DisplayIcon } from "@/src/domain/content";
 import { LayoutKind } from "./layout-kind";
 /** 节点外框与概要的分组类型。 */
 export enum GroupKind {
@@ -44,6 +45,8 @@ export function isBranchLayout(s: unknown): s is BranchLayout {
 }
 
 export interface MindNode {
+  /** 宿主文件/目录图标，仅用于运行时展示。 */
+  displayIcon?: DisplayIcon;
   /** Invisible scene container used only for H1 forests. */
   virtual?: boolean;
   /** 加载时的只读源码基线，供原文保真；画布修改经文档提交通道接受。 */
@@ -233,6 +236,7 @@ export function newId(): string {
 export function createNode(init: Partial<MindNode> & { parent: MindNode | null }): MindNode {
   const parent = init.parent;
   const node: MindNode = {
+    displayIcon: init.displayIcon,
     virtual: init.virtual,
     documentData: init.documentData,
     id: init.id ?? newId(),

@@ -1,3 +1,4 @@
+import { iconIdOf, displayEmoji } from "@/src/domain/content";
 import { LayoutSide } from "@/src/engine/layout";
 import { BarItemKind } from "@/src/ui/toolbar";
 import { TaskState } from "@/src/domain/content";
@@ -493,6 +494,13 @@ export interface DroppedFile {
 }
 
 export interface CanvasOptions {
+  /** 宿主目录视图允许结构拖动，但禁止直接编辑文件节点文字。 */
+  movable?: boolean;
+  acceptsDropTarget?: (node: MindNode) => boolean;
+  onCopyReference?: (node: MindNode) => Promise<void>;
+  onPasteReference?: (text: string, node: MindNode | null) => boolean;
+  onNodeActivate?: (node: MindNode) => void;
+  nodeMenu?: (node: MindNode) => MenuEntry[];
   structure: Structure;
   theme: ThemeId;
   editable: boolean;
@@ -2391,6 +2399,7 @@ export class MindMapCanvas {
         progText + (progBelow ? "\u0002" : ""),
         this.noteShown(node) ? "n" : "",
         tableSig,
+        JSON.stringify(node.displayIcon ?? null),
         node.folded ? "f" : "",
         node.children.length,
         this.opts.theme,
@@ -2602,6 +2611,20 @@ export class MindMapCanvas {
               this.editAnnotation(live());
             }
           });
+        }
+        if (node.displayIcon) {
+          const icon = label.createSpan({ cls: "mm-entry-icon" });
+          const id = iconIdOf(node.displayIcon.value);
+          if (id) {
+            this.opts.host?.setIcon?.(icon, id);
+          } else {
+            icon.textContent = displayEmoji(node.displayIcon.value);
+          }
+          if (node.displayIcon.color) {
+            icon.style.setProperty("--mm-entry-icon-color", node.displayIcon.color);
+          }
+          icon.setAttribute("aria-hidden", "true");
+          label.prepend(icon);
         }
         el.append(label);
         if (nt) {
@@ -6703,6 +6726,42 @@ export class MindMapCanvas {
   // ---------- 节点浮动工具栏 ----------
 
   private buildNodebar(): HTMLElement {
+    if (this.opts.movable && !this.opts.editable) {
+      const bar = createDiv({ cls: "mm-nodebar" });
+      bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      const actions = [
+        {
+          icon: "link",
+          title: t("menu.copyNodeLink"),
+          run: () => {
+            if (this.primary) {
+              void this.copyNodeLink(this.primary);
+            }
+          },
+        },
+        {
+          icon: "paste",
+          title: t("folders.pasteShortcut"),
+          run: () => void this.pasteFromClipboard(),
+        },
+        {
+          icon: "open",
+          title: t("folders.open"),
+          run: () => {
+            if (this.primary) {
+              this.opts.onNodeActivate?.(this.primary);
+            }
+          },
+        },
+      ];
+      for (const action of actions) {
+        const button = bar.createEl("button", { cls: "mm-tool", attr: { type: "button" } });
+        button.append(this.icon(action.icon));
+        this.tip(button, action.title);
+        button.addEventListener("click", () => action.run());
+      }
+      return bar;
+    }
     const bar = createDiv();
     bar.className = "mm-nodebar";
     bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
@@ -7346,7 +7405,7 @@ export class MindMapCanvas {
     this.positionRelbar();
     // 只读（包括选中节点后才锁定）时不显示，留着的要收掉
     const show =
-      this.opts.editable &&
+      (this.opts.editable || this.opts.movable) &&
       this.opts.showNodebar?.() !== false &&
       this.primary &&
       this.selected.size > 0 &&
@@ -7610,7 +7669,11 @@ export class MindMapCanvas {
               return;
             }
             this.pan = null;
-            if (tp && this.opts.editable && (node.depth > 0 || isTreeRoot(node))) {
+            if (
+              tp &&
+              (this.opts.editable || this.opts.movable) &&
+              (node.depth > 0 || isTreeRoot(node))
+            ) {
               this.startDrag(node, tp.ev);
               this.capture(tp.ev);
             }
@@ -7717,7 +7780,7 @@ export class MindMapCanvas {
         ) {
           const node = this.pendingDrag.node;
           this.pendingDrag = null;
-          if (this.opts.editable && (node.depth > 0 || isTreeRoot(node))) {
+          if ((this.opts.editable || this.opts.movable) && (node.depth > 0 || isTreeRoot(node))) {
             this.startDrag(node, ev);
             if (this.drag) {
               this.capture(ev);
@@ -8136,7 +8199,7 @@ export class MindMapCanvas {
 
     const onPaste = (ev: ClipboardEvent) => {
       // 编辑中的粘贴归编辑框（图片在 startEdit 的 onPaste 里处理）
-      if (!this.opts.editable || this.editing) {
+      if ((!this.opts.editable && !this.opts.onPasteReference) || this.editing) {
         return;
       }
       const t = ev.target as HTMLElement;
@@ -8247,6 +8310,10 @@ export class MindMapCanvas {
   }
 
   private editOnDoubleTap(node: MindNode): void {
+    if (this.opts.onNodeActivate) {
+      this.opts.onNodeActivate(node);
+      return;
+    }
     if (this.opts.onOpenFile) {
       this.opts.onOpenFile();
       return;
@@ -9371,7 +9438,9 @@ export class MindMapCanvas {
     if (!this.layout) {
       return null;
     }
-    const placed = [...this.layout.placed.values()].filter((p) => !exclude.has(p.node));
+    const placed = [...this.layout.placed.values()].filter(
+      (p) => !exclude.has(p.node) && this.opts.acceptsDropTarget?.(p.node) !== false,
+    );
     // 概要文字上：挂到这个概要后面（还没有概要主题的先变成概要主题）。被括住的节点拖到自己的概要上不算
     for (const s of this.layout.summaries) {
       const b = s.label;
@@ -9637,6 +9706,9 @@ export class MindMapCanvas {
       return;
     }
     const { node, movers, ghost, indicator, grab, last } = this.drag;
+    for (const element of [...this.els.values(), ...this.summaryLabels.values()]) {
+      element.classList.remove("is-drop-target");
+    }
     let target = this.drag.target;
     ghost.remove();
     indicator.remove();
@@ -11508,6 +11580,10 @@ export class MindMapCanvas {
 
   /** 把选中的子树写成缩进列表放进剪贴板，返回文本；没有选中返回 null */
   copySelection(): string | null {
+    if (this.opts.onCopyReference && this.primary) {
+      void this.opts.onCopyReference(this.primary);
+      return null;
+    }
     const nodes = this.topLevelSelection();
     if (!nodes.length) {
       return null;
@@ -11549,11 +11625,11 @@ export class MindMapCanvas {
   }
 
   async pasteFromClipboard(): Promise<void> {
-    if (!this.opts.editable || !this.doc) {
+    if ((!this.opts.editable && !this.opts.onPasteReference) || !this.doc) {
       return;
     }
     // 右键菜单、工具栏的「粘贴」不经过 paste 事件，得自己读剪贴板：有图片按图片插入，和 ⌘V 一样
-    const images = await this.clipboardImages();
+    const images = this.opts.editable ? await this.clipboardImages() : [];
     if (images.length) {
       await this.insertImageFiles(images, this.pasteTarget());
       return;
@@ -11594,6 +11670,9 @@ export class MindMapCanvas {
    * 不选（PDF 自动摘录）时选中留在原节点上，接着摘的还加到它下面，只把新节点挪进视野。粘进了东西返回 true
    */
   pasteText(text: string, select = true): boolean {
+    if (this.opts.onPasteReference) {
+      return this.opts.onPasteReference(text, this.primary);
+    }
     if (!this.opts.editable || !this.doc) {
       return false;
     }
@@ -12170,6 +12249,9 @@ export class MindMapCanvas {
    * 第一层固定二十项左右，矮窗口也放得下。Obsidian 拿不到二级菜单时由 host 平铺开
    */
   private nodeMenuEntries(node: MindNode): MenuEntry[] {
+    if (this.opts.nodeMenu) {
+      return this.opts.nodeMenu(node);
+    }
     const editable = this.opts.editable;
     const link = wikilinkOf(node.text);
     const sep: MenuEntry = { separator: true };
@@ -13321,6 +13403,9 @@ export class MindMapCanvas {
   // ---------- 复制节点链接 ----------
 
   async copyNodeLink(node: MindNode, alias = false): Promise<void> {
+    if (this.opts.onCopyReference) {
+      return this.opts.onCopyReference(node);
+    }
     const base = this.opts.host?.fileBasename?.();
     if (!base) {
       return;

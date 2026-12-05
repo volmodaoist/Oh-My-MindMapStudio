@@ -1,3 +1,5 @@
+import { FolderWorkspace } from "@/src/services/folders";
+import { FolderMindMapView, FOLDER_VIEW_TYPE } from "@/src/features/folders/view";
 import { documentEditMode } from "@/src/domain/document";
 import { LevelColors } from "@/src/features/settings";
 import { EmbedToolbar } from "@/src/features/settings";
@@ -390,6 +392,7 @@ export default class MindMapPlugin extends Plugin {
   /** 公开契约在设置加载后初始化；接入方不需要访问 Canvas 或插件内部状态。 */
   api!: MindmapApi;
   private readonly renderers = new RendererRegistry();
+  readonly folders = new FolderWorkspace(this.app.vault.adapter);
   readonly documents = new DocumentRegistry<TFile>(
     this.app.vault,
     () => this.documentOptions(),
@@ -644,6 +647,23 @@ export default class MindMapPlugin extends Plugin {
       this,
       (leaf) => (leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null),
       () => t("outline.title"),
+    );
+    this.registerView(
+      FOLDER_VIEW_TYPE,
+      (leaf) =>
+        new FolderMindMapView(
+          leaf,
+          this.folders,
+          (component) => this.canvasHost(() => "", component),
+          () => ({ ...this.canvasPreferences(), theme: this.settings.defaultTheme }),
+        ),
+    );
+    this.registerEvent(
+      this.app.vault.on(
+        "rename",
+        (entry, old) =>
+          void this.folders.renamed(old, entry.path).catch((error) => new Notice(String(error))),
+      ),
     );
     this.registerView(VIEW_TYPE_XMIND, (leaf) => new XmindView(leaf, this));
     this.setupReview();

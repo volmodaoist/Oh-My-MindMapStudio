@@ -8,6 +8,7 @@ const parts = [
   "src/ui/node-editor/annotation.css",
   "src/ui/formatting/text-style.css",
   "src/ui/stroke/node-effects.css",
+  "src/ui/icons/file-icons.css",
 ];
 
 /** 只替换组件托管段，保留根样式与同步的第三方表格 CSS 原文。 */

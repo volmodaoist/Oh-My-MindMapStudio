@@ -65,3 +65,5 @@ export { TaskState } from "./markers";
 export { InlineFormatKind } from "./format";
 export { TaskToggleMode } from "./markers";
 export { SplitKind } from "./split";
+
+export type { DisplayIcon } from "./icon-value";

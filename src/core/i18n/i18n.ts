@@ -12,6 +12,16 @@ export enum Locale {
  */
 
 const en = {
+  "folders.openAsMindmap": "Open folder as mindmap",
+  "folders.pasteShortcut": "Paste file reference as shortcut",
+  "folders.open": "Open target",
+  "folders.folderTarget": "Drop files onto a folder.",
+  "folders.duplicateTarget": "Multiple files would have the same destination.",
+  "folders.missing": "The target no longer exists.",
+  "folders.selectFile": "Select a file to copy its reference.",
+  "folders.pasteFileLink": "Paste a wikilink to an existing file.",
+  "folders.removeShortcut": "Remove shortcut",
+
   "annotation.add": "Add annotation",
   "annotation.edit": "Edit annotation",
   "annotation.delete": "Delete annotation",
@@ -1093,6 +1103,16 @@ const en = {
 export type Key = keyof typeof en;
 
 const zh: Record<Key, string> = {
+  "folders.openAsMindmap": "按导图打开文件夹",
+  "folders.pasteShortcut": "粘贴文件引用为快捷方式",
+  "folders.open": "打开目标",
+  "folders.folderTarget": "请将文件拖到文件夹上。",
+  "folders.duplicateTarget": "多个文件不能移动到同一目标路径。",
+  "folders.missing": "目标已经不存在。",
+  "folders.selectFile": "请选择文件，再复制引用。",
+  "folders.pasteFileLink": "请粘贴指向已有文件的双链。",
+  "folders.removeShortcut": "移除快捷方式",
+
   "command.toggleView": "在思维导图和 Markdown 之间切换",
   "command.openPreview": "Markdown 和思维导图分屏对照",
   "command.swapSides": "分屏对照：左右互换",
