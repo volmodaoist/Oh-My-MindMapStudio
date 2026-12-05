@@ -79,3 +79,5 @@ export { foldTarget, toggleSubtreeFolds } from "./folding";
 export { NodeKind, RelShape } from "./canvas-model";
 
 export { LayoutKind } from "./layout-kind";
+
+export { NodeInsertion, insertionForDirection, insertRelativeNode } from "./insertion";
