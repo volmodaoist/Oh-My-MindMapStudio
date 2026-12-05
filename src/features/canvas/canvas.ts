@@ -6793,14 +6793,11 @@ export class MindMapCanvas {
     tool("box", "box", t("canvas.boxTip", { key: sc("Mod", "Shift", "B") }), (ev) =>
       this.boxButton(ev),
     );
-    if (this.opts.host?.pickNote) {
-      tool(
-        "link",
-        "link",
-        t("canvas.linkTip", { key: sc("Mod", "K") }),
-        () => void this.linkSelectedToNote(),
-      );
-    }
+    tool("link", "link", t("menu.copyNodeLink"), () => {
+      if (this.primary) {
+        void this.copyNodeLink(this.primary, true);
+      }
+    });
     tool("copy", "copy", t("canvas.copyTip", { key: sc("Mod", "C") }), () => this.copySelection());
     tool(
       "paste",
@@ -13329,9 +13326,7 @@ export class MindMapCanvas {
       return;
     }
     let link: string;
-    if (!node.parent) {
-      link = `[[${base}]]`;
-    } else if (node.kind === NodeKind.Heading) {
+    if (node.kind === NodeKind.Heading) {
       link = `[[${base}#${plainText(node.text)
         .replace(/[#|[\]]/g, " ")
         .trim()}]]`;

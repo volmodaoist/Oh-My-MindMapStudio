@@ -50,6 +50,7 @@
       - [split.ts](../src/domain/content/split.ts)
       - [tokens.ts](../src/domain/content/tokens.ts)
     - `document/`
+      - [edit-mode.ts](../src/domain/document/edit-mode.ts)
       - [identity.ts](../src/domain/document/identity.ts)
       - [index.ts](../src/domain/document/index.ts)
       - [model.ts](../src/domain/document/model.ts)
@@ -168,6 +169,7 @@
       - [options.ts](../src/markdown/parse/options.ts)
       - [source-record.ts](../src/markdown/parse/source-record.ts)
     - `projection/`
+      - [content-only.ts](../src/markdown/projection/content-only.ts)
       - [document-projection.ts](../src/markdown/projection/document-projection.ts)
       - [index.ts](../src/markdown/projection/index.ts)
     - `serialize/`
@@ -447,6 +449,7 @@
       - [state.test.ts](../tests/platform/state/state.test.ts)
   - `services/`
     - `document/`
+      - [edit-mode.test.ts](../tests/services/document/edit-mode.test.ts)
       - [registry.test.ts](../tests/services/document/registry.test.ts)
       - [session.test.ts](../tests/services/document/session.test.ts)
     - `review/`
@@ -483,14 +486,14 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2155 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2159 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 556 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
 | `src/domain/content/split.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1269 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15807 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 15802 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
@@ -498,9 +501,9 @@
 | `src/features/review/view.ts` | 845 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 2167 | 上游导入存量；分期收敛 |
 | `src/features/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 1348 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 1360 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 863 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4382 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4387 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |

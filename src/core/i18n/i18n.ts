@@ -217,6 +217,8 @@ const en = {
   "canvas.toggleNotes": "Expand / collapse notes",
   "canvas.expandNotes": "Expand body content under nodes",
   "canvas.collapseNotes": "Collapse notes",
+  "canvas.temporaryMetadata":
+    "For ordinary Markdown, map metadata changes are temporary. Content edits are saved.",
   "canvas.expandNote": "Expand this note",
   "canvas.collapseNote": "Collapse this note",
   "canvas.showHidden": "Show hidden nodes",
@@ -1282,6 +1284,8 @@ const zh: Record<Key, string> = {
   "canvas.toggleNotes": "展开 / 收起正文",
   "canvas.expandNotes": "在节点下方展开正文",
   "canvas.collapseNotes": "收起正文",
+  "canvas.temporaryMetadata":
+    "普通 Markdown 文件按照导图打开时，内容以外的导图元信息修改仅临时生效，不持久保存。",
   "canvas.expandNote": "展开这条正文",
   "canvas.collapseNote": "收起这条正文",
   "canvas.showHidden": "显示隐藏的节点",

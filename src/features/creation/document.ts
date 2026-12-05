@@ -1,6 +1,7 @@
-export const MINDMAP_SUFFIX = ".mindmap.md";
+import { DocumentEditMode, documentEditMode, MINDMAP_SUFFIX } from "@/src/domain/document";
+export { MINDMAP_SUFFIX };
 export function isMindmapPath(path: string): boolean {
-  return path.toLowerCase().endsWith(MINDMAP_SUFFIX);
+  return documentEditMode(path) === DocumentEditMode.Mindmap;
 }
 
 /** Filename is an initial suggestion only; subsequent H1 edits never rename the file. */

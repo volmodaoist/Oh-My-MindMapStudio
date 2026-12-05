@@ -6,3 +6,5 @@ export {
   documentFromCanvas,
   documentToCanvas,
 } from "./document-projection";
+
+export { contentOnlyDocument } from "./content-only";

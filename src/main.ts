@@ -1,3 +1,4 @@
+import { documentEditMode } from "@/src/domain/document";
 import { LevelColors } from "@/src/features/settings";
 import { EmbedToolbar } from "@/src/features/settings";
 import { TouchToggles } from "@/src/features/settings";
@@ -389,7 +390,11 @@ export default class MindMapPlugin extends Plugin {
   /** 公开契约在设置加载后初始化；接入方不需要访问 Canvas 或插件内部状态。 */
   api!: MindmapApi;
   private readonly renderers = new RendererRegistry();
-  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => this.documentOptions());
+  readonly documents = new DocumentRegistry<TFile>(
+    this.app.vault,
+    () => this.documentOptions(),
+    (file) => documentEditMode(file.path),
+  );
 
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
@@ -4021,7 +4026,7 @@ export default class MindMapPlugin extends Plugin {
       fileBasename: () => {
         const p = sourcePath();
         const f = this.app.vault.getAbstractFileByPath(p);
-        return f instanceof TFile ? f.basename : (p.replace(/\.md$/, "").split("/").pop() ?? p);
+        return f instanceof TFile ? f.path.replace(/\.md$/, "") : p.replace(/\.md$/, "");
       },
       notice: (m) => new Notice(m),
       linkTitle: (url) => (this.settings.pasteLinkTitle ? this.fetchPageTitle(url) : null),
