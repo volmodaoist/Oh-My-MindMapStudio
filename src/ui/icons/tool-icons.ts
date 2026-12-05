@@ -92,10 +92,18 @@ const ICONS: Record<string, string> = {
 };
 
 /** 工具按钮图标；按调用方窗口创建 DOM，定制图形集中在 UI 层。 */
-export function toolIcon(name: string, doc: Document = document): HTMLElement {
+export function toolIcon(
+  name: string,
+  doc: Document = document,
+  native?: (element: HTMLElement, name: string) => void,
+): HTMLElement {
   // 标准 DOM API 确保图标属于传入窗口，不能使用全局 createSpan 创建到主窗口。
   const span = doc.createElement("span");
   span.className = "mm-icon";
+  if (!ICONS[name]) {
+    native?.(span, name);
+    return span;
+  }
   const markup = ICONS[name].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
   const Parser = doc.defaultView!.DOMParser;
   span.append(new Parser().parseFromString(markup, "image/svg+xml").documentElement);

@@ -1,3 +1,5 @@
+import type { CreationKeys, KeyChord } from "@/src/core/input";
+import type { NodeInsertion } from "@/src/engine/nodes";
 import { ColorKind } from "@/src/ui/formatting";
 import { LayoutKind } from "@/src/engine/nodes";
 import { NoteCardFilter } from "@/src/domain/content/note-filter";
@@ -132,6 +134,10 @@ export function embedToolbarLayout(s: MindMapSettings): BarItem[] {
 const FUNDING_URL = "https://afdian.com/a/jackweigogoga";
 
 export interface MindMapSettings {
+  /** 显示当前鼠标和键盘组合；仅改变界面反馈。 */
+  showInputFeedback: boolean;
+  creationKeys?: CreationKeys;
+  nodeShortcuts?: Partial<Record<NodeInsertion, KeyChord>>;
   defaultStructure: Structure;
   defaultTheme: ThemeId;
   customThemes: CustomTheme[];
@@ -362,6 +368,7 @@ export const DEFAULT_LEVEL_COLORS = "#e03e3e, #d9730d, #dfab01, #0f7b6c, #0b6e99
 export const DEFAULT_HIGHLIGHT_COLORS = "#ffd43b99, #69db7c99, #ff8fab99";
 
 export const DEFAULT_SETTINGS: MindMapSettings = {
+  showInputFeedback: true,
   defaultStructure: LayoutKind.Mindmap,
   defaultTheme: ThemeName.Snow,
   maxHeadingLevel: 3,
@@ -522,6 +529,8 @@ export class MindMapSettingTab extends PluginSettingTab {
       case "headingsOnly":
       case "quoteListNotes":
         return p.reloadMaps();
+      case "showInputFeedback":
+        return redrawAllCanvases();
       case "notesExpanded":
         return syncNotesExpandedAll();
       case "noteCardShow":
@@ -889,6 +898,7 @@ export class MindMapSettingTab extends PluginSettingTab {
           { pan: t("settings.leftDrag.pan"), select: t("settings.leftDrag.select") },
           ["marquee", "框选", "平移"],
         ),
+        toggle("showInputFeedback", t("shortcuts.feedbackName"), t("shortcuts.feedbackDesc")),
         toggle("dragToFloat", t("settings.dragToFloat.name"), t("settings.dragToFloat.desc")),
         toggle(
           "centerOnSelect",
@@ -1578,7 +1588,7 @@ export class MindMapSettingTab extends PluginSettingTab {
           .querySelectorAll(".mm-setting-bar-grip, .mm-setting-bar-icon")
           .forEach((e) => e.remove());
         if (!isSep(item.id) && item.id !== "zoom") {
-          const ic = toolIcon(name);
+          const ic = toolIcon(name, setting.settingEl.ownerDocument, setIcon);
           ic.addClass("mm-setting-bar-icon");
           setting.nameEl.prepend(ic);
         }

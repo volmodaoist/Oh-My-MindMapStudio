@@ -37,6 +37,7 @@ await api.updateMarkdown(
 - `read(path)` 返回 `{ path, markdown, document, readOnly }`，优先读取共享会话草稿。
   - `document` 沿用 `text / source / attrs` 和 H1 多树模型，节点数据位于 `treeBlock.root.data`。
   - 快照与权威文档隔离，可修改快照后调用 `updateDocument(path, document, expected)`。
+- 普通 `.md` 更新遵循内容编辑策略：标题、列表、正文和原生引用可保存，导图元信息仅临时生效；`.mindmap.md` 允许保存导图属性。
 - 两种更新都必须传入读取时的 `markdown` 作为 `expected`。
   - 过期基线返回 `conflict`，锁定返回 `read-only`。
   - 更新进入现有共享会话、撤销和保存管线；返回最新快照。

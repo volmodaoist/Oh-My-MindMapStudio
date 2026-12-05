@@ -32,7 +32,9 @@
       - [index.ts](../src/core/i18n/index.ts)
     - `input/`
       - [direction.ts](../src/core/input/direction.ts)
+      - [hold-creation.ts](../src/core/input/hold-creation.ts)
       - [index.ts](../src/core/input/index.ts)
+      - [key-chord.ts](../src/core/input/key-chord.ts)
   - `domain/`
     - `content/`
       - [format-apply.ts](../src/domain/content/format-apply.ts)
@@ -81,6 +83,7 @@
       - [folding.ts](../src/engine/nodes/folding.ts)
       - [forest.ts](../src/engine/nodes/forest.ts)
       - [index.ts](../src/engine/nodes/index.ts)
+      - [insertion.ts](../src/engine/nodes/insertion.ts)
       - [layout-kind.ts](../src/engine/nodes/layout-kind.ts)
       - [selection.ts](../src/engine/nodes/selection.ts)
       - [split-links.ts](../src/engine/nodes/split-links.ts)
@@ -90,6 +93,7 @@
       - [index.ts](../src/features/canvas/index.ts)
       - `input/`
         - [drag-mode.ts](../src/features/canvas/input/drag-mode.ts)
+        - [hold-creation.css](../src/features/canvas/input/hold-creation.css)
         - [index.ts](../src/features/canvas/input/index.ts)
         - [stroke-gesture.ts](../src/features/canvas/input/stroke-gesture.ts)
         - [stroke.ts](../src/features/canvas/input/stroke.ts)
@@ -133,6 +137,10 @@
         - [host.ts](../src/features/settings/themes/host.ts)
         - [index.ts](../src/features/settings/themes/index.ts)
         - [theme-editor.ts](../src/features/settings/themes/theme-editor.ts)
+    - `shortcuts/`
+      - [bindings.ts](../src/features/shortcuts/bindings.ts)
+      - [index.ts](../src/features/shortcuts/index.ts)
+      - [modal.ts](../src/features/shortcuts/modal.ts)
     - `table/`
       - [index.ts](../src/features/table/index.ts)
       - [node-table.ts](../src/features/table/node-table.ts)
@@ -295,6 +303,10 @@
       - [index.ts](../src/ui/icons/index.ts)
       - [register-icons.ts](../src/ui/icons/register-icons.ts)
       - [tool-icons.ts](../src/ui/icons/tool-icons.ts)
+    - `input-feedback/`
+      - [feedback.css](../src/ui/input-feedback/feedback.css)
+      - [feedback.ts](../src/ui/input-feedback/feedback.ts)
+      - [index.ts](../src/ui/input-feedback/index.ts)
     - `markdown-editor/`
       - [block-editor.ts](../src/ui/markdown-editor/block-editor.ts)
       - [index.ts](../src/ui/markdown-editor/index.ts)
@@ -352,6 +364,9 @@
   - `core/`
     - `content/`
       - [text-change.test.ts](../tests/core/content/text-change.test.ts)
+    - `input/`
+      - [hold-creation.test.ts](../tests/core/input/hold-creation.test.ts)
+      - [key-chord.test.ts](../tests/core/input/key-chord.test.ts)
   - `domain/`
     - `content/`
       - [clear-format.test.ts](../tests/domain/content/clear-format.test.ts)
@@ -392,6 +407,7 @@
       - [forest-drag.test.ts](../tests/engine/nodes/forest-drag.test.ts)
       - [heading-move.test.ts](../tests/engine/nodes/heading-move.test.ts)
       - [hidden.test.ts](../tests/engine/nodes/hidden.test.ts)
+      - [insertion.test.ts](../tests/engine/nodes/insertion.test.ts)
       - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
       - [numbering.test.ts](../tests/engine/nodes/numbering.test.ts)
       - [root-sibling.test.ts](../tests/engine/nodes/root-sibling.test.ts)
@@ -405,6 +421,7 @@
         - [drag-mode.test.ts](../tests/features/canvas/input/drag-mode.test.ts)
         - [stroke-gesture.test.ts](../tests/features/canvas/input/stroke-gesture.test.ts)
         - [stroke.test.ts](../tests/features/canvas/input/stroke.test.ts)
+      - [navigation-reference.test.ts](../tests/features/canvas/navigation-reference.test.ts)
       - [pdf.test.ts](../tests/features/canvas/pdf.test.ts)
       - [search-match.test.ts](../tests/features/canvas/search-match.test.ts)
     - `creation/`
@@ -482,10 +499,14 @@
       - [text-style.test.ts](../tests/ui/formatting/text-style.test.ts)
     - `icons/`
       - [file-icons.test.ts](../tests/ui/icons/file-icons.test.ts)
+      - [tool-icons.test.ts](../tests/ui/icons/tool-icons.test.ts)
+    - `input-feedback/`
+      - [feedback.test.ts](../tests/ui/input-feedback/feedback.test.ts)
     - `markdown-editor/`
       - [note-colors.test.ts](../tests/ui/markdown-editor/note-colors.test.ts)
       - [note-format-bar.test.ts](../tests/ui/markdown-editor/note-format-bar.test.ts)
       - [note-markers.test.ts](../tests/ui/markdown-editor/note-markers.test.ts)
+      - [scroll-inside.test.ts](../tests/ui/markdown-editor/scroll-inside.test.ts)
     - `minimap/`
       - [geometry.test.ts](../tests/ui/minimap/geometry.test.ts)
     - `note-editor/`
@@ -507,24 +528,24 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2179 | 上游导入存量；分期收敛 |
+| `src/core/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 556 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
 | `src/domain/content/split.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1273 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15887 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 16018 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
 | `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/features/review/view.ts` | 845 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 2167 | 上游导入存量；分期收敛 |
+| `src/features/settings/settings.ts` | 2177 | 上游导入存量；分期收敛 |
 | `src/features/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
 | `src/features/view/view.ts` | 1360 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 863 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4407 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4433 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |

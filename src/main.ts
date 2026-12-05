@@ -1,3 +1,5 @@
+import { DEFAULT_CREATION_KEYS } from "@/src/core/input";
+import { ShortcutsModal } from "@/src/features/shortcuts/modal";
 import { FolderWorkspace } from "@/src/services/folders";
 import { FolderMindMapView, FOLDER_VIEW_TYPE } from "@/src/features/folders/view";
 import { documentEditMode } from "@/src/domain/document";
@@ -3383,6 +3385,20 @@ export default class MindMapPlugin extends Plugin {
   /** 代码块嵌入和大窗口编辑共用的画布设置 */
   canvasPreferences(): Partial<CanvasOptions> {
     return {
+      showInputFeedback: () => this.settings.showInputFeedback,
+      creationKeys: () => this.settings.creationKeys ?? DEFAULT_CREATION_KEYS,
+      nodeShortcuts: () => this.settings.nodeShortcuts ?? {},
+      onShortcuts: () =>
+        new ShortcutsModal(
+          this.app,
+          this.settings.creationKeys,
+          this.settings.nodeShortcuts,
+          async (keys, shortcuts) => {
+            this.settings.creationKeys = keys;
+            this.settings.nodeShortcuts = shortcuts;
+            await this.saveSettings();
+          },
+        ).open(),
       toolbarPosition: this.settings.toolbarPosition,
       wheelZoom: () => this.settings.wheelAction === WheelAction.Zoom,
       notePreview: () => this.settings.notePreview,
@@ -4076,6 +4092,16 @@ export default class MindMapPlugin extends Plugin {
         // ⌘ 点新标签页、⌘⌥ 点右侧分屏……照 Obsidian 的习惯；不按修饰键时按设置
         const mod = Keymap.isModEvent(ev);
         const sp = sourcePath();
+        if (!mod && component instanceof MindMapView && component.file) {
+          const { path, subpath } = parseLinktext(href);
+          const target = path
+            ? this.app.metadataCache.getFirstLinkpathDest(path, sp)
+            : component.file;
+          if (subpath && target === component.file) {
+            component.setEphemeralState({ subpath });
+            return;
+          }
+        }
         if (!mod && this.revealInOpenPdf(href, sp)) {
           return;
         }

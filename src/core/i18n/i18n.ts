@@ -12,6 +12,31 @@ export enum Locale {
  */
 
 const en = {
+  "shortcuts.feedbackName": "Show input shortcuts",
+  "shortcuts.feedbackDesc":
+    "Display mouse and keyboard combinations in the top-right corner. Click to open the shortcut guide.",
+  "shortcuts.mouseHold": "Hold left mouse",
+  "shortcuts.mouseLeft": "Left mouse",
+  "shortcuts.mouseRight": "Right mouse",
+  "shortcuts.mouseMiddle": "Middle mouse",
+  "shortcuts.title": "Keyboard guide and settings",
+  "shortcuts.holdHelp":
+    "Hold the left mouse button on a node for 450 ms, then press a direction key twice. Up/down create siblings; outward creates a child and inward creates a parent. Left/right keys swap their meaning on left branches. Release to edit the new node.",
+  "shortcuts.up": "Up: create sibling above",
+  "shortcuts.down": "Down: create sibling below",
+  "shortcuts.left": "Left direction (child on left branches, parent on right branches)",
+  "shortcuts.right": "Right direction (child on right branches, parent on left branches)",
+  "shortcuts.record": "Record",
+  "shortcuts.duplicate": "Each direction needs a different key.",
+  "shortcuts.commands": "Additional keyboard shortcuts",
+  "shortcuts.legacy":
+    "Original shortcuts remain available. Record extra bindings here, or configure plugin commands in Obsidian Settings → Hotkeys.",
+  "shortcuts.reset": "Restore defaults",
+  "shortcuts.listening": "Press a key (Esc cancels)",
+  "shortcuts.rootParent":
+    "A central topic cannot be wrapped with the existing parent-node operation.",
+  "bar.keyboard": "Keyboard guide and settings",
+
   "folders.openAsMindmap": "Open folder as mindmap",
   "folders.pasteShortcut": "Paste file reference as shortcut",
   "folders.open": "Open target",
@@ -1103,6 +1128,29 @@ const en = {
 export type Key = keyof typeof en;
 
 const zh: Record<Key, string> = {
+  "shortcuts.feedbackName": "显示快捷键提示",
+  "shortcuts.feedbackDesc": "在右上角显示当前鼠标与键盘组合，点击可打开快捷键教学与设置。",
+  "shortcuts.mouseHold": "鼠标左键长按",
+  "shortcuts.mouseLeft": "鼠标左键",
+  "shortcuts.mouseRight": "鼠标右键",
+  "shortcuts.mouseMiddle": "鼠标中键",
+  "shortcuts.title": "快捷键教学与设置",
+  "shortcuts.holdHelp":
+    "左键按住节点约半秒，再连续按两次方向键。上/下方向创建兄弟节点，向外创建孩子，向内创建父节点；左侧分支反转左右键的含义。松开鼠标后编辑新节点。",
+  "shortcuts.up": "向上：创建上方兄弟节点",
+  "shortcuts.down": "向下：创建下方兄弟节点",
+  "shortcuts.left": "向左（左侧分支创建孩子，右侧分支创建父节点）",
+  "shortcuts.right": "向右（右侧分支创建孩子，左侧分支创建父节点）",
+  "shortcuts.record": "录制",
+  "shortcuts.duplicate": "不同方向请使用不同按键。",
+  "shortcuts.commands": "补充键盘快捷方式",
+  "shortcuts.legacy":
+    "原快捷键仍可使用。这里可以录制补充组合键；插件命令也可在 Obsidian 设置 → 快捷键 中调整。",
+  "shortcuts.reset": "恢复默认",
+  "shortcuts.listening": "请按下按键（Esc 取消）",
+  "shortcuts.rootParent": "中心主题不支持原有的插入父节点操作。",
+  "bar.keyboard": "快捷键教学与设置",
+
   "folders.openAsMindmap": "按导图打开文件夹",
   "folders.pasteShortcut": "粘贴文件引用为快捷方式",
   "folders.open": "打开目标",
