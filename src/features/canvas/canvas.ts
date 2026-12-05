@@ -1,3 +1,12 @@
+import { InputFeedback } from "@/src/ui/input-feedback";
+import {
+  HoldCreation,
+  DEFAULT_CREATION_KEYS,
+  matchesChord,
+  type CreationKeys,
+  type KeyChord,
+} from "@/src/core/input";
+import { NodeInsertion, insertionForDirection, insertRelativeNode } from "@/src/engine/nodes";
 import { iconIdOf, displayEmoji } from "@/src/domain/content";
 import { LayoutSide } from "@/src/engine/layout";
 import { BarItemKind } from "@/src/ui/toolbar";
@@ -494,6 +503,11 @@ export interface DroppedFile {
 }
 
 export interface CanvasOptions {
+  /** 右上角实时输入提示，默认开启。 */
+  showInputFeedback?: () => boolean;
+  creationKeys?: () => CreationKeys;
+  nodeShortcuts?: () => Partial<Record<NodeInsertion, KeyChord>>;
+  onShortcuts?: () => void;
   /** 宿主目录视图允许结构拖动，但禁止直接编辑文件节点文字。 */
   movable?: boolean;
   acceptsDropTarget?: (node: MindNode) => boolean;
@@ -832,7 +846,7 @@ export function findSubpathNode(root: MindNode, subpath: string): MindNode | nul
   const parts = sub.split("#").map(norm).filter(Boolean);
   const last = parts[parts.length - 1];
   walkMap(root, (n) => {
-    if (target || norm(n.text) !== last) {
+    if (target || n.kind !== NodeKind.Heading || n.virtual || norm(n.text) !== last) {
       return;
     }
     // 写了上级标题的，上级也要对得上
@@ -859,8 +873,15 @@ function relCubic(
 }
 
 export class MindMapCanvas {
+  private inputFeedback: InputFeedback;
+  private creationHold = new HoldCreation();
+  private creationTimer = 0;
+  private creationElement: HTMLElement | null = null;
+  private creationResult: MindNode | null = null;
+
   readonly el: HTMLElement;
-  private icon = (name: string): HTMLElement => toolIcon(name, this.el.ownerDocument);
+  private icon = (name: string): HTMLElement =>
+    toolIcon(name, this.el.ownerDocument, this.opts.host?.setIcon);
   private viewport: HTMLElement;
   private svg: SVGSVGElement;
   private nodesEl: HTMLElement;
@@ -1143,6 +1164,11 @@ export class MindMapCanvas {
   constructor(container: HTMLElement, opts: CanvasOptions) {
     this.opts = { ...opts };
     this.el = container;
+    this.inputFeedback = new InputFeedback(
+      this.el,
+      () => this.opts.showInputFeedback?.() ?? true,
+      () => this.opts.onShortcuts?.(),
+    );
     this.footnotePreview = new HoverPreview(
       this.el,
       (body, source) => {
@@ -2026,6 +2052,9 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.inputFeedback.dispose();
+    this.cancelCreationHold();
+    this.creationResult = null;
     this.nodeEffects.dispose();
     this.closeColorPalette();
     this.endStroke(false);
@@ -2255,6 +2284,7 @@ export class MindMapCanvas {
   // ---------- 渲染 ----------
 
   render(): void {
+    this.inputFeedback.refresh();
     if (!this.doc) {
       return;
     }
@@ -6197,6 +6227,9 @@ export class MindMapCanvas {
         btn("expand", t("canvas.bigEdit"), () => big());
       }
     }
+    if (this.opts.onShortcuts) {
+      btn("keyboard", t("shortcuts.title"), () => this.opts.onShortcuts?.());
+    }
     if (this.opts.editable || this.opts.embedded) {
       const sb = btn("structure", "", () => this.toggleStructureMenu(sb));
       this.tip(sb, this.structureTipText(), ToolbarZone.Toolbar);
@@ -6834,15 +6867,6 @@ export class MindMapCanvas {
     });
     textStyle.dataset.tool = "textColor";
     tools.set("textColor", textStyle);
-    tool("child", "child", t("canvas.addChildTip", { key: "Tab" }), () =>
-      this.addChildToSelected(),
-    );
-    tool("sibling", "sibling", t("canvas.addSiblingTip", { key: sc("Enter") }), () =>
-      this.addSiblingToSelected(false),
-    );
-    tool("parent", "parent", `${t("bar.parent")}  ${sc("Mod", "Enter")}`, () =>
-      this.runNodeCommand(NodeCommand.InsertParent),
-    );
     tool("marker", "marker", t("canvas.markersTip"), () => this.toggleMarkerPicker());
     tool("note", "note", t("canvas.noteTip", { key: sc("Mod", "Shift", "M") }), () => {
       if (this.primary) {
@@ -7423,13 +7447,6 @@ export class MindMapCanvas {
       this.nodebar = this.buildNodebar();
       this.el.append(this.nodebar);
     }
-    // 和已有父节点命令采用同一支持范围：中心与概要主题不能单独包裹。
-    const parentButton = this.nodebar.querySelector<HTMLButtonElement>('[data-tool="parent"]');
-    if (parentButton) {
-      parentButton.disabled = ![...this.selected].some(
-        (node) => node.parent && !isSummaryTopic(node),
-      );
-    }
     const r = this.screenRectOf(this.primary!);
     if (!r) {
       return;
@@ -7596,6 +7613,26 @@ export class MindMapCanvas {
         if (this.editing === node) {
           return;
         }
+        if (
+          ev.button === 0 &&
+          ev.pointerType === "mouse" &&
+          !ev.metaKey &&
+          !ev.ctrlKey &&
+          !ev.altKey &&
+          this.opts.editable
+        ) {
+          this.cancelCreationHold();
+          this.creationResult = null;
+          this.creationHold.begin(node.id, ev.clientX, ev.clientY, performance.now());
+          this.creationTimer = window.setTimeout(() => {
+            if (this.creationHold.ready(performance.now())) {
+              this.capture(ev);
+              this.creationElement = this.els.get(node.id) ?? null;
+              this.creationElement?.classList.add("is-creating");
+              this.inputFeedback.setHeld(true);
+            }
+          }, 450);
+        }
         if (ev.button === 2 && ev.pointerType === "mouse") {
           // 右键拖动划过节点；单击仍弹节点菜单。
           if (this.editing) {
@@ -7731,6 +7768,11 @@ export class MindMapCanvas {
     });
 
     this.on(el, "pointermove", (ev) => {
+      this.creationHold.move(ev.clientX, ev.clientY);
+      if (!this.creationHold.ready(performance.now())) {
+        this.creationElement?.classList.remove("is-creating");
+        this.inputFeedback.setHeld(false);
+      }
       // 松手事件丢了（按住时切走窗口、弹出了对话框……）：鼠标其实没按着，画布还以为在拖。
       // 不收掉的话，之后鼠标一动就按「按下时的位置 + 移动距离」重设视口，滚轮滚的位移马上被拉回去，看起来像滚轮失效、
       // 图还跟着鼠标走，点一下才好。只对鼠标这样判断（触屏、手写笔的 buttons 不可靠）
@@ -7806,6 +7848,9 @@ export class MindMapCanvas {
     });
 
     const endPointer = (ev: PointerEvent) => {
+      const created = this.creationResult;
+      this.creationResult = null;
+      this.cancelCreationHold();
       if (ev.type === "pointerup" && this.pan?.moved) {
         this.updateStroke(ev);
       }
@@ -7879,6 +7924,9 @@ export class MindMapCanvas {
       }
       if (el.hasPointerCapture(ev.pointerId)) {
         el.releasePointerCapture(ev.pointerId);
+      }
+      if (created && ev.type === "pointerup") {
+        this.startEdit(created, false);
       }
     };
     this.on(el, "pointerup", endPointer);
@@ -8100,7 +8148,11 @@ export class MindMapCanvas {
     });
 
     this.on(el, "keydown", (ev) => this.onKeyDown(ev));
-    const cancelStroke = () => this.dropTouch();
+    const cancelStroke = () => {
+      this.cancelCreationHold();
+      this.creationResult = null;
+      this.dropTouch();
+    };
     const onVisibility = () => {
       if (el.ownerDocument.hidden) {
         cancelStroke();
@@ -8233,6 +8285,82 @@ export class MindMapCanvas {
     });
   }
 
+  private cancelCreationHold(): void {
+    this.creationHold.cancel();
+    this.inputFeedback.setHeld(false);
+    window.clearTimeout(this.creationTimer);
+    this.creationElement?.classList.remove("is-creating");
+    this.creationElement = null;
+  }
+
+  private handleCreationKey(event: KeyboardEvent): boolean {
+    if (event.key === "Escape") {
+      this.cancelCreationHold();
+      this.creationResult = null;
+    }
+    const target = event.target as HTMLElement | null;
+    if (
+      !this.opts.editable ||
+      this.editing ||
+      target?.closest("input,textarea,select,[contenteditable=true]")
+    ) {
+      return false;
+    }
+    const press = this.creationHold.press(
+      event,
+      performance.now(),
+      this.opts.creationKeys?.() ?? DEFAULT_CREATION_KEYS,
+    );
+    if (press.consumed) {
+      event.preventDefault();
+      event.stopPropagation();
+      const node = press.node && this.nodeById.get(press.node);
+      if (node && press.direction && this.doc) {
+        this.pendingDrag = null;
+        this.pan = null;
+        this.lastTap = null;
+        const side =
+          this.layout?.placed.get(node.id)?.side === BranchSide.Left
+            ? BranchSide.Left
+            : BranchSide.Right;
+        const created = insertRelativeNode(
+          this.doc,
+          node,
+          insertionForDirection(press.direction, side),
+          side,
+        );
+        if (created) {
+          this.creationResult = created;
+          this.select(created);
+          this.render();
+          this.notify();
+          this.creationElement = this.els.get(node.id) ?? null;
+          this.creationElement?.classList.add("is-creating");
+        } else {
+          this.opts.host?.notice?.(t("shortcuts.rootParent"));
+        }
+      }
+      return true;
+    }
+    const bindings = this.opts.nodeShortcuts?.() ?? {};
+    const commands: Record<NodeInsertion, NodeCommand> = {
+      [NodeInsertion.Above]: NodeCommand.InsertBefore,
+      [NodeInsertion.Below]: NodeCommand.AddSibling,
+      [NodeInsertion.Child]: NodeCommand.AddChild,
+      [NodeInsertion.Parent]: NodeCommand.InsertParent,
+    };
+    for (const action of Object.values(NodeInsertion)) {
+      const chord = bindings[action];
+      if (chord && !event.repeat && matchesChord(event, chord)) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.runNodeCommand(commands[action]);
+        return true;
+      }
+    }
+    return false;
+  }
+
   private onKeyDown(ev: KeyboardEvent): void {
     if (ev.key === "Escape" && this.stroke.active) {
       ev.preventDefault();
@@ -8244,6 +8372,9 @@ export class MindMapCanvas {
       return;
     }
     this.keysHandled.add(ev);
+    if (this.handleCreationKey(ev)) {
+      return;
+    }
     if (this.opts.embedded) {
       this.handleKeyEmbedded(ev);
       return;

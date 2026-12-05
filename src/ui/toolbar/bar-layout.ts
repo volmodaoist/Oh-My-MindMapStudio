@@ -19,9 +19,6 @@ export interface BarItem {
 export const NODEBAR_DEFAULT = [
   "colors",
   "textColor",
-  "child",
-  "sibling",
-  "parent",
   "marker",
   "note",
   "!media",
@@ -69,6 +66,7 @@ export const TOOLBAR_DEFAULT = [
   "review",
   "layers",
   "quick",
+  "keyboard",
 ];
 
 /**

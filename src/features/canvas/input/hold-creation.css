@@ -1,0 +1,4 @@
+.gg-mm-root .gg-mm-node.is-creating {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 4px;
+}
