@@ -95,27 +95,32 @@ export function scrollInsideEditor(): Extension {
     return [];
   }
   return facet.of((view, range) => {
-    const c = view.coordsAtPos(range.head);
-    if (!c) {
-      return true;
-    }
-    // 从编辑框往外，只滚脑图 / 大纲里面那些本来就能滚的容器（大纲列表），到脑图 / 大纲的边界为止
-    const win = view.dom.ownerDocument.defaultView ?? window;
-    let top = c.top;
-    let bottom = c.bottom;
-    for (let el: HTMLElement | null = view.scrollDOM; el; el = el.parentElement) {
-      const oy = win.getComputedStyle(el).overflowY;
-      if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) {
-        const s = el.getBoundingClientRect();
-        const before = el.scrollTop;
-        scrollRectWithin(el, top - s.top, bottom - s.top, ScrollBlock.Nearest);
-        top -= el.scrollTop - before;
-        bottom -= el.scrollTop - before;
-      }
-      if (el.classList.contains("gg-mm-root") || el.classList.contains("mm-outline")) {
-        break;
-      }
-    }
+    // scrollHandler 在 CodeMirror 更新期间调用，坐标读取必须进入下一次测量阶段。
+    view.requestMeasure({
+      read: () => view.coordsAtPos(Math.min(range.head, view.state.doc.length)),
+      write: (c) => {
+        if (!c || !view.dom.isConnected) {
+          return;
+        }
+        // 只滚编辑器和大纲内的滚动区，在画布边界停止。
+        const win = view.dom.ownerDocument.defaultView ?? window;
+        let top = c.top;
+        let bottom = c.bottom;
+        for (let el: HTMLElement | null = view.scrollDOM; el; el = el.parentElement) {
+          const oy = win.getComputedStyle(el).overflowY;
+          if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) {
+            const s = el.getBoundingClientRect();
+            const before = el.scrollTop;
+            scrollRectWithin(el, top - s.top, bottom - s.top, ScrollBlock.Nearest);
+            top -= el.scrollTop - before;
+            bottom -= el.scrollTop - before;
+          }
+          if (el.classList.contains("gg-mm-root") || el.classList.contains("mm-outline")) {
+            break;
+          }
+        }
+      },
+    });
     return true;
   });
 }
