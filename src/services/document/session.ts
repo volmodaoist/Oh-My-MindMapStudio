@@ -1,3 +1,5 @@
+import { DocumentEditMode } from "@/src/domain/document";
+import { contentOnlyDocument } from "@/src/markdown/projection";
 import { History } from "@/src/core/history";
 import { createSerialQueue } from "@/src/core/concurrency";
 import { adoptDocumentIds, type MarkdownDocument } from "@/src/domain/document";
@@ -27,6 +29,7 @@ export class DocumentSession {
     text: string,
     private port: DocumentPort,
     private options: () => ParseOptions = () => ({}),
+    private editMode: () => DocumentEditMode = () => DocumentEditMode.Mindmap,
   ) {
     this.currentText = this.savedText = text;
     this.current = parseDocument(text, options());
@@ -80,6 +83,13 @@ export class DocumentSession {
     origin?: object,
     identity?: MarkdownDocument,
   ): boolean {
+    if (this.editMode() === DocumentEditMode.ContentOnly && candidate !== baseline) {
+      const previous =
+        baseline === this.currentText ? this.current : parseDocument(baseline, this.options());
+      const projected = parseDocument(candidate, this.options());
+      adoptDocumentIds(identity ?? previous, projected);
+      candidate = serializeDocument(contentOnlyDocument(projected, previous));
+    }
     if (candidate === baseline) {
       return false;
     }

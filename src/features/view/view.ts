@@ -1,3 +1,4 @@
+import { DocumentEditMode, documentEditMode } from "@/src/domain/document";
 import { InlineFormatKind } from "@/src/domain/content";
 import { MarkdownMode } from "@/src/platform/workspace";
 import { FocusMode } from "@/src/features/canvas";
@@ -73,6 +74,8 @@ function foldedSignature(doc: MindDoc): string {
 }
 
 export class MindMapView extends TextFileView implements ExcerptTarget {
+  private temporaryInfo: HTMLElement | null = null;
+
   /** 页面预览（hover-link）需要宿主提供这个字段 */
   hoverPopover: HoverPopover | null = null;
   private canvas: MindMapCanvas | null = null;
@@ -513,6 +516,12 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     );
     this.swapAction.addClass("mm-swap-action");
     this.swapAction.hide();
+    this.temporaryInfo = this.addAction(
+      "info",
+      t("canvas.temporaryMetadata"),
+      () => new Notice(t("canvas.temporaryMetadata")),
+    );
+    this.temporaryInfo.hide();
     const host = this.contentEl.createDiv({ cls: "mm-canvas-host" });
     this.canvasHostEl = host;
     this.canvas = new MindMapCanvas(host, {
@@ -1043,6 +1052,9 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   setViewData(data: string, clear: boolean): void {
+    this.temporaryInfo?.toggle(
+      documentEditMode(this.file?.path ?? "") === DocumentEditMode.ContentOnly,
+    );
     // 外面来的内容（打开文件、Markdown 那边改的、同步来的）：先把脑图里还没清理的删除处理掉，再按新内容记下用到的图片
     this.flushImageSweep();
     this.applyViewData(data, clear);
