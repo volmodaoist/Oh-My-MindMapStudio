@@ -1,3 +1,4 @@
+import { mergeExternal } from "@/src/domain/markdown/merge";
 import type { MarkdownDocument } from "@/src/domain/document";
 import {
   folderNodes,
@@ -74,8 +75,16 @@ export class FolderEditor {
   submit(candidate: MarkdownDocument, baseline: string): Promise<void> {
     return this.enqueue(async () => {
       const session = this.session;
-      if (!session || session.text !== baseline) {
-        throw Error("目录已发生变化，请重试本次操作。");
+      if (!session) {
+        throw Error("目录尚未加载。");
+      }
+      if (session.text !== baseline) {
+        const merged = mergeExternal(baseline, serializeDocument(candidate), session.text);
+        if (merged === null) {
+          throw Error("目录已发生变化，请重试本次操作。");
+        }
+        candidate = parseDocument(merged);
+        baseline = session.text;
       }
       const snapshot = await this.repository.snapshot();
       const document = normalizeFolderEdit(candidate, session.document, snapshot.occupied);

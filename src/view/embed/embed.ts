@@ -337,11 +337,11 @@ export class MindMapEmbed extends Component {
       maxHeadingLevel: settings.maxHeadingLevel,
       indent: indentString(settings.indent),
     };
-    const vault = this.plugin.app.vault;
+    const files = this.plugin.files;
     try {
       if (this.file.extension === "xmind") {
         // 多个画布的只显示第一个；要看别的打开文件切换
-        const sheet = (await parseXmind(await vault.readBinary(this.file)))[0];
+        const sheet = (await parseXmind(await files.readBinary(this.file)))[0];
         if (!sheet) {
           return { doc: null, lost: "" };
         }
@@ -353,7 +353,7 @@ export class MindMapEmbed extends Component {
         };
       }
       return {
-        doc: parseMarkdown(await vault.cachedRead(this.file), { style, ...this.plugin.rootRule() }),
+        doc: parseMarkdown(await files.read(this.file), { style, ...this.plugin.rootRule() }),
         lost: "",
       };
     } catch (e) {

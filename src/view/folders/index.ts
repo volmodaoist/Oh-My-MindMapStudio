@@ -1,2 +1,2 @@
-/** 文件夹投影纯入口；宿主视图使用 ./view 显式加载。 */
-export { folderProjection } from "./projection";
+/** 文件夹共用编辑协调器；Obsidian 生命周期外壳从 ./view 接线。 */
+export { FolderCanvasController } from "./controller";

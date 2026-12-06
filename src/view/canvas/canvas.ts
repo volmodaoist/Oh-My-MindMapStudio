@@ -537,6 +537,8 @@ export interface CanvasOptions {
   /** 右上角实时输入提示，默认开启。 */
   showInputFeedback?: () => boolean;
   creationKeys?: () => CreationKeys;
+  /** 多文件后端先完成新节点命名，再一次提交创建意图。 */
+  deferInsertionSave?: boolean;
   nodeShortcuts?: () => Partial<Record<NodeInsertion, KeyChord>>;
   onShortcuts?: () => void;
   /** 宿主目录视图允许结构拖动，但禁止直接编辑文件节点文字。 */
@@ -551,11 +553,12 @@ export interface CanvasOptions {
   referencesVisible?: () => boolean;
   /** 文件节点正文按需加载，由宿主的受控文档会话保存。 */
   prepareBody?: (node: MindNode) => Promise<void>;
+  contentSourcePath?: (node: MindNode) => string | undefined;
   acceptsDropTarget?: (node: MindNode) => boolean;
   onCopyReference?: (node: MindNode) => Promise<void>;
   onPasteReference?: (text: string, node: MindNode | null) => boolean;
   onNodeActivate?: (node: MindNode) => void;
-  nodeMenu?: (node: MindNode) => MenuEntry[];
+  additionalNodeMenu?: (node: MindNode) => MenuEntry[];
   structure: Structure;
   theme: ThemeId;
   editable: boolean;
@@ -1337,7 +1340,13 @@ export class MindMapCanvas {
     if (flushPending) {
       this.flush();
     }
-    this.dropTouch();
+    const created = this.creationResult && findById(doc.root, this.creationResult.id);
+    if (created) {
+      // 保存回显保留尚未松手的新节点，松手后仍进入它的编辑区。
+      this.creationResult = created;
+    } else {
+      this.dropTouch();
+    }
     if (this.popover) {
       const id = this.popover.dataset.id!;
       const previous = this.nodeById.get(id);
@@ -4006,7 +4015,8 @@ export class MindMapCanvas {
       }
     });
     walkAll(this.doc.root, (n) => {
-      if (n.anchor && !targets.has(n.anchor)) {
+      // 文档身份独立于关系线；目录绑定及已有持久 ID 不能因删除连线而清空。
+      if (n.anchor && !targets.has(n.anchor) && !n.documentData?.attrs.id) {
         n.anchor = undefined;
       }
     });
@@ -6279,9 +6289,10 @@ export class MindMapCanvas {
       }
     }
     if (this.opts.onToggleReferences) {
-      const reference = btn("references", "显示或隐藏跨文件引用", () =>
-        this.opts.onToggleReferences?.(),
-      );
+      const reference = btn("references", "显示或隐藏跨文件引用", () => {
+        this.opts.onToggleReferences?.();
+        reference.classList.toggle("is-active", this.opts.referencesVisible?.() ?? true);
+      });
       reference.classList.toggle("is-active", this.opts.referencesVisible?.() ?? true);
     }
     if (this.opts.onShortcuts) {
@@ -6820,42 +6831,6 @@ export class MindMapCanvas {
   // ---------- 节点浮动工具栏 ----------
 
   private buildNodebar(): HTMLElement {
-    if (this.opts.movable && !this.opts.editable) {
-      const bar = createDiv({ cls: "mm-nodebar" });
-      bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-      const actions = [
-        {
-          icon: "link",
-          title: t("menu.copyNodeLink"),
-          run: () => {
-            if (this.primary) {
-              void this.copyNodeLink(this.primary);
-            }
-          },
-        },
-        {
-          icon: "paste",
-          title: t("folders.pasteShortcut"),
-          run: () => void this.pasteFromClipboard(),
-        },
-        {
-          icon: "open",
-          title: t("folders.open"),
-          run: () => {
-            if (this.primary) {
-              this.opts.onNodeActivate?.(this.primary);
-            }
-          },
-        },
-      ];
-      for (const action of actions) {
-        const button = bar.createEl("button", { cls: "mm-tool", attr: { type: "button" } });
-        button.append(this.icon(action.icon));
-        this.tip(button, action.title);
-        button.addEventListener("click", () => action.run());
-      }
-      return bar;
-    }
     const bar = createDiv();
     bar.className = "mm-nodebar";
     bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
@@ -7987,7 +7962,7 @@ export class MindMapCanvas {
         el.releasePointerCapture(ev.pointerId);
       }
       if (created && ev.type === "pointerup") {
-        this.startEdit(created, false);
+        this.startEdit(created, !!this.opts.deferInsertionSave);
       }
     };
     this.on(el, "pointerup", endPointer);
@@ -8394,7 +8369,9 @@ export class MindMapCanvas {
           this.select(created);
           this.render();
           this.ensureVisible(created);
-          this.notify();
+          if (!this.opts.deferInsertionSave) {
+            this.notify();
+          }
           this.creationElement = this.els.get(node.id) ?? null;
           this.creationElement?.classList.add("is-creating");
         } else {
@@ -9037,6 +9014,11 @@ export class MindMapCanvas {
       this.positionNodebar();
     });
     this.opts.onSelectionChange?.(this.primary, [...this.selected]);
+  }
+
+  /** 正在创建但尚未完成命名的节点，属于界面草稿，不应被外部刷新覆盖。 */
+  isCreatingNode(): boolean {
+    return !!this.creationResult || (!!this.editing && this.editingIsNew);
   }
 
   getPrimary(): MindNode | null {
@@ -12473,9 +12455,6 @@ export class MindMapCanvas {
    * 第一层固定二十项左右，矮窗口也放得下。Obsidian 拿不到二级菜单时由 host 平铺开
    */
   private nodeMenuEntries(node: MindNode): MenuEntry[] {
-    if (this.opts.nodeMenu) {
-      return this.opts.nodeMenu(node);
-    }
     const editable = this.opts.editable;
     const link = wikilinkOf(node.text);
     const sep: MenuEntry = { separator: true };
@@ -12825,14 +12804,14 @@ export class MindMapCanvas {
     more.push({
       title: t("menu.copyNodeLink"),
       icon: "link-2",
-      disabled: !this.opts.host?.fileBasename,
+      disabled: !this.opts.host?.fileBasename && !this.opts.onCopyReference,
       run: () => void this.copyNodeLink(node),
     });
     // 带别名：[[笔记#^id|节点的内容]]，粘到别处显示的是内容不是一串 id（zhiqiang 反馈）
     more.push({
       title: t("menu.copyNodeLinkAlias"),
       icon: "link-2",
-      disabled: !this.opts.host?.fileBasename,
+      disabled: !this.opts.host?.fileBasename && !this.opts.onCopyReference,
       run: () => void this.copyNodeLink(node, true),
     });
     if (this.opts.onRevealInMarkdown) {
@@ -12882,7 +12861,8 @@ export class MindMapCanvas {
         });
       }
     }
-    return entries;
+    const extra = this.opts.additionalNodeMenu?.(node) ?? [];
+    return extra.length ? [...extra, sep, ...entries] : entries;
   }
 
   private backgroundMenuEntries(at?: { x: number; y: number }): MenuEntry[] {
@@ -15881,6 +15861,7 @@ export class MindMapCanvas {
     };
     return {
       id: `${node.id}:${slot}`,
+      sourcePath: () => this.opts.contentSourcePath?.(live()),
       read: () => unescapeNote(live()[slot]),
       readOnly: () => !this.opts.editable || this.locked || this.recite,
       changed: () => this.scheduleReflow(),

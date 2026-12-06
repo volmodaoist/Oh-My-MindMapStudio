@@ -1,3 +1,4 @@
+import { ObsidianFileRepository } from "@/src/infrastructure/repositories/files/repository";
 import { ObsidianFolderRepository } from "@/src/infrastructure/repositories/folders";
 import { InputNotice } from "@/src/infrastructure/obsidian/input-notice";
 import { DEFAULT_CREATION_KEYS } from "@/src/shared/input";
@@ -421,6 +422,8 @@ export default class MindMapPlugin extends Plugin {
     (file) => documentEditMode(file.path),
   );
 
+  readonly files = new ObsidianFileRepository(this.app);
+
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
   review!: ReviewService;
@@ -679,7 +682,7 @@ export default class MindMapPlugin extends Plugin {
         new FolderMindMapView(
           leaf,
           this.folders,
-          (component) => this.canvasHost(() => "", component),
+          (component, sourcePath) => this.canvasHost(sourcePath, component),
           () => ({ ...this.canvasPreferences(), theme: this.settings.defaultTheme }),
           (path) => this.folderEditor(path),
         ),
@@ -761,7 +764,9 @@ export default class MindMapPlugin extends Plugin {
     );
 
     // 属性面板里的 icon 一行：加图标预览，去掉被误判成外链的观感
-    this.propertyIcons = new PropertyIconDecorator(this.app);
+    this.propertyIcons = new PropertyIconDecorator(this.app, (file, value) =>
+      this.files.setProperty(file, "icon", value),
+    );
     const refreshProps = () => this.propertyIcons?.schedule();
     this.registerEvent(this.app.workspace.on("file-open", refreshProps));
     this.registerEditorSync();

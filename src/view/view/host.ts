@@ -1,3 +1,4 @@
+import type { FileRepository } from "@/src/services/files";
 import { MarkdownMode } from "@/src/infrastructure/obsidian/markdown-mode";
 import type { Component, HoverParent, PluginManifest, TFile, WorkspaceLeaf } from "obsidian";
 import type { CanvasHost, CanvasOptions, QuickSetting } from "@/src/view/canvas";
@@ -13,6 +14,7 @@ import type { MindMapView } from "./view";
 
 /** 文件视图需要的配置、会话与宿主操作；主类只负责提供这些能力。 */
 export interface MindmapViewHost {
+  readonly files: FileRepository<TFile>;
   readonly manifest: PluginManifest;
   readonly settings: MindMapSettings;
   readonly documents: DocumentRegistry<TFile>;

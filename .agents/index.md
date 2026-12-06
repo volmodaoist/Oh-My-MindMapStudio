@@ -189,6 +189,7 @@
         - [daily-note.ts](../src/infrastructure/repositories/files/daily-note.ts)
         - [folder-map.ts](../src/infrastructure/repositories/files/folder-map.ts)
         - [index.ts](../src/infrastructure/repositories/files/index.ts)
+        - [repository.ts](../src/infrastructure/repositories/files/repository.ts)
       - `folders/`
         - [index.ts](../src/infrastructure/repositories/folders/index.ts)
         - [repository.ts](../src/infrastructure/repositories/folders/repository.ts)
@@ -205,6 +206,8 @@
       - [index.ts](../src/services/document/index.ts)
       - [registry.ts](../src/services/document/registry.ts)
       - [session.ts](../src/services/document/session.ts)
+    - `files/`
+      - [index.ts](../src/services/files/index.ts)
     - `folders/`
       - [editor.ts](../src/services/folders/editor.ts)
       - [index.ts](../src/services/folders/index.ts)
@@ -325,7 +328,6 @@
     - `folders/`
       - [controller.ts](../src/view/folders/controller.ts)
       - [index.ts](../src/view/folders/index.ts)
-      - [projection.ts](../src/view/folders/projection.ts)
       - [view.ts](../src/view/folders/view.ts)
     - `guide/`
       - [guide.ts](../src/view/guide/guide.ts)
@@ -534,7 +536,6 @@
       - `toolbar/`
         - [bar-layout.test.ts](../tests/view/components/toolbar/bar-layout.test.ts)
     - `folders/`
-      - [projection.test.ts](../tests/view/folders/projection.test.ts)
     - `guide/`
       - [skill.test.ts](../tests/view/guide/skill.test.ts)
     - `review/`
@@ -562,9 +563,9 @@
 | `src/domain/xmind/xmind.ts` | 869 | 上游导入存量；分期收敛 |
 | `src/infrastructure/repositories/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4472 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4477 | 上游导入存量；分期收敛 |
 | `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
-| `src/view/canvas/canvas.ts` | 16123 | 上游导入存量；分期收敛 |
+| `src/view/canvas/canvas.ts` | 16104 | 上游导入存量；分期收敛 |
 | `src/view/components/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
 | `src/view/components/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
@@ -581,4 +582,4 @@
 | `src/view/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
-| `src/view/view/view.ts` | 1361 | 上游导入存量；分期收敛 |
+| `src/view/view/view.ts` | 1358 | 上游导入存量；分期收敛 |

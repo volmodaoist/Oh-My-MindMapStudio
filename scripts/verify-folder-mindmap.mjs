@@ -13,6 +13,7 @@ for (const file of ["manifest.json", "styles.css"]) {
 const host = await launchObsidianHost("# Root\n\n## A\n\nBody\n", [
   { id: "mindmap-studio", path: artifact },
 ]);
+host.page.setDefaultTimeout(15000);
 try {
   await host.page.evaluate(async () => {
     const win = require("@electron/remote").getCurrentWindow();
@@ -67,6 +68,13 @@ try {
   }
   await noticePage.screenshot({ path: "/tmp/plain-metadata-notice-review.png" });
   await host.page.bringToFront();
+  await host.page.evaluate(() => {
+    const remote = require("@electron/remote");
+    remote.app.focus({ steal: true });
+    remote.getCurrentWindow().show();
+    remote.getCurrentWindow().focus();
+  });
+  await host.page.waitForFunction(() => document.hasFocus());
 
   await host.page.evaluate(async () => {
     const node = __plain.doc.root.children[0];
@@ -89,6 +97,11 @@ try {
   if ((await notice.count()) > 1) {
     throw Error("Repeated metadata notice during save");
   }
+  await host.page.evaluate(() => {
+    require("@electron/remote").app.focus({ steal: true });
+    require("@electron/remote").getCurrentWindow().focus();
+  });
+  await host.page.waitForFunction(() => document.hasFocus());
   await host.page.locator('.nav-folder-title[data-path="Alpha"]').click({ button: "right" });
   await host.page.getByText(/^(Open folder as mindmap|按导图打开文件夹)$/).click();
   await host.page.waitForFunction(() =>
@@ -103,70 +116,51 @@ try {
     window.__folder = leaf.view;
     await __folder.setState({ path: "/" }, {});
   });
-  await host.page.waitForFunction(
-    () => __folder.canvas?.layout && __folder.entries.has("Alpha/a.md"),
-  );
-  const points = await host.page.evaluate(() => {
-    const c = __folder.canvas;
-    const r = c.el.getBoundingClientRect();
-    const at = (id) => {
-      const p = c.layout.placed.get(id);
-      return { x: r.left + c.tx + (p.x + p.w / 2) * c.k, y: r.top + c.ty + (p.y + p.h / 2) * c.k };
+  await host.page.waitForFunction(() => __folder.controller?.canvas.layout);
+  await host.page.evaluate(() => {
+    window.__errors = [];
+    const notice = __folder.controller.notice;
+    __folder.controller.notice = (message) => {
+      __errors.push(message);
+      notice(message);
     };
-    return { from: at("Alpha/a.md"), to: at("Beta") };
+    window.__canvas = () => __folder.controller.canvas;
+    window.__entry = (path) =>
+      [...__canvas().nodeById.values()].find(
+        (node) =>
+          node.documentData?.attrs.path === path &&
+          node.documentData.attrs.entryKind !== "shortcut",
+      );
   });
-  console.log("Points", points);
-  await host.page.screenshot({ path: "/tmp/folder-before-drag.png" });
-  await host.page.evaluate((p) => (window.__point = p), points.from);
+  const points = await host.page.evaluate(() => {
+    const canvas = __canvas();
+    const bounds = canvas.el.getBoundingClientRect();
+    const point = (path) => {
+      const placed = canvas.layout.placed.get(__entry(path).id);
+      return {
+        x: bounds.left + canvas.tx + (placed.x + placed.w / 2) * canvas.k,
+        y: bounds.top + canvas.ty + (placed.y + placed.h / 2) * canvas.k,
+      };
+    };
+    return { from: point("Alpha/a.md"), to: point("Beta") };
+  });
   await host.page.mouse.move(points.from.x, points.from.y);
   await host.page.mouse.down();
-  console.log(
-    "Down",
-    await host.page.evaluate(() => ({
-      pending: __folder.canvas.pendingDrag?.node.id,
-      pan: !!__folder.canvas.pan,
-      movable: __folder.canvas.opts.movable,
-      element: document
-        .elementFromPoint(window.__point.x, window.__point.y)
-        ?.outerHTML.slice(0, 300),
-    })),
-  );
   await host.page.mouse.move(points.to.x, points.to.y, { steps: 20 });
-  console.log(
-    "Drag",
-    await host.page.evaluate(() => ({
-      node: __folder.canvas.drag?.node.id,
-      target: __folder.canvas.drag?.target?.parent.id,
-      parents: [...__folder.entries.keys()],
-    })),
-  );
   await host.page.mouse.up();
-  console.log(
-    "Up",
-    await host.page.evaluate(() => ({
-      file: !!app.vault.getAbstractFileByPath("Beta/a.md"),
-      nodes: __folder.canvas.doc.root.children.map((n) => ({
-        id: n.id,
-        children: n.children.map((c) => c.id),
-      })),
-      notices: [...document.querySelectorAll(".notice")].map((n) => n.textContent),
-    })),
-  );
-  await host.page.screenshot({ path: "/tmp/folder-after-drag.png" });
   await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Beta/a.md"), null, {
     timeout: 10000,
   });
-  await host.page.waitForFunction(() => __folder.entries.has("Beta/a.md"));
+  await host.page.waitForFunction(() => __entry("Beta/a.md"));
   await host.page.evaluate(() => {
-    const c = __folder.canvas;
-    const n = c.doc.root.children.find((n) => n.id === "Alpha");
-    c.select(n);
-    if (!c.pasteText("[[Beta/a.md]]")) {
+    const canvas = __canvas();
+    canvas.select(__entry("Alpha"));
+    if (!canvas.pasteText("[[Beta/a.md]]")) {
       throw Error("Shortcut paste rejected");
     }
   });
   await host.page.waitForFunction(() =>
-    Array.from(__folder.entries.keys()).some((id) => id.startsWith("shortcut:")),
+    __folder.editor.displayEntries.some((entry) => entry.kind === "shortcut"),
   );
   await host.page.evaluate(async () => {
     await app.fileManager.renameFile(
@@ -174,28 +168,190 @@ try {
       "Beta/renamed.md",
     );
   });
-  await host.page.waitForFunction(async () => {
-    const data = await app.plugins.plugins["mindmap-studio"].folders.read();
-    return data.shortcuts[0]?.target === "Beta/renamed.md";
+  await host.page.waitForFunction(() => __entry("Beta/renamed.md"));
+  await host.page.waitForFunction(
+    async () =>
+      (await app.plugins.plugins["mindmap-studio"].folders.read()).shortcuts[0]?.target ===
+      "Beta/renamed.md",
+  );
+  await host.page.evaluate(async () => {
+    const canvas = __canvas();
+    const file = __entry("Beta/renamed.md");
+    canvas.select(file);
+    const menu = canvas.nodeMenuEntries(file);
+    if (menu.length < 8 || !menu.some((entry) => entry.icon === "pencil")) {
+      throw Error("Folder replaced the shared node menu");
+    }
+    const toolbar = canvas.el.querySelector(".mm-nodebar");
+    if (!toolbar?.querySelector(".mm-swatch") || toolbar.querySelectorAll("button").length < 8) {
+      throw Error("Full node toolbar missing");
+    }
+    file.annotation = "Folder annotation";
+    file.color = "red";
+    canvas.notify();
   });
+  await host.page.waitForFunction(async () =>
+    (await app.vault.adapter.read("." + app.vault.getName() + ".mindmap.md")).includes(
+      "Folder annotation",
+    ),
+  );
+  await host.page.evaluate(async () => {
+    const canvas = __canvas();
+    const file = __entry("Beta/renamed.md");
+    await canvas.opts.prepareBody(file);
+    if (canvas.noteTarget(file).sourcePath() !== "Beta/renamed.md") {
+      throw Error("Plugin content lost its real file context");
+    }
+    if (!file.body.includes("# A")) {
+      throw Error("File body not loaded");
+    }
+    file.body = "# Changed\n\nBody changed\n";
+    canvas.notify();
+  });
+  await host.page.waitForFunction(async () =>
+    (await app.vault.read(app.vault.getAbstractFileByPath("Beta/renamed.md"))).includes(
+      "Body changed",
+    ),
+  );
+  await host.page.evaluate(async () => {
+    const canvas = __canvas();
+    canvas.select(__entry("Alpha"));
+    canvas.runNodeCommand("add-child");
+    const created = canvas.getPrimary();
+    canvas.nodeEditor.setText("New child", 9);
+    canvas.commitEdit();
+    if (!created) {
+      throw Error("Child not created");
+    }
+  });
+  await host.page.evaluate(async () => __folder.controller.enqueue(async () => {}));
+  await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Alpha/New child.md"));
+  console.log("Creation passed");
+  await host.page.evaluate(async () => {
+    const canvas = __canvas();
+    canvas.select(__entry("Alpha/New child.md"));
+    canvas.runNodeCommand("delete");
+  });
+  await host.page.evaluate(async () => __folder.controller.enqueue(async () => {}));
+
+  await host.page.waitForFunction(() => !app.vault.getAbstractFileByPath("Alpha/New child.md"));
+  await host.page.evaluate(async () => __folder.editor.history());
+  await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Alpha/New child.md"));
+  console.log("Creation passed");
+  await host.page.evaluate(async () => {
+    await app.vault.create("Alpha/_private.md", "# Hidden");
+    await app.vault.create("Alpha/.hidden.md", "# Hidden");
+    await __folder.editor.refresh();
+    if (__entry("Alpha/_private.md") || __entry("Alpha/.hidden.md")) {
+      throw Error("Hidden file leaked");
+    }
+    const canvas = __canvas();
+    canvas.select(canvas.doc.root);
+    canvas.runNodeCommand("delete");
+    if (!app.vault.getAbstractFileByPath("Alpha")) {
+      throw Error("Root delete changed files");
+    }
+    const root = canvas.doc.root;
+    if (canvas.opts.canCreateTree()) {
+      throw Error("Folder allows multiple roots");
+    }
+    const file = __entry("Beta/renamed.md");
+    if (canvas.opts.canInsert(file, "child")) {
+      throw Error("File accepts children");
+    }
+    if (canvas.opts.canDelete(root)) {
+      throw Error("Root accepts delete");
+    }
+  });
+  await host.page.evaluate(async () => {
+    await app.vault.createFolder("Alpha/Nested");
+    await app.vault.create("Alpha/Nested/item.md", "# Item");
+    await __folder.editor.refresh();
+    __entry("Alpha/Nested").folded = true;
+    __entry("Alpha").folded = true;
+    __canvas().render();
+    __canvas().notify();
+    await __folder.controller.enqueue(async () => {});
+  });
+  const creationPoint = await host.page.evaluate(() => {
+    const canvas = __canvas();
+    const placed = canvas.layout.placed.get(__entry("Alpha").id);
+    const bounds = canvas.el.getBoundingClientRect();
+    return {
+      x: bounds.left + canvas.tx + (placed.x + placed.w / 2) * canvas.k,
+      y: bounds.top + canvas.ty + (placed.y + placed.h / 2) * canvas.k,
+      key: placed.side === "left" ? "a" : "d",
+    };
+  });
+  await host.page.evaluate(() => {
+    require("@electron/remote").app.focus({ steal: true });
+    require("@electron/remote").getCurrentWindow().focus();
+  });
+  await host.page.waitForFunction(() => document.hasFocus());
+  await host.page.mouse.move(creationPoint.x, creationPoint.y);
+  await host.page.mouse.down();
+  await host.page.waitForTimeout(500);
+  await host.page.keyboard.press(creationPoint.key);
+  await host.page.keyboard.press(creationPoint.key);
   await host.page.waitForFunction(
     () =>
-      __folder.entries.has("Beta/renamed.md") &&
-      Array.from(__folder.entries.values()).some(
-        (e) => e.kind === "shortcut" && e.name.includes("renamed"),
-      ),
+      !__entry("Alpha").folded &&
+      __canvas().getPrimary()?.parent?.documentData?.attrs.path === "Alpha",
   );
-  await host.page.waitForFunction(
-    () =>
-      __folder.canvas.el.querySelector('[data-id="Beta/paper.pdf"] .mm-entry-icon svg') &&
-      __folder.canvas.el.querySelector('[data-id="Beta/custom.md"] .mm-entry-icon')?.textContent ===
-        "🍀",
+  await host.page.mouse.up();
+  await host.page.waitForFunction(() => __canvas().nodeEditor?.view.hasFocus);
+  await host.page.evaluate(() => {
+    if (!__entry("Alpha/Nested").folded) {
+      throw Error("WASD recursively expanded existing subtree");
+    }
+    const canvas = __canvas();
+    if (!canvas.layout.placed.has(canvas.getPrimary().id)) {
+      throw Error("New child not visible");
+    }
+    canvas.nodeEditor.setText("WASD child", 10);
+    canvas.commitEdit();
+  });
+  await host.page.evaluate(async () => __folder.controller.enqueue(async () => {}));
+  await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Alpha/WASD child.md"));
+  console.log("Folded WASD creation and focus passed");
+  await host.page.waitForFunction(() =>
+    __canvas().el.querySelector('.mm-tool[data-tool="references"]'),
   );
+  await host.page.locator('.mm-tool[data-tool="references"]').click();
   await host.page.screenshot({ path: "/tmp/folder-mindmap-review.png" });
-  console.log(
-    "PASS: plain content-only writes, real pointer folder move, shortcut paste, rename retargeting",
+  await host.page.evaluate(async () => {
+    await __folder.setState({ path: "Alpha" }, {});
+    const canvas = __canvas();
+    canvas.doc.root.annotation = "Root annotation";
+    canvas.renameNode(canvas.doc.root, "Alpha renamed");
+    await __folder.controller.enqueue(async () => {});
+  });
+  await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Alpha renamed"));
+  await host.page.waitForFunction(async () =>
+    app.vault.adapter.exists("Alpha renamed/.Alpha renamed.mindmap.md"),
   );
-  console.log("Screenshot: /tmp/folder-mindmap-review.png");
+  await host.page.evaluate(async () => {
+    const plugin = app.plugins.plugins["mindmap-studio"];
+    const folder = app.vault.getAbstractFileByPath("Alpha renamed");
+    await __folder.onClose();
+    plugin.folderEditors.delete(folder);
+    const leaf = app.workspace.getLeaf(true);
+    await leaf.setViewState({
+      type: "mindmap-studio-folder",
+      state: { path: "Alpha renamed" },
+      active: true,
+    });
+    window.__folder = leaf.view;
+  });
+  await host.page.waitForFunction(() => __canvas()?.doc.root.annotation === "Root annotation");
+  await host.page.evaluate(async () => {
+    await app.vault.create("Alpha renamed/External.md", "# External");
+  });
+  await host.page.waitForFunction(() => __entry("Alpha renamed/External.md"));
+  console.log("Root rename, sidecar rename, metadata reopen and external file update passed");
+  console.log(
+    "PASS: ordinary Markdown, pointer move, shortcuts, shared toolbar, annotation persistence, body editing, creation, trash undo, hidden filtering and root/leaf policy",
+  );
 } finally {
   await host.close();
 }

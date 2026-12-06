@@ -100,3 +100,27 @@ test("点或下划线前缀跳过整条隐藏路径，伴生文档位于绑定�
   assert(visibleFolderPath("Notes/a.md"));
   assert.equal(folderSidecarPath("Notes", "Notes"), "Notes/.Notes.mindmap.md");
 });
+
+test("快捷方式与真实目标允许共享路径，不影响批注或新节点保存", () => {
+  const previous = synchronizeFolderDocument([
+    { id: "Notes", path: "Notes", name: "Notes", parent: null, kind: FolderEntryKind.Folder },
+    {
+      id: "shortcut:s",
+      path: "Notes/a.md",
+      name: "↗ a.md",
+      parent: "Notes",
+      kind: FolderEntryKind.Shortcut,
+    },
+    {
+      id: "Notes/a.md",
+      path: "Notes/a.md",
+      name: "a.md",
+      parent: "Notes",
+      kind: FolderEntryKind.File,
+    },
+  ]);
+  const candidate = structuredClone(previous);
+  documentRoots(candidate)[0].children[1].data.attrs.note = "Annotation";
+  const next = normalizeFolderEdit(candidate, previous, new Set(["Notes/a.md"]));
+  assert.equal(documentRoots(next)[0].children[1].data.attrs.note, "Annotation");
+});

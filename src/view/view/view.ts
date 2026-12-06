@@ -939,10 +939,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     if (!this.file) {
       throw new Error(t("error.noOpenFile"));
     }
-    return this.app.fileManager.getAvailablePathForAttachment(
-      `${this.file.basename}.${ext}`,
-      this.file.path,
-    );
+    return this.plugin.files.attachmentPath(`${this.file.basename}.${ext}`, this.file.path);
   }
 
   async exportPng(): Promise<void> {
@@ -954,7 +951,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       const canvas = this.canvas;
       const blob = await canvas.withFullTables(async () => svgToPng(await buildSvg(canvas), 2));
       const path = await this.attachmentPath("png");
-      await this.app.vault.createBinary(path, await blob.arrayBuffer());
+      await this.plugin.files.create(path, await blob.arrayBuffer());
       new Notice(t("notice.exported", { path }));
     } catch (e) {
       new Notice(t("notice.exportFailed", { error: (e as Error).message }));
@@ -970,7 +967,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       const canvas = this.canvas;
       const { svg } = await canvas.withFullTables(() => buildSvg(canvas));
       const path = await this.attachmentPath("svg");
-      await this.app.vault.create(path, svg);
+      await this.plugin.files.create(path, svg);
       new Notice(t("notice.exported", { path }));
     } catch (e) {
       new Notice(t("notice.exportFailed", { error: (e as Error).message }));
@@ -988,7 +985,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       const exp = await canvas.withFullTables(() => buildSvg(canvas));
       const data = await svgToPdf(exp);
       const path = await this.attachmentPath("pdf");
-      await this.app.vault.createBinary(path, data);
+      await this.plugin.files.create(path, data);
       new Notice(t("notice.exported", { path }));
     } catch (e) {
       new Notice(t("notice.exportFailed", { error: (e as Error).message }));
@@ -1101,7 +1098,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       // TextFileView may deliver a stale read. Confirm disk instead of using its unlabelled payload.
       const session = this.session;
       void session
-        .refresh(() => this.app.vault.read(file))
+        .refresh(() => this.plugin.files.read(file))
         .catch((error) => console.error("mindmap-studio: document refresh", error));
       this.data = this.local = session.text;
       return;
@@ -1109,7 +1106,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     const epoch = ++this.loadEpoch;
     void (async () => {
       const existing = this.plugin.documents.get(file);
-      const text = existing?.text ?? (await this.app.vault.read(file));
+      const text = existing?.text ?? (await this.plugin.files.read(file));
       if (epoch !== this.loadEpoch || this.file !== file || !this.canvas) {
         return;
       }
