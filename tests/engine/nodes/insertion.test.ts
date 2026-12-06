@@ -31,3 +31,17 @@ test("中心新兄弟成为独立 H1，新增孩子朝操作方向布局", () =>
   assert.equal(sibling.level, 1);
   assert(doc.root.virtual);
 });
+
+test("折叠分支新增孩子只展开一层，既有子树保持折叠", () => {
+  const doc = parseMarkdown(
+    "# Root\n\n## Parent %%fold:1%%\n\n### Existing %%fold:1%%\n\n#### Grandchild\n",
+  );
+  const parent = doc.root.children[0];
+  const existing = parent.children[0];
+  const child = insertRelativeNode(doc, parent, NodeInsertion.Child, BranchSide.Right)!;
+  assert.equal(parent.folded, false);
+  assert.equal(existing.folded, true);
+  assert.equal(existing.children[0].text, "Grandchild");
+  assert.equal(child.folded, false);
+  assert.equal(child.parent, parent);
+});
