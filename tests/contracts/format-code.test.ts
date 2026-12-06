@@ -9,18 +9,18 @@ const { formatCode } = await import(pathToFileURL(resolve("scripts/format-code.m
 test("自动拆变量、补花括号、展开同一行的语句并保持幂等", async () => {
   const source =
     "export function hit(delta: number) { let lo = 0, hi = 1; if (!delta) { if (lo > hi) return false; lo++; hi--; } else lo = hi; return lo <= hi; }";
-  const output = await formatCode(source, "src/features/canvas/format-probe.ts");
+  const output = await formatCode(source, "src/view/canvas/format-probe.ts");
   assert.match(output, /let lo = 0;\n\s+let hi = 1;/);
   assert.match(output, /if \(lo > hi\) \{\n\s+return false;\n\s+\}/);
   assert.match(output, /lo\+\+;\n\s+hi--;/);
   assert.match(output, /\} else \{\n\s+lo = hi;\n\s+\}/);
-  assert.equal(await formatCode(output, "src/features/canvas/format-probe.ts"), output);
+  assert.equal(await formatCode(output, "src/view/canvas/format-probe.ts"), output);
 });
 
 test("格式整理不改变字符串数据、Markdown 指令和操作枚举值", async () => {
   const source =
     'export enum Action { Fold = "fold", Delete = "delete" }; export const markdown = "# Root\\n%%fold:1%%";';
-  const output = await formatCode(source, "src/features/canvas/format-probe.ts");
+  const output = await formatCode(source, "src/view/canvas/format-probe.ts");
   assert.match(output, /Fold = "fold"/);
   assert.match(output, /Delete = "delete"/);
   assert.ok(output.includes('"# Root\\n%%fold:1%%"'));

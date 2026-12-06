@@ -11,12 +11,14 @@ import { dependencyViolation, moduleGroup } from "@/scripts/module-boundaries.mj
 const ts: typeof TypeScript = createRequire(resolve("package.json"))("typescript");
 
 test("依赖边界覆盖别名、相对路径、组合根与未登记模块", () => {
-  assert.equal(dependencyViolation("src/features/view/view.ts", "@/src/services/document"), null);
-  assert.equal(dependencyViolation("src/main.ts", "@/src/features/view"), null);
-  assert(dependencyViolation("src/ui/themes/theme.ts", "../../features/canvas"));
-  assert(dependencyViolation("src/platform/state/state.ts", "@/src/features/settings"));
-  assert(dependencyViolation("src/features/view/view.ts", "@/src/main"));
-  assert(dependencyViolation("src/domain/document/model.ts", "@/src/engine/nodes"));
+  assert.equal(dependencyViolation("src/view/view/view.ts", "@/src/services/document"), null);
+  assert.equal(dependencyViolation("src/main.ts", "@/src/view/view"), null);
+  assert(dependencyViolation("src/view/components/themes/theme.ts", "@/src/main"));
+  assert(
+    dependencyViolation("src/infrastructure/repositories/state/state.ts", "@/src/view/settings"),
+  );
+  assert(dependencyViolation("src/view/view/view.ts", "@/src/main"));
+  assert(dependencyViolation("src/domain/document/model.ts", "@/src/view/canvas"));
   assert(dependencyViolation("src/unknown/test.ts", "obsidian"));
   assert(dependencyViolation("src/main.ts", "@/src/unknown"));
 });
@@ -69,14 +71,14 @@ test("纯文档和 Markdown 编辑逻辑入口不间接加载 Obsidian 组件", 
   const result = await esbuild.build({
     entryPoints: [
       "src/domain/document/index.ts",
-      "src/openapi/index.ts",
-      "src/engine/geometry/index.ts",
+      "src/infrastructure/openapi/index.ts",
+      "src/domain/mindmap/geometry/index.ts",
       "src/services/document/index.ts",
-      "src/markdown/index.ts",
-      "src/ui/markdown-editor/index.ts",
-      "src/ui/note-editor/index.ts",
-      "src/features/review/index.ts",
-      "src/platform/files/index.ts",
+      "src/domain/markdown/index.ts",
+      "src/view/components/markdown-editor/index.ts",
+      "src/view/components/note-editor/index.ts",
+      "src/domain/review/cards.ts",
+      "src/infrastructure/repositories/files/index.ts",
     ],
     bundle: true,
     platform: "node",

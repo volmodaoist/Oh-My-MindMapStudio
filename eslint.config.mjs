@@ -12,7 +12,7 @@ export default defineConfig([
   ...obsidianmd.configs.recommended,
   {
     files: ["src/**/*.ts"],
-    ignores: ["src/table/**", "**/*.d.ts"],
+    ignores: ["src/domain/table/core/**", "src/view/table/**", "**/*.d.ts"],
     plugins: { mindmapStyle: { rules: { "enum-classification": enumClassificationRule } } },
     rules: { "mindmapStyle/enum-classification": "error" },
   },

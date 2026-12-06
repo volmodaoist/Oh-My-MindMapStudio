@@ -1,10 +1,10 @@
 import { DocumentEditMode } from "@/src/domain/document";
-import { contentOnlyDocument } from "@/src/markdown/projection";
-import { History } from "@/src/core/history";
-import { createSerialQueue } from "@/src/core/concurrency";
+import { contentOnlyDocument } from "@/src/domain/markdown/projection";
+import { History } from "@/src/shared/history";
+import { createSerialQueue } from "@/src/shared/concurrency";
 import { adoptDocumentIds, type MarkdownDocument } from "@/src/domain/document";
-import { parseDocument, serializeDocument, type ParseOptions } from "@/src/markdown";
-import { mergeExternal } from "@/src/markdown/merge";
+import { parseDocument, serializeDocument, type ParseOptions } from "@/src/domain/markdown";
+import { mergeExternal } from "@/src/domain/markdown/merge";
 
 export interface DocumentPort {
   process(update: (disk: string) => string): Promise<string>;

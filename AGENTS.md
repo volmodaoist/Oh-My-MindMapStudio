@@ -4,7 +4,7 @@
 
 - Oh-My-Mindmap-Studio，Obsidian 插件 ID `mindmap-studio`。
 - 参考 gogoga-mindmap 0.94.0 界面与交互基线
-- 入口 `src/main.ts`；命令 ID 位于 `src/features/commands/ids.ts`，保留既有发布入口。
+- 入口 `src/main.ts`；命令 ID 位于 `src/view/commands/ids.ts`，保留既有发布入口。
 - TypeScript + esbuild，依赖使用 pnpm；
 - 构建产物 `dist/main.js`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
 

@@ -10,7 +10,7 @@ import {
   folderSidecarPath,
 } from "@/src/domain/folders";
 import { documentRoots, NodeKind } from "@/src/domain/document";
-import { serializeDocument, parseDocument } from "@/src/markdown";
+import { serializeDocument, parseDocument } from "@/src/domain/markdown";
 const entries = [
   { id: "Notes", path: "Notes", name: "Notes", parent: null, kind: FolderEntryKind.Folder },
   {

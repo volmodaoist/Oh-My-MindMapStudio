@@ -82,7 +82,7 @@ mindmap: true
 - 保留插件要求的语言和内部语法，不将渲染结果替换成节点标题。
 - CodeTab 包含内部三反引号围栏时，外层使用四个或更多反引号。
 - 在代码块外再展示整个 Markdown 示例时，使用更长的围栏。
-- CodeTab/TikZ 是否渲染取决于对应插件；其它交互组件可以接入 [Mindmap OpenAPI](../../src/openapi/api-doc.md)。
+- CodeTab/TikZ 是否渲染取决于对应插件；其它交互组件可以接入 [Mindmap OpenAPI](../../src/infrastructure/openapi/api-doc.md)。
 
 `````markdown
 # 插件正文

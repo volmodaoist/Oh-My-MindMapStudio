@@ -5,11 +5,11 @@ export const COMPONENT_BEGIN = "/* === component styles begin (scripts/build-sty
 export const COMPONENT_END = "/* === component styles end === */";
 const root = new URL("../", import.meta.url);
 const parts = [
-  "src/ui/node-editor/annotation.css",
-  "src/ui/formatting/text-style.css",
-  "src/ui/stroke/node-effects.css",
-  "src/ui/icons/file-icons.css",
-  "src/features/canvas/input/hold-creation.css",
+  "src/view/components/node-editor/annotation.css",
+  "src/view/components/formatting/text-style.css",
+  "src/view/components/stroke/node-effects.css",
+  "src/view/components/icons/file-icons.css",
+  "src/view/canvas/input/hold-creation.css",
 ];
 
 /** 只替换组件托管段，保留根样式与同步的第三方表格 CSS 原文。 */

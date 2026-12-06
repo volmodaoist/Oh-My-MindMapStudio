@@ -24,7 +24,10 @@ test("组件 CSS 装配保持第三方与根样式原文，重复构建不会叠
 
 test("发布 styles.css 包含组件源样式，无需安装额外 CSS 文件", () => {
   const styles = readFileSync("styles.css", "utf8");
-  for (const source of ["src/ui/node-editor/annotation.css", "src/ui/formatting/text-style.css"]) {
+  for (const source of [
+    "src/view/components/node-editor/annotation.css",
+    "src/view/components/formatting/text-style.css",
+  ]) {
     assert(styles.includes(readFileSync(source, "utf8").trimEnd()), `未装配 ${source}`);
   }
 });
