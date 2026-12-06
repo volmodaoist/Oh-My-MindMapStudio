@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 const sources = [
   ["src/domain/document/model.ts", null],
+  ["src/domain/folders/model.ts", ["FolderEntryKind"]],
   ["src/openapi/errors.ts", ["MindmapErrorCode", "MindmapApiError"]],
   ["src/openapi/documents/model.ts", ["DocumentSnapshot"]],
   ["src/openapi/renderers/model.ts", null],
