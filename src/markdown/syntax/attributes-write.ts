@@ -60,7 +60,7 @@ function field(attrs: NodeAttributes, key: AttributeKey): string[] {
       line(`${attrs.box!.count}${attrs.box!.title ? ` | ${encodeText(attrs.box!.title)}` : ""}`),
     ];
   }
-  if (key === "note" || key === "callout") {
+  if (key === "note" || key === "callout" || key === "path" || key === "shortcutId") {
     return [line(encodeText(attrs[key]!))];
   }
   return typeof value === "string" || typeof value === "number" || typeof value === "boolean"

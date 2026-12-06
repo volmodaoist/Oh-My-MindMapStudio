@@ -1,5 +1,5 @@
 import type { DisplayIcon } from "@/src/domain/content";
-/** 文件夹导图只投影真实路径；不把目录结构序列化成 Markdown。 */
+/** 文件系统事实快照；持久编辑数据仍使用统一 MarkdownDocument。 */
 export enum FolderEntryKind {
   Folder = "folder",
   File = "file",
@@ -52,4 +52,13 @@ export function moveDestination(
     throw new Error("目标目录已有同名文件或文件夹。");
   }
   return next;
+}
+
+/** 隐藏条目不进入目录导图；任何一级目录名前缀都参与过滤。 */
+export function visibleFolderPath(path: string): boolean {
+  return path.split("/").every((part) => !part.startsWith(".") && !part.startsWith("_"));
+}
+/** 特殊导图保存在绑定目录内，名称随该目录命名。 */
+export function folderSidecarPath(path: string, name: string): string {
+  return (path && path !== "/" ? path + "/" : "") + "." + name + ".mindmap.md";
 }

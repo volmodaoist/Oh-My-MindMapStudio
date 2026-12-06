@@ -1,3 +1,4 @@
+import { FolderEntryKind } from "@/src/domain/folders";
 import { BranchSide } from "@/src/domain/document";
 import { decodeText, pipeParts } from "./scalars";
 /** 行尾 %%key:value;key:value%% 指令；分号分隔属性，逗号属于坐标值。 */
@@ -16,6 +17,9 @@ export interface DirectiveSegment {
   raw: string;
 }
 export const ATTRIBUTE_KEYS = [
+  "path",
+  "entryKind",
+  "shortcutId",
   "note",
   "id",
   "side",
@@ -181,6 +185,19 @@ export function parseNodeAttributes(raw: string): NodeAttributes {
   const attrs: NodeAttributes = {};
   for (const { key, value } of directiveSegments(raw)) {
     switch (key) {
+      case "path":
+      case "shortcutId": {
+        const text = decodeText(value);
+        if (text !== undefined && !/[\r\n\0]/.test(text)) {
+          attrs[key] = text;
+        }
+        break;
+      }
+      case "entryKind":
+        if (Object.values(FolderEntryKind).includes(value as FolderEntryKind)) {
+          attrs.entryKind = value as FolderEntryKind;
+        }
+        break;
       case "id": {
         const v = identifier(value);
         if (v) {

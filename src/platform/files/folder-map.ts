@@ -1,5 +1,10 @@
 import { App, TFile, TFolder } from "obsidian";
-import { FolderEntryKind, type FolderEntry, type FolderLink } from "@/src/domain/folders";
+import {
+  FolderEntryKind,
+  visibleFolderPath,
+  type FolderEntry,
+  type FolderLink,
+} from "@/src/domain/folders";
 import type { FolderWorkspace } from "@/src/services/folders";
 
 /** Vault 提供文件身份，MetadataCache 提供已解析的双链；不扫描笔记正文。 */
@@ -21,7 +26,7 @@ export async function folderEntries(
       parent,
       kind: FolderEntryKind.Folder,
     });
-    const children = [...folder.children].filter((entry) => !entry.name.startsWith("."));
+    const children = [...folder.children].filter((entry) => visibleFolderPath(entry.name));
     children.sort(
       (a, b) =>
         Number(b instanceof TFolder) - Number(a instanceof TFolder) || a.name.localeCompare(b.name),
@@ -49,7 +54,7 @@ export async function folderEntries(
     entries.filter((entry) => entry.kind === FolderEntryKind.Folder).map((entry) => entry.path),
   );
   for (const shortcut of (await workspace.read()).shortcuts) {
-    if (folders.has(shortcut.folder)) {
+    if (folders.has(shortcut.folder) && visibleFolderPath(shortcut.target)) {
       const target = app.vault.getAbstractFileByPath(shortcut.target);
       entries.push({
         icon:

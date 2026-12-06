@@ -58,6 +58,7 @@
       - [model.ts](../src/domain/document/model.ts)
       - [source.ts](../src/domain/document/source.ts)
     - `folders/`
+      - [document.ts](../src/domain/folders/document.ts)
       - [index.ts](../src/domain/folders/index.ts)
       - [model.ts](../src/domain/folders/model.ts)
     - `review/`
@@ -381,6 +382,7 @@
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
     - `folders/`
+      - [document.test.ts](../tests/domain/folders/document.test.ts)
       - [model.test.ts](../tests/domain/folders/model.test.ts)
     - `review/`
       - [review-core.test.ts](../tests/domain/review/review-core.test.ts)
@@ -535,7 +537,7 @@
 | `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1273 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 16020 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 16021 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
@@ -548,6 +550,7 @@
 | `src/main.ts` | 4449 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
+| `src/markdown/syntax/node-attributes.ts` | 303 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/table/core/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
