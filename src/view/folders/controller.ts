@@ -36,6 +36,7 @@ export class FolderCanvasController {
   private links = new Map<string, Relation[]>();
   private release: () => void;
   private references = true;
+  private hiddenVisible = false;
   private selection: string | null = null;
   private applying = false;
   private enqueue = createSerialQueue();
@@ -53,6 +54,12 @@ export class FolderCanvasController {
       ...options,
       editable: true,
       deferInsertionSave: true,
+      onLockChange: options.onLockChange ?? (() => {}),
+      showHidden: () => this.hiddenVisible,
+      onToggleHidden: () => {
+        this.hiddenVisible = !this.hiddenVisible;
+        this.show();
+      },
       onSelectionChange: (primary, all) => {
         if (!this.applying) {
           this.selection = primary?.anchor ?? primary?.id ?? null;
@@ -159,7 +166,7 @@ export class FolderCanvasController {
       return;
     }
     const selection = this.selection ?? this.canvas.getPrimary()?.anchor;
-    const document = documentToCanvas(structuredClone(source));
+    const document = documentToCanvas(structuredClone(source), this.hiddenVisible);
     const paths = new Map<string, MindNode>();
     const ids = new Map<string, MindNode>();
     const icons = new Map(
