@@ -114,4 +114,12 @@ pnpm test
 - 检查每个属性注释在节点行尾、使用分号，JSON 字符串转义有效。
 - 检查所有脚注引用都有定义；节点联系使用有效 `id`，不把脚注当导航。
 - 检查代码围栏完整，正文未意外变成节点。
-- 在项目中修改规则或示例后运行 `node scripts/run-tests.mjs features/guide/skill`，验证示例解析与原文往返。
+- 在项目中修改规则或示例后运行 `node scripts/run-tests.mjs view/guide/skill`，验证示例解析与原文往返。
+
+## 文件夹伴生导图
+
+- 使用目录内 `.<目录名>.mindmap.md`；同样采用 `text / source / attrs` 和行尾分号指令。
+- `path` 是 Vault 路径，`entryKind` 是 `folder / file / shortcut`，`shortcutId` 是全局虚拟快捷方式身份。
+- 伴生文件保存元信息，真实目录结构与文件正文继续以原文件为准；不复制所有正文。
+- 文件节点是叶子，目录只有一个根；改名、移动、新建和删除由应用服务调用 Repository 执行。
+- 例：`- React.md %%id:react;path:"工程笔记/React.md";entryKind:file;note:"补充示例"%%`。

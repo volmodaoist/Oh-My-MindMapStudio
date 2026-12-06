@@ -74,7 +74,7 @@ export class XmindView extends FileView {
 
   async onLoadFile(file: TFile): Promise<void> {
     try {
-      this.sheets = await parseXmind(await this.app.vault.readBinary(file));
+      this.sheets = await parseXmind(await this.plugin.files.readBinary(file));
     } catch (e) {
       this.sheets = [];
       new Notice(t("xmind.readFailed", { name: file.name, error: (e as Error).message }));
@@ -157,11 +157,11 @@ export class XmindView extends FileView {
     const links = new Map<string, string>();
     let n = 0;
     for (const [src, data] of sheet.images ?? []) {
-      const attachment = await this.app.fileManager.getAvailablePathForAttachment(
+      const attachment = await this.plugin.files.attachmentPath(
         `${name.replace(/\.md$/, "")} ${++n}.${imageExt(src)}`,
         path,
       );
-      const saved = await this.app.vault.createBinary(attachment, data.slice().buffer);
+      const saved = await this.plugin.files.create(attachment, data.slice().buffer);
       links.set(src, this.app.metadataCache.fileToLinktext(saved, path));
     }
     let md = xmindSheetToMarkdown(sheet, this.docStyle(), (src) => links.get(src) ?? null);
@@ -169,7 +169,7 @@ export class XmindView extends FileView {
     if (icon) {
       md = md.replace(/^---\nmindmap: true\n/, `---\nmindmap: true\nicon: ${icon}\n`);
     }
-    const created = await this.app.vault.create(path, md);
+    const created = await this.plugin.files.create(path, md);
     await this.leaf.setViewState({
       type: VIEW_TYPE_MINDMAP,
       state: { file: created.path },

@@ -137,3 +137,21 @@
 - 编辑节点标题时按 Enter，进入标题下方带竖线的批注区；再按 Enter 完成编辑，Shift＋Enter 在批注内换行。
 - 批注写入 `attrs.note`，例如 `## 真值泄露 %%note:"解决方案：裁剪非必要 Git 上下文。"%%`，不写进正文。
 - 普通状态的 Enter 仍新增同级节点；正文与脚注悬停说明独立。清空批注后完成编辑会删除 `note` 属性。
+
+## 文件夹导图使用同一文档契约
+
+- 目录内的 `.<目录名>.mindmap.md` 保存导图节点元信息；目录根是唯一 H1。
+- `attrs.path` 对应真实 Vault 路径；`attrs.entryKind` 是 `folder / file / shortcut`；`attrs.shortcutId` 标识全局虚拟快捷方式。
+- 文件夹与普通导图共用 `text / source / attrs`、画布、工具栏和编辑器。
+  - 文件系统结构是真源；目录伴生 Markdown 记录配色、标记、批注、折叠和布局。
+  - 文件正文按需读取，通过对应文件的共享文档会话保存，不复制到伴生文件；目录节点自身的正文可以保存在伴生文档中。
+  - 删除连线不清空持久节点 ID；快捷方式和真实文件允许共享目标路径。
+- 目录只有一个根；根可改名，不能删除或新增父节点。文件节点不能新增孩子。
+- 新增孩子/兄弟默认创建 Markdown；新增父节点创建目录并移入原节点；删除走 Obsidian 废纸篓。
+- `.` 或 `_` 开头的条目和子树不投影；自动双链线条由底部按钮控制，不写入手动 `attrs.rel`。
+- 虚拟快捷方式仍保存在 Vault 根的 `.oh-my-mindmap-studio.json`。
+
+```markdown
+# 工程笔记 %%id:folder-root;path:"工程笔记";entryKind:folder%%
+- React.md %%id:react;path:"工程笔记/React.md";entryKind:file;side:right;fold:0;note:"补充示例"%%
+```

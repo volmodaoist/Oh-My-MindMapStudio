@@ -18,7 +18,10 @@ const MARK = "mm-icon-prop";
 export class PropertyIconDecorator {
   private timer: number | null = null;
 
-  constructor(private app: App) {}
+  constructor(
+    private app: App,
+    private save: (file: TFile, value: string) => Promise<void>,
+  ) {}
 
   /** 主窗口和打开着的独立窗口：属性面板也可能在独立窗口里 */
   private docs(): Document[] {
@@ -88,9 +91,7 @@ export class PropertyIconDecorator {
       if (!choice) {
         return;
       }
-      void this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-        fm[KEY] = storedValue(choice);
-      });
+      void this.save(file, storedValue(choice));
     }).open();
   }
 

@@ -29,7 +29,7 @@ export class FolderMindMapView extends ItemView {
   constructor(
     leaf: WorkspaceLeaf,
     private workspace: FolderWorkspace,
-    private host: (component: Component) => CanvasHost,
+    private host: (component: Component, sourcePath: () => string) => CanvasHost,
     private preferences: () => Partial<CanvasOptions> & Pick<CanvasOptions, "theme">,
     private editorFor: (path: string) => FolderEditor,
   ) {
@@ -101,11 +101,10 @@ export class FolderMindMapView extends ItemView {
           ...this.preferences(),
           editable: true,
           structure: LayoutKind.Mindmap,
-          host: this.host(this),
-          onNodeActivate: (node) => void this.openNode(node),
+          host: this.host(this, () => this.controller?.contentPath ?? this.path),
           onCopyReference: (node) => this.copy(node),
           onPasteReference: (text, node) => this.paste(text, node),
-          nodeMenu: (node) => this.menu(node),
+          additionalNodeMenu: (node) => this.menu(node),
           onRender: () => this.outline?.refresh(),
         },
       );
@@ -149,7 +148,10 @@ export class FolderMindMapView extends ItemView {
   private paste(text: string, node: MindNode | null): boolean {
     const match = /^\[\[([^|\]#]+)(?:[|#][^\]]*)?\]\]$/.exec(text.trim());
     const attrs = node?.documentData?.attrs;
-    const folder = attrs?.entryKind === FolderEntryKind.Folder ? attrs.path! : this.path;
+    const folder =
+      attrs?.entryKind === FolderEntryKind.Folder
+        ? attrs.path!
+        : (node?.parent?.documentData?.attrs.path ?? this.path);
     const target =
       match &&
       (this.app.vault.getAbstractFileByPath(match[1]) ??

@@ -34,7 +34,10 @@ export class ContentRenderer {
     );
     owner.registerEvent(
       app.vault.on("rename", (file) => {
-        if (file.path === sourcePath()) {
+        if (
+          file.path === sourcePath() ||
+          [...this.mounts.values()].some((mount) => mount.target?.sourcePath?.() === file.path)
+        ) {
           this.refreshContext();
         }
       }),
@@ -111,7 +114,7 @@ export class ContentRenderer {
         scope: scope.addChild(new Component()),
         controller: new AbortController(),
         ready: Promise.resolve(),
-        sourcePath: this.sourcePath(),
+        sourcePath: target?.sourcePath?.() ?? this.sourcePath(),
         readOnly: target?.readOnly() ?? true,
         footnotes:
           part.kind === ContentKind.Markdown ? (presentation?.footnotes(part.source) ?? "") : "",
@@ -129,7 +132,7 @@ export class ContentRenderer {
     }
   }
   private refreshPart(mount: ContentMount, part: RenderPart, source: string): void {
-    const sourcePath = this.sourcePath();
+    const sourcePath = mount.target?.sourcePath?.() ?? this.sourcePath();
     const readOnly = mount.target?.readOnly() ?? true;
     const footnotes =
       part.kind === ContentKind.Markdown ? (mount.presentation?.footnotes(source) ?? "") : "";

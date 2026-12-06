@@ -185,7 +185,9 @@ export function normalizeFolderEdit(
     if (kind !== FolderEntryKind.Shortcut && assigned.has(path)) {
       throw Error("目标目录已有同名节点。");
     }
-    assigned.add(path);
+    if (kind !== FolderEntryKind.Shortcut) {
+      assigned.add(path);
+    }
     node.data.attrs = {
       ...node.data.attrs,
       id: node.data.attrs.id ?? identity(),

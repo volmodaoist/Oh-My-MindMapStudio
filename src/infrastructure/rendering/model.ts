@@ -6,6 +6,8 @@ import type { ContentPart } from "./parts";
 /** Rendering receives a source-bound edit port; it never writes the Vault directly. */
 export interface ContentTarget {
   id: string;
+  /** 多文件画布为每个活动正文提供独立来源路径。 */
+  sourcePath?(): string | undefined;
   read(): string;
   change(expected: string, next: string): Promise<void>;
   readOnly(): boolean;

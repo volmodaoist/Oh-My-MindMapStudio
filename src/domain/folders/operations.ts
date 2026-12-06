@@ -26,13 +26,16 @@ export function planFolderOperations(
   const old = new Map(oldNodes.map((node) => [node.data.attrs.id, node]));
   const current = new Map(newNodes.map((node) => [node.data.attrs.id, node]));
   const operations: FolderOperation[] = [];
+  const parents = new Map(
+    newNodes.flatMap((node) => node.children.map((child) => [child.data.attrs.id, node] as const)),
+  );
   const moved: [string, string][] = [];
   const pathOf = (node: MarkdownNode) => node.data.attrs.path!;
   for (const node of newNodes) {
     const attrs = node.data.attrs;
     const previous = old.get(attrs.id);
     if (attrs.entryKind === FolderEntryKind.Shortcut) {
-      const parent = newNodes.find((item) => item.children.includes(node));
+      const parent = parents.get(attrs.id);
       operations.push({
         kind: FolderOperationKind.Shortcut,
         path: attrs.path!,
