@@ -162,11 +162,11 @@ export class ObsidianFolderRepository implements FolderRepository {
         } else if (operation.kind === FolderOperationKind.Rename) {
           const entry = this.app.vault.getAbstractFileByPath(operation.path)!;
           await this.app.fileManager.renameFile(entry, operation.destination!);
-          await this.workspace.renamed(operation.path, operation.destination!);
           recovery.push(async () => {
             await this.app.fileManager.renameFile(entry, operation.path);
             await this.workspace.renamed(operation.destination!, operation.path);
           });
+          await this.workspace.renamed(operation.path, operation.destination!);
         } else if (operation.kind === FolderOperationKind.Trash) {
           const archive = await this.archive(operation.path);
           const entry = this.app.vault.getAbstractFileByPath(operation.path)!;
@@ -176,8 +176,16 @@ export class ObsidianFolderRepository implements FolderRepository {
         }
       }
     } catch (error) {
+      const failures: unknown[] = [];
       for (const recover of recovery.reverse()) {
-        await recover();
+        try {
+          await recover();
+        } catch (failure) {
+          failures.push(failure);
+        }
+      }
+      if (failures.length) {
+        throw Error(`文件操作失败，部分恢复失败：${[error, ...failures].map(String).join("；")}`);
       }
       throw error;
     }

@@ -683,7 +683,11 @@ export default class MindMapPlugin extends Plugin {
           leaf,
           this.folders,
           (component, sourcePath) => this.canvasHost(sourcePath, component),
-          () => ({ ...this.canvasPreferences(), theme: this.settings.defaultTheme }),
+          () => ({
+            ...this.canvasPreferences(),
+            theme: this.settings.defaultTheme,
+            quickSettings: () => this.quickSettings(),
+          }),
           (path) => this.folderEditor(path),
         ),
     );

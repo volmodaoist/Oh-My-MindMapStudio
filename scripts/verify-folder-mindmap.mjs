@@ -349,6 +349,52 @@ try {
   });
   await host.page.waitForFunction(() => __entry("Alpha renamed/External.md"));
   console.log("Root rename, sidecar rename, metadata reopen and external file update passed");
+  await host.page.evaluate(async () => {
+    const editor = __folder.editor;
+    const repository = editor.repository;
+    const workspace = repository.workspace;
+    const candidate = structuredClone(editor.document);
+    const root = candidate.blocks.find((block) => block.kind === "tree").root;
+    const file = root.children.find(
+      (node) => node.data.attrs.path === "Alpha renamed/New child.md",
+    );
+    const container = structuredClone(file);
+    container.data.attrs = {};
+    container.data.text = "Recovery container";
+    container.children = [file];
+    root.children.splice(root.children.indexOf(file), 1, container);
+    repository.workspace = new Proxy(workspace, {
+      get(target, property) {
+        if (property === "renamed") {
+          return async (before, after) => {
+            if (after === "Alpha renamed/Recovery container/New child.md") {
+              throw Error("Injected shortcut persistence failure");
+            }
+            return target.renamed(before, after);
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    let rejected = false;
+    try {
+      await editor.submit(candidate, editor.text);
+    } catch (error) {
+      rejected = String(error).includes("Injected shortcut persistence failure");
+    } finally {
+      repository.workspace = workspace;
+    }
+    if (
+      !rejected ||
+      !app.vault.getAbstractFileByPath("Alpha renamed/New child.md") ||
+      app.vault.getAbstractFileByPath("Alpha renamed/Recovery container")
+    ) {
+      throw Error("Multi-file failure did not restore file and remove its new container");
+    }
+  });
+  console.log("Partial file operation failure restored the original directory");
+
   console.log(
     "PASS: ordinary Markdown, pointer move, shortcuts, shared toolbar, annotation persistence, body editing, creation, trash undo, hidden filtering and root/leaf policy",
   );

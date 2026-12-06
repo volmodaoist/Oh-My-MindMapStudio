@@ -563,7 +563,7 @@
 | `src/domain/xmind/xmind.ts` | 869 | 上游导入存量；分期收敛 |
 | `src/infrastructure/repositories/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4477 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4481 | 上游导入存量；分期收敛 |
 | `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
 | `src/view/canvas/canvas.ts` | 16104 | 上游导入存量；分期收敛 |
 | `src/view/components/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
