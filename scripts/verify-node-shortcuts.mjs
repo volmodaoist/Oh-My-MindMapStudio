@@ -158,8 +158,22 @@ try {
   let made = await gesture(ids.Right, "w");
   assert.equal(made.text, "");
   await finish("Above");
+  await host.page.evaluate((id) => {
+    const parent = __v.canvas.nodeById.get(id);
+    parent.folded = true;
+    __v.canvas.render();
+  }, ids.Right);
   made = await gesture(ids.Right, "d");
   assert.equal(made.parent, ids.Right);
+  assert(
+    await host.page.evaluate(
+      ({ parent, child }) =>
+        !__v.canvas.nodeById.get(parent).folded &&
+        __v.canvas.layout.placed.has(child) &&
+        __v.canvas.getPrimary()?.id === child,
+      { parent: ids.Right, child: made.id },
+    ),
+  );
   await finish("Child");
   made = await gesture(ids.Right, "a");
   assert(made.children.includes(ids.Right));

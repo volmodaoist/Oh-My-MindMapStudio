@@ -8335,6 +8335,7 @@ export class MindMapCanvas {
           this.creationResult = created;
           this.select(created);
           this.render();
+          this.ensureVisible(created);
           this.notify();
           this.creationElement = this.els.get(node.id) ?? null;
           this.creationElement?.classList.add("is-creating");

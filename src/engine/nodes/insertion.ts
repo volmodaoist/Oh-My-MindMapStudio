@@ -29,6 +29,8 @@ export function insertRelativeNode(
   side: BranchSide,
 ): MindNode | null {
   if (action === NodeInsertion.Child) {
+    // 仅打开目标这一层；已有子树的折叠状态保持不变。
+    node.folded = false;
     const created = addChild(node, doc.style);
     if (isTreeRoot(node)) {
       created.side = side === BranchSide.Left ? BranchSide.Left : BranchSide.Right;
