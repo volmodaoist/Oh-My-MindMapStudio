@@ -2,7 +2,7 @@ import { t } from "@/src/core/i18n";
 
 /** 当前输入的可视反馈；只读鼠标/按键，不参与快捷键判定或节点编辑。 */
 export class InputFeedback {
-  readonly element: HTMLButtonElement;
+  readonly element: HTMLElement;
   private mouse = new Set<number>();
   private keys = new Set<string>();
   private held = false;
@@ -16,19 +16,12 @@ export class InputFeedback {
   constructor(
     private host: HTMLElement,
     private enabled: () => boolean,
-    openGuide: () => void,
   ) {
     const doc = host.ownerDocument;
-    this.element = doc.createElement("button");
+    this.element = doc.createElement("div");
     this.element.className = "mm-input-feedback";
-    this.element.type = "button";
-    this.element.title = t("shortcuts.title");
-    this.element.setAttribute("aria-label", t("shortcuts.title"));
-    this.element.addEventListener("pointerdown", (event) => event.stopPropagation());
-    this.element.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openGuide();
-    });
+    this.element.setAttribute("role", "status");
+    this.element.setAttribute("aria-live", "off");
     host.append(this.element);
     this.listen(host, "pointerdown", (event: PointerEvent) => {
       if (this.element.contains(event.target as Node) || event.pointerType !== "mouse") {
@@ -100,15 +93,15 @@ export class InputFeedback {
 
   /** 设置切换后立即更新；所有状态仅属于当前画布。 */
   refresh(): void {
-    this.element.hidden = !this.enabled();
     const mouse = [...this.mouse].map((button) =>
       button === 0
         ? t(this.held ? "shortcuts.mouseHold" : "shortcuts.mouseLeft")
         : t(button === 2 ? "shortcuts.mouseRight" : "shortcuts.mouseMiddle"),
     );
     const keyboard = this.recent || [...this.keys].join(" + ");
-    this.element.textContent =
-      [...mouse, keyboard].filter(Boolean).join(" + ") || t("shortcuts.title");
+    const text = [...mouse, keyboard].filter(Boolean).join(" + ");
+    this.element.textContent = text;
+    this.element.hidden = !this.enabled() || !text;
   }
 
   dispose(): void {

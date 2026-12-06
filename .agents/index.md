@@ -535,7 +535,7 @@
 | `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
 | `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
 | `src/engine/nodes/canvas-model.ts` | 1273 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 16018 | 上游导入存量；分期收敛 |
+| `src/features/canvas/canvas.ts` | 16014 | 上游导入存量；分期收敛 |
 | `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
 | `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
 | `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
@@ -543,9 +543,9 @@
 | `src/features/review/view.ts` | 845 | 上游导入存量；分期收敛 |
 | `src/features/settings/settings.ts` | 2177 | 上游导入存量；分期收敛 |
 | `src/features/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 1360 | 上游导入存量；分期收敛 |
+| `src/features/view/view.ts` | 1361 | 上游导入存量；分期收敛 |
 | `src/features/xmind/xmind.ts` | 863 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4433 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4447 | 上游导入存量；分期收敛 |
 | `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
 | `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
 | `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |

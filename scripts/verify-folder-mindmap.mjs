@@ -18,6 +18,8 @@ try {
     const win = require("@electron/remote").getCurrentWindow();
     win.show();
     win.focus();
+    // 独立库使用 DOM 菜单，才能以真实鼠标检查同一批菜单项。
+    app.vault.setConfig("nativeMenus", false);
     await app.vault.createFolder("Alpha");
     await app.vault.createFolder("Beta");
     await app.vault.create("Alpha/a.md", "# A\n\n[[Beta/b]]\n");
@@ -36,6 +38,36 @@ try {
     window.__plain = leaf.view;
   });
   await host.page.waitForFunction(() => __plain.canvas?.layout);
+  let noticePage;
+  let notice;
+  for (const page of host.page.context().pages()) {
+    const candidate = page
+      .locator(".notice")
+      .filter({ hasText: /ordinary Markdown|普通 Markdown/ });
+    if (await candidate.count()) {
+      noticePage = page;
+      notice = candidate;
+      break;
+    }
+  }
+  if (!notice) {
+    throw Error("Missing automatic metadata notice");
+  }
+  await noticePage.bringToFront();
+  await notice.waitFor({ state: "visible", timeout: 10000 });
+  console.log("Automatic notice passed");
+  if (
+    await host.page
+      .locator(
+        '.view-actions [aria-label*="map metadata"],.view-actions [aria-label*="导图元信息"]',
+      )
+      .count()
+  ) {
+    throw Error("Unexpected persistent metadata button");
+  }
+  await noticePage.screenshot({ path: "/tmp/plain-metadata-notice-review.png" });
+  await host.page.bringToFront();
+
   await host.page.evaluate(async () => {
     const node = __plain.doc.root.children[0];
     node.annotation = "Temporary";
@@ -53,9 +85,23 @@ try {
     ) {
       throw Error("Plain metadata write leak: " + text);
     }
-    const leaf = app.workspace.getLeaf(true);
-    await leaf.setViewState({ type: "mindmap-studio-folder", state: { path: "/" }, active: true });
+  });
+  if ((await notice.count()) > 1) {
+    throw Error("Repeated metadata notice during save");
+  }
+  await host.page.locator('.nav-folder-title[data-path="Alpha"]').click({ button: "right" });
+  await host.page.getByText(/^(Open folder as mindmap|按导图打开文件夹)$/).click();
+  await host.page.waitForFunction(() =>
+    app.workspace
+      .getLeavesOfType("mindmap-studio-folder")
+      .some((leaf) => leaf.view.getState().path === "Alpha"),
+  );
+  await host.page.evaluate(async () => {
+    const leaf = app.workspace
+      .getLeavesOfType("mindmap-studio-folder")
+      .find((leaf) => leaf.view.getState().path === "Alpha");
     window.__folder = leaf.view;
+    await __folder.setState({ path: "/" }, {});
   });
   await host.page.waitForFunction(
     () => __folder.canvas?.layout && __folder.entries.has("Alpha/a.md"),

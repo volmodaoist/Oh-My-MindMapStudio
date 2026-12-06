@@ -65,8 +65,8 @@ export const TOOLBAR_DEFAULT = [
   "recite",
   "review",
   "layers",
-  "quick",
   "keyboard",
+  "quick",
 ];
 
 /**
