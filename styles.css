@@ -5959,6 +5959,7 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
 }
 
 .gg-mm-root .mm-input-feedback {
+  pointer-events: none;
   position: absolute;
   top: 12px;
   right: 12px;
@@ -5978,10 +5979,6 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
 }
 .gg-mm-root .mm-input-feedback[hidden] {
   display: none;
-}
-.gg-mm-root .mm-input-feedback:hover {
-  color: var(--text-normal);
-  background: var(--background-modifier-hover);
 }
 
 .gg-mm-root .gg-mm-node.is-creating {

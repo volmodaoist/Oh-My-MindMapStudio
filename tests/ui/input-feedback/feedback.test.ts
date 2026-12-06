@@ -34,11 +34,9 @@ test("反馈包含长按与组合键，设置关闭、失焦和销毁会清理�
   });
   Object.assign(host, { ownerDocument: doc });
   let enabled = true;
-  const feedback = new InputFeedback(
-    host as unknown as HTMLElement,
-    () => enabled,
-    () => {},
-  );
+  const feedback = new InputFeedback(host as unknown as HTMLElement, () => enabled);
+  assert(button.hidden);
+  assert.equal(button.textContent, "");
   feedback.setHeld(true);
   keyboard(doc, "w");
   keyboard(doc, "w");
@@ -46,6 +44,7 @@ test("反馈包含长按与组合键，设置关闭、失焦和销毁会清理�
   assert.match(button.textContent, /Hold|长按/);
   win.dispatchEvent(new Event("blur"));
   assert.doesNotMatch(button.textContent, /W × 2/);
+  assert(button.hidden);
   keyboard(doc, "Enter", true);
   assert.match(button.textContent, /Ctrl \+ Enter/);
   enabled = false;

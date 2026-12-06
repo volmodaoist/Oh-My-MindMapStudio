@@ -125,3 +125,8 @@ test("创建按钮由键盘教学替代，旧创建按钮配置不再显示", ()
   assert(!items.some((item) => ["child", "sibling", "parent"].includes(item.id)));
   assert(TOOLBAR_DEFAULT.includes("keyboard"));
 });
+
+test("默认键盘教学入口位于设置按钮左侧", () => {
+  const keyboard = TOOLBAR_DEFAULT.indexOf("keyboard");
+  assert.equal(TOOLBAR_DEFAULT[keyboard + 1], "quick");
+});

@@ -14,7 +14,7 @@ export enum Locale {
 const en = {
   "shortcuts.feedbackName": "Show input shortcuts",
   "shortcuts.feedbackDesc":
-    "Display mouse and keyboard combinations in the top-right corner. Click to open the shortcut guide.",
+    "Temporarily display mouse and keyboard combinations in the top-right corner while operating the mindmap.",
   "shortcuts.mouseHold": "Hold left mouse",
   "shortcuts.mouseLeft": "Left mouse",
   "shortcuts.mouseRight": "Right mouse",
@@ -1129,7 +1129,7 @@ export type Key = keyof typeof en;
 
 const zh: Record<Key, string> = {
   "shortcuts.feedbackName": "显示快捷键提示",
-  "shortcuts.feedbackDesc": "在右上角显示当前鼠标与键盘组合，点击可打开快捷键教学与设置。",
+  "shortcuts.feedbackDesc": "操作导图时，在右上角临时显示当前鼠标与键盘组合。",
   "shortcuts.mouseHold": "鼠标左键长按",
   "shortcuts.mouseLeft": "鼠标左键",
   "shortcuts.mouseRight": "鼠标右键",

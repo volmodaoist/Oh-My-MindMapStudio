@@ -1164,11 +1164,7 @@ export class MindMapCanvas {
   constructor(container: HTMLElement, opts: CanvasOptions) {
     this.opts = { ...opts };
     this.el = container;
-    this.inputFeedback = new InputFeedback(
-      this.el,
-      () => this.opts.showInputFeedback?.() ?? true,
-      () => this.opts.onShortcuts?.(),
-    );
+    this.inputFeedback = new InputFeedback(this.el, () => this.opts.showInputFeedback?.() ?? true);
     this.footnotePreview = new HoverPreview(
       this.el,
       (body, source) => {

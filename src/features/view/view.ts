@@ -74,7 +74,8 @@ function foldedSignature(doc: MindDoc): string {
 }
 
 export class MindMapView extends TextFileView implements ExcerptTarget {
-  private temporaryInfo: HTMLElement | null = null;
+  /** 每次打开普通 Markdown 仅提示一次，不在自动保存或外部更新时重复提示。 */
+  private temporaryNoticeFile: TFile | null = null;
 
   /** 页面预览（hover-link）需要宿主提供这个字段 */
   hoverPopover: HoverPopover | null = null;
@@ -516,12 +517,6 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     );
     this.swapAction.addClass("mm-swap-action");
     this.swapAction.hide();
-    this.temporaryInfo = this.addAction(
-      "info",
-      t("canvas.temporaryMetadata"),
-      () => new Notice(t("canvas.temporaryMetadata")),
-    );
-    this.temporaryInfo.hide();
     const host = this.contentEl.createDiv({ cls: "mm-canvas-host" });
     this.canvasHostEl = host;
     this.canvas = new MindMapCanvas(host, {
@@ -728,6 +723,7 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
 
   /** 卸载前把正在输入的内容提交，Obsidian 随后会 save(true) 写盘 */
   async onUnloadFile(file: TFile): Promise<void> {
+    this.temporaryNoticeFile = null;
     this.rememberViewportNow();
     this.canvas?.flush();
     this.flushImageSweep();
@@ -1052,9 +1048,14 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
   }
 
   setViewData(data: string, clear: boolean): void {
-    this.temporaryInfo?.toggle(
-      documentEditMode(this.file?.path ?? "") === DocumentEditMode.ContentOnly,
-    );
+    if (
+      this.file &&
+      this.temporaryNoticeFile !== this.file &&
+      documentEditMode(this.file.path) === DocumentEditMode.ContentOnly
+    ) {
+      this.temporaryNoticeFile = this.file;
+      new Notice(t("canvas.temporaryMetadata"));
+    }
     // 外面来的内容（打开文件、Markdown 那边改的、同步来的）：先把脑图里还没清理的删除处理掉，再按新内容记下用到的图片
     this.flushImageSweep();
     this.applyViewData(data, clear);

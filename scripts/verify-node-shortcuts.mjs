@@ -48,6 +48,14 @@ try {
   await host.page.waitForFunction(() => __v.canvas?.layout, null, { timeout: 15000 });
   await host.page.evaluate(() => __v.canvas.setStructure("mindmap"));
   await host.page.waitForFunction(() => __v.canvas.layout.placed.size === 3);
+  assert(!(await host.page.locator(".mm-input-feedback").isVisible()));
+  assert.equal(await host.page.locator("button.mm-input-feedback").count(), 0);
+  assert(
+    await host.page.evaluate(() => {
+      const keyboard = document.querySelector('.mm-toolbar [data-tool="keyboard"]');
+      return keyboard?.nextElementSibling?.dataset.tool === "quick";
+    }),
+  );
   const ids = await host.page.evaluate(() =>
     Object.fromEntries(__v.doc.root.children.map((n) => [n.text, n.id])),
   );
@@ -156,9 +164,9 @@ try {
   );
   console.log("Gestures passed");
   await host.page.bringToFront();
-  await host.page.locator(".mm-input-feedback").click();
+  await host.page.locator('.mm-toolbar [data-tool="keyboard"]').click();
   // Obsidian 1.15 可能把原生弹窗放到独立设置窗口。
-  const title = await host.page.locator(".mm-input-feedback").getAttribute("title");
+  const title = /Keyboard guide and settings|快捷键教学与设置/;
   let guide;
   let guideModal;
   for (const page of host.page.context().pages()) {
@@ -232,7 +240,12 @@ try {
     const tab = app.setting.pluginTabs.find((t) => t.plugin === plugin);
     await tab.setControlValue("showInputFeedback", true);
   });
+  await host.page.waitForTimeout(1100);
+  assert(!(await host.page.locator(".mm-input-feedback").isVisible()));
+  await host.page.evaluate(() => __v.canvas.focus());
+  await host.page.keyboard.down("Control");
   assert(await host.page.locator(".mm-input-feedback").isVisible());
+  await host.page.keyboard.up("Control");
   await host.page.evaluate(async () => {
     await __v.save();
     const text = await app.vault.read(__v.file);

@@ -3008,6 +3008,20 @@ export default class MindMapPlugin extends Plugin {
     folder: TFolder,
     tweak?: (item: MenuItem) => void,
   ): void {
+    menu.addItem((item) =>
+      item
+        .setTitle(t("folders.openAsMindmap"))
+        .setIcon("folder-tree")
+        .onClick(async () => {
+          const leaf = this.app.workspace.getLeaf(true);
+          await leaf.setViewState({
+            type: FOLDER_VIEW_TYPE,
+            state: { path: folder.path },
+            active: true,
+          });
+          await this.app.workspace.revealLeaf(leaf);
+        }),
+    );
     menu.addItem((item) => {
       item
         .setTitle(t("command.newMindMap"))
