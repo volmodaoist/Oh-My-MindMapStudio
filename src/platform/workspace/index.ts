@@ -3,3 +3,5 @@ export { OutlineSidebar } from "./outline-sidebar";
 export type { SidebarOutlineSource } from "./outline-sidebar";
 
 export { MarkdownMode } from "./markdown-mode";
+
+export { InputNotice } from "./input-notice";

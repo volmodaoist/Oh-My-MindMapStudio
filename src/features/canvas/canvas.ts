@@ -1,4 +1,4 @@
-import { InputFeedback } from "@/src/ui/input-feedback";
+import { InputFeedback, type InputFeedbackTarget } from "@/src/ui/input-feedback";
 import {
   HoldCreation,
   DEFAULT_CREATION_KEYS,
@@ -308,6 +308,8 @@ import {
 } from "@/src/markdown";
 
 export interface CanvasHost {
+  /** 每张画布独立拥有一条宿主通知，销毁时只释放自己的提示。 */
+  createInputFeedback?: () => InputFeedbackTarget;
   /** 嵌入的图拿到焦点时，截下会和画布按键撞车的 Obsidian 全局热键交给 onKey；返回注销函数 */
   claimKeys?: (el: HTMLElement, onKey: (ev: KeyboardEvent) => void) => () => void;
   /** 渲染节点备注（Obsidian 里用 MarkdownRenderer），缺省为纯文本 */
@@ -1164,7 +1166,11 @@ export class MindMapCanvas {
   constructor(container: HTMLElement, opts: CanvasOptions) {
     this.opts = { ...opts };
     this.el = container;
-    this.inputFeedback = new InputFeedback(this.el, () => this.opts.showInputFeedback?.() ?? true);
+    this.inputFeedback = new InputFeedback(
+      this.el,
+      () => this.opts.showInputFeedback?.() ?? true,
+      this.opts.host?.createInputFeedback?.(),
+    );
     this.footnotePreview = new HoverPreview(
       this.el,
       (body, source) => {

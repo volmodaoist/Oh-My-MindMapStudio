@@ -1,8 +1,13 @@
 import { t } from "@/src/core/i18n";
 
+/** 宿主提供显示与销毁端口，输入识别不决定通知的放置位置。 */
+export interface InputFeedbackTarget {
+  update(text: string): void;
+  dispose(): void;
+}
+
 /** 当前输入的可视反馈；只读鼠标/按键，不参与快捷键判定或节点编辑。 */
 export class InputFeedback {
-  readonly element: HTMLElement;
   private mouse = new Set<number>();
   private keys = new Set<string>();
   private held = false;
@@ -16,15 +21,11 @@ export class InputFeedback {
   constructor(
     private host: HTMLElement,
     private enabled: () => boolean,
+    private target?: InputFeedbackTarget,
   ) {
     const doc = host.ownerDocument;
-    this.element = doc.createElement("div");
-    this.element.className = "mm-input-feedback";
-    this.element.setAttribute("role", "status");
-    this.element.setAttribute("aria-live", "off");
-    host.append(this.element);
     this.listen(host, "pointerdown", (event: PointerEvent) => {
-      if (this.element.contains(event.target as Node) || event.pointerType !== "mouse") {
+      if (event.pointerType !== "mouse") {
         return;
       }
       this.mouse.add(event.button);
@@ -100,8 +101,7 @@ export class InputFeedback {
     );
     const keyboard = this.recent || [...this.keys].join(" + ");
     const text = [...mouse, keyboard].filter(Boolean).join(" + ");
-    this.element.textContent = text;
-    this.element.hidden = !this.enabled() || !text;
+    this.target?.update(this.enabled() ? text : "");
   }
 
   dispose(): void {
@@ -109,7 +109,7 @@ export class InputFeedback {
     for (const cleanup of this.cleanups) {
       cleanup();
     }
-    this.element.remove();
+    this.target?.dispose();
   }
 
   private active(): boolean {
