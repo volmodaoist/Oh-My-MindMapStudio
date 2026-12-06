@@ -9,7 +9,6 @@ const parts = [
   "src/ui/formatting/text-style.css",
   "src/ui/stroke/node-effects.css",
   "src/ui/icons/file-icons.css",
-  "src/ui/input-feedback/feedback.css",
   "src/features/canvas/input/hold-creation.css",
 ];
 

@@ -17,6 +17,36 @@ const host = await launchObsidianHost(
   "# Topic\n\n## Left %%side:left%%\n\n## Right %%side:right%%\n",
   [{ id: "mindmap-studio", path: artifact }],
 );
+// 通知属于宿主窗口；原生弹窗或通知可能进入独立窗口。
+const inputNotices = async () => {
+  const found = [];
+  for (const page of host.page.context().pages()) {
+    const notice = page.locator(".mm-input-notice");
+    if (await notice.count()) {
+      found.push({ page, notice });
+    }
+  }
+  return found;
+};
+const inputNotice = async () => {
+  await host.page.waitForTimeout(50);
+  const found = await inputNotices();
+  const state = found.length
+    ? null
+    : await host.page.evaluate(() => {
+        const feedback = __v.canvas.inputFeedback;
+        return {
+          held: feedback.held,
+          mouse: [...feedback.mouse],
+          text: feedback.target?.text,
+          connected: feedback.target?.notice?.containerEl.isConnected,
+          html: feedback.target?.notice?.containerEl.outerHTML,
+        };
+      });
+  assert.equal(found.length, 1, "One host input notification: " + JSON.stringify(state));
+  assert.equal(await found[0].notice.count(), 1, "No stacked key notifications");
+  return found[0];
+};
 try {
   const errors = [];
   host.page.on("console", (msg) => {
@@ -28,6 +58,7 @@ try {
   await host.page.evaluate(async () => {
     const win = require("@electron/remote").getCurrentWindow();
     win.show();
+    require("@electron/remote").app.focus({ steal: true });
     win.focus();
     const file = app.vault.getAbstractFileByPath("Test.mindmap.md");
     const leaf = app.workspace.getLeaf(true);
@@ -37,6 +68,8 @@ try {
   console.log(
     "Opened",
     await host.page.evaluate(() => ({
+      url: location.href,
+      focused: document.hasFocus(),
       type: __v.getViewType(),
       canvas: !!__v.canvas,
       doc: !!__v.doc,
@@ -45,11 +78,13 @@ try {
       visibility: document.visibilityState,
     })),
   );
-  await host.page.waitForFunction(() => __v.canvas?.layout, null, { timeout: 15000 });
+  await host.page.waitForFunction(() => __v.canvas?.layout && document.hasFocus(), null, {
+    timeout: 15000,
+  });
   await host.page.evaluate(() => __v.canvas.setStructure("mindmap"));
   await host.page.waitForFunction(() => __v.canvas.layout.placed.size === 3);
-  assert(!(await host.page.locator(".mm-input-feedback").isVisible()));
-  assert.equal(await host.page.locator("button.mm-input-feedback").count(), 0);
+  assert.equal((await inputNotices()).length, 0);
+  assert.equal(await host.page.locator(".mm-input-feedback").count(), 0);
   assert(
     await host.page.evaluate(() => {
       const keyboard = document.querySelector('.mm-toolbar [data-tool="keyboard"]');
@@ -89,17 +124,21 @@ try {
       p,
     );
     assert(state.indicator, "Hold indicator " + JSON.stringify(state));
-    assert(await host.page.locator(".mm-input-feedback").isVisible());
-    assert((await host.page.locator(".mm-input-feedback").innerText()).includes("长按"));
-    await host.page.keyboard.press(key);
-    await host.page.keyboard.press(key);
+    const initial = await inputNotice();
+    assert((await initial.notice.innerText()).includes("长按"));
     assert(
-      (await host.page.locator(".mm-input-feedback").innerText()).includes(
-        key.toUpperCase() + " × 2",
+      await initial.notice.evaluate(
+        (el) => !!el.closest(".notice-container") && !el.closest(".gg-mm-root"),
       ),
     );
+    await initial.notice.evaluate((el) => (el.dataset.checkIdentity = "held"));
+    await host.page.keyboard.press(key);
+    await host.page.keyboard.press(key);
+    const current = await inputNotice();
+    assert.equal(await current.notice.getAttribute("data-check-identity"), "held");
+    assert((await current.notice.innerText()).includes(key.toUpperCase() + " × 2"));
     if (id === ids.Right && key === "w") {
-      await host.page.screenshot({ path: "/tmp/input-feedback-review.png" });
+      await current.page.screenshot({ path: "/tmp/input-feedback-review.png" });
     }
     return host.page.evaluate(() => {
       const n = __v.canvas.creationResult;
@@ -234,17 +273,17 @@ try {
     }
     await tab.setControlValue("showInputFeedback", false);
   });
-  assert(!(await host.page.locator(".mm-input-feedback").isVisible()));
+  assert.equal((await inputNotices()).length, 0);
   await host.page.evaluate(async () => {
     const plugin = app.plugins.plugins["mindmap-studio"];
     const tab = app.setting.pluginTabs.find((t) => t.plugin === plugin);
     await tab.setControlValue("showInputFeedback", true);
   });
   await host.page.waitForTimeout(1100);
-  assert(!(await host.page.locator(".mm-input-feedback").isVisible()));
+  assert.equal((await inputNotices()).length, 0);
   await host.page.evaluate(() => __v.canvas.focus());
   await host.page.keyboard.down("Control");
-  assert(await host.page.locator(".mm-input-feedback").isVisible());
+  assert((await inputNotice()).notice);
   await host.page.keyboard.up("Control");
   await host.page.evaluate(async () => {
     await __v.save();
@@ -260,7 +299,7 @@ try {
   await host.page.screenshot({ path: "/tmp/mindmap-creation-review.png" });
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
-    "PASS: WW/SS siblings, right DD/AA child/parent, left AA/DD reversal, release-to-edit, key recording, recorded chord, native Tab, same-map wikilink jump and Markdown save",
+    "PASS: WW/SS siblings, right DD/AA child/parent, left AA/DD reversal, release-to-edit, key recording, recorded chord, native Tab, same-map wikilink jump, global notification placement/reuse and Markdown save",
   );
   console.log("Screenshots: /tmp/mindmap-shortcuts-review.png, /tmp/mindmap-creation-review.png");
 } finally {

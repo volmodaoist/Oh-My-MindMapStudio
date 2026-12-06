@@ -1,3 +1,4 @@
+import { InputNotice } from "@/src/platform/workspace/input-notice";
 import { DEFAULT_CREATION_KEYS } from "@/src/core/input";
 import { ShortcutsModal } from "@/src/features/shortcuts/modal";
 import { FolderWorkspace } from "@/src/services/folders";
@@ -3837,6 +3838,7 @@ export default class MindMapPlugin extends Plugin {
   ): CanvasHost {
     const content = new ContentRenderer(this.app, component, sourcePath, this.renderers);
     return {
+      createInputFeedback: () => new InputNotice(),
       prepareContent: () => content.prepare(),
       refreshContentContext: () => content.refreshContext(),
       // 节点里的 ![[另一张脑图]]：显示成只读预览（预览里的节点再嵌脑图就不展开了，只嵌一层；嵌自己也不展开）
