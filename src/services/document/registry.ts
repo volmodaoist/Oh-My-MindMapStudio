@@ -1,5 +1,5 @@
 import { DocumentEditMode } from "@/src/domain/document";
-import type { ParseOptions } from "@/src/markdown";
+import type { ParseOptions } from "@/src/domain/markdown";
 import { DocumentSession } from "./session";
 /** 文件身份由宿主提供；对象身份可跨重命名保持稳定，服务不依赖 Vault。 */
 export interface DocumentStorage<File> {

@@ -11,7 +11,8 @@ import { resolve } from "node:path";
 import {
   SHARED,
   SHARED_SOURCES,
-  portableSharedSource,
+  portableTableSource,
+  tableTarget,
   CSS_BEGIN,
   CSS_END,
   withTableCss,
@@ -77,7 +78,8 @@ async function main() {
     .filter((file) => existsSync(resolve(root, file)));
   const files = [...new Set(requested.length ? requested : inventory)].filter(
     (file) =>
-      /\.(?:[cm]?[jt]sx?|json|css)$/.test(file) && !/^(?:vendor|assets|src\/table)\//.test(file),
+      /\.(?:[cm]?[jt]sx?|json|css)$/.test(file) &&
+      !/^(?:vendor|assets|src\/domain\/table\/core|src\/view\/table)\//.test(file),
   );
   let changed = 0;
   for (const file of files) {
@@ -100,8 +102,12 @@ async function main() {
     if (requested.length && !files.includes(sourceFile)) {
       continue;
     }
-    const target = `src/table/core/${name}`;
-    const expected = portableSharedSource(name, await readFile(resolve(root, sourceFile), "utf8"));
+    const target = tableTarget("core", name);
+    const expected = portableTableSource(
+      "core",
+      name,
+      await readFile(resolve(root, sourceFile), "utf8"),
+    );
     if ((await readFile(resolve(root, target), "utf8")) === expected) {
       continue;
     }

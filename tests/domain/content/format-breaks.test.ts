@@ -2,7 +2,7 @@ import { InlineFormatKind } from "@/src/domain/content/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { carryAcrossBreaks } from "@/src/domain/content";
-import { toEditableText } from "@/src/ui/rendering";
+import { toEditableText } from "@/src/view/components/rendering";
 import { balancedSlice, breakInsideFormats } from "@/src/domain/content";
 
 const RED = '<span style="color: #e03e3e">';

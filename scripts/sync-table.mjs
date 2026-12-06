@@ -4,12 +4,12 @@
  * 「gogoga-table 同步开始 / 结束」两行注释之间的部分。改表格功能去 gogoga-table 改，改完在这里跑
  * `node scripts/sync-table.mjs`；tests/table/table-sync.test.ts 在两个仓库都在时检查是否同步了。
  */
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export const TABLE_SRC = path.resolve("../gogoga-table");
 export const PARTS = ["core", "editor"];
-/** 两个插件共用、源头在脑图的文件：先从脑图 src/ 复制到表格的 src/core/，再随表格同步回 src/table/core/ */
+/** 两个插件共用、源头在脑图的文件：先从脑图 src/ 复制到表格的 src/shared/，再随表格同步回 src/domain/table/core/ */
 export const SHARED = [
   "format.ts",
   "format-apply.ts",
@@ -23,8 +23,8 @@ export const SHARED_SOURCES = {
   "format-apply.ts": "src/domain/content/format-apply.ts",
   "tokens.ts": "src/domain/content/tokens.ts",
   "live-preview.ts": "src/domain/content/live-preview.ts",
-  "cm-format.ts": "src/ui/node-editor/cm-format.ts",
-  "color-palette.ts": "src/ui/formatting/color-palette.ts",
+  "cm-format.ts": "src/view/components/node-editor/cm-format.ts",
+  "color-palette.ts": "src/view/components/formatting/color-palette.ts",
 };
 /** Standalone table copies use local imports; this project uses its capability entry points. */
 export function portableSharedSource(name, source) {
@@ -38,7 +38,7 @@ export function portableSharedSource(name, source) {
     : source;
 }
 /** 本仓共享格式类型已采用 enum；只适配表格调用方，不修改第三方自身类型。 */
-export function portableTableSource(part, name, source) {
+function adaptedTableSource(part, name, source) {
   if (part === "core" && SHARED.includes(name)) {
     return portableSharedSource(name, readFileSync(SHARED_SOURCES[name], "utf8"));
   }
@@ -80,11 +80,34 @@ export function portableTableSource(part, name, source) {
   ];
   for (const [member, module] of imports) {
     const declaration = `import { ${member} } from "${module}";`;
-    if (!result.includes(declaration)) {
+    if (!new RegExp(`import \\{ ${member} \\} from`).test(result)) {
       result = declaration + "\n" + result;
     }
   }
   return result;
+}
+
+/** 同步源仍是 core/editor；只有纯核心进入 Domain，编辑组件进入 View。 */
+export function tableTarget(part, name) {
+  if (part === "editor" || ["cm-format.ts", "color-palette.ts"].includes(name)) {
+    return `src/view/table/${part}/${name}`;
+  }
+  return `src/domain/table/${part}/${name}`;
+}
+/** 调整拆分后的相对入口，不改第三方算法或来源格式。 */
+export function portableTableSource(part, name, source) {
+  const result = adaptedTableSource(part, name, source);
+  const file = tableTarget(part, name);
+  return result.replace(/from (["'])(\.[^"']+)\1/g, (_all, quote, specifier) => {
+    const original = path.posix.normalize(path.posix.join(part, specifier));
+    const [targetPart, targetName] = original.split("/");
+    if (!["core", "editor"].includes(targetPart)) {
+      return `from ${quote}${specifier}${quote}`;
+    }
+    const target = tableTarget(targetPart, targetName + ".ts").slice(0, -3);
+    const relative = path.posix.relative(path.posix.dirname(file), target);
+    return `from ${quote}${relative.startsWith(".") ? relative : "./" + relative}${quote}`;
+  });
 }
 
 export const CSS_BEGIN =
@@ -115,12 +138,11 @@ function main() {
   }
   for (const part of PARTS) {
     const from = path.join(TABLE_SRC, "src", part);
-    const to = path.join("src/table", part);
-    rmSync(to, { recursive: true, force: true });
-    mkdirSync(to, { recursive: true });
+
     for (const f of readdirSync(from).filter((x) => x.endsWith(".ts"))) {
+      mkdirSync(path.dirname(tableTarget(part, f)), { recursive: true });
       writeFileSync(
-        path.join(to, f),
+        tableTarget(part, f),
         portableTableSource(part, f, readFileSync(path.join(from, f), "utf8")),
       );
     }

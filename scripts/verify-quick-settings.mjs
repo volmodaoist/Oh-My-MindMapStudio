@@ -10,7 +10,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(name, join(artifact, name));
 }
 const bundle = await build({
-  entryPoints: ["src/core/i18n/i18n.ts"],
+  entryPoints: ["src/shared/i18n/i18n.ts"],
   bundle: true,
   write: false,
   format: "iife",

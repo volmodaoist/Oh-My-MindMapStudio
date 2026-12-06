@@ -1,0 +1,1 @@
+export { ObsidianFolderRepository } from "./repository";

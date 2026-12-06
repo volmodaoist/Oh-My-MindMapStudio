@@ -1,4 +1,4 @@
-import { createSerialQueue } from "@/src/core/concurrency";
+import { createSerialQueue } from "@/src/shared/concurrency";
 import {
   FolderWorkspaceVersion,
   renamedPath,
@@ -80,6 +80,29 @@ export class FolderWorkspace {
         throw new Error("该目录已经存在此快捷方式。");
       }
       shortcut.folder = folder;
+      return true;
+    });
+  }
+  /** 恢复快捷方式身份，供文件夹文档撤销使用。 */
+  put(id: string, folder: string, target: string): Promise<void> {
+    return this.update((data) => {
+      const previous = data.shortcuts.find((shortcut) => shortcut.id === id);
+      if (previous?.folder === folder && previous.target === target) {
+        return false;
+      }
+      if (previous) {
+        previous.folder = folder;
+        previous.target = target;
+      } else {
+        if (
+          data.shortcuts.some(
+            (shortcut) => shortcut.folder === folder && shortcut.target === target,
+          )
+        ) {
+          throw Error("该目录已经存在此快捷方式。");
+        }
+        data.shortcuts.push({ id, folder, target });
+      }
       return true;
     });
   }
