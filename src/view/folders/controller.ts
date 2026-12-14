@@ -9,13 +9,7 @@ import {
   folderNodes,
   folderSidecarPath,
 } from "@/src/domain/folders";
-import {
-  NodeInsertion,
-  walkMap,
-  type MindNode,
-  type Relation,
-  type MindDoc,
-} from "@/src/domain/mindmap/nodes";
+import { NodeInsertion, walkMap, type MindNode, type MindDoc } from "@/src/domain/mindmap/nodes";
 import { documentFromCanvas, documentToCanvas } from "@/src/domain/markdown/projection";
 import {
   normalizeNote,
@@ -33,9 +27,7 @@ export class FolderCanvasController {
   private baseline = "";
   private bodies = new Map<string, string>();
   contentPath: string | undefined;
-  private links = new Map<string, Relation[]>();
   private release: () => void;
-  private references = true;
   private hiddenVisible = false;
   private selection: string | null = null;
   private applying = false;
@@ -125,12 +117,6 @@ export class FolderCanvasController {
           ? folderSidecarPath(attrs.path!, attrs.path!.split("/").pop() || "Vault")
           : attrs?.path;
       },
-      referenceRelations: (node) => (this.references ? (this.links.get(node.id) ?? []) : []),
-      referencesVisible: () => this.references,
-      onToggleReferences: () => {
-        this.references = !this.references;
-        this.canvas.render();
-      },
     });
     this.release = editor.subscribe(() => this.show());
     this.show();
@@ -167,7 +153,6 @@ export class FolderCanvasController {
     }
     const selection = this.selection ?? this.canvas.getPrimary()?.anchor;
     const document = documentToCanvas(structuredClone(source), this.hiddenVisible);
-    const paths = new Map<string, MindNode>();
     const ids = new Map<string, MindNode>();
     const icons = new Map(
       this.editor.displayEntries.map((entry) => [entry.path, entry.icon?.value]),
@@ -176,31 +161,11 @@ export class FolderCanvasController {
       const attrs = node.documentData!.attrs;
       ids.set(attrs.id!, node);
       node.displayIcon = fileDisplayIcon(attrs.path!, attrs.entryKind!, icons.get(attrs.path!));
-      if (attrs.entryKind === FolderEntryKind.File) {
-        paths.set(attrs.path!, node);
-      }
       if (attrs.entryKind !== FolderEntryKind.Folder && attrs.path?.endsWith(".md")) {
         const body = attrs.id && this.bodies.get(attrs.id);
         node.body = body ? normalizeNote(body, true) : " ";
       }
     });
-    this.links.clear();
-    for (const link of this.editor.referenceLinks) {
-      const from = paths.get(link.from);
-      const to = paths.get(link.to);
-      if (from && to && from !== to) {
-        const links = this.links.get(from.id) ?? [];
-        links.push({ to: to.anchor!, label: "" });
-        this.links.set(from.id, links);
-      }
-    }
-    for (const node of ids.values()) {
-      const attrs = node.documentData!.attrs;
-      const target = paths.get(attrs.path!);
-      if (attrs.entryKind === FolderEntryKind.Shortcut && target) {
-        this.links.set(node.id, [{ to: target.anchor!, label: "↗" }]);
-      }
-    }
     this.baseline = this.editor.text;
     this.applying = true;
     this.canvas.setDoc(document, false);

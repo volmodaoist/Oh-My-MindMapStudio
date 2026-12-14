@@ -5,7 +5,6 @@ import {
   normalizeFolderEdit,
   synchronizeFolderDocument,
   rebindFolderPaths,
-  type FolderLink,
   type FolderEntry,
 } from "@/src/domain/folders";
 import { planFolderOperations } from "@/src/domain/folders/operations";
@@ -18,7 +17,6 @@ import type { FolderRepository } from "./repository";
 export class FolderEditor {
   private enqueue = createSerialQueue();
   private session: DocumentSession | null = null;
-  private links: FolderLink[] = [];
   private entries: FolderEntry[] = [];
   get displayEntries(): FolderEntry[] {
     return this.entries;
@@ -30,9 +28,6 @@ export class FolderEditor {
   }
   get document(): Readonly<MarkdownDocument> | null {
     return this.session?.document ?? null;
-  }
-  get referenceLinks(): FolderLink[] {
-    return this.links;
   }
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -66,7 +61,6 @@ export class FolderEditor {
         this.session.submit(document, this.session.text, this);
         await this.session.flush();
       }
-      this.links = snapshot.links;
       this.entries = snapshot.entries;
       this.emit();
     });

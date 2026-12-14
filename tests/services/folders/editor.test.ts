@@ -21,7 +21,6 @@ function fixture() {
           kind: FolderEntryKind.File,
         },
       ],
-      links: [{ from: "Notes/a.md", to: "Notes/b.md" }],
       occupied: new Set(["Notes", "Notes/a.md"]),
     }),
     readMetadata: async () => metadata,
@@ -42,7 +41,7 @@ function fixture() {
     fail: () => (fail = true),
   };
 }
-test("配色与批注写到伴生 Markdown，自动引用不进入持久 rel", async () => {
+test("批注写到伴生 Markdown，支持撤销和重做", async () => {
   const fixtureData = fixture();
   const { editor, operations } = fixtureData;
   await editor.refresh();
@@ -50,7 +49,6 @@ test("配色与批注写到伴生 Markdown，自动引用不进入持久 rel", a
   documentRoots(candidate)[0].children[0].data.attrs.note = "说明";
   await editor.submit(candidate, editor.text);
   assert(fixtureData.metadata().includes('note:"说明"'));
-  assert(!fixtureData.metadata().includes("rel:"));
   assert.deepEqual(operations[0], []);
   await editor.history();
   assert(!fixtureData.metadata().includes("说明"));

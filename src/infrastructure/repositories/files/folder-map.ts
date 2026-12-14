@@ -1,18 +1,13 @@
 import { App, TFile, TFolder } from "obsidian";
-import {
-  FolderEntryKind,
-  visibleFolderPath,
-  type FolderEntry,
-  type FolderLink,
-} from "@/src/domain/folders";
+import { FolderEntryKind, visibleFolderPath, type FolderEntry } from "@/src/domain/folders";
 import type { FolderWorkspace } from "@/src/services/folders";
 
-/** Vault 提供文件身份，MetadataCache 提供已解析的双链；不扫描笔记正文。 */
+/** 从 Vault 构建目录条目，附上缓存的笔记图标和虚拟快捷方式。 */
 export async function folderEntries(
   app: App,
   path: string,
   workspace: FolderWorkspace,
-): Promise<{ entries: FolderEntry[]; links: FolderLink[] }> {
+): Promise<FolderEntry[]> {
   const root = app.vault.getAbstractFileByPath(path);
   if (!(root instanceof TFolder)) {
     throw new Error("文件夹不存在。");
@@ -70,16 +65,5 @@ export async function folderEntries(
       });
     }
   }
-  const visible = new Set(entries.map((entry) => entry.path));
-  const links: FolderLink[] = [];
-  for (const [from, targets] of Object.entries(app.metadataCache.resolvedLinks)) {
-    if (visible.has(from)) {
-      for (const to of Object.keys(targets)) {
-        if (visible.has(to)) {
-          links.push({ from, to });
-        }
-      }
-    }
-  }
-  return { entries, links };
+  return entries;
 }

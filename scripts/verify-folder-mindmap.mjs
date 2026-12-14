@@ -18,6 +18,16 @@ const cmdClick = (id) =>
   host.page
     .locator(`.gg-mm-node[data-id=${JSON.stringify(id)}] > .mm-label:visible`)
     .click({ modifiers: ["Meta"] });
+const assertFolderEdges = () =>
+  host.page.evaluate(() => {
+    const { el } = __canvas();
+    if (!el.querySelector(".mm-edge[d]")) {
+      throw Error("Folder hierarchy edges are missing");
+    }
+    if (el.querySelector('.mm-rel, .mm-tool[data-tool="references"]')) {
+      throw Error("Folder references still draw automatic edges or show their toggle");
+    }
+  });
 
 try {
   await host.page.evaluate(async () => {
@@ -147,6 +157,9 @@ try {
     require("@electron/remote").getCurrentWindow().focus();
   });
   await host.page.waitForFunction(() => document.hasFocus());
+  await host.page.waitForFunction(
+    () => app.metadataCache.resolvedLinks["Alpha/a.md"]?.["Beta/b.md"],
+  );
   await host.page.locator('.nav-folder-title[data-path="Alpha"]').click({ button: "right" });
   await host.page.getByText(/^(Open folder as mindmap|按导图打开文件夹)$/).click();
   await host.page.waitForFunction(() =>
@@ -177,6 +190,7 @@ try {
           node.documentData.attrs.entryKind !== "shortcut",
       );
   });
+  await assertFolderEdges();
   const points = await host.page.evaluate(() => {
     const canvas = __canvas();
     const bounds = canvas.el.getBoundingClientRect();
@@ -243,6 +257,8 @@ try {
     });
   }
   console.log("Cmd-click opens the renamed file from its file and shortcut nodes");
+  await assertFolderEdges();
+  console.log("Folder hierarchy renders without wiki-link or shortcut edges");
   await host.page.evaluate(async () => {
     const canvas = __canvas();
     const file = __entry("Beta/renamed.md");
@@ -383,11 +399,16 @@ try {
   await host.page.evaluate(async () => __folder.controller.enqueue(async () => {}));
   await host.page.waitForFunction(() => app.vault.getAbstractFileByPath("Alpha/WASD child.md"));
   console.log("Folded WASD creation and focus passed");
-  await host.page.waitForFunction(() =>
-    __canvas().el.querySelector('.mm-tool[data-tool="references"]'),
-  );
-  await host.page.locator('.mm-tool[data-tool="references"]').click();
   await host.page.screenshot({ path: "/tmp/folder-mindmap-review.png" });
+  await host.page.evaluate(() =>
+    __canvas().addRel(__entry("Beta/renamed.md"), __entry("Beta/b.md")),
+  );
+  await host.page.waitForFunction(() => __canvas().el.querySelector(".mm-rel-line[d]"));
+  await host.page.evaluate(async () => __folder.controller.enqueue(async () => {}));
+  await host.page.waitForFunction(async () =>
+    (await app.vault.adapter.read("." + app.vault.getName() + ".mindmap.md")).includes("rel:"),
+  );
+  console.log("Manual relations still render and persist");
   await host.page.evaluate(async () => {
     await __folder.setState({ path: "Alpha" }, {});
     const canvas = __canvas();

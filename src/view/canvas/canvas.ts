@@ -547,10 +547,6 @@ export interface CanvasOptions {
   canInsert?: (node: MindNode, action: NodeInsertion) => boolean;
   canDelete?: (node: MindNode) => boolean;
   canCreateTree?: () => boolean;
-  /** 自动引用仅用于显示，不进入节点 rel 或 Markdown 保存。 */
-  referenceRelations?: (node: MindNode) => Relation[];
-  onToggleReferences?: () => void;
-  referencesVisible?: () => boolean;
   /** 文件节点正文按需加载，由宿主的受控文档会话保存。 */
   prepareBody?: (node: MindNode) => Promise<void>;
   contentSourcePath?: (node: MindNode) => string | undefined;
@@ -3356,10 +3352,7 @@ export class MindMapCanvas {
     });
     const seen = new Set<string>();
     walkMap(this.doc!.root, (src) => {
-      const manual = src.rels ?? [];
-      const projected = this.opts.referenceRelations?.(src) ?? [];
-      [...manual, ...projected].forEach((rel, i) => {
-        const automatic = i >= manual.length;
+      src.rels?.forEach((rel, i) => {
         const dst = anchors.get(rel.to);
         const a = layout.placed.get(src.id);
         const b = dst && layout.placed.get(dst.id);
@@ -3374,15 +3367,8 @@ export class MindMapCanvas {
           r = this.createRel();
           this.relEls.set(key, r);
         }
-        r.g.style.pointerEvents = automatic ? "none" : "";
-        r.label.style.pointerEvents = automatic ? "none" : "";
-        if (automatic) {
-          this.relOf.delete(r.hit);
-          this.relOf.delete(r.label);
-        } else {
-          this.relOf.set(r.hit, { src, rel });
-          this.relOf.set(r.label, { src, rel });
-        }
+        this.relOf.set(r.hit, { src, rel });
+        this.relOf.set(r.label, { src, rel });
         const shape = this.relShapeOf(rel);
         const geo = relGeometry(a, b, rel.c, relCubic(rel), shape);
         if (r.line.getAttribute("d") !== geo.d) {
@@ -6290,13 +6276,6 @@ export class MindMapCanvas {
         btn("expand", t("canvas.bigEdit"), () => big());
       }
     }
-    if (this.opts.onToggleReferences) {
-      const reference = btn("references", "显示或隐藏跨文件引用", () => {
-        this.opts.onToggleReferences?.();
-        reference.classList.toggle("is-active", this.opts.referencesVisible?.() ?? true);
-      });
-      reference.classList.toggle("is-active", this.opts.referencesVisible?.() ?? true);
-    }
     if (this.opts.onShortcuts) {
       btn("keyboard", t("shortcuts.title"), () => this.opts.onShortcuts?.());
     }
@@ -6374,10 +6353,6 @@ export class MindMapCanvas {
           bar.append(b);
         }
       }
-    }
-    const references = pool.get("references");
-    if (references && !references.parentElement) {
-      bar.append(references);
     }
     if (embed && !embed.isConnected) {
       bar.prepend(embed);
