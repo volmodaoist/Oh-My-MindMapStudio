@@ -13,6 +13,7 @@
 
 - 文件夹为分支，文件为叶子；拖动使用 Obsidian FileManager 更新路径与引用。
 - 原生文件列表与 Notebook Navigator 共用“按导图打开文件夹”右键入口。
+- 在文件夹导图中，按住 ⌘ 并左键点击文件节点或虚拟快捷方式，在新标签页打开对应文件。普通 `.md` 和 `.mindmap.md` 导图用同一手势增减选中的节点。
 - 图标参考 Material Icon Theme 的文件类型与配色分组，沿用宿主 Lucide；Markdown、PDF、媒体和代码分别识别，优先保留笔记 `icon` 属性。
 - 节点引用使用原生双链；文件夹视图粘贴引用生成虚拟快捷方式，不复制文件或创建系统软链接。
 - 全 vault 的快捷方式保存在根目录 `.oh-my-mindmap-studio.json`；重命名、移动同步更新目标路径。

@@ -557,6 +557,8 @@ export interface CanvasOptions {
   acceptsDropTarget?: (node: MindNode) => boolean;
   onCopyReference?: (node: MindNode) => Promise<void>;
   onPasteReference?: (text: string, node: MindNode | null) => boolean;
+  /** 鼠标单击普通节点后由宿主处理；返回 true 时跳过画布的松手计时与选中居中。 */
+  onNodeClick?: (node: MindNode, event: PointerEvent) => boolean;
   onNodeActivate?: (node: MindNode) => void;
   additionalNodeMenu?: (node: MindNode) => MenuEntry[];
   structure: Structure;
@@ -7891,7 +7893,7 @@ export class MindMapCanvas {
         this.updateStroke(ev);
       }
       this.endStroke(ev.type === "pointerup" && !!this.pan?.moved);
-      this.pointers.delete(ev.pointerId);
+      const wasPressed = this.pointers.delete(ev.pointerId);
       if (this.pointers.size < 2) {
         this.pinch = null;
       }
@@ -7908,9 +7910,24 @@ export class MindMapCanvas {
       }
       const touched = this.touchPress?.node ?? null;
       this.cancelTouchPress();
-      const tapped = this.pendingDrag?.node ?? touched;
+      const pressed = this.pendingDrag;
+      const tapped = pressed?.node ?? touched;
       this.pendingDrag = null;
-      if (tapped && ev.type === "pointerup") {
+      const onNodeClick = this.opts.onNodeClick;
+      if (
+        onNodeClick &&
+        wasPressed &&
+        pressed &&
+        ev.type === "pointerup" &&
+        ev.pointerType === "mouse" &&
+        ev.button === 0 &&
+        Math.hypot(ev.clientX - pressed.x, ev.clientY - pressed.y) < DRAG_THRESHOLD &&
+        (ev.target as HTMLElement).closest(".gg-mm-node")?.getAttribute("data-id") ===
+          pressed.node.id &&
+        onNodeClick(pressed.node, ev)
+      ) {
+        this.lastTap = null;
+      } else if (tapped && ev.type === "pointerup") {
         const now = performance.now();
         if (this.lastTap && this.lastTap.node === tapped && now - this.lastTap.time < 400) {
           this.lastTap = null;

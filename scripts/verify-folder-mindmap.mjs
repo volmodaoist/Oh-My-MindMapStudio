@@ -14,6 +14,11 @@ const host = await launchObsidianHost("# Root\n\n## A\n\nBody\n", [
   { id: "mindmap-studio", path: artifact },
 ]);
 host.page.setDefaultTimeout(15000);
+const cmdClick = (id) =>
+  host.page
+    .locator(`.gg-mm-node[data-id=${JSON.stringify(id)}] > .mm-label:visible`)
+    .click({ modifiers: ["Meta"] });
+
 try {
   await host.page.evaluate(async () => {
     const win = require("@electron/remote").getCurrentWindow();
@@ -97,6 +102,46 @@ try {
   if ((await notice.count()) > 1) {
     throw Error("Repeated metadata notice during save");
   }
+  for (const path of ["Plain.md", "Test.mindmap.md"]) {
+    await host.page.evaluate(async (path) => {
+      let leaf = __plain.leaf;
+      if (path !== leaf.view.file.path) {
+        leaf = app.workspace.getLeaf(true);
+        const file = app.vault.getAbstractFileByPath(path);
+        await app.plugins.plugins["mindmap-studio"].openAsMindMap(file, leaf);
+      }
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+      window.__documentMapLeaf = leaf;
+    }, path);
+    await host.page.waitForFunction(
+      () =>
+        __documentMapLeaf.view.doc?.root.children.length && __documentMapLeaf.view.canvas?.layout,
+    );
+    const { id, leafCount } = await host.page.evaluate(() => {
+      const view = __documentMapLeaf.view;
+      view.canvas.select(view.doc.root);
+      return {
+        id: view.doc.root.children[0].id,
+        leafCount: app.workspace.getLeavesOfType("mindmap-view").length,
+      };
+    });
+    await cmdClick(id);
+    await host.page.evaluate(
+      ({ path, id, leafCount }) => {
+        const view = app.workspace.getMostRecentLeaf().view;
+        if (
+          view.file?.path !== path ||
+          app.workspace.getLeavesOfType("mindmap-view").length !== leafCount ||
+          !view.canvas.selected.has(view.canvas.nodeById.get(id)) ||
+          !view.canvas.selected.has(view.doc.root)
+        ) {
+          throw Error("Cmd-click did not preserve node multi-selection in " + path);
+        }
+      },
+      { path, id, leafCount },
+    );
+  }
+  console.log("Cmd-click preserves multi-selection in both Markdown mindmap modes");
   await host.page.evaluate(() => {
     require("@electron/remote").app.focus({ steal: true });
     require("@electron/remote").getCurrentWindow().focus();
@@ -174,6 +219,30 @@ try {
       (await app.plugins.plugins["mindmap-studio"].folders.read()).shortcuts[0]?.target ===
       "Beta/renamed.md",
   );
+  for (const kind of ["file", "shortcut"]) {
+    const id = await host.page.evaluate(
+      (kind) =>
+        [...__canvas().nodeById.values()].find(
+          (node) =>
+            node.documentData?.attrs.path === "Beta/renamed.md" &&
+            node.documentData.attrs.entryKind === kind,
+        ).id,
+      kind,
+    );
+    await cmdClick(id);
+    await host.page.waitForFunction(
+      () => app.workspace.getActiveFile()?.path === "Beta/renamed.md",
+    );
+    await host.page.evaluate(() => {
+      const leaf = app.workspace.getMostRecentLeaf();
+      if (leaf === __folder.leaf || __folder.leaf.view !== __folder) {
+        throw Error("Cmd-click replaced the folder mindmap");
+      }
+      leaf.detach();
+      app.workspace.setActiveLeaf(__folder.leaf, { focus: true });
+    });
+  }
+  console.log("Cmd-click opens the renamed file from its file and shortcut nodes");
   await host.page.evaluate(async () => {
     const canvas = __canvas();
     const file = __entry("Beta/renamed.md");

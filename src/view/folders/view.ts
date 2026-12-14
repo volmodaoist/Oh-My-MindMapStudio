@@ -4,6 +4,8 @@ import {
   Notice,
   TFile,
   TFolder,
+  type OpenViewState,
+  type TAbstractFile,
   type ViewStateResult,
   type WorkspaceLeaf,
 } from "obsidian";
@@ -104,6 +106,7 @@ export class FolderMindMapView extends ItemView {
           host: this.host(this, () => this.controller?.contentPath ?? this.path),
           onCopyReference: (node) => this.copy(node),
           onPasteReference: (text, node) => this.paste(text, node),
+          onNodeClick: (node, event) => this.handleNodeClick(node, event),
           additionalNodeMenu: (node) => this.menu(node),
           onRender: () => this.outline?.refresh(),
         },
@@ -166,11 +169,31 @@ export class FolderMindMapView extends ItemView {
       .catch((error) => new Notice(String(error)));
     return true;
   }
-  private async openNode(node: MindNode): Promise<void> {
+  private nodeTarget(node: MindNode): TAbstractFile | null {
     const path = node.documentData?.attrs.path;
-    const target = path && this.app.vault.getAbstractFileByPath(path);
+    return path ? this.app.vault.getAbstractFileByPath(path) : null;
+  }
+  private handleNodeClick(node: MindNode, event: PointerEvent): boolean {
+    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
+      return false;
+    }
+    const target = this.nodeTarget(node);
+    if (!(target instanceof TFile)) {
+      return false;
+    }
+    this.openFile(target, { active: true });
+    return true;
+  }
+  private openFile(file: TFile, state?: OpenViewState): void {
+    void this.app.workspace
+      .getLeaf(true)
+      .openFile(file, state)
+      .catch((error) => new Notice(String(error)));
+  }
+  private async openNode(node: MindNode): Promise<void> {
+    const target = this.nodeTarget(node);
     if (target instanceof TFile) {
-      await this.app.workspace.getLeaf(true).openFile(target);
+      this.openFile(target);
     } else if (target instanceof TFolder) {
       this.path = target.path;
       await this.mount();
