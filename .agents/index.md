@@ -565,7 +565,7 @@
 | `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
 | `src/main.ts` | 4481 | 上游导入存量；分期收敛 |
 | `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
-| `src/view/canvas/canvas.ts` | 16104 | 上游导入存量；分期收敛 |
+| `src/view/canvas/canvas.ts` | 16121 | 上游导入存量；分期收敛 |
 | `src/view/components/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
 | `src/view/components/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
