@@ -77,7 +77,6 @@ import {
   type Workspace,
   WorkspaceLeaf,
   WorkspaceTabs,
-  ViewState,
   editorInfoField,
   editorLivePreviewField,
 } from "obsidian";
@@ -1471,44 +1470,48 @@ export default class MindMapPlugin extends Plugin {
   }
 
   private patchSetViewState(): void {
-    const shouldRedirect = (file: string) =>
-      !this.markdownOverride.has(file) && this.isMindMapFile(file);
     const proto = WorkspaceLeaf.prototype;
-    // eslint-disable-next-line @typescript-eslint/no-this-alias -- 下面换掉的原型方法里 this 是 leaf，插件要另外拿着
-    const plugin = this;
-    // 原型上的方法要留着以后还原，取的是未绑定的函数本身，调用时再 call 回当前 leaf
-    const original = Object.getOwnPropertyDescriptor(proto, "setViewState")!.value as (
-      this: WorkspaceLeaf,
-      state: ViewState,
-      eState?: unknown,
-    ) => Promise<void>;
-    proto.setViewState = function (
-      this: WorkspaceLeaf,
-      state: ViewState,
-      eState?: unknown,
-    ): Promise<void> {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- 包装函数中的 this 是 WorkspaceLeaf
+    let plugin: MindMapPlugin | null = this;
+    type SetViewState = WorkspaceLeaf["setViewState"];
+    const original = Object.getOwnPropertyDescriptor(proto, "setViewState")!.value as SetViewState;
+    const patched: SetViewState = function (this: WorkspaceLeaf, ...args) {
+      if (!plugin) {
+        restore();
+        return original.apply(this, args);
+      }
+      const state = args[0];
       const file = state?.state?.file;
+      if (
+        state?.type !== "markdown" ||
+        typeof file !== "string" ||
+        !plugin.isMindMapFile(file) ||
+        plugin.markdownOverride.has(file)
+      ) {
+        return original.apply(this, args);
+      }
       // 已经以 Markdown 打开的同一文件（阅读/编辑模式切换等）不再拦回脑图
       const current = this.view as { file?: TFile } | undefined;
       const alreadyMarkdown =
         this.view?.getViewType() === "markdown" && current?.file?.path === file;
-      if (
-        state?.type === "markdown" &&
-        typeof file === "string" &&
-        !alreadyMarkdown &&
-        shouldRedirect(file)
-      ) {
-        const reused = plugin.reuseOpenMindMap(this, file, eState);
+      if (!alreadyMarkdown) {
+        const reused = plugin.reuseOpenMindMap(this, file, args[1]);
         if (reused) {
           return reused;
         }
-        state = { ...state, type: VIEW_TYPE_MINDMAP };
+        args[0] = { ...state, type: VIEW_TYPE_MINDMAP };
       }
-      return original.call(this, state, eState);
+      return original.apply(this, args);
     };
-    this.register(() => {
-      proto.setViewState = original;
-    });
+    const restore = () => {
+      plugin = null;
+      // 其他插件可能在外层继续包装。等本包装重新位于最外层时再移除它。
+      if (proto.setViewState === patched) {
+        proto.setViewState = original;
+      }
+    };
+    proto.setViewState = patched;
+    this.register(restore);
   }
 
   /**

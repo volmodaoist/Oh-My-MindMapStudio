@@ -215,6 +215,49 @@ try {
     return { path: file.path, text, wikiCompletion: true };
   });
   await host.page.screenshot({ path: "/tmp/gogoga-entry-ui.png" });
+  await host.page.evaluate(async () => {
+    const ws = app.workspace;
+    const graph = await app.vault.create(
+      "Example.graph.md",
+      "---\nmindmap: true\n---\n\n# Graph\n",
+    );
+    const mindmap = app.vault.getFileByPath("Test.mindmap.md");
+    const routeLeaf = ws.getLeaf(true);
+    await routeLeaf.openFile(graph);
+    if (routeLeaf.view.getViewType() !== "markdown") {
+      throw Error("Studio claimed a non-mindmap path");
+    }
+    await routeLeaf.openFile(mindmap);
+    if (routeLeaf.view.getViewType() !== "mindmap-view") {
+      throw Error("Studio did not route its own mindmap path");
+    }
+
+    const leaf = ws.getLeaf(true);
+    const proto = Object.getPrototypeOf(leaf);
+    const studioSetViewState = proto.setViewState;
+    let reachedOuterHook = false;
+    const outerHook = function (state, ...args) {
+      if (state.state?.file === graph.path) {
+        reachedOuterHook = true;
+      }
+      return studioSetViewState.call(this, state, ...args);
+    };
+    proto.setViewState = outerHook;
+    await app.plugins.disablePlugin("mindmap-studio");
+    await leaf.openFile(graph);
+    if (proto.setViewState !== outerHook || !reachedOuterHook) {
+      throw Error("Disabling Studio detached a later file-opening hook");
+    }
+    await leaf.openFile(mindmap);
+    if (leaf.view.getViewType() !== "markdown") {
+      throw Error("Disabled Studio still routes mindmap files");
+    }
+    proto.setViewState = studioSetViewState;
+    await leaf.openFile(graph);
+    if (proto.setViewState === studioSetViewState) {
+      throw Error("Inactive Studio hook did not detach once back at the top");
+    }
+  });
   console.log(JSON.stringify({ report, editing, creation, errors, directory: host.directory }));
   await writeFile(
     "/tmp/gogoga-entry-ui.json",
