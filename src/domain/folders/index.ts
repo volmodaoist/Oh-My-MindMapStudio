@@ -6,7 +6,7 @@ export {
   visibleFolderPath,
   folderSidecarPath,
 } from "./model";
-export type { FolderEntry, FolderShortcut, FolderWorkspaceData, FolderLink } from "./model";
+export type { FolderEntry, FolderShortcut, FolderWorkspaceData } from "./model";
 
 export {
   folderNodes,

@@ -27,9 +27,8 @@ export class ObsidianFolderRepository implements FolderRepository {
     return this.root.path;
   }
   async snapshot(): Promise<Awaited<ReturnType<FolderRepository["snapshot"]>>> {
-    const snapshot = await folderEntries(this.app, this.path, this.workspace);
     return {
-      ...snapshot,
+      entries: await folderEntries(this.app, this.path, this.workspace),
       occupied: new Set(this.app.vault.getAllLoadedFiles().map((file) => file.path)),
     };
   }

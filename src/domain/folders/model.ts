@@ -25,10 +25,6 @@ export interface FolderWorkspaceData {
   version: FolderWorkspaceVersion;
   shortcuts: FolderShortcut[];
 }
-export interface FolderLink {
-  from: string;
-  to: string;
-}
 /** 路径重命名包含目录后代，避免字符串前缀误命中同名目录。 */
 export function renamedPath(path: string, before: string, after: string): string {
   return path === before
