@@ -3147,7 +3147,7 @@ export default class MindMapPlugin extends Plugin {
 
   /**
    * 「打开使用指南」：库里没有就把指南和它链接到的示例放进根目录的「脑图示例」文件夹，再用脑图打开指南。
-   * 库里已有同名笔记（比如用户复制过 examples 文件夹）就直接打开那篇，绝不覆盖；链接到的示例同理，有就不再建一份
+   * 库里已有同名笔记（比如用户复制过 assets/examples 里的样例）就直接打开那篇，使用已有的链接示例
    */
   private async openGuide(): Promise<void> {
     const find = (name: string) =>

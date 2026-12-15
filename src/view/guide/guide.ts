@@ -1,7 +1,7 @@
-// 「打开使用指南」命令放进库里的笔记：仓库 examples/ 里的使用指南和它链接到的代码块示例，
+// 「打开使用指南」命令放进库里的笔记：仓库 assets/examples/ 里的使用指南和它链接到的代码块示例，
 // 构建时原样打进 main.js（esbuild 的 text 加载器），示例改了下次发版就跟着更新。
-import guide from "@/examples/Mind Map 使用指南.md";
-import codeBlockExample from "@/examples/脑图代码块嵌入示例.md";
+import guide from "@/assets/examples/Mind Map 使用指南.md";
+import codeBlockExample from "@/assets/examples/脑图代码块嵌入示例.md";
 
 export interface GuideFile {
   name: string;

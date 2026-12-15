@@ -49,7 +49,7 @@ test("语义不变量：各种结构解析再写回，渲染结果不变", () =>
 });
 
 test("语义不变量：仓库里的示例笔记解析再写回，渲染结果不变", () => {
-  const dir = "examples";
+  const dir = "assets/examples";
   for (const f of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
     const src = readFileSync(`${dir}/${f}`, "utf8");
     assert.equal(rendered(canon(src)), rendered(src), f);

@@ -6,6 +6,10 @@
 
 当前开发分支采用 [gogoga Mind Map](https://github.com/JackWeiGogoga/gogoga-mindmap) 的界面与交互引擎，再接入原文保真、共享文档会话和 H1 森林。此分支仍在开发；Obsidian 社区中的 gogoga 条目发布的是上游插件。
 
+![分屏编辑思维导图和 Markdown，两边的修改双向同步](assets/demos/01-markdown-sync.gif)
+
+[更多操作演示](assets/demos/README.md)
+
 - 每个 `# 一级标题` 是独立中心，一份 Markdown 可以包含多棵树；文件名不控制中心文本。
 - 新建直接生成 `.mindmap.md`，默认只有一个 H1。普通 Markdown 临时切换为导图时不补属性，实际编辑仍保存原文件正文。
 - 左键默认平移，Cmd/Ctrl＋左键框选；右键划过分支处理自身、划过叶子处理直接父节点：展开目标折叠整棵子树，已折叠目标仅打开自身，Cmd/Ctrl＋右键划过删除。发光轨迹与命中提示随操作区分，松手生效，Escape 取消，一次撤销恢复整批操作。
@@ -34,6 +38,8 @@ make install vault="/你的/vault/目录"
 ```
 
 重载 Obsidian，然后在第三方插件中启用 **Oh-My-Mindmap-Studio**。安装目录为 `.obsidian/plugins/mindmap-studio`，运行文件为 `main.js`、`manifest.json`、`styles.css`。安装前会备份旧文件，保留已有设置。
+
+把[示例文件夹](assets/examples/)复制到 vault，可以试用 Markdown 笔记和 XMind 文件。
 
 开发时使用 `make dev`。`pnpm run verify:navigation` 在独立 Obsidian 测试库验证导航；`pnpm run verify:plugins` 还需 Beyond-CodeTab 和 TikZJax，可用 `MINDMAP_TEST_PLUGINS` 指定其插件目录。[开发索引](.agents/index.md) 列出模块和对应测试。
 

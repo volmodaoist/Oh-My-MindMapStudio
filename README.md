@@ -6,6 +6,10 @@ A local-first mind map editor for Obsidian. Edit Markdown directly on the canvas
 
 This development branch adopts the UI and interaction engine of [gogoga Mind Map](https://github.com/JackWeiGogoga/gogoga-mindmap), then adds source-preserving document sessions and an H1 forest model. It is under development; the upstream community-plugin listing distributes gogoga, not this fork.
 
+![Edit a mind map and its Markdown source side by side with changes synced in both directions](assets/demos/01-markdown-sync.gif)
+
+[More demos](assets/demos/README.md)
+
 - Each `# H1` is an independent tree. Several trees can share one Markdown file; the filename never controls their titles.
 - New maps use `.mindmap.md` and start with one H1. Ordinary Markdown can open temporarily as a map without adding properties. Actual edits save to its original body.
 - Left drag pans by default; Cmd/Ctrl-left drag selects. Right drag targets a branch or the direct parent of a crossed leaf: collapse an expanded subtree, or open only its folded root; Cmd/Ctrl-right drag deletes them. A glowing trail previews targets, release commits the batch, Escape cancels, and one undo restores it.
@@ -34,6 +38,8 @@ make install vault="/path/to/your/vault"
 ```
 
 Reload Obsidian, then enable **Oh-My-Mindmap-Studio** in Community plugins. Its installation directory is `.obsidian/plugins/mindmap-studio`; the three runtime files are `main.js`, `manifest.json` and `styles.css`. Installation backs up previous files and keeps plugin settings intact.
+
+Copy the [example folder](assets/examples/) into a vault to try sample notes and an XMind file.
 
 For development, use `make dev`. Run `pnpm run verify:navigation` for the isolated Obsidian navigation regression. `pnpm run verify:plugins` also needs Beyond-CodeTab and TikZJax; set `MINDMAP_TEST_PLUGINS` to their plugins directory. Module and test navigation is in [.agents/index.md](.agents/index.md).
 
