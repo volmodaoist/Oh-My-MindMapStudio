@@ -523,6 +523,8 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
       structure: this.plugin.settings.defaultStructure,
       theme: this.plugin.settings.defaultTheme,
       editable: true,
+      preserveOrderOnSideChange: () =>
+        !!this.file && documentEditMode(this.file.path) === DocumentEditMode.ContentOnly,
       host: this.plugin.canvasHost(() => this.file?.path ?? "", this, this),
       onChange: (doc) => this.onDocChange(doc),
       onUndo: () => this.undo(),

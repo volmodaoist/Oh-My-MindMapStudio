@@ -112,6 +112,68 @@ try {
   if ((await notice.count()) > 1) {
     throw Error("Repeated metadata notice during save");
   }
+  const original = "# Project\n\n## First\n\n- Notes\n\n## Second\n\n- Sources\n";
+  await host.page.evaluate(async (text) => {
+    const file = await app.vault.create("Layout.md", text);
+    const leaf = app.workspace.getLeaf(true);
+    await app.plugins.plugins["mindmap-studio"].openAsMindMap(file, leaf);
+    window.__plainLayout = leaf.view;
+  }, original);
+  await host.page.waitForFunction(() => __plainLayout.canvas?.layout?.placed.size === 5);
+  const drop = await host.page.evaluate(() => {
+    const canvas = __plainLayout.canvas;
+    const [first, second] = canvas.doc.root.children;
+    const source = canvas.layout.placed.get(first.id);
+    const target = canvas.layout.placed.get(second.id);
+    const rect = canvas.el.getBoundingClientRect();
+    const point = (x, y) => ({
+      x: rect.left + canvas.tx + x * canvas.k,
+      y: rect.top + canvas.ty + y * canvas.k,
+    });
+    if (source.side === target.side) {
+      throw Error("The layout fixture must have opposite branches");
+    }
+    return {
+      from: point(source.x + source.w / 2, source.y + source.h / 2),
+      to: point(target.x + target.w / 2, target.y - 18),
+      side: target.side,
+    };
+  });
+  await host.page.mouse.move(drop.from.x, drop.from.y);
+  await host.page.mouse.down();
+  await host.page.mouse.move(drop.to.x, drop.to.y, { steps: 16 });
+  await host.page.waitForFunction(
+    (side) => __plainLayout.canvas.drag?.target?.side === side,
+    drop.side,
+  );
+  await host.page.mouse.up();
+  await host.page.evaluate(
+    async ({ side, original }) => {
+      const view = __plainLayout;
+      const [first, second] = view.doc.root.children;
+      const disk = () => app.vault.adapter.read(view.file.path);
+      await view.save();
+      if (
+        first.text !== "First" ||
+        second.text !== "Second" ||
+        view.canvas.layout.placed.get(first.id).side !== side ||
+        (await disk()) !== original
+      ) {
+        throw Error("Changing only a branch side changed the Markdown document");
+      }
+      view.canvas.renameNode(first, "First edited");
+      await view.save();
+      if ((await disk()) !== original.replace("## First", "## First edited")) {
+        throw Error("Heading edit lost or saved a temporary side");
+      }
+      view.leaf.detach();
+    },
+    { side: drop.side, original },
+  );
+  console.log(
+    "Opposite-side drag preserves ordinary Markdown order and the next heading edit saves",
+  );
+
   for (const path of ["Plain.md", "Test.mindmap.md"]) {
     await host.page.evaluate(async (path) => {
       let leaf = __plain.leaf;

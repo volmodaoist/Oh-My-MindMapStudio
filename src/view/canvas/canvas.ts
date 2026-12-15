@@ -547,6 +547,8 @@ export interface CanvasOptions {
   canInsert?: (node: MindNode, action: NodeInsertion) => boolean;
   canDelete?: (node: MindNode) => boolean;
   canCreateTree?: () => boolean;
+  /** 同父分支换边时是否保留文档顺序。 */
+  preserveOrderOnSideChange?: () => boolean;
   /** 文件节点正文按需加载，由宿主的受控文档会话保存。 */
   prepareBody?: (node: MindNode) => Promise<void>;
   contentSourcePath?: (node: MindNode) => string | undefined;
@@ -9866,6 +9868,35 @@ export class MindMapCanvas {
     return { parent: p.node, index, kind: DropKind.Gap, side, slot: above };
   }
 
+  private rememberBranchSides(parent: MindNode): void {
+    for (const child of parent.children) {
+      const side = this.layout?.placed.get(child.id)?.side;
+      if (!child.side && (side === BranchSide.Left || side === BranchSide.Right)) {
+        child.side = side;
+      }
+    }
+  }
+
+  /** 同父节点的跨边拖动只改变方向，保留原 Markdown 顺序。 */
+  private changeBranchSides(movers: MindNode[], target: DropTarget): boolean {
+    const { parent, side } = target;
+    if (
+      !side ||
+      !this.opts.preserveOrderOnSideChange?.() ||
+      !movers.every((node) => node.parent === parent && !this.isFloating(node)) ||
+      !movers.some((node) => this.layout?.placed.get(node.id)?.side !== side)
+    ) {
+      return false;
+    }
+    this.rememberBranchSides(parent);
+    for (const node of movers) {
+      node.side = side;
+    }
+    this.render();
+    this.notify();
+    return true;
+  }
+
   private endDrag(commit: boolean): void {
     this.stopAutoScroll();
     if (!this.drag) {
@@ -9891,6 +9922,9 @@ export class MindMapCanvas {
     }
     this.el.classList.remove("is-dragging-node");
     this.drag = null;
+    if (commit && target && this.changeBranchSides(movers, target)) {
+      return;
+    }
     // 放到空白处的落点（按住的节点中心）
     const dropCenter = last && { x: last.x - grab.x, y: last.y - grab.y };
     if (movers.length > 1) {
@@ -9959,12 +9993,7 @@ export class MindMapCanvas {
       if (!sameSpot) {
         if (target.side) {
           // 第一次在左右分布里拖主主题时，把所有主主题当前在哪边都记下来，免得别的分支被自动挤到另一边
-          for (const c of parent.children) {
-            const s = this.layout?.placed.get(c.id)?.side;
-            if (!c.side && (s === BranchSide.Left || s === BranchSide.Right)) {
-              c.side = s;
-            }
-          }
+          this.rememberBranchSides(parent);
           node.side = target.side;
         } else if (parent !== (this.focusRoot ?? this.doc.root)) {
           node.side = undefined;
@@ -10005,12 +10034,7 @@ export class MindMapCanvas {
     // 记下落点后面第一个不被拖走的兄弟，挨个插到它前面；没有就追加到末尾
     const anchor = parent.children.slice(target.index).find((c) => !movers.includes(c)) ?? null;
     if (target.side) {
-      for (const c of parent.children) {
-        const s = this.layout?.placed.get(c.id)?.side;
-        if (!c.side && (s === BranchSide.Left || s === BranchSide.Right)) {
-          c.side = s;
-        }
-      }
+      this.rememberBranchSides(parent);
     }
     if (parent.folded) {
       parent.folded = false;
