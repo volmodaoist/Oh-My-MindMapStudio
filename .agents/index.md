@@ -1,7 +1,7 @@
 # 开发索引
 
 - [编写导图技能](../.skills/volmotaoist-mindmap/SKILL.md)：现行 Markdown 写法与可执行示例。
-- [OpenAPI 接入](../src/openapi/api-doc.md)：发现、文档更新和渲染扩展契约。
+- [OpenAPI 接入](../src/infrastructure/openapi/api-doc.md)：发现、文档更新和渲染扩展契约。
 - [模块职责与扩展](../docs/plans/module-architecture.md)：目录、依赖边界与 OpenAPI。
 - [改造路线](../docs/plans/gogoga-foundation.md)：数据、场景、性能和已有能力的接入顺序。
 - [性能说明](../docs/plans/performance.md)：5000 节点实测、复杂度估算和适用边界。
@@ -10,29 +10,13 @@
   - [编辑器设计](../docs/plans/mindmap-editor-redesign.md)
   - [H1 多树方案](../docs/plans/h1-forest.md)
 - `@/` 表示项目根；跨目录模块使用别名，同目录保留 `./`。
-- 运行时节点与布局归 engine；持久文档归 domain/document；Markdown 与画布转换归 markdown/projection。
+- 运行时树与布局归 domain/mindmap；持久文档归 domain/document；Markdown 与画布转换归 domain/markdown/projection。
 - `index.ts` 暴露稳定能力；依赖宿主的视图、弹窗和注册函数使用明确入口，避免纯逻辑导入宿主组件。
 - 同步的第三方表格内部保留原始相对路径；同步脚本为共享文件转换项目入口。
 
 ## 代码结构索引
 
 - `src/`
-  - `core/`
-    - `concurrency/`
-      - [index.ts](../src/core/concurrency/index.ts)
-      - [serial.ts](../src/core/concurrency/serial.ts)
-    - `content/`
-      - [index.ts](../src/core/content/index.ts)
-      - [text-change.ts](../src/core/content/text-change.ts)
-    - `history/`
-      - [history.ts](../src/core/history/history.ts)
-      - [index.ts](../src/core/history/index.ts)
-    - `i18n/`
-      - [i18n.ts](../src/core/i18n/i18n.ts)
-      - [index.ts](../src/core/i18n/index.ts)
-    - `input/`
-      - [direction.ts](../src/core/input/direction.ts)
-      - [index.ts](../src/core/input/index.ts)
   - `domain/`
     - `content/`
       - [format-apply.ts](../src/domain/content/format-apply.ts)
@@ -49,282 +33,341 @@
       - [plain-text.ts](../src/domain/content/plain-text.ts)
       - [split.ts](../src/domain/content/split.ts)
       - [tokens.ts](../src/domain/content/tokens.ts)
+    - `creation/`
+      - [document.ts](../src/domain/creation/document.ts)
+      - [index.ts](../src/domain/creation/index.ts)
     - `document/`
+      - [edit-mode.ts](../src/domain/document/edit-mode.ts)
       - [identity.ts](../src/domain/document/identity.ts)
       - [index.ts](../src/domain/document/index.ts)
       - [model.ts](../src/domain/document/model.ts)
       - [source.ts](../src/domain/document/source.ts)
+    - `folders/`
+      - [document.ts](../src/domain/folders/document.ts)
+      - [index.ts](../src/domain/folders/index.ts)
+      - [model.ts](../src/domain/folders/model.ts)
+      - [operations.ts](../src/domain/folders/operations.ts)
+      - [policy.ts](../src/domain/folders/policy.ts)
+    - `markdown/`
+      - `blocks/`
+        - [codeblock.ts](../src/domain/markdown/blocks/codeblock.ts)
+        - [content-source.ts](../src/domain/markdown/blocks/content-source.ts)
+        - [fenced-blocks.ts](../src/domain/markdown/blocks/fenced-blocks.ts)
+        - [index.ts](../src/domain/markdown/blocks/index.ts)
+      - `clipboard/`
+        - [clipboard.ts](../src/domain/markdown/clipboard/clipboard.ts)
+      - [index.ts](../src/domain/markdown/index.ts)
+      - `mapping/`
+        - [footnotes.ts](../src/domain/markdown/mapping/footnotes.ts)
+        - [index.ts](../src/domain/markdown/mapping/index.ts)
+        - [lines.ts](../src/domain/markdown/mapping/lines.ts)
+      - `merge/`
+        - [index.ts](../src/domain/markdown/merge/index.ts)
+        - [merge.ts](../src/domain/markdown/merge/merge.ts)
+      - `parse/`
+        - [document-parse.ts](../src/domain/markdown/parse/document-parse.ts)
+        - [md-parse.ts](../src/domain/markdown/parse/md-parse.ts)
+        - [options.ts](../src/domain/markdown/parse/options.ts)
+        - [source-record.ts](../src/domain/markdown/parse/source-record.ts)
+      - `projection/`
+        - [content-only.ts](../src/domain/markdown/projection/content-only.ts)
+        - [document-projection.ts](../src/domain/markdown/projection/document-projection.ts)
+        - [index.ts](../src/domain/markdown/projection/index.ts)
+      - `serialize/`
+        - [document-serialize.ts](../src/domain/markdown/serialize/document-serialize.ts)
+        - [md-serialize.ts](../src/domain/markdown/serialize/md-serialize.ts)
+      - `structure/`
+        - [structure.ts](../src/domain/markdown/structure/structure.ts)
+      - `syntax/`
+        - [attributes-write.ts](../src/domain/markdown/syntax/attributes-write.ts)
+        - [fence.ts](../src/domain/markdown/syntax/fence.ts)
+        - [footnotes.ts](../src/domain/markdown/syntax/footnotes.ts)
+        - [frontmatter.ts](../src/domain/markdown/syntax/frontmatter.ts)
+        - [index.ts](../src/domain/markdown/syntax/index.ts)
+        - [markers.ts](../src/domain/markdown/syntax/markers.ts)
+        - [node-attributes.ts](../src/domain/markdown/syntax/node-attributes.ts)
+        - [node-source.ts](../src/domain/markdown/syntax/node-source.ts)
+        - [notes.ts](../src/domain/markdown/syntax/notes.ts)
+        - [scalars.ts](../src/domain/markdown/syntax/scalars.ts)
+        - [tokens.ts](../src/domain/markdown/syntax/tokens.ts)
+        - [whitespace.ts](../src/domain/markdown/syntax/whitespace.ts)
+    - `mindmap/`
+      - `content/`
+        - [index.ts](../src/domain/mindmap/content/index.ts)
+        - [task-progress.ts](../src/domain/mindmap/content/task-progress.ts)
+      - `geometry/`
+        - [index.ts](../src/domain/mindmap/geometry/index.ts)
+        - [segment-hits.ts](../src/domain/mindmap/geometry/segment-hits.ts)
+      - `layout/`
+        - [forest-layout.ts](../src/domain/mindmap/layout/forest-layout.ts)
+        - [index.ts](../src/domain/mindmap/layout/index.ts)
+        - [layout.ts](../src/domain/mindmap/layout/layout.ts)
+        - [view-center.ts](../src/domain/mindmap/layout/view-center.ts)
+      - `nodes/`
+        - [canvas-model.ts](../src/domain/mindmap/nodes/canvas-model.ts)
+        - [folding.ts](../src/domain/mindmap/nodes/folding.ts)
+        - [forest.ts](../src/domain/mindmap/nodes/forest.ts)
+        - [index.ts](../src/domain/mindmap/nodes/index.ts)
+        - [insertion.ts](../src/domain/mindmap/nodes/insertion.ts)
+        - [layout-kind.ts](../src/domain/mindmap/nodes/layout-kind.ts)
+        - [selection.ts](../src/domain/mindmap/nodes/selection.ts)
+        - [split-links.ts](../src/domain/mindmap/nodes/split-links.ts)
     - `review/`
+      - [cards.ts](../src/domain/review/cards.ts)
       - [deck.ts](../src/domain/review/deck.ts)
       - [index.ts](../src/domain/review/index.ts)
       - [kinds.ts](../src/domain/review/kinds.ts)
+      - [mindmap-cards.ts](../src/domain/review/mindmap-cards.ts)
       - [schedule.ts](../src/domain/review/schedule.ts)
       - [session.ts](../src/domain/review/session.ts)
-  - `engine/`
-    - `content/`
-      - [index.ts](../src/engine/content/index.ts)
-      - [task-progress.ts](../src/engine/content/task-progress.ts)
-    - `geometry/`
-      - [index.ts](../src/engine/geometry/index.ts)
-      - [segment-hits.ts](../src/engine/geometry/segment-hits.ts)
-    - `layout/`
-      - [forest-layout.ts](../src/engine/layout/forest-layout.ts)
-      - [index.ts](../src/engine/layout/index.ts)
-      - [layout.ts](../src/engine/layout/layout.ts)
-      - [view-center.ts](../src/engine/layout/view-center.ts)
-    - `nodes/`
-      - [canvas-model.ts](../src/engine/nodes/canvas-model.ts)
-      - [folding.ts](../src/engine/nodes/folding.ts)
-      - [forest.ts](../src/engine/nodes/forest.ts)
-      - [index.ts](../src/engine/nodes/index.ts)
-      - [layout-kind.ts](../src/engine/nodes/layout-kind.ts)
-      - [selection.ts](../src/engine/nodes/selection.ts)
-      - [split-links.ts](../src/engine/nodes/split-links.ts)
-  - `features/`
-    - `canvas/`
-      - [canvas.ts](../src/features/canvas/canvas.ts)
-      - [index.ts](../src/features/canvas/index.ts)
-      - `input/`
-        - [drag-mode.ts](../src/features/canvas/input/drag-mode.ts)
-        - [index.ts](../src/features/canvas/input/index.ts)
-        - [stroke-gesture.ts](../src/features/canvas/input/stroke-gesture.ts)
-        - [stroke.ts](../src/features/canvas/input/stroke.ts)
-    - `commands/`
-      - [commands.ts](../src/features/commands/commands.ts)
-      - [ids.ts](../src/features/commands/ids.ts)
-      - [index.ts](../src/features/commands/index.ts)
-    - `creation/`
-      - [document.ts](../src/features/creation/document.ts)
-      - [index.ts](../src/features/creation/index.ts)
-    - `embed/`
-      - [embed.ts](../src/features/embed/embed.ts)
-      - [host.ts](../src/features/embed/host.ts)
-      - [index.ts](../src/features/embed/index.ts)
-    - `export/`
-      - [export.ts](../src/features/export/export.ts)
-      - [index.ts](../src/features/export/index.ts)
-    - `guide/`
-      - [guide.ts](../src/features/guide/guide.ts)
-      - [index.ts](../src/features/guide/index.ts)
-    - `outline/`
-      - [index.ts](../src/features/outline/index.ts)
-      - [outline.ts](../src/features/outline/outline.ts)
-    - `pdf-excerpt/`
-      - [index.ts](../src/features/pdf-excerpt/index.ts)
-      - [pdf-excerpt.ts](../src/features/pdf-excerpt/pdf-excerpt.ts)
-    - `review/`
-      - [index.ts](../src/features/review/index.ts)
-      - [mindmap-cards.ts](../src/features/review/mindmap-cards.ts)
-      - [service.ts](../src/features/review/service.ts)
-      - [view.ts](../src/features/review/view.ts)
-    - `settings/`
-      - [host.ts](../src/features/settings/host.ts)
-      - [index.ts](../src/features/settings/index.ts)
-      - [settings.ts](../src/features/settings/settings.ts)
-      - `themes/`
-        - [host.ts](../src/features/settings/themes/host.ts)
-        - [index.ts](../src/features/settings/themes/index.ts)
-        - [theme-editor.ts](../src/features/settings/themes/theme-editor.ts)
     - `table/`
-      - [index.ts](../src/features/table/index.ts)
-      - [node-table.ts](../src/features/table/node-table.ts)
-    - `view/`
-      - [host.ts](../src/features/view/host.ts)
-      - [index.ts](../src/features/view/index.ts)
-      - [view.ts](../src/features/view/view.ts)
+      - `core/`
+        - [clipboard.ts](../src/domain/table/core/clipboard.ts)
+        - [coltype.ts](../src/domain/table/core/coltype.ts)
+        - [diff.ts](../src/domain/table/core/diff.ts)
+        - [fill.ts](../src/domain/table/core/fill.ts)
+        - [find.ts](../src/domain/table/core/find.ts)
+        - [format-apply.ts](../src/domain/table/core/format-apply.ts)
+        - [format.ts](../src/domain/table/core/format.ts)
+        - [formula.ts](../src/domain/table/core/formula.ts)
+        - [indent.ts](../src/domain/table/core/indent.ts)
+        - [live-preview.ts](../src/domain/table/core/live-preview.ts)
+        - [ops.ts](../src/domain/table/core/ops.ts)
+        - [secret-box.ts](../src/domain/table/core/secret-box.ts)
+        - [secret.ts](../src/domain/table/core/secret.ts)
+        - [table.ts](../src/domain/table/core/table.ts)
+        - [text-table.ts](../src/domain/table/core/text-table.ts)
+        - [tokens.ts](../src/domain/table/core/tokens.ts)
+      - [index.ts](../src/domain/table/index.ts)
+      - [node-table.ts](../src/domain/table/node-table.ts)
     - `xmind/`
-      - [host.ts](../src/features/xmind/host.ts)
-      - [index.ts](../src/features/xmind/index.ts)
-      - [xmind-view.ts](../src/features/xmind/xmind-view.ts)
-      - [xmind.ts](../src/features/xmind/xmind.ts)
-  - `integrations/`
-    - `code-tab/`
-      - [code-tab-api.d.ts](../src/integrations/code-tab/code-tab-api.d.ts)
-      - [code-tab.ts](../src/integrations/code-tab/code-tab.ts)
-      - [index.ts](../src/integrations/code-tab/index.ts)
-    - `notebook-navigator/`
-      - [index.ts](../src/integrations/notebook-navigator/index.ts)
-      - [menus.ts](../src/integrations/notebook-navigator/menus.ts)
-  - [main.ts](../src/main.ts)
-  - `markdown/`
-    - `blocks/`
-      - [codeblock.ts](../src/markdown/blocks/codeblock.ts)
-      - [content-source.ts](../src/markdown/blocks/content-source.ts)
-      - [fenced-blocks.ts](../src/markdown/blocks/fenced-blocks.ts)
-      - [index.ts](../src/markdown/blocks/index.ts)
-    - `clipboard/`
-      - [clipboard.ts](../src/markdown/clipboard/clipboard.ts)
-    - [index.ts](../src/markdown/index.ts)
-    - `mapping/`
-      - [footnotes.ts](../src/markdown/mapping/footnotes.ts)
-      - [index.ts](../src/markdown/mapping/index.ts)
-      - [lines.ts](../src/markdown/mapping/lines.ts)
-    - `merge/`
-      - [index.ts](../src/markdown/merge/index.ts)
-      - [merge.ts](../src/markdown/merge/merge.ts)
-    - `parse/`
-      - [document-parse.ts](../src/markdown/parse/document-parse.ts)
-      - [md-parse.ts](../src/markdown/parse/md-parse.ts)
-      - [options.ts](../src/markdown/parse/options.ts)
-      - [source-record.ts](../src/markdown/parse/source-record.ts)
-    - `projection/`
-      - [document-projection.ts](../src/markdown/projection/document-projection.ts)
-      - [index.ts](../src/markdown/projection/index.ts)
-    - `serialize/`
-      - [document-serialize.ts](../src/markdown/serialize/document-serialize.ts)
-      - [md-serialize.ts](../src/markdown/serialize/md-serialize.ts)
-    - `structure/`
-      - [structure.ts](../src/markdown/structure/structure.ts)
-    - `syntax/`
-      - [attributes-write.ts](../src/markdown/syntax/attributes-write.ts)
-      - [fence.ts](../src/markdown/syntax/fence.ts)
-      - [footnotes.ts](../src/markdown/syntax/footnotes.ts)
-      - [frontmatter.ts](../src/markdown/syntax/frontmatter.ts)
-      - [index.ts](../src/markdown/syntax/index.ts)
-      - [markers.ts](../src/markdown/syntax/markers.ts)
-      - [node-attributes.ts](../src/markdown/syntax/node-attributes.ts)
-      - [node-source.ts](../src/markdown/syntax/node-source.ts)
-      - [notes.ts](../src/markdown/syntax/notes.ts)
-      - [scalars.ts](../src/markdown/syntax/scalars.ts)
-      - [tokens.ts](../src/markdown/syntax/tokens.ts)
-      - [whitespace.ts](../src/markdown/syntax/whitespace.ts)
-  - [markdown-text.d.ts](../src/markdown-text.d.ts)
-  - `openapi/`
-    - [api.ts](../src/openapi/api.ts)
-    - `documents/`
-      - [index.ts](../src/openapi/documents/index.ts)
-      - [model.ts](../src/openapi/documents/model.ts)
-    - [errors.ts](../src/openapi/errors.ts)
-    - [index.ts](../src/openapi/index.ts)
-    - `renderers/`
-      - [index.ts](../src/openapi/renderers/index.ts)
-      - [model.ts](../src/openapi/renderers/model.ts)
-      - [registry.ts](../src/openapi/renderers/registry.ts)
-  - `platform/`
-    - `files/`
-      - [attachment-cleanup.ts](../src/platform/files/attachment-cleanup.ts)
-      - [daily-note.ts](../src/platform/files/daily-note.ts)
-      - [index.ts](../src/platform/files/index.ts)
+      - [index.ts](../src/domain/xmind/index.ts)
+      - [xmind.ts](../src/domain/xmind/xmind.ts)
+  - `infrastructure/`
+    - `integrations/`
+      - `code-tab/`
+        - [code-tab-api.d.ts](../src/infrastructure/integrations/code-tab/code-tab-api.d.ts)
+        - [code-tab.ts](../src/infrastructure/integrations/code-tab/code-tab.ts)
+        - [index.ts](../src/infrastructure/integrations/code-tab/index.ts)
+      - `notebook-navigator/`
+        - [index.ts](../src/infrastructure/integrations/notebook-navigator/index.ts)
+        - [menus.ts](../src/infrastructure/integrations/notebook-navigator/menus.ts)
+    - `obsidian/`
+      - [editor-document-sync.ts](../src/infrastructure/obsidian/editor-document-sync.ts)
+      - [index.ts](../src/infrastructure/obsidian/index.ts)
+      - [input-notice.ts](../src/infrastructure/obsidian/input-notice.ts)
+      - [markdown-mode.ts](../src/infrastructure/obsidian/markdown-mode.ts)
+      - [outline-sidebar.ts](../src/infrastructure/obsidian/outline-sidebar.ts)
     - `openapi/`
-      - [discovery.ts](../src/platform/openapi/discovery.ts)
-      - [documents.ts](../src/platform/openapi/documents.ts)
-      - [index.ts](../src/platform/openapi/index.ts)
+      - [api.ts](../src/infrastructure/openapi/api.ts)
+      - `documents/`
+        - [index.ts](../src/infrastructure/openapi/documents/index.ts)
+        - [model.ts](../src/infrastructure/openapi/documents/model.ts)
+      - [errors.ts](../src/infrastructure/openapi/errors.ts)
+      - [index.ts](../src/infrastructure/openapi/index.ts)
+      - `obsidian/`
+        - [discovery.ts](../src/infrastructure/openapi/obsidian/discovery.ts)
+        - [documents.ts](../src/infrastructure/openapi/obsidian/documents.ts)
+        - [index.ts](../src/infrastructure/openapi/obsidian/index.ts)
+      - `renderers/`
+        - [index.ts](../src/infrastructure/openapi/renderers/index.ts)
+        - [model.ts](../src/infrastructure/openapi/renderers/model.ts)
+        - [registry.ts](../src/infrastructure/openapi/renderers/registry.ts)
     - `rendering/`
-      - [code-tab.ts](../src/platform/rendering/code-tab.ts)
-      - [content-renderer.ts](../src/platform/rendering/content-renderer.ts)
-      - [controls.ts](../src/platform/rendering/controls.ts)
-      - [edits.ts](../src/platform/rendering/edits.ts)
-      - [extension.ts](../src/platform/rendering/extension.ts)
-      - [index.ts](../src/platform/rendering/index.ts)
-      - [model.ts](../src/platform/rendering/model.ts)
-      - [parts.ts](../src/platform/rendering/parts.ts)
-      - [tikz.ts](../src/platform/rendering/tikz.ts)
-    - `state/`
-      - [index.ts](../src/platform/state/index.ts)
-      - [model.ts](../src/platform/state/model.ts)
-      - [state.ts](../src/platform/state/state.ts)
-    - `workspace/`
-      - [editor-document-sync.ts](../src/platform/workspace/editor-document-sync.ts)
-      - [index.ts](../src/platform/workspace/index.ts)
-      - [markdown-mode.ts](../src/platform/workspace/markdown-mode.ts)
-      - [outline-sidebar.ts](../src/platform/workspace/outline-sidebar.ts)
+      - [code-tab.ts](../src/infrastructure/rendering/code-tab.ts)
+      - [content-renderer.ts](../src/infrastructure/rendering/content-renderer.ts)
+      - [controls.ts](../src/infrastructure/rendering/controls.ts)
+      - [edits.ts](../src/infrastructure/rendering/edits.ts)
+      - [extension.ts](../src/infrastructure/rendering/extension.ts)
+      - [index.ts](../src/infrastructure/rendering/index.ts)
+      - [model.ts](../src/infrastructure/rendering/model.ts)
+      - [parts.ts](../src/infrastructure/rendering/parts.ts)
+      - [tikz.ts](../src/infrastructure/rendering/tikz.ts)
+    - `repositories/`
+      - `files/`
+        - [attachment-cleanup.ts](../src/infrastructure/repositories/files/attachment-cleanup.ts)
+        - [daily-note.ts](../src/infrastructure/repositories/files/daily-note.ts)
+        - [folder-map.ts](../src/infrastructure/repositories/files/folder-map.ts)
+        - [index.ts](../src/infrastructure/repositories/files/index.ts)
+        - [repository.ts](../src/infrastructure/repositories/files/repository.ts)
+      - `folders/`
+        - [index.ts](../src/infrastructure/repositories/folders/index.ts)
+        - [repository.ts](../src/infrastructure/repositories/folders/repository.ts)
+      - `state/`
+        - [index.ts](../src/infrastructure/repositories/state/index.ts)
+        - [model.ts](../src/infrastructure/repositories/state/model.ts)
+        - [state.ts](../src/infrastructure/repositories/state/state.ts)
+    - `review/`
+      - [service.ts](../src/infrastructure/review/service.ts)
+  - [main.ts](../src/main.ts)
+  - [markdown-text.d.ts](../src/markdown-text.d.ts)
   - `services/`
     - `document/`
       - [index.ts](../src/services/document/index.ts)
       - [registry.ts](../src/services/document/registry.ts)
       - [session.ts](../src/services/document/session.ts)
+    - `files/`
+      - [index.ts](../src/services/files/index.ts)
+    - `folders/`
+      - [editor.ts](../src/services/folders/editor.ts)
+      - [index.ts](../src/services/folders/index.ts)
+      - [repository.ts](../src/services/folders/repository.ts)
+      - [workspace.ts](../src/services/folders/workspace.ts)
     - `review/`
       - [index.ts](../src/services/review/index.ts)
       - [store.ts](../src/services/review/store.ts)
-  - `table/`
-    - `core/`
-      - [clipboard.ts](../src/table/core/clipboard.ts)
-      - [cm-format.ts](../src/table/core/cm-format.ts)
-      - [color-palette.ts](../src/table/core/color-palette.ts)
-      - [coltype.ts](../src/table/core/coltype.ts)
-      - [diff.ts](../src/table/core/diff.ts)
-      - [fill.ts](../src/table/core/fill.ts)
-      - [find.ts](../src/table/core/find.ts)
-      - [format-apply.ts](../src/table/core/format-apply.ts)
-      - [format.ts](../src/table/core/format.ts)
-      - [formula.ts](../src/table/core/formula.ts)
-      - [indent.ts](../src/table/core/indent.ts)
-      - [live-preview.ts](../src/table/core/live-preview.ts)
-      - [ops.ts](../src/table/core/ops.ts)
-      - [secret-box.ts](../src/table/core/secret-box.ts)
-      - [secret.ts](../src/table/core/secret.ts)
-      - [table.ts](../src/table/core/table.ts)
-      - [text-table.ts](../src/table/core/text-table.ts)
-      - [tokens.ts](../src/table/core/tokens.ts)
-    - `editor/`
-      - [cell-input.ts](../src/table/editor/cell-input.ts)
-      - [editor.ts](../src/table/editor/editor.ts)
-      - [i18n.ts](../src/table/editor/i18n.ts)
-  - `ui/`
-    - `feedback/`
-      - [confirm.ts](../src/ui/feedback/confirm.ts)
-      - [hover-preview.ts](../src/ui/feedback/hover-preview.ts)
-      - [index.ts](../src/ui/feedback/index.ts)
-      - [selection.ts](../src/ui/feedback/selection.ts)
-    - `formatting/`
-      - [color-label.ts](../src/ui/formatting/color-label.ts)
-      - [color-palette.ts](../src/ui/formatting/color-palette.ts)
-      - [format-bar.ts](../src/ui/formatting/format-bar.ts)
-      - [index.ts](../src/ui/formatting/index.ts)
-      - [marker-groups.ts](../src/ui/formatting/marker-groups.ts)
-      - [text-style.css](../src/ui/formatting/text-style.css)
-      - [text-style.ts](../src/ui/formatting/text-style.ts)
-    - `icons/`
-      - [icon-picker.ts](../src/ui/icons/icon-picker.ts)
-      - [icon.ts](../src/ui/icons/icon.ts)
-      - [index.ts](../src/ui/icons/index.ts)
-      - [register-icons.ts](../src/ui/icons/register-icons.ts)
-      - [tool-icons.ts](../src/ui/icons/tool-icons.ts)
-    - `markdown-editor/`
-      - [block-editor.ts](../src/ui/markdown-editor/block-editor.ts)
-      - [index.ts](../src/ui/markdown-editor/index.ts)
-      - [note-colors-core.ts](../src/ui/markdown-editor/note-colors-core.ts)
-      - [note-colors.ts](../src/ui/markdown-editor/note-colors.ts)
-      - [note-format-bar.ts](../src/ui/markdown-editor/note-format-bar.ts)
-      - [note-format-core.ts](../src/ui/markdown-editor/note-format-core.ts)
-      - [note-markers-core.ts](../src/ui/markdown-editor/note-markers-core.ts)
-      - [note-markers.ts](../src/ui/markdown-editor/note-markers.ts)
-      - [note-tags.ts](../src/ui/markdown-editor/note-tags.ts)
-      - [property-icon.ts](../src/ui/markdown-editor/property-icon.ts)
-      - [scroll-inside.ts](../src/ui/markdown-editor/scroll-inside.ts)
-    - `minimap/`
-      - [geometry.ts](../src/ui/minimap/geometry.ts)
-      - [index.ts](../src/ui/minimap/index.ts)
-      - [minimap.ts](../src/ui/minimap/minimap.ts)
-    - `node-editor/`
-      - [annotation.css](../src/ui/node-editor/annotation.css)
-      - [cm-format.ts](../src/ui/node-editor/cm-format.ts)
-      - [index.ts](../src/ui/node-editor/index.ts)
-      - [inline-editor.ts](../src/ui/node-editor/inline-editor.ts)
-      - [node-editor.ts](../src/ui/node-editor/node-editor.ts)
-    - `note-editor/`
-      - [index.ts](../src/ui/note-editor/index.ts)
-      - [live-note-editor.ts](../src/ui/note-editor/live-note-editor.ts)
-      - [note-picker.ts](../src/ui/note-editor/note-picker.ts)
-      - [note-spot.ts](../src/ui/note-editor/note-spot.ts)
-    - `rendering/`
-      - [index.ts](../src/ui/rendering/index.ts)
-      - [inline.ts](../src/ui/rendering/inline.ts)
-    - `stroke/`
-      - [index.ts](../src/ui/stroke/index.ts)
-      - [node-effects.css](../src/ui/stroke/node-effects.css)
-      - [node-effects.ts](../src/ui/stroke/node-effects.ts)
-      - [path.ts](../src/ui/stroke/path.ts)
-      - [slices.ts](../src/ui/stroke/slices.ts)
-      - [trail.ts](../src/ui/stroke/trail.ts)
-    - `themes/`
-      - [custom-theme.ts](../src/ui/themes/custom-theme.ts)
-      - [index.ts](../src/ui/themes/index.ts)
-      - [theme.ts](../src/ui/themes/theme.ts)
-    - `toolbar/`
-      - [bar-layout.ts](../src/ui/toolbar/bar-layout.ts)
-      - [index.ts](../src/ui/toolbar/index.ts)
-      - [position.ts](../src/ui/toolbar/position.ts)
+  - `shared/`
+    - `concurrency/`
+      - [index.ts](../src/shared/concurrency/index.ts)
+      - [serial.ts](../src/shared/concurrency/serial.ts)
+    - `content/`
+      - [index.ts](../src/shared/content/index.ts)
+      - [text-change.ts](../src/shared/content/text-change.ts)
+    - `history/`
+      - [history.ts](../src/shared/history/history.ts)
+      - [index.ts](../src/shared/history/index.ts)
+    - `i18n/`
+      - [i18n.ts](../src/shared/i18n/i18n.ts)
+      - [index.ts](../src/shared/i18n/index.ts)
+    - `input/`
+      - [direction.ts](../src/shared/input/direction.ts)
+      - [hold-creation.ts](../src/shared/input/hold-creation.ts)
+      - [index.ts](../src/shared/input/index.ts)
+      - [key-chord.ts](../src/shared/input/key-chord.ts)
+  - `view/`
+    - `canvas/`
+      - [canvas.ts](../src/view/canvas/canvas.ts)
+      - [index.ts](../src/view/canvas/index.ts)
+      - `input/`
+        - [drag-mode.ts](../src/view/canvas/input/drag-mode.ts)
+        - [hold-creation.css](../src/view/canvas/input/hold-creation.css)
+        - [index.ts](../src/view/canvas/input/index.ts)
+        - [stroke-gesture.ts](../src/view/canvas/input/stroke-gesture.ts)
+        - [stroke.ts](../src/view/canvas/input/stroke.ts)
+    - `commands/`
+      - [commands.ts](../src/view/commands/commands.ts)
+      - [ids.ts](../src/view/commands/ids.ts)
+      - [index.ts](../src/view/commands/index.ts)
+    - `components/`
+      - `feedback/`
+        - [confirm.ts](../src/view/components/feedback/confirm.ts)
+        - [hover-preview.ts](../src/view/components/feedback/hover-preview.ts)
+        - [index.ts](../src/view/components/feedback/index.ts)
+        - [selection.ts](../src/view/components/feedback/selection.ts)
+      - `formatting/`
+        - [color-label.ts](../src/view/components/formatting/color-label.ts)
+        - [color-palette.ts](../src/view/components/formatting/color-palette.ts)
+        - [format-bar.ts](../src/view/components/formatting/format-bar.ts)
+        - [index.ts](../src/view/components/formatting/index.ts)
+        - [marker-groups.ts](../src/view/components/formatting/marker-groups.ts)
+        - [text-style.css](../src/view/components/formatting/text-style.css)
+        - [text-style.ts](../src/view/components/formatting/text-style.ts)
+      - `icons/`
+        - [file-icons.css](../src/view/components/icons/file-icons.css)
+        - [file-icons.ts](../src/view/components/icons/file-icons.ts)
+        - [icon-picker.ts](../src/view/components/icons/icon-picker.ts)
+        - [icon.ts](../src/view/components/icons/icon.ts)
+        - [index.ts](../src/view/components/icons/index.ts)
+        - [register-icons.ts](../src/view/components/icons/register-icons.ts)
+        - [tool-icons.ts](../src/view/components/icons/tool-icons.ts)
+      - `input-feedback/`
+        - [feedback.ts](../src/view/components/input-feedback/feedback.ts)
+        - [index.ts](../src/view/components/input-feedback/index.ts)
+      - `markdown-editor/`
+        - [block-editor.ts](../src/view/components/markdown-editor/block-editor.ts)
+        - [index.ts](../src/view/components/markdown-editor/index.ts)
+        - [note-colors-core.ts](../src/view/components/markdown-editor/note-colors-core.ts)
+        - [note-colors.ts](../src/view/components/markdown-editor/note-colors.ts)
+        - [note-format-bar.ts](../src/view/components/markdown-editor/note-format-bar.ts)
+        - [note-format-core.ts](../src/view/components/markdown-editor/note-format-core.ts)
+        - [note-markers-core.ts](../src/view/components/markdown-editor/note-markers-core.ts)
+        - [note-markers.ts](../src/view/components/markdown-editor/note-markers.ts)
+        - [note-tags.ts](../src/view/components/markdown-editor/note-tags.ts)
+        - [property-icon.ts](../src/view/components/markdown-editor/property-icon.ts)
+        - [scroll-inside.ts](../src/view/components/markdown-editor/scroll-inside.ts)
+      - `minimap/`
+        - [geometry.ts](../src/view/components/minimap/geometry.ts)
+        - [index.ts](../src/view/components/minimap/index.ts)
+        - [minimap.ts](../src/view/components/minimap/minimap.ts)
+      - `node-editor/`
+        - [annotation.css](../src/view/components/node-editor/annotation.css)
+        - [cm-format.ts](../src/view/components/node-editor/cm-format.ts)
+        - [index.ts](../src/view/components/node-editor/index.ts)
+        - [inline-editor.ts](../src/view/components/node-editor/inline-editor.ts)
+        - [node-editor.ts](../src/view/components/node-editor/node-editor.ts)
+      - `note-editor/`
+        - [index.ts](../src/view/components/note-editor/index.ts)
+        - [live-note-editor.ts](../src/view/components/note-editor/live-note-editor.ts)
+        - [note-picker.ts](../src/view/components/note-editor/note-picker.ts)
+        - [note-spot.ts](../src/view/components/note-editor/note-spot.ts)
+      - `rendering/`
+        - [index.ts](../src/view/components/rendering/index.ts)
+        - [inline.ts](../src/view/components/rendering/inline.ts)
+      - `stroke/`
+        - [index.ts](../src/view/components/stroke/index.ts)
+        - [node-effects.css](../src/view/components/stroke/node-effects.css)
+        - [node-effects.ts](../src/view/components/stroke/node-effects.ts)
+        - [path.ts](../src/view/components/stroke/path.ts)
+        - [slices.ts](../src/view/components/stroke/slices.ts)
+        - [trail.ts](../src/view/components/stroke/trail.ts)
+      - `themes/`
+        - [custom-theme.ts](../src/view/components/themes/custom-theme.ts)
+        - [index.ts](../src/view/components/themes/index.ts)
+        - [theme.ts](../src/view/components/themes/theme.ts)
+      - `toolbar/`
+        - [bar-layout.ts](../src/view/components/toolbar/bar-layout.ts)
+        - [index.ts](../src/view/components/toolbar/index.ts)
+        - [position.ts](../src/view/components/toolbar/position.ts)
+    - `embed/`
+      - [embed.ts](../src/view/embed/embed.ts)
+      - [host.ts](../src/view/embed/host.ts)
+      - [index.ts](../src/view/embed/index.ts)
+    - `export/`
+      - [export.ts](../src/view/export/export.ts)
+      - [index.ts](../src/view/export/index.ts)
+    - `folders/`
+      - [controller.ts](../src/view/folders/controller.ts)
+      - [index.ts](../src/view/folders/index.ts)
+      - [view.ts](../src/view/folders/view.ts)
+    - `guide/`
+      - [guide.ts](../src/view/guide/guide.ts)
+      - [index.ts](../src/view/guide/index.ts)
+    - `outline/`
+      - [index.ts](../src/view/outline/index.ts)
+      - [outline.ts](../src/view/outline/outline.ts)
+    - `pdf-excerpt/`
+      - [index.ts](../src/view/pdf-excerpt/index.ts)
+      - [pdf-excerpt.ts](../src/view/pdf-excerpt/pdf-excerpt.ts)
+    - `review/`
+      - [view.ts](../src/view/review/view.ts)
+    - `settings/`
+      - [host.ts](../src/view/settings/host.ts)
+      - [index.ts](../src/view/settings/index.ts)
+      - [settings.ts](../src/view/settings/settings.ts)
+      - `themes/`
+        - [host.ts](../src/view/settings/themes/host.ts)
+        - [index.ts](../src/view/settings/themes/index.ts)
+        - [theme-editor.ts](../src/view/settings/themes/theme-editor.ts)
+    - `shortcuts/`
+      - [bindings.ts](../src/view/shortcuts/bindings.ts)
+      - [index.ts](../src/view/shortcuts/index.ts)
+      - [modal.ts](../src/view/shortcuts/modal.ts)
+    - `table/`
+      - `core/`
+        - [cm-format.ts](../src/view/table/core/cm-format.ts)
+        - [color-palette.ts](../src/view/table/core/color-palette.ts)
+      - `editor/`
+        - [cell-input.ts](../src/view/table/editor/cell-input.ts)
+        - [editor.ts](../src/view/table/editor/editor.ts)
+        - [i18n.ts](../src/view/table/editor/i18n.ts)
+    - `view/`
+      - [host.ts](../src/view/view/host.ts)
+      - [index.ts](../src/view/view/index.ts)
+      - [view.ts](../src/view/view/view.ts)
+    - `xmind/`
+      - [host.ts](../src/view/xmind/host.ts)
+      - [index.ts](../src/view/xmind/index.ts)
+      - [xmind-view.ts](../src/view/xmind/xmind-view.ts)
 
 - `tests/`
   - `contracts/`
@@ -334,9 +377,6 @@
     - [format-code.test.ts](../tests/contracts/format-code.test.ts)
     - [module-boundaries.test.ts](../tests/contracts/module-boundaries.test.ts)
     - [module-layout.test.ts](../tests/contracts/module-layout.test.ts)
-  - `core/`
-    - `content/`
-      - [text-change.test.ts](../tests/core/content/text-change.test.ts)
   - `domain/`
     - `content/`
       - [clear-format.test.ts](../tests/domain/content/clear-format.test.ts)
@@ -348,133 +388,157 @@
       - [paste-link.test.ts](../tests/domain/content/paste-link.test.ts)
       - [split-wiki.test.ts](../tests/domain/content/split-wiki.test.ts)
       - [split.test.ts](../tests/domain/content/split.test.ts)
+    - `creation/`
+      - [document.test.ts](../tests/domain/creation/document.test.ts)
     - `document/`
       - [source.test.ts](../tests/domain/document/source.test.ts)
+    - `folders/`
+      - [document.test.ts](../tests/domain/folders/document.test.ts)
+      - [model.test.ts](../tests/domain/folders/model.test.ts)
+      - [operations.test.ts](../tests/domain/folders/operations.test.ts)
+    - `markdown/`
+      - `blocks/`
+        - [codeblock.test.ts](../tests/domain/markdown/blocks/codeblock.test.ts)
+        - [content-source.test.ts](../tests/domain/markdown/blocks/content-source.test.ts)
+        - [fenced-blocks.test.ts](../tests/domain/markdown/blocks/fenced-blocks.test.ts)
+      - `mapping/`
+        - [foldplan.test.ts](../tests/domain/markdown/mapping/foldplan.test.ts)
+        - [footnotes.test.ts](../tests/domain/markdown/mapping/footnotes.test.ts)
+      - `merge/`
+        - [merge.test.ts](../tests/domain/markdown/merge/merge.test.ts)
+      - `parse/`
+        - [body-annotation.test.ts](../tests/domain/markdown/parse/body-annotation.test.ts)
+        - [edge-spaces.test.ts](../tests/domain/markdown/parse/edge-spaces.test.ts)
+        - [h1-forest.test.ts](../tests/domain/markdown/parse/h1-forest.test.ts)
+        - [inline-directives.test.ts](../tests/domain/markdown/parse/inline-directives.test.ts)
+        - [markdown.test.ts](../tests/domain/markdown/parse/markdown.test.ts)
+        - [mixed.test.ts](../tests/domain/markdown/parse/mixed.test.ts)
+        - [outliner-gap.test.ts](../tests/domain/markdown/parse/outliner-gap.test.ts)
+        - [semantic.test.ts](../tests/domain/markdown/parse/semantic.test.ts)
+      - `projection/`
+        - [document-projection.test.ts](../tests/domain/markdown/projection/document-projection.test.ts)
+      - `syntax/`
+        - [fence.test.ts](../tests/domain/markdown/syntax/fence.test.ts)
+        - [footnotes.test.ts](../tests/domain/markdown/syntax/footnotes.test.ts)
+        - [node-attributes.test.ts](../tests/domain/markdown/syntax/node-attributes.test.ts)
+        - [quote-notes.test.ts](../tests/domain/markdown/syntax/quote-notes.test.ts)
+    - `mindmap/`
+      - `content/`
+        - [task-progress.test.ts](../tests/domain/mindmap/content/task-progress.test.ts)
+      - `geometry/`
+        - [segment-hits.test.ts](../tests/domain/mindmap/geometry/segment-hits.test.ts)
+      - `layout/`
+        - [fishbone.test.ts](../tests/domain/mindmap/layout/fishbone.test.ts)
+        - [forest-layout.test.ts](../tests/domain/mindmap/layout/forest-layout.test.ts)
+        - [layout-golden.test.ts](../tests/domain/mindmap/layout/layout-golden.test.ts)
+        - [layout.test.ts](../tests/domain/mindmap/layout/layout.test.ts)
+        - [notes-layout.test.ts](../tests/domain/mindmap/layout/notes-layout.test.ts)
+        - [relation.test.ts](../tests/domain/mindmap/layout/relation.test.ts)
+        - [spacing.test.ts](../tests/domain/mindmap/layout/spacing.test.ts)
+        - [summary-topic-layout.test.ts](../tests/domain/mindmap/layout/summary-topic-layout.test.ts)
+        - [timeline.test.ts](../tests/domain/mindmap/layout/timeline.test.ts)
+        - [view-center.test.ts](../tests/domain/mindmap/layout/view-center.test.ts)
+      - `nodes/`
+        - [adopt.test.ts](../tests/domain/mindmap/nodes/adopt.test.ts)
+        - [copy.test.ts](../tests/domain/mindmap/nodes/copy.test.ts)
+        - [folding.test.ts](../tests/domain/mindmap/nodes/folding.test.ts)
+        - [forest-drag.test.ts](../tests/domain/mindmap/nodes/forest-drag.test.ts)
+        - [heading-move.test.ts](../tests/domain/mindmap/nodes/heading-move.test.ts)
+        - [hidden.test.ts](../tests/domain/mindmap/nodes/hidden.test.ts)
+        - [insertion.test.ts](../tests/domain/mindmap/nodes/insertion.test.ts)
+        - [move-stress.test.ts](../tests/domain/mindmap/nodes/move-stress.test.ts)
+        - [numbering.test.ts](../tests/domain/mindmap/nodes/numbering.test.ts)
+        - [root-sibling.test.ts](../tests/domain/mindmap/nodes/root-sibling.test.ts)
+        - [selection.test.ts](../tests/domain/mindmap/nodes/selection.test.ts)
+        - [split-links.test.ts](../tests/domain/mindmap/nodes/split-links.test.ts)
+        - [summary-topic.test.ts](../tests/domain/mindmap/nodes/summary-topic.test.ts)
+        - [visible-subtrees.test.ts](../tests/domain/mindmap/nodes/visible-subtrees.test.ts)
     - `review/`
+      - [review-cards.test.ts](../tests/domain/review/review-cards.test.ts)
       - [review-core.test.ts](../tests/domain/review/review-core.test.ts)
-  - `engine/`
-    - `content/`
-      - [task-progress.test.ts](../tests/engine/content/task-progress.test.ts)
-    - `geometry/`
-      - [segment-hits.test.ts](../tests/engine/geometry/segment-hits.test.ts)
-    - `layout/`
-      - [fishbone.test.ts](../tests/engine/layout/fishbone.test.ts)
-      - [forest-layout.test.ts](../tests/engine/layout/forest-layout.test.ts)
-      - [layout-golden.test.ts](../tests/engine/layout/layout-golden.test.ts)
-      - [layout.test.ts](../tests/engine/layout/layout.test.ts)
-      - [notes-layout.test.ts](../tests/engine/layout/notes-layout.test.ts)
-      - [relation.test.ts](../tests/engine/layout/relation.test.ts)
-      - [spacing.test.ts](../tests/engine/layout/spacing.test.ts)
-      - [summary-topic-layout.test.ts](../tests/engine/layout/summary-topic-layout.test.ts)
-      - [timeline.test.ts](../tests/engine/layout/timeline.test.ts)
-      - [view-center.test.ts](../tests/engine/layout/view-center.test.ts)
-    - `nodes/`
-      - [adopt.test.ts](../tests/engine/nodes/adopt.test.ts)
-      - [copy.test.ts](../tests/engine/nodes/copy.test.ts)
-      - [folding.test.ts](../tests/engine/nodes/folding.test.ts)
-      - [forest-drag.test.ts](../tests/engine/nodes/forest-drag.test.ts)
-      - [heading-move.test.ts](../tests/engine/nodes/heading-move.test.ts)
-      - [hidden.test.ts](../tests/engine/nodes/hidden.test.ts)
-      - [move-stress.test.ts](../tests/engine/nodes/move-stress.test.ts)
-      - [numbering.test.ts](../tests/engine/nodes/numbering.test.ts)
-      - [root-sibling.test.ts](../tests/engine/nodes/root-sibling.test.ts)
-      - [selection.test.ts](../tests/engine/nodes/selection.test.ts)
-      - [split-links.test.ts](../tests/engine/nodes/split-links.test.ts)
-      - [summary-topic.test.ts](../tests/engine/nodes/summary-topic.test.ts)
-      - [visible-subtrees.test.ts](../tests/engine/nodes/visible-subtrees.test.ts)
-  - `features/`
-    - `canvas/`
-      - `input/`
-        - [drag-mode.test.ts](../tests/features/canvas/input/drag-mode.test.ts)
-        - [stroke-gesture.test.ts](../tests/features/canvas/input/stroke-gesture.test.ts)
-        - [stroke.test.ts](../tests/features/canvas/input/stroke.test.ts)
-      - [pdf.test.ts](../tests/features/canvas/pdf.test.ts)
-      - [search-match.test.ts](../tests/features/canvas/search-match.test.ts)
-    - `creation/`
-      - [document.test.ts](../tests/features/creation/document.test.ts)
-    - `guide/`
-      - [skill.test.ts](../tests/features/guide/skill.test.ts)
-    - `review/`
-      - [review-cards.test.ts](../tests/features/review/review-cards.test.ts)
     - `table/`
-      - [node-table.test.ts](../tests/features/table/node-table.test.ts)
-      - [note-blank.test.ts](../tests/features/table/note-blank.test.ts)
+      - `core/`
+        - [table-sync.test.ts](../tests/domain/table/core/table-sync.test.ts)
+      - [node-table.test.ts](../tests/domain/table/node-table.test.ts)
+      - [note-blank.test.ts](../tests/domain/table/note-blank.test.ts)
     - `xmind/`
-      - [xmind.test.ts](../tests/features/xmind/xmind.test.ts)
+      - [xmind.test.ts](../tests/domain/xmind/xmind.test.ts)
   - `fixtures/`
     - [layout-golden.json](../tests/fixtures/layout-golden.json)
-  - `integrations/`
-    - `code-tab/`
-      - [code-tab.test.ts](../tests/integrations/code-tab/code-tab.test.ts)
-  - `markdown/`
-    - `blocks/`
-      - [codeblock.test.ts](../tests/markdown/blocks/codeblock.test.ts)
-      - [content-source.test.ts](../tests/markdown/blocks/content-source.test.ts)
-      - [fenced-blocks.test.ts](../tests/markdown/blocks/fenced-blocks.test.ts)
-    - `mapping/`
-      - [foldplan.test.ts](../tests/markdown/mapping/foldplan.test.ts)
-      - [footnotes.test.ts](../tests/markdown/mapping/footnotes.test.ts)
-    - `merge/`
-      - [merge.test.ts](../tests/markdown/merge/merge.test.ts)
-    - `parse/`
-      - [body-annotation.test.ts](../tests/markdown/parse/body-annotation.test.ts)
-      - [edge-spaces.test.ts](../tests/markdown/parse/edge-spaces.test.ts)
-      - [h1-forest.test.ts](../tests/markdown/parse/h1-forest.test.ts)
-      - [inline-directives.test.ts](../tests/markdown/parse/inline-directives.test.ts)
-      - [markdown.test.ts](../tests/markdown/parse/markdown.test.ts)
-      - [mixed.test.ts](../tests/markdown/parse/mixed.test.ts)
-      - [outliner-gap.test.ts](../tests/markdown/parse/outliner-gap.test.ts)
-      - [semantic.test.ts](../tests/markdown/parse/semantic.test.ts)
-    - `projection/`
-      - [document-projection.test.ts](../tests/markdown/projection/document-projection.test.ts)
-    - `syntax/`
-      - [fence.test.ts](../tests/markdown/syntax/fence.test.ts)
-      - [footnotes.test.ts](../tests/markdown/syntax/footnotes.test.ts)
-      - [node-attributes.test.ts](../tests/markdown/syntax/node-attributes.test.ts)
-      - [quote-notes.test.ts](../tests/markdown/syntax/quote-notes.test.ts)
-  - `openapi/`
-    - [api.test.ts](../tests/openapi/api.test.ts)
-    - `renderers/`
-      - [registry.test.ts](../tests/openapi/renderers/registry.test.ts)
-  - `platform/`
-    - `files/`
-      - [attachment-cleanup.test.ts](../tests/platform/files/attachment-cleanup.test.ts)
+  - `infrastructure/`
+    - `integrations/`
+      - `code-tab/`
+        - [code-tab.test.ts](../tests/infrastructure/integrations/code-tab/code-tab.test.ts)
+    - `openapi/`
+      - [api.test.ts](../tests/infrastructure/openapi/api.test.ts)
+      - `renderers/`
+        - [registry.test.ts](../tests/infrastructure/openapi/renderers/registry.test.ts)
     - `rendering/`
-      - [edits.test.ts](../tests/platform/rendering/edits.test.ts)
-      - [extension.test.ts](../tests/platform/rendering/extension.test.ts)
-      - [parts.test.ts](../tests/platform/rendering/parts.test.ts)
-    - `state/`
-      - [state.test.ts](../tests/platform/state/state.test.ts)
+      - [edits.test.ts](../tests/infrastructure/rendering/edits.test.ts)
+      - [extension.test.ts](../tests/infrastructure/rendering/extension.test.ts)
+      - [parts.test.ts](../tests/infrastructure/rendering/parts.test.ts)
+    - `repositories/`
+      - `files/`
+        - [attachment-cleanup.test.ts](../tests/infrastructure/repositories/files/attachment-cleanup.test.ts)
+      - `state/`
+        - [state.test.ts](../tests/infrastructure/repositories/state/state.test.ts)
   - `services/`
     - `document/`
+      - [edit-mode.test.ts](../tests/services/document/edit-mode.test.ts)
       - [registry.test.ts](../tests/services/document/registry.test.ts)
       - [session.test.ts](../tests/services/document/session.test.ts)
+    - `folders/`
+      - [editor.test.ts](../tests/services/folders/editor.test.ts)
+      - [workspace.test.ts](../tests/services/folders/workspace.test.ts)
     - `review/`
       - [store.test.ts](../tests/services/review/store.test.ts)
-  - `table/`
-    - [table-sync.test.ts](../tests/table/table-sync.test.ts)
-  - `ui/`
-    - `feedback/`
-      - [selection.test.ts](../tests/ui/feedback/selection.test.ts)
-    - `formatting/`
-      - [text-style.test.ts](../tests/ui/formatting/text-style.test.ts)
-    - `markdown-editor/`
-      - [note-colors.test.ts](../tests/ui/markdown-editor/note-colors.test.ts)
-      - [note-format-bar.test.ts](../tests/ui/markdown-editor/note-format-bar.test.ts)
-      - [note-markers.test.ts](../tests/ui/markdown-editor/note-markers.test.ts)
-    - `minimap/`
-      - [geometry.test.ts](../tests/ui/minimap/geometry.test.ts)
-    - `note-editor/`
-      - [note-spot.test.ts](../tests/ui/note-editor/note-spot.test.ts)
-    - `rendering/`
-      - [inline.test.ts](../tests/ui/rendering/inline.test.ts)
-    - `stroke/`
-      - [path.test.ts](../tests/ui/stroke/path.test.ts)
-      - [slices.test.ts](../tests/ui/stroke/slices.test.ts)
-    - `themes/`
-      - [custom-theme.test.ts](../tests/ui/themes/custom-theme.test.ts)
-    - `toolbar/`
-      - [bar-layout.test.ts](../tests/ui/toolbar/bar-layout.test.ts)
+  - `shared/`
+    - `content/`
+      - [text-change.test.ts](../tests/shared/content/text-change.test.ts)
+    - `input/`
+      - [hold-creation.test.ts](../tests/shared/input/hold-creation.test.ts)
+      - [key-chord.test.ts](../tests/shared/input/key-chord.test.ts)
+  - `view/`
+    - `canvas/`
+      - `input/`
+        - [drag-mode.test.ts](../tests/view/canvas/input/drag-mode.test.ts)
+        - [stroke-gesture.test.ts](../tests/view/canvas/input/stroke-gesture.test.ts)
+        - [stroke.test.ts](../tests/view/canvas/input/stroke.test.ts)
+      - [navigation-reference.test.ts](../tests/view/canvas/navigation-reference.test.ts)
+      - [pdf.test.ts](../tests/view/canvas/pdf.test.ts)
+      - [search-match.test.ts](../tests/view/canvas/search-match.test.ts)
+    - `components/`
+      - `feedback/`
+        - [selection.test.ts](../tests/view/components/feedback/selection.test.ts)
+      - `formatting/`
+        - [text-style.test.ts](../tests/view/components/formatting/text-style.test.ts)
+      - `icons/`
+        - [file-icons.test.ts](../tests/view/components/icons/file-icons.test.ts)
+        - [tool-icons.test.ts](../tests/view/components/icons/tool-icons.test.ts)
+      - `input-feedback/`
+        - [feedback.test.ts](../tests/view/components/input-feedback/feedback.test.ts)
+      - `markdown-editor/`
+        - [note-colors.test.ts](../tests/view/components/markdown-editor/note-colors.test.ts)
+        - [note-format-bar.test.ts](../tests/view/components/markdown-editor/note-format-bar.test.ts)
+        - [note-markers.test.ts](../tests/view/components/markdown-editor/note-markers.test.ts)
+        - [scroll-inside.test.ts](../tests/view/components/markdown-editor/scroll-inside.test.ts)
+      - `minimap/`
+        - [geometry.test.ts](../tests/view/components/minimap/geometry.test.ts)
+      - `note-editor/`
+        - [note-spot.test.ts](../tests/view/components/note-editor/note-spot.test.ts)
+      - `rendering/`
+        - [inline.test.ts](../tests/view/components/rendering/inline.test.ts)
+      - `stroke/`
+        - [path.test.ts](../tests/view/components/stroke/path.test.ts)
+        - [slices.test.ts](../tests/view/components/stroke/slices.test.ts)
+      - `themes/`
+        - [custom-theme.test.ts](../tests/view/components/themes/custom-theme.test.ts)
+      - `toolbar/`
+        - [bar-layout.test.ts](../tests/view/components/toolbar/bar-layout.test.ts)
+    - `folders/`
+    - `guide/`
+      - [skill.test.ts](../tests/view/guide/skill.test.ts)
+    - `review/`
 
 ## 文件规模与导入豁免
 
@@ -483,38 +547,39 @@
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
-| `src/core/i18n/i18n.ts` | 2155 | 上游导入存量；分期收敛 |
 | `src/domain/content/format.ts` | 556 | 上游导入存量；分期收敛 |
 | `src/domain/content/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
 | `src/domain/content/split.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/domain/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
+| `src/domain/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
+| `src/domain/markdown/syntax/node-attributes.ts` | 303 | 上游导入存量；分期收敛 |
+| `src/domain/mindmap/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
+| `src/domain/mindmap/nodes/canvas-model.ts` | 1273 | 上游导入存量；分期收敛 |
 | `src/domain/review/session.ts` | 371 | 上游导入存量；分期收敛 |
-| `src/engine/layout/layout.ts` | 2371 | 上游导入存量；分期收敛 |
-| `src/engine/nodes/canvas-model.ts` | 1269 | 上游导入存量；分期收敛 |
-| `src/features/canvas/canvas.ts` | 15807 | 上游导入存量；分期收敛 |
-| `src/features/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
-| `src/features/export/export.ts` | 440 | 上游导入存量；分期收敛 |
-| `src/features/outline/outline.ts` | 437 | 上游导入存量；分期收敛 |
-| `src/features/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/features/review/view.ts` | 845 | 上游导入存量；分期收敛 |
-| `src/features/settings/settings.ts` | 2167 | 上游导入存量；分期收敛 |
-| `src/features/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
-| `src/features/view/view.ts` | 1348 | 上游导入存量；分期收敛 |
-| `src/features/xmind/xmind.ts` | 863 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4382 | 上游导入存量；分期收敛 |
-| `src/markdown/merge/merge.ts` | 455 | 上游导入存量；分期收敛 |
-| `src/markdown/parse/md-parse.ts` | 417 | 上游导入存量；分期收敛 |
-| `src/platform/state/state.ts` | 353 | 上游导入存量；分期收敛 |
-| `src/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
-| `src/table/core/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
-| `src/table/core/format.ts` | 556 | 上游导入存量；分期收敛 |
-| `src/table/core/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
-| `src/table/core/ops.ts` | 1304 | 上游导入存量；分期收敛 |
-| `src/table/core/table.ts` | 479 | 上游导入存量；分期收敛 |
-| `src/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
-| `src/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
-| `src/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
-| `src/ui/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
-| `src/ui/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
-| `src/ui/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
-| `src/ui/node-editor/inline-editor.ts` | 344 | 上游导入存量；分期收敛 |
-| `src/ui/rendering/inline.ts` | 682 | 上游导入存量；分期收敛 |
+| `src/domain/table/core/format.ts` | 556 | 上游导入存量；分期收敛 |
+| `src/domain/table/core/live-preview.ts` | 363 | 上游导入存量；分期收敛 |
+| `src/domain/table/core/ops.ts` | 1304 | 上游导入存量；分期收敛 |
+| `src/domain/table/core/table.ts` | 479 | 上游导入存量；分期收敛 |
+| `src/domain/xmind/xmind.ts` | 869 | 上游导入存量；分期收敛 |
+| `src/infrastructure/repositories/state/state.ts` | 353 | 上游导入存量；分期收敛 |
+| `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4481 | 上游导入存量；分期收敛 |
+| `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
+| `src/view/canvas/canvas.ts` | 16096 | 上游导入存量；分期收敛 |
+| `src/view/components/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/view/components/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
+| `src/view/components/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/view/components/node-editor/inline-editor.ts` | 344 | 上游导入存量；分期收敛 |
+| `src/view/components/rendering/inline.ts` | 682 | 上游导入存量；分期收敛 |
+| `src/view/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
+| `src/view/export/export.ts` | 440 | 上游导入存量；分期收敛 |
+| `src/view/outline/outline.ts` | 443 | 上游导入存量；分期收敛 |
+| `src/view/review/view.ts` | 850 | 上游导入存量；分期收敛 |
+| `src/view/settings/settings.ts` | 2177 | 上游导入存量；分期收敛 |
+| `src/view/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
+| `src/view/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
+| `src/view/table/core/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/view/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
+| `src/view/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
+| `src/view/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
+| `src/view/view/view.ts` | 1358 | 上游导入存量；分期收敛 |

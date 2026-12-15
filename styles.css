@@ -5944,4 +5944,22 @@ body.gg-mm-zen-app.is-hidden-frameless:not(.is-fullscreen)
 .mm-stroke-piece[data-effect="slice"] {
   filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--interactive-accent) 30%, transparent));
 }
+
+.gg-mm-root .mm-entry-icon {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.1em;
+  color: var(--mm-entry-icon-color, currentColor);
+}
+.gg-mm-root .mm-entry-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gg-mm-root .gg-mm-node.is-creating {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 4px;
+}
 /* === component styles end === */

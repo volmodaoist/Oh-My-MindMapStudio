@@ -143,8 +143,8 @@ React 技术体系               职业规划
 ## 当前代码的主要改动点
 
 - 模型与源码：`src/domain/document/model.ts`、`source.ts`、`node-meta.ts` 及公共出口。
-- 编解码：`src/markdown/outline/md-outline.ts`、`serialize/md-serialize.ts` 及复用的分类/写回工具。
-- 会话与快照：`src/services/document/`、`src/engine/nodes/mindmap-snapshot.ts`。
-- 场景与引擎：`src/services/engine/`、`src/engine/runtime/`、`nodes/`、`viewport/`；具体新增文件等原型验证后确定。
-- 功能入口：`src/creation.ts`、`src/features/navigation/view-title-renamer.ts` 及视图装配、编辑/布局/关系操作。
+- 编解码：`src/domain/markdown/outline/md-outline.ts`、`serialize/md-serialize.ts` 及复用的分类/写回工具。
+- 会话与快照：`src/services/document/`、`src/domain/mindmap/nodes/mindmap-snapshot.ts`。
+- 场景与引擎：`src/services/engine/`、`src/domain/mindmap/runtime/`、`nodes/`、`viewport/`；具体新增文件等原型验证后确定。
+- 功能入口：`src/creation.ts`、`src/view/navigation/view-title-renamer.ts` 及视图装配、编辑/布局/关系操作。
 - 对应领域、Markdown、会话和引擎测试，以及真实 Chrome 与 Obsidian 回归。

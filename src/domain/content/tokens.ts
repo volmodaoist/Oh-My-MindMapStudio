@@ -1,5 +1,5 @@
 /**
- * （和 gogoga-table 的 src/core/tokens.ts 是同一份，表格插件那份由脑图同步过去）
+ * （和 gogoga-table 的 src/shared/tokens.ts 是同一份，表格插件那份由脑图同步过去）
  * 节点、格子文字里能识别的行内写法：一个大正则 TOKEN_RE，分组含义见末尾。
  */
 

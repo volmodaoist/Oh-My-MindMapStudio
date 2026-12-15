@@ -1,4 +1,5 @@
-import type { ParseOptions } from "@/src/markdown";
+import { DocumentEditMode } from "@/src/domain/document";
+import type { ParseOptions } from "@/src/domain/markdown";
 import { DocumentSession } from "./session";
 /** 文件身份由宿主提供；对象身份可跨重命名保持稳定，服务不依赖 Vault。 */
 export interface DocumentStorage<File> {
@@ -16,6 +17,7 @@ export class DocumentRegistry<File> {
   constructor(
     private storage: DocumentStorage<File>,
     private options: () => ParseOptions,
+    private editMode: (file: File) => DocumentEditMode = () => DocumentEditMode.Mindmap,
   ) {}
   get(file: File): DocumentSession | undefined {
     return this.sessions.get(file)?.session;
@@ -26,6 +28,7 @@ export class DocumentRegistry<File> {
         text,
         { process: (update) => this.storage.process(file, update) },
         this.options,
+        () => this.editMode(file),
       ),
       refs: 0,
     };

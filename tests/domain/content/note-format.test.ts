@@ -2,7 +2,7 @@ import { InlineFormatKind } from "@/src/domain/content/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formatLines } from "@/src/domain/content";
-import { splitNoteTables } from "@/src/features/table";
+import { splitNoteTables } from "@/src/domain/table";
 
 // 备注里上格式：按行分开套，跳过行首的列表、引用、标题记号；没选字不动
 const sel = (text: string, part: string) => {

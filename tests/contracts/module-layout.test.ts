@@ -26,12 +26,12 @@ test("源码和测试清单完整登记，测试能力目录与 src 对齐", () 
 
 test("引擎节点入口不再导出 Markdown 投影，原平铺模型已移除", () => {
   assert(!existsSync("src/model.ts"));
-  const entry = readFileSync("src/engine/nodes/index.ts", "utf8");
+  const entry = readFileSync("src/domain/mindmap/nodes/index.ts", "utf8");
   assert(entry.includes("createNode"));
   assert(entry.includes("MindNode"));
   assert(!entry.includes("export *"));
   assert(!entry.includes("document-projection"));
-  assert(existsSync("src/markdown/projection/index.ts"));
+  assert(existsSync("src/domain/markdown/projection/index.ts"));
 });
 
 test("组合根之外的源码与测试不再平铺", () => {
@@ -48,12 +48,12 @@ test("组合根之外的源码与测试不再平铺", () => {
   for (const entry of [
     "domain/content",
     "domain/document",
-    "core/content",
-    "engine/nodes",
-    "engine/layout",
-    "features/canvas",
-    "features/view",
-    "ui/themes",
+    "shared/content",
+    "domain/mindmap/nodes",
+    "domain/mindmap/layout",
+    "view/canvas",
+    "view/view",
+    "view/components/themes",
   ]) {
     assert(existsSync(`src/${entry}/index.ts`), `${entry} 缺少公开入口`);
   }

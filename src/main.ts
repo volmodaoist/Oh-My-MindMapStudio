@@ -1,39 +1,47 @@
-import { LevelColors } from "@/src/features/settings";
-import { EmbedToolbar } from "@/src/features/settings";
-import { TouchToggles } from "@/src/features/settings";
-import { MapFont } from "@/src/features/settings";
-import { NoteMarkerMode } from "@/src/ui/markdown-editor";
-import { EditSelection } from "@/src/features/settings";
-import { ScrollBlock } from "@/src/ui/markdown-editor";
-import { ReviewScreen } from "@/src/features/review/view";
+import { ObsidianFileRepository } from "@/src/infrastructure/repositories/files/repository";
+import { ObsidianFolderRepository } from "@/src/infrastructure/repositories/folders";
+import { InputNotice } from "@/src/infrastructure/obsidian/input-notice";
+import { DEFAULT_CREATION_KEYS } from "@/src/shared/input";
+import { ShortcutsModal } from "@/src/view/shortcuts/modal";
+import { FolderEditor, FolderWorkspace } from "@/src/services/folders";
+import { FolderMindMapView, FOLDER_VIEW_TYPE } from "@/src/view/folders/view";
+import { documentEditMode } from "@/src/domain/document";
+import { LevelColors } from "@/src/view/settings";
+import { EmbedToolbar } from "@/src/view/settings";
+import { TouchToggles } from "@/src/view/settings";
+import { MapFont } from "@/src/view/settings";
+import { NoteMarkerMode } from "@/src/view/components/markdown-editor";
+import { EditSelection } from "@/src/view/settings";
+import { ScrollBlock } from "@/src/view/components/markdown-editor";
+import { ReviewScreen } from "@/src/view/review/view";
 import { InlineFormatKind } from "@/src/domain/content";
-import { EmbedWheel } from "@/src/features/settings";
-import { WheelAction } from "@/src/features/settings";
-import { LeftDrag } from "@/src/features/settings";
-import { LinkOpen } from "@/src/features/settings";
-import { NoteChoiceKind } from "@/src/ui/note-editor/note-picker";
-import { NewNoteFolder } from "@/src/features/settings";
-import { MarkdownMode } from "@/src/platform/workspace/markdown-mode";
+import { EmbedWheel } from "@/src/view/settings";
+import { WheelAction } from "@/src/view/settings";
+import { LeftDrag } from "@/src/view/settings";
+import { LinkOpen } from "@/src/view/settings";
+import { NoteChoiceKind } from "@/src/view/components/note-editor/note-picker";
+import { NewNoteFolder } from "@/src/view/settings";
+import { MarkdownMode } from "@/src/infrastructure/obsidian/markdown-mode";
 import { BranchSide } from "@/src/domain/document";
-import "@/src/ui/stroke/node-effects.css";
-import "@/src/ui/node-editor/annotation.css";
-import "@/src/ui/formatting/text-style.css";
-import { registerEditorDocumentSync } from "@/src/platform/workspace/editor-document-sync";
-import { registerStudioCommands } from "@/src/features/commands/commands";
-import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/features/creation";
-import { ContentRenderer } from "@/src/platform/rendering";
-import { OutlineSidebar } from "@/src/platform/workspace";
+import "@/src/view/components/stroke/node-effects.css";
+import "@/src/view/components/node-editor/annotation.css";
+import "@/src/view/components/formatting/text-style.css";
+import { registerEditorDocumentSync } from "@/src/infrastructure/obsidian/editor-document-sync";
+import { registerStudioCommands } from "@/src/view/commands/commands";
+import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/domain/creation";
+import { ContentRenderer } from "@/src/infrastructure/rendering";
+import { OutlineSidebar } from "@/src/infrastructure/obsidian";
 
 import { DocumentRegistry } from "@/src/services/document";
-import { createMindmapApi, type MindmapApi } from "@/src/openapi";
-import { RendererRegistry } from "@/src/openapi/renderers";
-import { ObsidianDocumentBackend, registerMindmapApi } from "@/src/platform/openapi";
+import { createMindmapApi, type MindmapApi } from "@/src/infrastructure/openapi";
+import { RendererRegistry } from "@/src/infrastructure/openapi/renderers";
+import { ObsidianDocumentBackend, registerMindmapApi } from "@/src/infrastructure/openapi/obsidian";
 import { type CustomSplit, parseCustomSplits } from "@/src/domain/content";
-import { dailyNote } from "@/src/platform/files/daily-note";
-import { confirmBox } from "@/src/ui/feedback/confirm";
-import type { SecretBox } from "@/src/table/core/secret-box";
-import { createLiveNoteEditor } from "@/src/ui/note-editor";
-import type { QuickSetting } from "@/src/features/canvas";
+import { dailyNote } from "@/src/infrastructure/repositories/files/daily-note";
+import { confirmBox } from "@/src/view/components/feedback/confirm";
+import type { SecretBox } from "@/src/domain/table/core/secret-box";
+import { createLiveNoteEditor } from "@/src/view/components/note-editor";
+import type { QuickSetting } from "@/src/view/canvas";
 import {
   Component,
   type Editor,
@@ -75,24 +83,27 @@ import {
 } from "obsidian";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
-import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/ui/toolbar";
-import { type ColorMemory, pushRecent } from "@/src/ui/formatting";
-import { locateBlock, replaceBlock } from "@/src/markdown/blocks";
-import { blankBeforeNodeTables, toggleTableMarkerAt } from "@/src/features/table";
-import { preserveFormat } from "@/src/markdown/merge";
+import { mergeLayout, nodebarDefault, TOOLBAR_DEFAULT } from "@/src/view/components/toolbar";
+import { type ColorMemory, pushRecent } from "@/src/view/components/formatting";
+import { locateBlock, replaceBlock } from "@/src/domain/markdown/blocks";
+import { blankBeforeNodeTables, toggleTableMarkerAt } from "@/src/domain/table";
+import { preserveFormat } from "@/src/domain/markdown/merge";
 import { parseColorList } from "@/src/domain/content";
 import { htmlCharset, titleFromHtml } from "@/src/domain/content";
-import { PdfExcerpt } from "@/src/features/pdf-excerpt";
-import { Key, setLocale, t } from "@/src/core/i18n";
-import { setLanguage as setTableLanguage } from "@/src/table/editor/i18n";
-import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/ui/icons";
-import { registerMindMapIcon } from "@/src/ui/icons/register-icons";
-import { PropertyIconDecorator } from "@/src/ui/markdown-editor/property-icon";
-import { MenuLike, registerNotebookNavigatorMenus } from "@/src/integrations/notebook-navigator";
-import { NotePickerModal } from "@/src/ui/note-editor/note-picker";
-import { BlockEditorModal } from "@/src/ui/markdown-editor/block-editor";
-import { isStructure } from "@/src/engine/layout";
-import { History } from "@/src/core/history";
+import { PdfExcerpt } from "@/src/view/pdf-excerpt";
+import { Key, setLocale, t } from "@/src/shared/i18n";
+import { setLanguage as setTableLanguage } from "@/src/view/table/editor/i18n";
+import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/view/components/icons";
+import { registerMindMapIcon } from "@/src/view/components/icons/register-icons";
+import { PropertyIconDecorator } from "@/src/view/components/markdown-editor/property-icon";
+import {
+  MenuLike,
+  registerNotebookNavigatorMenus,
+} from "@/src/infrastructure/integrations/notebook-navigator";
+import { NotePickerModal } from "@/src/view/components/note-editor/note-picker";
+import { BlockEditorModal } from "@/src/view/components/markdown-editor/block-editor";
+import { isStructure } from "@/src/domain/mindmap/layout";
+import { History } from "@/src/shared/history";
 import {
   CanvasHost,
   type CanvasOptions,
@@ -105,7 +116,7 @@ import {
   refreshAllBars,
   refreshAllNodebars,
   setSpacingScale,
-} from "@/src/features/canvas";
+} from "@/src/view/canvas";
 import {
   fillTemplate,
   foldPlan,
@@ -118,7 +129,7 @@ import {
   serializeMarkdown,
   setFrontmatterValue,
   withFrontmatter,
-} from "@/src/markdown";
+} from "@/src/domain/markdown";
 import {
   DEFAULT_LEVEL_COLORS,
   DEFAULT_SETTINGS,
@@ -126,50 +137,50 @@ import {
   indentString,
   MindMapSettings,
   MindMapSettingTab,
-} from "@/src/features/settings";
-import type { SavedViewport } from "@/src/platform/state";
-import { edgeFromFrontmatter, isThemeId } from "@/src/ui/themes";
+} from "@/src/view/settings";
+import type { SavedViewport } from "@/src/infrastructure/repositories/state";
+import { edgeFromFrontmatter, isThemeId } from "@/src/view/components/themes";
 import {
   customThemeCss,
   getCustomTheme,
   normalizeCustomTheme,
   PREVIEW_ID,
   setCustomThemes,
-} from "@/src/ui/themes";
+} from "@/src/view/components/themes";
 import {
   MindMapView,
   useFallbackViewType,
   VIEW_TYPE_MINDMAP,
   VIEW_TYPE_MINDMAP_FALLBACK,
-} from "@/src/features/view";
-import { ReviewService } from "@/src/features/review/service";
-import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/features/review/view";
+} from "@/src/view/view";
+import { ReviewService } from "@/src/infrastructure/review/service";
+import { ReviewView, VIEW_TYPE_REVIEW } from "@/src/view/review/view";
 import { DEFAULT_REVIEW_PREFS } from "@/src/domain/review";
-import { REVIEW_KEY } from "@/src/features/review";
-import { textChange } from "@/src/core/content";
+import { REVIEW_KEY } from "@/src/domain/review/cards";
+import { textChange } from "@/src/shared/content";
 import { parseCustomMarkers, setCustomMarkers } from "@/src/domain/content";
-import { mediaKind, setImageMaxWidth } from "@/src/ui/rendering";
+import { mediaKind, setImageMaxWidth } from "@/src/view/components/rendering";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { noteTagsExtension } from "@/src/ui/markdown-editor/note-tags";
-import { GUIDE_FILES } from "@/src/features/guide";
-import { noteMarkersExtension } from "@/src/ui/markdown-editor";
+import { noteTagsExtension } from "@/src/view/components/markdown-editor/note-tags";
+import { GUIDE_FILES } from "@/src/view/guide";
+import { noteMarkersExtension } from "@/src/view/components/markdown-editor";
 import {
   isTableCellEditor,
   noteFormatBarExtension,
-} from "@/src/ui/markdown-editor/note-format-bar";
-import type { FormatBarOptions } from "@/src/ui/formatting";
-import { noteColorsExtension, paintNoteColors } from "@/src/ui/markdown-editor";
-import { textIsMindMap } from "@/src/ui/markdown-editor";
-import { VIEW_TYPE_XMIND, XmindView } from "@/src/features/xmind/xmind-view";
-import { MindMapEmbed, registerMindMapEmbeds } from "@/src/features/embed";
-import { AttachmentJanitor } from "@/src/platform/files";
+} from "@/src/view/components/markdown-editor/note-format-bar";
+import type { FormatBarOptions } from "@/src/view/components/formatting";
+import { noteColorsExtension, paintNoteColors } from "@/src/view/components/markdown-editor";
+import { textIsMindMap } from "@/src/view/components/markdown-editor";
+import { VIEW_TYPE_XMIND, XmindView } from "@/src/view/xmind/xmind-view";
+import { MindMapEmbed, registerMindMapEmbeds } from "@/src/view/embed";
+import { AttachmentJanitor } from "@/src/infrastructure/repositories/files";
 import {
   scrollEditorLineToCenter,
   scrollParentWithin,
   scrollWithin,
-} from "@/src/ui/markdown-editor";
-import { FileStateStore, NoteCards, ViewportStore } from "@/src/platform/state";
+} from "@/src/view/components/markdown-editor";
+import { FileStateStore, NoteCards, ViewportStore } from "@/src/infrastructure/repositories/state";
 
 const FRONTMATTER_KEY = "mindmap";
 /** 页面预览的来源 id；注册后「页面预览」设置里会出现本插件的开关，默认和 Obsidian 一样按住 ⌘ 才弹 */
@@ -389,7 +400,29 @@ export default class MindMapPlugin extends Plugin {
   /** 公开契约在设置加载后初始化；接入方不需要访问 Canvas 或插件内部状态。 */
   api!: MindmapApi;
   private readonly renderers = new RendererRegistry();
-  readonly documents = new DocumentRegistry<TFile>(this.app.vault, () => this.documentOptions());
+  readonly folders = new FolderWorkspace(this.app.vault.adapter);
+  private folderEditors = new Map<TFolder, FolderEditor>();
+  private folderEditor(path: string): FolderEditor {
+    const folder = this.app.vault.getAbstractFileByPath(path);
+    if (!(folder instanceof TFolder)) {
+      throw Error("文件夹不存在。");
+    }
+    let editor = this.folderEditors.get(folder);
+    if (!editor) {
+      editor = new FolderEditor(
+        new ObsidianFolderRepository(this.app, folder, this.folders, this.documents),
+      );
+      this.folderEditors.set(folder, editor);
+    }
+    return editor;
+  }
+  readonly documents = new DocumentRegistry<TFile>(
+    this.app.vault,
+    () => this.documentOptions(),
+    (file) => documentEditMode(file.path),
+  );
+
+  readonly files = new ObsidianFileRepository(this.app);
 
   settings: MindMapSettings = { ...DEFAULT_SETTINGS };
   /** 间隔复习：牌组、复习数据、状态栏的数字 */
@@ -637,8 +670,33 @@ export default class MindMapPlugin extends Plugin {
     }
     this.outlineSidebar = new OutlineSidebar(
       this,
-      (leaf) => (leaf.view instanceof MindMapView ? leaf.view.outlineSource() : null),
+      (leaf) =>
+        leaf.view instanceof MindMapView || leaf.view instanceof FolderMindMapView
+          ? leaf.view.outlineSource()
+          : null,
       () => t("outline.title"),
+    );
+    this.registerView(
+      FOLDER_VIEW_TYPE,
+      (leaf) =>
+        new FolderMindMapView(
+          leaf,
+          this.folders,
+          (component, sourcePath) => this.canvasHost(sourcePath, component),
+          () => ({
+            ...this.canvasPreferences(),
+            theme: this.settings.defaultTheme,
+            quickSettings: () => this.quickSettings(),
+          }),
+          (path) => this.folderEditor(path),
+        ),
+    );
+    this.registerEvent(
+      this.app.vault.on(
+        "rename",
+        (entry, old) =>
+          void this.folders.renamed(old, entry.path).catch((error) => new Notice(String(error))),
+      ),
     );
     this.registerView(VIEW_TYPE_XMIND, (leaf) => new XmindView(leaf, this));
     this.setupReview();
@@ -710,7 +768,9 @@ export default class MindMapPlugin extends Plugin {
     );
 
     // 属性面板里的 icon 一行：加图标预览，去掉被误判成外链的观感
-    this.propertyIcons = new PropertyIconDecorator(this.app);
+    this.propertyIcons = new PropertyIconDecorator(this.app, (file, value) =>
+      this.files.setProperty(file, "icon", value),
+    );
     const refreshProps = () => this.propertyIcons?.schedule();
     this.registerEvent(this.app.workspace.on("file-open", refreshProps));
     this.registerEditorSync();
@@ -2981,6 +3041,20 @@ export default class MindMapPlugin extends Plugin {
     folder: TFolder,
     tweak?: (item: MenuItem) => void,
   ): void {
+    menu.addItem((item) =>
+      item
+        .setTitle(t("folders.openAsMindmap"))
+        .setIcon("folder-tree")
+        .onClick(async () => {
+          const leaf = this.app.workspace.getLeaf(true);
+          await leaf.setViewState({
+            type: FOLDER_VIEW_TYPE,
+            state: { path: folder.path },
+            active: true,
+          });
+          await this.app.workspace.revealLeaf(leaf);
+        }),
+    );
     menu.addItem((item) => {
       item
         .setTitle(t("command.newMindMap"))
@@ -3358,6 +3432,20 @@ export default class MindMapPlugin extends Plugin {
   /** 代码块嵌入和大窗口编辑共用的画布设置 */
   canvasPreferences(): Partial<CanvasOptions> {
     return {
+      showInputFeedback: () => this.settings.showInputFeedback,
+      creationKeys: () => this.settings.creationKeys ?? DEFAULT_CREATION_KEYS,
+      nodeShortcuts: () => this.settings.nodeShortcuts ?? {},
+      onShortcuts: () =>
+        new ShortcutsModal(
+          this.app,
+          this.settings.creationKeys,
+          this.settings.nodeShortcuts,
+          async (keys, shortcuts) => {
+            this.settings.creationKeys = keys;
+            this.settings.nodeShortcuts = shortcuts;
+            await this.saveSettings();
+          },
+        ).open(),
       toolbarPosition: this.settings.toolbarPosition,
       wheelZoom: () => this.settings.wheelAction === WheelAction.Zoom,
       notePreview: () => this.settings.notePreview,
@@ -3782,6 +3870,7 @@ export default class MindMapPlugin extends Plugin {
   ): CanvasHost {
     const content = new ContentRenderer(this.app, component, sourcePath, this.renderers);
     return {
+      createInputFeedback: () => new InputNotice(),
       prepareContent: () => content.prepare(),
       refreshContentContext: () => content.refreshContext(),
       // 节点里的 ![[另一张脑图]]：显示成只读预览（预览里的节点再嵌脑图就不展开了，只嵌一层；嵌自己也不展开）
@@ -4021,7 +4110,7 @@ export default class MindMapPlugin extends Plugin {
       fileBasename: () => {
         const p = sourcePath();
         const f = this.app.vault.getAbstractFileByPath(p);
-        return f instanceof TFile ? f.basename : (p.replace(/\.md$/, "").split("/").pop() ?? p);
+        return f instanceof TFile ? f.path.replace(/\.md$/, "") : p.replace(/\.md$/, "");
       },
       notice: (m) => new Notice(m),
       linkTitle: (url) => (this.settings.pasteLinkTitle ? this.fetchPageTitle(url) : null),
@@ -4051,6 +4140,16 @@ export default class MindMapPlugin extends Plugin {
         // ⌘ 点新标签页、⌘⌥ 点右侧分屏……照 Obsidian 的习惯；不按修饰键时按设置
         const mod = Keymap.isModEvent(ev);
         const sp = sourcePath();
+        if (!mod && component instanceof MindMapView && component.file) {
+          const { path, subpath } = parseLinktext(href);
+          const target = path
+            ? this.app.metadataCache.getFirstLinkpathDest(path, sp)
+            : component.file;
+          if (subpath && target === component.file) {
+            component.setEphemeralState({ subpath });
+            return;
+          }
+        }
         if (!mod && this.revealInOpenPdf(href, sp)) {
           return;
         }

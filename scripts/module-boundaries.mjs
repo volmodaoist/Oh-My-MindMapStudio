@@ -5,37 +5,11 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 /** 唯一依赖矩阵：Lint 与真实导入图测试共用，不在两处复制分层规则。 */
 export const MODULE_DEPENDENCIES = {
-  core: [],
-  domain: [],
-  engine: ["core", "domain"],
-  markdown: ["core", "domain", "engine"],
-  services: ["core", "domain", "markdown"],
-  openapi: ["core", "domain"],
-  integrations: ["core", "domain", "openapi"],
-  platform: [
-    "core",
-    "domain",
-    "engine",
-    "markdown",
-    "services",
-    "integrations",
-    "openapi",
-    "table",
-  ],
-  ui: ["core", "domain", "engine", "markdown"],
-  features: [
-    "core",
-    "domain",
-    "engine",
-    "markdown",
-    "services",
-    "platform",
-    "ui",
-    "integrations",
-    "openapi",
-    "table",
-  ],
-  table: [],
+  shared: [],
+  domain: ["shared"],
+  services: ["shared", "domain"],
+  infrastructure: ["shared", "domain", "services"],
+  view: ["shared", "domain", "services", "infrastructure"],
 };
 
 /** 所有源文件必须归入已登记模块；组合根和全局声明分别明确处理。 */
@@ -45,7 +19,7 @@ export function moduleGroup(file) {
     return "main";
   }
   if (path === "src/markdown-text.d.ts") {
-    return "core";
+    return "shared";
   }
   const group = path.startsWith("src/") ? path.split("/")[1] : null;
   return Object.hasOwn(MODULE_DEPENDENCIES, group) ? group : null;

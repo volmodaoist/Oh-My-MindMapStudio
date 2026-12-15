@@ -1,7 +1,7 @@
 import { InlineFormatKind } from "./format";
 import { SpanKind } from "./live-preview";
 /**
- * （和 gogoga-table 的 src/core/format-apply.ts 是同一份，表格插件那份由脑图同步过去）
+ * （和 gogoga-table 的 src/shared/format-apply.ts 是同一份，表格插件那份由脑图同步过去）
  * 格式栏按钮的入口：清除格式走这里的 clearFormat，其余交给 format.ts 的 applyInlineFormat。
  * 单独放一个文件：清除格式要用 live-preview.ts 的 formatSpans，而 live-preview 本身引用 format.ts，放进 format.ts 会循环引用。
  */

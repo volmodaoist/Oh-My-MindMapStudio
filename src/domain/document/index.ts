@@ -16,3 +16,5 @@ export type {
 } from "./model";
 export { isNodeTextEdited, nodeMarkdown } from "./source";
 export { adoptDocumentIds } from "./identity";
+
+export { DocumentEditMode, documentEditMode, MINDMAP_SUFFIX } from "./edit-mode";

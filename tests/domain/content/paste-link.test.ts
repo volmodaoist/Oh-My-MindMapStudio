@@ -7,7 +7,7 @@ import {
   pastedLink,
   titleFromHtml,
 } from "@/src/domain/content";
-import { TOKEN_RE } from "@/src/ui/rendering";
+import { TOKEN_RE } from "@/src/view/components/rendering";
 
 test("选中文字粘网址：包成 [文字](网址)", () => {
   assert.equal(

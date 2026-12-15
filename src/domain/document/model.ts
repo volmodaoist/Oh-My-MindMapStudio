@@ -1,3 +1,4 @@
+import type { FolderEntryKind } from "@/src/domain/folders/model";
 /** 持久文档模型；没有 DOM、父指针或引擎实例。Markdown 是唯一文件格式。 */
 /** 一级分支方向；成员值直接对应 Markdown 的 side 字段。 */
 export enum BranchSide {
@@ -62,6 +63,12 @@ export interface SummaryEntry {
   topic?: MarkdownNode;
 }
 export interface NodeAttributes {
+  /** 文件夹模式的真实 Vault 路径；普通导图不需要此绑定。 */
+  path?: string;
+  /** 绑定目标类型，决定回写操作器如何处理结构变更。 */
+  entryKind?: FolderEntryKind;
+  /** 虚拟快捷方式在全局隐藏文件中的记录 ID。 */
+  shortcutId?: string;
   id?: string;
   side?: BranchSide;
   fold?: boolean;

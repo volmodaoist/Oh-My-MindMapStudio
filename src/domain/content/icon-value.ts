@@ -38,3 +38,9 @@ export function isEmojiValue(value: string): boolean {
 export function displayEmoji(value: string): string {
   return value.trim().replace(/^emoji:/, "");
 }
+
+/** 运行时图标外观，不属于 Markdown 节点属性或正文。 */
+export interface DisplayIcon {
+  value: string;
+  color?: string;
+}
