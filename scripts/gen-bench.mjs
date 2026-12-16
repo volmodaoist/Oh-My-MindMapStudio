@@ -10,8 +10,7 @@ const total = Number(process.argv[2] || 1000);
 const out =
   process.argv[3] ??
   path.join(
-    process.env.OBSIDIAN_VAULT ??
-      path.join(process.env.HOME, "<vault>"),
+    process.env.OBSIDIAN_VAULT ?? path.join(process.env.HOME, "<vault>"),
     "inbox",
     `脑图性能测试 ${total}.md`,
   );

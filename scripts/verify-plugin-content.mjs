@@ -10,9 +10,7 @@ await copyFile(join(root, "dist/main.js"), join(artifact, "main.js"));
 for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, name), join(artifact, name));
 }
-const pluginsDir =
-  process.env.MINDMAP_TEST_PLUGINS ||
-  "<home>/<vault>/.obsidian/plugins";
+const pluginsDir = process.env.MINDMAP_TEST_PLUGINS || "<home>/<vault>/.obsidian/plugins";
 const includeTikz = !process.argv.includes("--codetab-only");
 const fixture =
   "# Tabs\n\n````tab\ntab: Short\nShort content\n\ntab: Long\n```shell\necho " +

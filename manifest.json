@@ -1,7 +1,7 @@
 {
   "id": "oh-my-mindmap-studio",
   "name": "Oh-My-Mindmap-Studio",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "minAppVersion": "1.15.1",
   "description": "Edit Markdown notes as mind maps with multiple roots and browse vault folders as maps.",
   "author": "volmodaoist",

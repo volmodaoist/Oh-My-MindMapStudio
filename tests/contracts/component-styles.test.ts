@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-// @ts-expect-error 构建脚本是 JS，直接验证发布样式装配过程。
-import { composeStyles, COMPONENT_BEGIN, COMPONENT_END } from "@/scripts/build-styles.mjs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+// 保持构建脚本的模块 URL，避免打包后把测试文件当成样式装配的命令行入口。
+const stylesScript = pathToFileURL(resolve("scripts/build-styles.mjs"));
+const { composeStyles, COMPONENT_BEGIN, COMPONENT_END } = await import(stylesScript.href);
 
 test("组件 CSS 装配保持第三方与根样式原文，重复构建不会叠加规则", () => {
   const before = "/* table source */\n.a { color:red; }\n";
