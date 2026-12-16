@@ -8,7 +8,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(root + "/" + name, artifact + "/" + name);
 }
 const fixture = "# A\n\n## One\n\n# B\n\n## Two\n";
-const host = await launchObsidianHost(fixture, [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost(fixture, [{ id: "oh-my-mindmap-studio", path: artifact }]);
 const errors = [];
 host.page.on("pageerror", (e) => errors.push(String(e)));
 try {
@@ -143,7 +143,7 @@ try {
       reveal: true,
     });
     workspace.setActiveLeaf(a.leaf, { focus: true });
-    app.plugins.plugins["mindmap-studio"].outlineSidebar.refresh();
+    app.plugins.plugins["oh-my-mindmap-studio"].outlineSidebar.refresh();
     if (!native.view.contentEl.querySelector(".mm-sidebar-outline")) {
       throw Error("Outline not borrowed");
     }
@@ -170,7 +170,7 @@ try {
     await markdown.openFile(a.file);
     await markdown.setViewState({ type: "markdown", state: { file: a.file.path }, active: true });
     workspace.setActiveLeaf(markdown, { focus: true });
-    app.plugins.plugins["mindmap-studio"].outlineSidebar.refresh();
+    app.plugins.plugins["oh-my-mindmap-studio"].outlineSidebar.refresh();
     if (
       native.view.contentEl.querySelector(".mm-sidebar-outline") ||
       native.view.contentEl.hasClass("mm-sidebar-outline-content")
@@ -178,7 +178,7 @@ try {
       throw Error("Outline not restored");
     }
     workspace.setActiveLeaf(a.leaf, { focus: true });
-    app.plugins.plugins["mindmap-studio"].outlineSidebar.refresh();
+    app.plugins.plugins["oh-my-mindmap-studio"].outlineSidebar.refresh();
     return {
       nativeOutlineBorrowed: true,
       nativeOutlineRestored: true,

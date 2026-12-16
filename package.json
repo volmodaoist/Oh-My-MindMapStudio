@@ -1,7 +1,8 @@
 {
   "name": "oh-my-mindmap-studio",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Local-first Markdown mind map editor for Obsidian, with H1 forests and source-preserving editing.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

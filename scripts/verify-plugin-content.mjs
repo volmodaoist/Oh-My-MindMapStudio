@@ -22,7 +22,7 @@ const fixture =
     ? "# TikZ\n\n```tikz\n\\begin{document}\n\\begin{tikzpicture}\n\\draw (0,0) circle (1);\n\\end{tikzpicture}\n\\end{document}\n```\n"
     : "# Plain Markdown\n\nA second tree.\n");
 const host = await launchObsidianHost(fixture, [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
   { id: "obsidian-code-tab", path: join(pluginsDir, "obsidian-code-tab") },
   ...(includeTikz ? [{ id: "obsidian-tikzjax", path: join(pluginsDir, "obsidian-tikzjax") }] : []),
 ]);

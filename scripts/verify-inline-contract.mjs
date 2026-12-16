@@ -10,7 +10,7 @@ for (const name of ["manifest.json", "styles.css"]) {
 const source =
   '# One %%id:a;pos:0,0;note:"Note;side:right";rel:b | "Link;label"%%\n\n## Child %%side:left;fold:1%%\n- Leaf\n\n# Two %%id:b;pos:500,0%%\n\n````tab\ntab: First\nText\n\ntab: Second\n```shell\necho ok\n```\n````\n';
 const host = await launchObsidianHost(source, [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
   {
     id: "obsidian-code-tab",
     path: "<home>/<vault>/.obsidian/plugins/obsidian-code-tab",

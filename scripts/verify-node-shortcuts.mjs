@@ -15,7 +15,7 @@ for (const file of ["manifest.json", "styles.css"]) {
 }
 const host = await launchObsidianHost(
   "# Topic\n\n## Left %%side:left%%\n\n## Right %%side:right%%\n",
-  [{ id: "mindmap-studio", path: artifact }],
+  [{ id: "oh-my-mindmap-studio", path: artifact }],
 );
 // 通知属于宿主窗口；原生弹窗或通知可能进入独立窗口。
 const inputNotices = async () => {
@@ -62,7 +62,7 @@ try {
     win.focus();
     const file = app.vault.getAbstractFileByPath("Test.mindmap.md");
     const leaf = app.workspace.getLeaf(true);
-    await app.plugins.plugins["mindmap-studio"].openAsMindMap(file, leaf);
+    await app.plugins.plugins["oh-my-mindmap-studio"].openAsMindMap(file, leaf);
     window.__v = leaf.view;
   });
   console.log(
@@ -237,14 +237,15 @@ try {
   await guideModal.locator(".setting-item button").nth(0).click();
   await guide.keyboard.press("i");
   await host.page.waitForFunction(
-    () => app.plugins.plugins["mindmap-studio"].settings.creationKeys?.up === "i",
+    () => app.plugins.plugins["oh-my-mindmap-studio"].settings.creationKeys?.up === "i",
   );
   await guideModal.locator(".setting-item button").nth(5).click();
   await guide.keyboard.press("Control+Shift+l");
   await host.page.waitForFunction(
     () =>
-      app.plugins.plugins["mindmap-studio"].settings.nodeShortcuts?.below?.key.toLowerCase() ===
-      "l",
+      app.plugins.plugins[
+        "oh-my-mindmap-studio"
+      ].settings.nodeShortcuts?.below?.key.toLowerCase() === "l",
   );
   await guide.screenshot({ path: "/tmp/mindmap-shortcuts-review.png" });
   await guide.keyboard.press("Escape");
@@ -280,7 +281,7 @@ try {
   await host.page.locator(`[data-id="${reference}"] a.internal-link`).click();
   await host.page.waitForFunction((id) => __v.canvas.getPrimary()?.id === id, ids.Right);
   await host.page.evaluate(async () => {
-    const plugin = app.plugins.plugins["mindmap-studio"];
+    const plugin = app.plugins.plugins["oh-my-mindmap-studio"];
     const tab = app.setting.pluginTabs.find((t) => t.plugin === plugin);
     if (!tab) {
       throw Error("No settings tab");
@@ -289,7 +290,7 @@ try {
   });
   assert.equal((await inputNotices()).length, 0);
   await host.page.evaluate(async () => {
-    const plugin = app.plugins.plugins["mindmap-studio"];
+    const plugin = app.plugins.plugins["oh-my-mindmap-studio"];
     const tab = app.setting.pluginTabs.find((t) => t.plugin === plugin);
     await tab.setControlValue("showInputFeedback", true);
   });

@@ -133,7 +133,7 @@ try {
       .evaluate(() => ({
         visibility: document.visibilityState,
         html: document.querySelector(".mm-footnote-preview")?.innerHTML,
-        errors: app.plugins.plugins["mindmap-studio"] ? null : "unloaded",
+        errors: app.plugins.plugins["oh-my-mindmap-studio"] ? null : "unloaded",
       }))
       .catch(() => null),
   );

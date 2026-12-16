@@ -11,7 +11,7 @@ for (const file of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, file), join(artifact, file));
 }
 const host = await launchObsidianHost("# Root\n\n## A\n\nBody\n", [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
 ]);
 host.page.setDefaultTimeout(15000);
 const cmdClick = (id) =>
@@ -50,7 +50,7 @@ try {
       "---\ntags: [x]\n---\n\n# Plain\n\n## Child\n\nBefore\n",
     );
     const leaf = app.workspace.getLeaf(true);
-    await app.plugins.plugins["mindmap-studio"].openAsMindMap(plain, leaf);
+    await app.plugins.plugins["oh-my-mindmap-studio"].openAsMindMap(plain, leaf);
     window.__plain = leaf.view;
   });
   await host.page.waitForFunction(() => __plain.canvas?.layout);
@@ -116,7 +116,7 @@ try {
   await host.page.evaluate(async (text) => {
     const file = await app.vault.create("Layout.md", text);
     const leaf = app.workspace.getLeaf(true);
-    await app.plugins.plugins["mindmap-studio"].openAsMindMap(file, leaf);
+    await app.plugins.plugins["oh-my-mindmap-studio"].openAsMindMap(file, leaf);
     window.__plainLayout = leaf.view;
   }, original);
   await host.page.waitForFunction(() => __plainLayout.canvas?.layout?.placed.size === 5);
@@ -180,7 +180,7 @@ try {
       if (path !== leaf.view.file.path) {
         leaf = app.workspace.getLeaf(true);
         const file = app.vault.getAbstractFileByPath(path);
-        await app.plugins.plugins["mindmap-studio"].openAsMindMap(file, leaf);
+        await app.plugins.plugins["oh-my-mindmap-studio"].openAsMindMap(file, leaf);
       }
       app.workspace.setActiveLeaf(leaf, { focus: true });
       window.__documentMapLeaf = leaf;
@@ -292,7 +292,7 @@ try {
   await host.page.waitForFunction(() => __entry("Beta/renamed.md"));
   await host.page.waitForFunction(
     async () =>
-      (await app.plugins.plugins["mindmap-studio"].folders.read()).shortcuts[0]?.target ===
+      (await app.plugins.plugins["oh-my-mindmap-studio"].folders.read()).shortcuts[0]?.target ===
       "Beta/renamed.md",
   );
   for (const kind of ["file", "shortcut"]) {
@@ -483,7 +483,7 @@ try {
     app.vault.adapter.exists("Alpha renamed/.Alpha renamed.mindmap.md"),
   );
   await host.page.evaluate(async () => {
-    const plugin = app.plugins.plugins["mindmap-studio"];
+    const plugin = app.plugins.plugins["oh-my-mindmap-studio"];
     const folder = app.vault.getAbstractFileByPath("Alpha renamed");
     await __folder.onClose();
     plugin.folderEditors.delete(folder);

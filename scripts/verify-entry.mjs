@@ -10,7 +10,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, name), join(artifact, name));
 }
 const host = await launchObsidianHost("# A %%fold:1%%\n\n## A1\n\n# B\n\n## B1\n", [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
 ]);
 const errors = [];
 host.page.on("pageerror", (error) => errors.push(String(error)));
@@ -90,7 +90,7 @@ try {
     throw Error("Topic creation did not undo in one step");
   }
   const report = await host.page.evaluate(async () => {
-    const plugin = app.plugins.plugins["mindmap-studio"];
+    const plugin = app.plugins.plugins["oh-my-mindmap-studio"];
     const ids = [
       "create-new-mindmap",
       "create-mindmap-here",
@@ -103,7 +103,7 @@ try {
       "mindmap-back-to-markdown",
     ];
     for (const id of ids) {
-      if (!app.commands.commands["mindmap-studio:" + id]) {
+      if (!app.commands.commands["oh-my-mindmap-studio:" + id]) {
         throw Error("Missing command " + id);
       }
     }
@@ -125,7 +125,7 @@ try {
       throw Error("No temporary map button");
     }
     app.workspace.setActiveLeaf(leaf, { focus: true });
-    app.commands.executeCommandById("mindmap-studio:mindmap-open-md-as-view");
+    app.commands.executeCommandById("oh-my-mindmap-studio:mindmap-open-md-as-view");
     return { commands: ids, foldExpanded: true, defaultPan: true, blankH1Creation: true, source };
   });
   await host.page.waitForFunction(
@@ -196,7 +196,7 @@ try {
       throw Error("Split was not one undo transaction");
     }
     await v.save();
-    app.commands.executeCommandById("mindmap-studio:create-new-mindmap");
+    app.commands.executeCommandById("oh-my-mindmap-studio:create-new-mindmap");
   });
   await host.page.waitForFunction(
     () =>
@@ -243,7 +243,7 @@ try {
       return studioSetViewState.call(this, state, ...args);
     };
     proto.setViewState = outerHook;
-    await app.plugins.disablePlugin("mindmap-studio");
+    await app.plugins.disablePlugin("oh-my-mindmap-studio");
     await leaf.openFile(graph);
     if (proto.setViewState !== outerHook || !reachedOuterHook) {
       throw Error("Disabling Studio detached a later file-opening hook");

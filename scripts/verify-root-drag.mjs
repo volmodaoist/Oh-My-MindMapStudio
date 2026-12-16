@@ -8,7 +8,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(name, join(artifact, name));
 }
 const source = "# Root\n\n## Child\n";
-const host = await launchObsidianHost(source, [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost(source, [{ id: "oh-my-mindmap-studio", path: artifact }]);
 const errors = [];
 host.page.on("pageerror", (error) => errors.push(String(error)));
 try {

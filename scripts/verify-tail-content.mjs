@@ -11,7 +11,7 @@ for (const name of ["manifest.json", "styles.css"]) {
 const vault = "<home>/<vault>";
 const markdown = await readFile(join(vault, "<fixture>"), "utf8");
 const host = await launchObsidianHost(markdown, [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
   { id: "obsidian-code-tab", path: join(vault, ".obsidian/plugins/obsidian-code-tab") },
 ]);
 const errors = [];

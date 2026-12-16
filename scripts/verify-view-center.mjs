@@ -10,7 +10,7 @@ for (const name of ["manifest.json", "styles.css"]) {
 }
 const source =
   "# One %%pos:-300,0%%\n\n## Child\n\n# Two %%pos:700,200%%\n\n## Branch\n\n### Leaf\n";
-const host = await launchObsidianHost(source, [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost(source, [{ id: "oh-my-mindmap-studio", path: artifact }]);
 try {
   await host.page.evaluate(async () => {
     const win = require("@electron/remote").getCurrentWindow();

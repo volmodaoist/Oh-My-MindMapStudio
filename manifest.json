@@ -1,10 +1,10 @@
 {
-  "id": "mindmap-studio",
+  "id": "oh-my-mindmap-studio",
   "name": "Oh-My-Mindmap-Studio",
-  "version": "0.3.3",
-  "minAppVersion": "1.13.0",
-  "description": "Edit Markdown notes as XMind-style mind maps. Headings and list items become nodes, and edits on either side stay in sync.",
+  "version": "0.4.0",
+  "minAppVersion": "1.15.1",
+  "description": "Edit Markdown notes as mind maps with multiple roots and browse vault folders as maps.",
   "author": "volmodaoist",
-  "isDesktopOnly": false,
+  "isDesktopOnly": true,
   "authorUrl": "https://github.com/volmodaoist"
 }

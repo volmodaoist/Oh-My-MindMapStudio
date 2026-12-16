@@ -15,7 +15,7 @@ if (sizes.some((size) => !Number.isInteger(size) || size < 2 || size > 5000)) {
     "Benchmark sizes must be integers from 2 to 5000; larger maps use complexity estimates.",
   );
 }
-const host = await launchObsidianHost("# Seed\n", [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost("# Seed\n", [{ id: "oh-my-mindmap-studio", path: artifact }]);
 const rows = [];
 const errors = [];
 host.page.on("pageerror", (error) => errors.push(String(error)));
@@ -41,7 +41,7 @@ try {
         if (document.visibilityState !== "visible") {
           throw Error("Benchmark window is hidden");
         }
-        app.plugins.plugins["mindmap-studio"].settings.outlineOpen = false;
+        app.plugins.plugins["oh-my-mindmap-studio"].settings.outlineOpen = false;
         const file = await app.vault.create(`Bench-${size}.mindmap.md`, text);
         const leaf = app.workspace.getLeaf(true);
         window.__benchExpectedFile = file.path;

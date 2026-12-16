@@ -1,4 +1,4 @@
-# 打 tag（如 0.3.1，必须与 manifest.json 的 version 一致，不带 v）时自动构建，并把三个安装文件挂到 GitHub Release，供 BRAT 或手动安装。
+# 推送与 manifest.json 版本一致的 x.y.z 标签时构建并发布三个安装文件。
 name: Release
 
 on:
@@ -23,9 +23,22 @@ jobs:
         with:
           node-version: "22"
           cache: pnpm
+      - name: Check release version
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+
+          const tag = process.env.GITHUB_REF_NAME;
+          const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
+          const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+          if (!/^\d+\.\d+\.\d+$/.test(tag) || tag !== manifest.version || tag !== pkg.version) {
+            throw new Error(`Tag ${tag} must match manifest (${manifest.version}) and package (${pkg.version}) in x.y.z format`);
+          }
+          NODE
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
       - run: pnpm build
+      - run: pnpm test
+      - run: pnpm run lint:check
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
@@ -37,5 +50,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${GITHUB_REF#refs/tags/}"
-          gh release create "$tag" --title "$tag" --generate-notes dist/main.js manifest.json styles.css
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag dist/main.js manifest.json styles.css

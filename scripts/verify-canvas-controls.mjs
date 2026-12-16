@@ -8,7 +8,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(name, join(artifact, name));
 }
 const host = await launchObsidianHost("# Root\n\n## Alpha\n\n- A\n- B\n\n## Beta\n\n- C\n", [
-  { id: "mindmap-studio", path: artifact },
+  { id: "oh-my-mindmap-studio", path: artifact },
 ]);
 const errors = [];
 host.page.on("pageerror", (e) => errors.push(String(e)));
@@ -58,14 +58,14 @@ try {
   report.outline = await host.page.evaluate(async () => {
     const view = __controlsView;
     const workspace = app.workspace;
-    app.plugins.plugins["mindmap-studio"].settings.outlineOpen = false;
+    app.plugins.plugins["oh-my-mindmap-studio"].settings.outlineOpen = false;
     const native = await workspace.ensureSideLeaf("outline", "right", {
       active: false,
       reveal: true,
     });
     workspace.rightSplit.expand();
     workspace.setActiveLeaf(view.leaf, { focus: true });
-    app.plugins.plugins["mindmap-studio"].outlineSidebar.refresh();
+    app.plugins.plugins["oh-my-mindmap-studio"].outlineSidebar.refresh();
     if (!native.view.contentEl.querySelector(".mm-sidebar-outline")) {
       throw Error("Outline not borrowed automatically");
     }
@@ -80,7 +80,7 @@ try {
     await leaf.openFile(file);
     await leaf.setViewState({ type: "markdown", state: { file: file.path }, active: true });
     workspace.setActiveLeaf(leaf, { focus: true });
-    app.plugins.plugins["mindmap-studio"].outlineSidebar.refresh();
+    app.plugins.plugins["oh-my-mindmap-studio"].outlineSidebar.refresh();
     if (native.view.contentEl.querySelector(".mm-sidebar-outline")) {
       throw Error("Outline not restored");
     }

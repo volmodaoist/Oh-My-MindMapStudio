@@ -19,7 +19,9 @@ const bundle = await build({
   format: "iife",
   globalName: "paletteTest",
 });
-const host = await launchObsidianHost("# Colors\n", [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost("# Colors\n", [
+  { id: "oh-my-mindmap-studio", path: artifact },
+]);
 try {
   await host.page.evaluate(async () => {
     const win = require("@electron/remote").getCurrentWindow();

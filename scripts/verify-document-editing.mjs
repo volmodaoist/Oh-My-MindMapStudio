@@ -11,7 +11,7 @@ for (const name of ["manifest.json", "styles.css"]) {
   await copyFile(join(root, name), join(artifact, name));
 }
 const source = "# A\n\n## One\n\n# B\n\n## Two\n";
-const host = await launchObsidianHost(source, [{ id: "mindmap-studio", path: artifact }]);
+const host = await launchObsidianHost(source, [{ id: "oh-my-mindmap-studio", path: artifact }]);
 const errors = [];
 host.page.on("pageerror", (error) => errors.push(String(error)));
 try {
@@ -23,7 +23,7 @@ try {
     const map = app.workspace.getLeaf(true);
     await map.setViewState({ type: "mindmap-view", state: { file: file.path }, active: true });
     const markdown = app.workspace.getLeaf("split", "vertical");
-    await app.plugins.plugins["mindmap-studio"].openAsMarkdown(file, markdown, "source");
+    await app.plugins.plugins["oh-my-mindmap-studio"].openAsMarkdown(file, markdown, "source");
     window.__editing = { map: map.view, markdown: markdown.view };
   });
   await host.page.waitForFunction(

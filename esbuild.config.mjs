@@ -1,13 +1,16 @@
 import esbuild from "esbuild";
+import { readFile } from "node:fs/promises";
 import { builtinModules } from "node:module";
 import { buildStyles } from "./scripts/build-styles.mjs";
 import { buildApiTypes } from "./scripts/build-api-types.mjs";
 
 const production = process.argv.includes("production");
+const license = await readFile(new URL("./LICENSE", import.meta.url), "utf8");
 
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
+  banner: { js: "/*!\n" + license.trimEnd() + "\n*/" },
   // CodeMirror 用 Obsidian 自带的那份（插件运行时由 Obsidian 提供，版本和它的编辑器一致）
   external: [
     "obsidian",
