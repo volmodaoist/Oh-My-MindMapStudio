@@ -1,0 +1,60 @@
+/* ---------- 工具栏 ---------- */
+
+.mm-toolbar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  /* 浮层用 Obsidian 菜单的底色：主题开了半透明 / 壁纸（phycat 等）时不会透出底下的内容 */
+  /* 玻璃类主题（OnePage 等）的菜单底色是半透明的：垫一层普通背景、模糊跟 Obsidian 自己的菜单一样，背后的字不透出来；不透明的主题看起来不变 */
+  background:
+    linear-gradient(
+      var(--menu-background, var(--background-primary, #fff)),
+      var(--menu-background, var(--background-primary, #fff))
+    ),
+    var(--background-primary, #fff);
+  backdrop-filter: var(--menu-backdrop-filter, none);
+  border: 1px solid var(--background-modifier-border, #e3e3e3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  cursor: default;
+}
+.mm-tool {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-muted, #666);
+  cursor: pointer;
+}
+.mm-tool .mm-icon {
+  font-size: 16px;
+}
+.mm-tool:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+  color: var(--text-normal, #1f1f1f);
+}
+.mm-tool.is-active {
+  color: var(--mm-selection);
+  background: color-mix(in srgb, var(--mm-selection) 12%, transparent);
+}
+.mm-zoom-label {
+  width: auto;
+  min-width: 40px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.mm-tool-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--background-modifier-border, #e3e3e3);
+}

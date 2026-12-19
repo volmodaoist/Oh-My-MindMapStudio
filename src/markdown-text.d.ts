@@ -4,5 +4,8 @@ declare module "*.md" {
   export default text;
 }
 
-// Component styles are bundled for watch dependencies and assembled into the plugin styles.css.
-declare module "*.css" {}
+// 同一份命名色 CSS 既进入 styles.css，也以文本提供六位 HEX 给 Markdown 写回逻辑。
+declare module "*.css" {
+  const text: string;
+  export default text;
+}

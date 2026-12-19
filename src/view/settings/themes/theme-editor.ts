@@ -145,6 +145,7 @@ export class CustomThemeModal extends Modal {
     const previewWrap = body.createDiv({ cls: "mm-theme-preview" });
     previewWrap.createDiv({ cls: "mm-theme-preview-label", text: t("customTheme.preview") });
     const host = previewWrap.createDiv({ cls: "mm-theme-preview-canvas" });
+    host.inert = true;
     this.updatePreviewTheme();
     host.tabIndex = -1;
     this.canvas = new MindMapCanvas(host, {

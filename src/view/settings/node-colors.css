@@ -1,0 +1,84 @@
+/* 设置窗口的色块继承文档上的 --mm-c-*。弹出的色板挂在同一个文档的 body。 */
+.mm-palette.mm-settings-palette {
+  position: fixed;
+  z-index: var(--layer-menu, 65);
+}
+.setting-item-control.mm-color-list-ctl {
+  flex: 1 1 auto;
+  max-width: 420px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.mm-color-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mm-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px 3px 4px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--text-muted);
+  cursor: pointer;
+  background: var(--background-primary);
+}
+.mm-color-chip:hover {
+  border-color: var(--background-modifier-border-hover, var(--text-faint));
+  color: var(--text-normal);
+}
+.mm-color-chip-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.mm-color-chip-name {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-monospace);
+  font-size: 11px;
+}
+.mm-color-chip-x {
+  display: flex;
+  color: var(--text-faint);
+  border-radius: 3px;
+}
+.mm-color-chip-x:hover {
+  color: var(--text-error, #e5484d);
+}
+.mm-color-chip-x svg {
+  width: 12px;
+  height: 12px;
+}
+.mm-color-list > button.mm-color-list-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px dashed var(--background-modifier-border);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.mm-color-list-add svg {
+  width: 14px;
+  height: 14px;
+}
+.mm-color-list-mode {
+  font-size: var(--font-ui-smaller, 12px);
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.mm-color-list-raw {
+  width: 260px;
+}

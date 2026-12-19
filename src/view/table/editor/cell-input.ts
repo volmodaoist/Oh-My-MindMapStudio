@@ -69,7 +69,7 @@ export class TextareaInput implements CellInput {
   private readonly cleanups: (() => void)[] = [];
 
   constructor(doc: Document) {
-    this.el = doc.createElement("textarea");
+    this.el = (doc.defaultView ?? window).createEl("textarea");
     this.el.className = "ggt-input";
     this.el.rows = 1;
     this.el.spellcheck = false;
@@ -128,7 +128,7 @@ export class TextareaInput implements CellInput {
     const doc = ta.ownerDocument;
     if (!ta.isConnected) return null;
     const cs = (doc.defaultView ?? window).getComputedStyle(ta);
-    const div = doc.body.appendChild(doc.createElement("div"));
+    const div = doc.body.appendChild((doc.defaultView ?? window).createDiv());
     for (const p of ["box-sizing", "width", "padding-top", "padding-right", "padding-bottom", "padding-left", "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-style", "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "line-height", "text-transform", "word-spacing", "tab-size", "text-indent", "word-break", "overflow-wrap"])
       div.style.setProperty(p, cs.getPropertyValue(p));
     div.className = "ggt-caret-mirror";
@@ -149,7 +149,7 @@ export class TextareaInput implements CellInput {
     if (!mm) return true;
     const { div: m, cs } = mm;
     m.append(ta.value.slice(0, pos));
-    const mark = m.appendChild(doc.createElement("span"));
+    const mark = m.appendChild((doc.defaultView ?? window).createSpan());
     mark.textContent = "\u200b";
     m.append(ta.value.slice(pos) || "\u200b");
     const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5 || 20;

@@ -3,13 +3,21 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 // @ts-expect-error 纯 JS 脚本，没有类型声明
-import * as tableSync from "@/scripts/sync-table.mjs";
-const { tableTarget, PARTS, SHARED, SHARED_SOURCES, TABLE_SRC, tableCss, portableTableSource } =
-  tableSync;
+import * as tableSync from "@/scripts/maintenance/sync-table.mjs";
+const {
+  tableTarget,
+  PARTS,
+  SHARED,
+  SHARED_SOURCES,
+  TABLE_SRC,
+  TABLE_STYLES,
+  tableCss,
+  portableTableSource,
+} = tableSync;
 
 // 只在两个仓库并排放着时检查（CI 里只有脑图仓库，跳过）
 test(
-  "节点表格的代码和 gogoga-table 同步（改了表格插件要跑 node scripts/sync-table.mjs）",
+  "节点表格的代码和 gogoga-table 同步（改了表格插件要跑 node scripts/maintenance/sync-table.mjs）",
   { skip: !existsSync(path.join(TABLE_SRC as string, "src", "core")) },
   () => {
     for (const part of PARTS as string[]) {
@@ -29,7 +37,7 @@ test(
     const css = (tableCss as (s: string) => string)(
       readFileSync(path.join(TABLE_SRC as string, "styles.css"), "utf8"),
     );
-    assert.ok(readFileSync("styles.css", "utf8").includes(css), "styles.css 里的表格样式没同步");
+    assert.equal(readFileSync(TABLE_STYLES as string, "utf8"), `${css}\n`, "表格样式没同步");
   },
 );
 
@@ -42,7 +50,7 @@ test("两个插件共用的文件（format、tokens、live-preview、cm-format�
         f,
         readFileSync((SHARED_SOURCES as Record<string, string>)[f], "utf8"),
       ),
-      `${f} 没同步（跑 node scripts/sync-table.mjs）`,
+      `${f} 没同步（跑 node scripts/maintenance/sync-table.mjs）`,
     );
   }
 });
@@ -63,4 +71,19 @@ test("第三方表格只适配共享格式枚举，保留列类型和其它协�
   assert(result.includes('column(kind: "text" | "num")'));
   assert.equal(adapt("editor", "editor.ts", result), result);
   assert.equal(adapt("core", "table.ts", source), source);
+});
+
+test("同步表格 DOM 时使用原文档所属窗口的 Obsidian 创建方法", () => {
+  const source = `const input = doc.createElement("textarea");
+const block = doc.createElement("div");
+const marker = cell.ownerDocument.createElement("span");`;
+  const adapt = portableTableSource as (part: string, name: string, source: string) => string;
+  const output = adapt("editor", "cell-input.ts", source);
+  assert.equal(
+    output,
+    `const input = (doc.defaultView ?? window).createEl("textarea");
+const block = (doc.defaultView ?? window).createDiv();
+const marker = (cell.ownerDocument.defaultView ?? window).createSpan();`,
+  );
+  assert.equal(adapt("editor", "cell-input.ts", output), output);
 });

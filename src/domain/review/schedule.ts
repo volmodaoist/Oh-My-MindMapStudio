@@ -4,6 +4,7 @@
  */
 import {
   createEmptyCard,
+  dateDiffInDays,
   fsrs,
   generatorParameters,
   type Card,
@@ -108,19 +109,25 @@ export function toCard(rec: CardRecord | null | undefined, now: number): Card {
 }
 
 export function fromCard(c: Card, prev?: CardRecord | null): CardRecord {
+  const reviewed = c.last_review;
+  // FSRS counts UTC date boundaries and uses zero days for a new card.
+  const elapsed =
+    prev && prev.st !== State.New && prev.lr !== undefined && reviewed
+      ? dateDiffInDays(new Date(prev.lr), reviewed)
+      : 0;
   const out: CardRecord = {
     due: c.due.getTime(),
     s: round(c.stability),
     d: round(c.difficulty),
-    ed: c.elapsed_days,
+    ed: elapsed,
     sd: c.scheduled_days,
     ls: c.learning_steps,
     reps: c.reps,
     lapses: c.lapses,
     st: c.state,
   };
-  if (c.last_review) {
-    out.lr = c.last_review.getTime();
+  if (reviewed) {
+    out.lr = reviewed.getTime();
   }
   if (prev?.susp) {
     out.susp = 1;

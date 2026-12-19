@@ -12,7 +12,7 @@ export enum ColorKind {
  * 透明度、自定义（系统取色器）。按下色板里的东西不让编辑器失焦（pointerdown / mousedown 都 preventDefault），
  * 所以透明度是自己画的滑块，不用 <input type="range">（它要拿焦点才能拖）
  *
- * gogoga Mind Map 和 gogoga Table 共用（源头在脑图，scripts/sync-table.mjs 复制到表格的 src/shared/）：
+ * gogoga Mind Map 和 gogoga Table 共用（源头在脑图，scripts/maintenance/sync-table.mjs 复制到表格的 src/shared/）：
  * 这里不引用哪一边的翻译，界面上的字由调用方在 PaletteOptions.text 里给
  */
 
@@ -165,7 +165,8 @@ export interface PaletteOptions {
 
 /** 造一块色板（还没挂到页面上） */
 export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
-  const root = doc.createElement("div");
+  const win = doc.defaultView ?? window;
+  const root = win.createDiv();
   root.className = "mm-palette";
   // 按下色板里的任何东西都不让编辑器失焦、选区留着
   root.addEventListener("pointerdown", (ev) => {
@@ -174,9 +175,9 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
   });
   root.addEventListener("mousedown", (ev) => ev.preventDefault());
   let alpha = o.defaultAlpha;
-  const preview = doc.createElement("span");
+  const preview = win.createSpan();
   preview.className = "mm-palette-preview";
-  const hexOut = doc.createElement("span");
+  const hexOut = win.createSpan();
   hexOut.className = "mm-palette-hex";
   const show = (c: string | null) => {
     preview.style.background = c ?? "transparent";
@@ -189,7 +190,7 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     pick: () => void,
     hover?: () => string | null,
   ) => {
-    const b = doc.createElement("button");
+    const b = win.createEl("button");
     b.type = "button";
     b.className = "mm-palette-swatch";
     b.setAttribute("aria-label", title);
@@ -206,11 +207,11 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     return b;
   };
   const section = (title: string) => {
-    const h = doc.createElement("div");
+    const h = win.createDiv();
     h.className = "mm-palette-title";
     h.textContent = title;
     root.append(h);
-    const row = doc.createElement("div");
+    const row = win.createDiv();
     row.className = "mm-palette-row";
     root.append(row);
     return row;
@@ -236,7 +237,7 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     );
   }
   // 网格
-  const grid = doc.createElement("div");
+  const grid = win.createDiv();
   grid.className = "mm-palette-grid";
   root.append(grid);
   for (let r = 0; r < GRID[0].length; r++) {
@@ -266,18 +267,18 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
   }
   // 透明度：自己画的滑块（不拿焦点）
   if (o.alpha) {
-    const line = doc.createElement("div");
+    const line = win.createDiv();
     line.className = "mm-palette-alpha";
-    const name = doc.createElement("span");
+    const name = win.createSpan();
     name.textContent = o.text.alpha;
-    const track = doc.createElement("div");
+    const track = win.createDiv();
     track.className = "mm-palette-track";
-    const fill = doc.createElement("div");
+    const fill = win.createDiv();
     fill.className = "mm-palette-fill";
-    const thumb = doc.createElement("div");
+    const thumb = win.createDiv();
     thumb.className = "mm-palette-thumb";
     track.append(fill, thumb);
-    const val = doc.createElement("span");
+    const val = win.createSpan();
     val.className = "mm-palette-alpha-val";
     const set = (a: number) => {
       alpha = Math.max(0, Math.min(100, Math.round(a)));
@@ -311,12 +312,12 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     root.append(line);
   }
   // 底部：预览 + 色值 + 自定义
-  const foot = doc.createElement("div");
+  const foot = win.createDiv();
   foot.className = "mm-palette-foot";
-  const left = doc.createElement("span");
+  const left = win.createSpan();
   left.className = "mm-palette-current";
   left.append(preview, hexOut);
-  const custom = doc.createElement("button");
+  const custom = win.createEl("button");
   custom.type = "button";
   custom.className = "mm-palette-custom";
   custom.textContent = o.text.custom;
@@ -326,7 +327,7 @@ export function createPalette(doc: Document, o: PaletteOptions): HTMLElement {
     const anchor = custom.getBoundingClientRect();
     const apply = o.onCustom?.() ?? ((c: string) => o.onPick(c));
     // 取色器的输入框挂在 body 上：选颜色时编辑器可能已经失焦、色板跟着关掉，输入框还得在
-    const input = doc.createElement("input");
+    const input = win.createEl("input");
     input.type = "color";
     input.className = "mm-palette-native";
     input.style.left = `${anchor.left}px`;
@@ -373,20 +374,21 @@ export interface ColorSplitOptions {
 /** 「按钮 + 下拉」：左半边套用色条上的颜色，右半边 ▾ 打开色板 */
 export function createColorSplit(o: ColorSplitOptions): HTMLElement {
   const doc = o.doc;
-  const wrap = doc.createElement("span");
+  const win = doc.defaultView ?? window;
+  const wrap = win.createSpan();
   wrap.className = `mm-color-split ${o.cls}`;
-  const main = doc.createElement("button");
+  const main = win.createEl("button");
   main.type = "button";
   main.className = "mm-color-split-main";
   main.setAttribute("aria-label", o.title);
   o.tip(main, o.title);
-  const face = doc.createElement("span");
+  const face = win.createSpan();
   face.className = "mm-color-split-face";
   o.face(face);
-  const bar = doc.createElement("span");
+  const bar = win.createSpan();
   bar.className = "mm-color-split-bar";
   main.append(face, bar);
-  const caret = doc.createElement("button");
+  const caret = win.createEl("button");
   caret.type = "button";
   caret.className = "mm-color-split-caret";
   caret.setAttribute("aria-label", o.caretTitle);

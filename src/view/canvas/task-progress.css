@@ -1,0 +1,63 @@
+/* 任务完成度：清单上一级节点文字后面的小胶囊（进度条 + 1/5 · 20%），跟着节点文字颜色走；全做完也不换颜色，进度条满了就是做完了 */
+.gg-mm-node .mm-progress {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: 0.72em;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+.gg-mm-node .mm-progress-bar {
+  position: relative;
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.gg-mm-node .mm-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0.7;
+}
+.gg-mm-node .mm-progress-text {
+  opacity: 0.75;
+}
+.gg-mm-node.has-table > .mm-progress {
+  grid-row: 1;
+  justify-self: start;
+}
+/* 完成度放下面：节点改成两行的网格，文字和图标在第一行、胶囊在第二行靠左。
+   节点宽度取两行里宽的那一行（用换行的 flex 会按排成一行量宽度，短标题被撑得很宽） */
+.gg-mm-node.has-progress-below:not(.has-table) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  justify-content: start;
+  align-items: center;
+  gap: 3px 6px;
+}
+.gg-mm-node.has-progress-below:not(.has-table) > * {
+  grid-row: 1;
+}
+.gg-mm-node.has-progress-below > .mm-progress-break {
+  display: none;
+}
+.gg-mm-node.has-progress-below:not(.has-table) > .mm-progress {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.gg-mm-node.has-table.has-progress-below > .mm-progress {
+  grid-row: auto;
+  grid-column: 1 / -1;
+}

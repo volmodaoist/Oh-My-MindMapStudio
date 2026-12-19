@@ -5,6 +5,7 @@
 
 import type { MindMapCanvas } from "@/src/view/canvas";
 import { t } from "@/src/shared/i18n";
+import { requestUrl } from "obsidian";
 
 const INLINE_PROPS = [
   "position",
@@ -67,11 +68,26 @@ export interface ExportOptions {
   embedFonts?: boolean;
 }
 
-const fontCssCache = new Map<string, Promise<string>>();
+const fontCssCache = new WeakMap<Document, Map<string, Promise<string>>>();
+const mathCssCache = new WeakMap<Document, Promise<string>>();
 
-function blobToDataUrl(blob: Blob): Promise<string> {
+async function resourceDataUrl(doc: Document, source: string, base = doc.baseURI): Promise<string> {
+  const url = new URL(source, base);
+  const win = doc.defaultView ?? window;
+  let blob: Blob;
+  if (url.protocol === "http:" || url.protocol === "https:") {
+    const response = await requestUrl(url.href);
+    const contentType = Object.entries(response.headers).find(
+      ([name]) => name.toLowerCase() === "content-type",
+    )?.[1];
+    blob = new Blob([response.arrayBuffer], { type: contentType });
+  } else {
+    // Vault resources, bundled fonts and object URLs belong to the renderer session.
+    const response = await win.fetch(url.href);
+    blob = await response.blob();
+  }
   return new Promise((resolve, reject) => {
-    const r = new FileReader();
+    const r = new win.FileReader();
     r.onload = () => resolve(r.result as string);
     r.onerror = () => reject(r.error ?? new Error(t("export.readFailed")));
     r.readAsDataURL(blob);
@@ -79,16 +95,22 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 /** 收集页面样式表里指定字体族的 @font-face，把字体文件抓下来变成 data URL */
-async function collectFontCss(families: string[]): Promise<string> {
+async function collectFontCss(doc: Document, families: string[]): Promise<string> {
+  let cache = fontCssCache.get(doc);
+  if (!cache) {
+    cache = new Map();
+    fontCssCache.set(doc, cache);
+  }
   const key = families.join("|").toLowerCase();
-  const cached = fontCssCache.get(key);
+  const cached = cache.get(key);
   if (cached) {
     return cached;
   }
   const task = (async () => {
+    const win = doc.defaultView ?? window;
     const wanted = new Set(families.map((f) => f.toLowerCase()));
     const parts: string[] = [];
-    for (const sheet of Array.from(document.styleSheets)) {
+    for (const sheet of Array.from(doc.styleSheets)) {
       let rules: CSSRuleList;
       try {
         rules = sheet.cssRules;
@@ -96,7 +118,7 @@ async function collectFontCss(families: string[]): Promise<string> {
         continue;
       }
       for (const rule of Array.from(rules)) {
-        if (!(rule instanceof CSSFontFaceRule)) {
+        if (!(rule instanceof win.CSSFontFaceRule)) {
           continue;
         }
         const fam = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
@@ -108,9 +130,7 @@ async function collectFontCss(families: string[]): Promise<string> {
           continue;
         }
         try {
-          const url = new URL(m[1], sheet.href ?? location.href).toString();
-          const blob = await (await fetch(url)).blob();
-          const data = await blobToDataUrl(blob);
+          const data = await resourceDataUrl(doc, m[1], sheet.href ?? doc.baseURI);
           const style = rule.style.getPropertyValue("font-style") || "normal";
           const weight = rule.style.getPropertyValue("font-weight") || "normal";
           parts.push(
@@ -123,22 +143,21 @@ async function collectFontCss(families: string[]): Promise<string> {
     }
     return parts.join("");
   })();
-  fontCssCache.set(key, task);
+  cache.set(key, task);
   return task;
 }
-
-let mathCssCache: Promise<string> | null = null;
 
 /**
  * MathJax 的 CHTML 输出靠页面里一张 <style id="MJX-CHTML-styles"> 和自带字体，
  * 进了 SVG 的 foreignObject 就没了。把整张表连同字体（转 data URL）搬进去。
  */
-function collectMathJaxCss(): Promise<string> {
-  if (mathCssCache) {
-    return mathCssCache;
+function collectMathJaxCss(doc: Document): Promise<string> {
+  const cached = mathCssCache.get(doc);
+  if (cached) {
+    return cached;
   }
-  mathCssCache = (async () => {
-    const style = document.getElementById("MJX-CHTML-styles") as HTMLStyleElement | null;
+  const task = (async () => {
+    const style = doc.getElementById("MJX-CHTML-styles") as HTMLStyleElement | null;
     // 字符规则是 MathJax 用 insertRule 动态加的，textContent 里没有，要从 CSSOM 序列化
     let css = "";
     try {
@@ -152,8 +171,7 @@ function collectMathJaxCss(): Promise<string> {
     const urls = [...new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]))];
     for (const url of urls) {
       try {
-        const blob = await (await fetch(url)).blob();
-        const data = await blobToDataUrl(blob);
+        const data = await resourceDataUrl(doc, url);
         css = css.split(url).join(data);
       } catch {
         // 抓不到的字体就留原样
@@ -161,7 +179,8 @@ function collectMathJaxCss(): Promise<string> {
     }
     return css;
   })();
-  return mathCssCache;
+  mathCssCache.set(doc, task);
+  return task;
 }
 
 export interface SvgExport {
@@ -201,6 +220,7 @@ export async function buildSvg(
   const ox = -bounds.x + pad;
   const oy = -bounds.y + pad;
   const { nodes, edges } = canvas.layers;
+  const doc = nodes.ownerDocument;
 
   const boxes = [...edges.querySelectorAll<SVGRectElement>("rect.mm-box")]
     .filter((r) => r.style.display !== "none")
@@ -246,8 +266,7 @@ export async function buildSvg(
   await Promise.all(
     [...origImgs].map(async (img, i) => {
       try {
-        const blob = await (await fetch(img.src)).blob();
-        cloneImgs[i].src = await blobToDataUrl(blob);
+        cloneImgs[i].src = await resourceDataUrl(doc, img.currentSrc || img.src);
       } catch {
         cloneImgs[i].remove();
       }
@@ -345,9 +364,9 @@ export async function buildSvg(
       .fontFamily.split(",")
       .map((f) => f.replace(/["']/g, "").trim())
       .filter(Boolean);
-    fontCss = await collectFontCss(families);
+    fontCss = await collectFontCss(doc, families);
     if (clone.querySelector("mjx-container")) {
-      fontCss += await collectMathJaxCss();
+      fontCss += await collectMathJaxCss(doc);
     }
   }
   const svg =

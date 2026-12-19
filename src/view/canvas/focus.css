@@ -1,0 +1,125 @@
+/* ---------- 聚焦面包屑 ---------- */
+.mm-crumbs {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  /* 浮层用 Obsidian 菜单的底色：主题开了半透明 / 壁纸（phycat 等）时不会透出底下的内容 */
+  /* 玻璃类主题（OnePage 等）的菜单底色是半透明的：垫一层普通背景、模糊跟 Obsidian 自己的菜单一样，背后的字不透出来；不透明的主题看起来不变 */
+  background:
+    linear-gradient(
+      var(--menu-background, var(--background-primary, #fff)),
+      var(--menu-background, var(--background-primary, #fff))
+    ),
+    var(--background-primary, #fff);
+  backdrop-filter: var(--menu-backdrop-filter, none);
+  border: 1px solid var(--background-modifier-border, #e3e3e3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+}
+.gg-mm-root:not(.is-embedded).has-outline .mm-crumbs {
+  left: 12px;
+}
+.gg-mm-root button.mm-crumb {
+  height: auto;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted, #666);
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gg-mm-root button.mm-crumb:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+  color: var(--text-normal, #1f1f1f);
+}
+.gg-mm-root button.mm-crumb.is-current {
+  color: var(--text-normal, #1f1f1f);
+  font-weight: 600;
+}
+/* 分隔符「›」可以点：弹出这一级的其他主题，点一个直接聚焦过去（#42） */
+.gg-mm-root button.mm-crumb-sep {
+  height: auto;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-faint, #aaa);
+  font-size: 12px;
+  cursor: pointer;
+}
+.gg-mm-root button.mm-crumb-sep:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+  color: var(--text-normal, #1f1f1f);
+}
+.mm-menu.mm-crumb-menu {
+  max-height: 60vh;
+  overflow-y: auto;
+  max-width: 320px;
+}
+/* 同级多时菜单是竖排 flex：不许压扁每一行（#43 间距变挤、下面的选不到），放不下就滚动 */
+.mm-menu.mm-crumb-menu .mm-menu-item {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mm-menu.mm-crumb-menu .mm-outline-dot {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.mm-crumb-nav {
+  display: inline-flex;
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 1px solid var(--background-modifier-border, #e3e3e3);
+}
+.gg-mm-root button.mm-crumb-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted, #888);
+  cursor: pointer;
+}
+.gg-mm-root button.mm-crumb-step:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+  color: var(--text-normal, #1f1f1f);
+}
+.gg-mm-root button.mm-crumb-step.is-disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+}
+.mm-crumb-step svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gg-mm-root[data-toolbar="top"] .mm-crumbs {
+  top: auto;
+  bottom: 12px;
+}

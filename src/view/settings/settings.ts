@@ -88,7 +88,6 @@ import {
   App,
   Platform,
   PluginSettingTab,
-  Setting,
   setIcon,
   TFile,
   type SettingDefinition,
@@ -465,14 +464,6 @@ export function indentString(s: MindMapSettings["indent"]): string {
   return s === IndentStyle.Tab ? "\t" : " ".repeat(Number(s));
 }
 
-/**
- * Obsidian 1.13 起有声明式设置：插件给一份清单，Obsidian 来画，设置项进全局的设置搜索。
- * 更早的版本没有，就按同一份清单自己逐项画（renderFallback），不维护两份
- */
-function declarative(): boolean {
-  return "getControlValue" in PluginSettingTab.prototype;
-}
-
 type Key = keyof MindMapSettings;
 /** 下拉框只认字符串，这几项存的是数字 */
 const NUMBER_DROPDOWNS = new Set<string>(["maxHeadingLevel"]);
@@ -483,28 +474,6 @@ export class MindMapSettingTab extends PluginSettingTab {
     private plugin: SettingsHost,
   ) {
     super(app, plugin);
-  }
-
-  display(): void {
-    if (declarative()) {
-      super.display();
-      return;
-    }
-    this.containerEl.empty();
-    renderFallback(this.containerEl, this.getSettingDefinitions(), this);
-  }
-
-  /**
-   * 列表变了（自定义主题增删）之后重画。新版用 update()：重新取清单、刷新搜索、只重画当前这一页，
-   * 人还停在子页面里；display() 会把子页面画空。旧版没有 update()，整页重画
-   */
-  private refresh(): void {
-    const tab = this as unknown as { update?: () => void };
-    if (declarative() && typeof tab.update === "function") {
-      tab.update();
-    } else {
-      this.display();
-    }
   }
 
   getControlValue(key: string): unknown {
@@ -550,7 +519,7 @@ export class MindMapSettingTab extends PluginSettingTab {
         p.applyEmbedToolbar();
         refreshAllBars();
         // 选不选「自定义」决定这一页下面列不列按钮
-        this.refresh();
+        this.update();
         return;
       case "outlineWrap":
       case "touchToggles":
@@ -1556,7 +1525,7 @@ export class MindMapSettingTab extends PluginSettingTab {
       plugin.settings[key] = sameAsDefault(next, defaults) ? [] : encodeLayout(next);
       await plugin.saveSettings();
       refreshAllBars();
-      this.refresh();
+      this.update();
     };
     const ICON: Record<string, string> = {
       embed: "open",
@@ -1873,7 +1842,7 @@ export class MindMapSettingTab extends PluginSettingTab {
       }
       await plugin.saveSettings();
       plugin.applyCustomThemes();
-      this.refresh();
+      this.update();
     };
     const rows: SettingDefinition[] = plugin.settings.customThemes.map((theme) => ({
       name: theme.name,
@@ -1914,7 +1883,7 @@ export class MindMapSettingTab extends PluginSettingTab {
                     }
                     void plugin.saveSettings().then(() => {
                       plugin.applyCustomThemes();
-                      this.refresh();
+                      this.update();
                     });
                   },
                 ).open(),
@@ -1961,68 +1930,6 @@ export class MindMapSettingTab extends PluginSettingTab {
       displayValue: () => t("settings.page.themeCount", { n: plugin.settings.customThemes.length }),
       items: rows,
     };
-  }
-}
-
-/**
- * 旧版 Obsidian（没有声明式设置）：按清单逐项画。分组画成小标题，子页面就地展开；
- * 控件只有清单里用到的几种（开关、下拉、文字、数字），其余是 render 自己画
- */
-function renderFallback(el: HTMLElement, items: readonly unknown[], tab: MindMapSettingTab): void {
-  for (const raw of items) {
-    const item = raw as SettingDefinitionItem;
-    if ("type" in item && (item.type === "group" || item.type === "list" || item.type === "page")) {
-      const heading = item.type === "page" ? item.name : item.heading;
-      if (heading) {
-        new Setting(el).setName(heading).setHeading();
-      }
-      renderFallback(el, item.items ?? [], tab);
-      continue;
-    }
-    const def = item as SettingDefinition;
-    const setting = new Setting(el).setName(def.name);
-    if (def.desc) {
-      setting.setDesc(def.desc);
-    }
-    if (def.render) {
-      def.render(setting, undefined as never);
-      continue;
-    }
-    const c = def.control;
-    if (!c) {
-      continue;
-    }
-    const value = tab.getControlValue(c.key);
-    const set = (v: unknown) => void tab.setControlValue(c.key, v);
-    switch (c.type) {
-      case "toggle":
-        setting.addToggle((tg) => tg.setValue(Boolean(value)).onChange(set));
-        break;
-      case "dropdown":
-        setting.addDropdown((d) => d.addOptions(c.options).setValue(String(value)).onChange(set));
-        break;
-      case "text":
-        setting.addText((tx) =>
-          tx
-            .setPlaceholder(c.placeholder ?? "")
-            .setValue(typeof value === "string" ? value : "")
-            .onChange(set),
-        );
-        break;
-      case "number":
-        setting.addText((tx) => {
-          tx.inputEl.type = "number";
-          tx.setValue(String(value)).onChange((v) => {
-            const n = Number(v);
-            if (!c.validate || !c.validate(n)) {
-              set(n);
-            }
-          });
-        });
-        break;
-      default:
-        break;
-    }
   }
 }
 

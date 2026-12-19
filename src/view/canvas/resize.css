@@ -1,0 +1,98 @@
+/* ---------- 图片缩放手柄 ---------- */
+/* 手动宽度：节点不再受最大宽度限制，文字按设定宽度换行 */
+.gg-mm-root .gg-mm-node.has-width {
+  max-width: none;
+}
+/* 宽度手柄：铺满节点右边的一条透明窄条，指上去才看见中间的小竖条；选中的节点一直显示竖条 */
+.mm-width-handle {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.mm-width-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 8px;
+  height: 22px;
+  max-height: calc(100% - 8px);
+  min-height: 12px;
+  box-sizing: border-box;
+  transform: translateY(-50%);
+  border: 2px solid var(--mm-selection);
+  border-radius: 4px;
+  background: var(--mm-bg);
+  pointer-events: none;
+}
+/* 悬停出来的（节点没选中）：平时看不见，指到右边缘才出现 */
+.mm-width-handle.is-hover::after {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.mm-width-handle.is-hover:hover::after {
+  opacity: 1;
+}
+.mm-width-handle.is-left {
+  right: auto;
+  left: -6px;
+}
+@media (pointer: coarse) {
+  .mm-width-handle {
+    width: 16px;
+    right: -9px;
+  }
+  .mm-width-handle::after {
+    left: 1px;
+    width: 14px;
+  }
+  .mm-width-handle.is-left {
+    left: -9px;
+  }
+}
+
+/* 双击图片看大图 */
+.mm-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-modal, 50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+  cursor: zoom-out;
+}
+.mm-lightbox img {
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+
+.mm-img-handle {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--mm-selection);
+  border-radius: 3px;
+  background: var(--mm-bg);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.mm-img-handle:hover {
+  transform: scale(1.2);
+}
+@media (pointer: coarse) {
+  .mm-img-handle {
+    width: 20px;
+    height: 20px;
+  }
+}

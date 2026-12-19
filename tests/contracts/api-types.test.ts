@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import type * as TypeScript from "typescript";
 // @ts-expect-error JS 生成器直接从真实 TS 契约提取，不维护手写类型副本。
-import { apiDeclarationSource } from "@/scripts/build-api-types.mjs";
+import { apiDeclarationSource } from "@/scripts/build/build-api-types.mjs";
 
 test("公开声明可在独立接入项目编译，不依赖本项目路径或宿主实现", () => {
   const ts: typeof TypeScript = createRequire(resolve("package.json"))("typescript");

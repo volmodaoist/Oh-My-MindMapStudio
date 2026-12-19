@@ -1,0 +1,187 @@
+/* ---------- 大纲面板 ---------- */
+
+.mm-view-content {
+  display: flex;
+  flex-direction: row;
+}
+.mm-canvas-host {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+}
+.mm-outline-host {
+  flex: none;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.mm-view-content.has-outline .mm-outline-host {
+  width: 260px;
+  border-right: 1px solid var(--background-modifier-border, #e3e3e3);
+}
+.mm-outline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: none;
+  background: var(--background-secondary, #f6f6f7);
+  font-family: var(--font-interface, system-ui, sans-serif);
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mm-outline:focus-within {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--interactive-accent, #155dff) 35%, transparent);
+}
+.mm-outline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 12px;
+  color: var(--text-muted, #666);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mm-outline button.mm-outline-close {
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted, #666);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.mm-outline button.mm-outline-close:hover {
+  background: var(--background-modifier-hover, #e8e8ea);
+}
+.mm-outline-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.mm-outline button.mm-outline-levels {
+  width: 22px;
+  height: 22px;
+  font-size: 15px;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted, #666);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.mm-outline button.mm-outline-levels:hover {
+  background: var(--background-modifier-hover, #e8e8ea);
+}
+.mm-outline-list {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 0 6px 12px;
+}
+.mm-outline-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 6px 2px calc(6px + var(--depth, 0) * 14px);
+  border-radius: 5px;
+  color: var(--text-normal, #1f1f1f);
+  cursor: default;
+  white-space: nowrap;
+}
+.mm-outline-row:hover {
+  background: var(--background-modifier-hover, #ececee);
+}
+.mm-outline-row.is-selected {
+  background: color-mix(in srgb, var(--interactive-accent, #155dff) 14%, transparent);
+  color: var(--text-normal, #1f1f1f);
+}
+/* 概要主题：文字前面加一个大括号，看得出它是前面几项的概要 */
+.mm-outline-row.is-summary-topic .mm-outline-text::before {
+  content: "} ";
+  color: var(--text-faint, #999);
+}
+.mm-outline-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 22px;
+  border-radius: var(--radius-s, 4px);
+  color: var(--text-faint, #999);
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.mm-outline-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+.mm-outline-chevron.is-folded {
+  transform: rotate(-90deg);
+}
+.mm-outline-chevron:hover {
+  color: var(--text-normal, #1f1f1f);
+}
+.mm-outline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mm-node-bg, #ccc);
+}
+/* 原生大纲可能在画布外，命名色从独立文档的主题继承。行内 HEX 优先。 */
+.mm-outline-dot[data-color] {
+  background: var(--mm-named-node-color, var(--mm-node-bg, #ccc));
+}
+.mm-outline-text {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+}
+/* 设置「大纲显示完整标题」：长标题换行，箭头和色点贴着第一行 */
+body.gg-mm-outline-wrap .mm-outline-row {
+  white-space: normal;
+  align-items: flex-start;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+body.gg-mm-outline-wrap .mm-outline-text {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+body.gg-mm-outline-wrap .mm-outline-row > :not(.mm-outline-text) {
+  margin-top: 0.3em;
+}
+.mm-outline-text .mm-math {
+  font-size: 0.95em;
+}
+.mm-outline-row[style*="--depth: 0"] .mm-outline-text {
+  font-weight: 600;
+}
+.mm-outline-row[style*="--depth: 1"] .mm-outline-text {
+  font-weight: 500;
+}
+.mm-outline-row.is-editing .mm-outline-text {
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--background-primary, #fff);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.mm-outline-note {
+  flex: none;
+  color: var(--text-faint, #999);
+  font-size: 11px;
+}

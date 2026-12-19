@@ -4191,7 +4191,10 @@ export class MindMapCanvas {
       }
       el.style.left = `${round2(b.x + BOX_PAD)}px`;
       el.style.top = `${round2(b.y + 4)}px`;
-      el.style.maxWidth = `${round2(Math.max(40, b.w - 2 * BOX_PAD))}px`;
+      el.style.setProperty(
+        "--mm-box-title-max-width",
+        `${round2(Math.max(40, b.w - 2 * BOX_PAD))}px`,
+      );
       if (el.style.getPropertyValue("--mm-box-color") !== color) {
         el.style.setProperty("--mm-box-color", color);
       }
@@ -8882,7 +8885,7 @@ export class MindMapCanvas {
     if (!definition) {
       return null;
     }
-    const badge = this.el.ownerDocument.createElement("sup");
+    const badge = (this.el.ownerDocument.defaultView ?? window).createEl("sup");
     badge.className = "mm-footnote";
     const marker = badge.createSpan({
       text: String(definition.number || id),

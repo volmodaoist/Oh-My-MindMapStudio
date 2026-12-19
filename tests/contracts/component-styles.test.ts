@@ -1,37 +1,48 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { NODE_COLORS, persistentColor } from "@/src/domain/content";
+import { COLOR_NAMES } from "@/src/domain/markdown";
 
-// 保持构建脚本的模块 URL，避免打包后把测试文件当成样式装配的命令行入口。
-const stylesScript = pathToFileURL(resolve("scripts/build-styles.mjs"));
-const { composeStyles, COMPONENT_BEGIN, COMPONENT_END } = await import(stylesScript.href);
+// Keep the original module URL when the test runner bundles this file.
+const { renderStyles, styleSources } = (await import(
+  pathToFileURL(resolve("scripts/build/build-styles.mjs")).href
+)) as {
+  renderStyles: () => Promise<string>;
+  styleSources: string[];
+};
 
-test("组件 CSS 装配保持第三方与根样式原文，重复构建不会叠加规则", () => {
-  const before = "/* table source */\n.a { color:red; }\n";
-  const after = "\n/* root footer */\n";
-  const base = before + COMPONENT_BEGIN + "\nold\n" + COMPONENT_END + after;
-  const next = composeStyles(base, [
-    ".annotation { text-align:left; }\n",
-    ".palette { color:blue; }\n",
-  ]);
-  assert(next.startsWith(before));
-  assert(next.endsWith(after));
-  assert(!next.includes("\nold\n"));
-  assert.equal(
-    composeStyles(next, [".annotation { text-align:left; }\n", ".palette { color:blue; }\n"]),
-    next,
-  );
-  assert.throws(() => composeStyles(".a {}", []));
+test("样式入口恰好登记每个 CSS 源文件一次", () => {
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => "src/" + file.replace(/\\/g, "/"));
+  assert.deepEqual([...styleSources].sort(), sources.sort());
 });
 
-test("发布 styles.css 包含组件源样式，无需安装额外 CSS 文件", () => {
-  const styles = readFileSync("styles.css", "utf8");
-  for (const source of [
-    "src/view/components/node-editor/annotation.css",
-    "src/view/components/formatting/text-style.css",
-  ]) {
-    assert(styles.includes(readFileSync(source, "utf8").trimEnd()), `未装配 ${source}`);
+test("内置命名色从共享 CSS 取亮色写回，暗色只参与显示", async () => {
+  const css = await renderStyles();
+  const declarations = [...css.matchAll(/^\s*(--mm-c-[a-z]+):\s*(#[\da-f]{6});/gim)];
+  assert.deepEqual(Object.keys(NODE_COLORS).sort(), [...COLOR_NAMES].sort());
+  for (const name of COLOR_NAMES) {
+    const values = declarations.filter(([, property]) => property === `--mm-c-${name}`);
+    assert.equal(values.length, 2, `${name} 只应定义亮色、暗色各一次`);
+    assert.equal(persistentColor(name), values[0][2].toLowerCase());
   }
+  assert.equal(persistentColor("#abc"), "#aabbcc");
+  assert.equal(persistentColor("#aabbcc"), "#aabbcc");
+});
+
+test("发布 CSS 按清单保留规则顺序和同步样式，Obsidian 只加载这一份", async () => {
+  const css = await renderStyles();
+  let next = 0;
+  for (const file of styleSources) {
+    const rules = readFileSync(file, "utf8").trimEnd();
+    const start = css.indexOf(rules, next);
+    assert(start >= next, `${file} 缺失或不在清单的位置`);
+    next = start + rules.length;
+  }
+  assert.match(css, /--gg-mm-styles-loaded: 1;/);
+  assert.doesNotMatch(css, /^\s*@import\b/m);
 });

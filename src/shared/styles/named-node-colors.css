@@ -1,0 +1,59 @@
+/*
+ * 内置命名色。画布、独立设置窗口和 Markdown 都从各自文档继承这组变量。
+ * :root 的六位 HEX 也是选择内置色时写回 Markdown 的固定色值。
+ * Obsidian 会切换 .theme-dark，暗色值只用于命名色的显示。
+ */
+:root {
+  --mm-c-fg: #1f1f1f;
+  --mm-c-red: #f9a3a3;
+  --mm-c-orange: #fbc98d;
+  --mm-c-yellow: #f7e48e;
+  --mm-c-green: #a3e5a2;
+  --mm-c-teal: #93e3d6;
+  --mm-c-blue: #8edbf7;
+  --mm-c-purple: #d4b5f5;
+  --mm-c-pink: #f8b8da;
+  --mm-c-gray: #dcdce2;
+}
+
+.theme-dark {
+  --mm-c-fg: #f2f2f2;
+  --mm-c-red: #8c3b3b;
+  --mm-c-orange: #8c5a2b;
+  --mm-c-yellow: #7a6a22;
+  --mm-c-green: #2f6b3a;
+  --mm-c-teal: #23615a;
+  --mm-c-blue: #2a5a78;
+  --mm-c-purple: #5a3e82;
+  --mm-c-pink: #7a3860;
+  --mm-c-gray: #45454e;
+}
+
+/* 三种视图用同一组 data-color 映射，各自决定背景、文字对比和透明度。 */
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="red"] {
+  --mm-named-node-color: var(--mm-c-red);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="orange"] {
+  --mm-named-node-color: var(--mm-c-orange);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="yellow"] {
+  --mm-named-node-color: var(--mm-c-yellow);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="green"] {
+  --mm-named-node-color: var(--mm-c-green);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="teal"] {
+  --mm-named-node-color: var(--mm-c-teal);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="blue"] {
+  --mm-named-node-color: var(--mm-c-blue);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="purple"] {
+  --mm-named-node-color: var(--mm-c-purple);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="pink"] {
+  --mm-named-node-color: var(--mm-c-pink);
+}
+:is(.gg-mm-node, .mm-outline-dot, .mm-note-node-color)[data-color="gray"] {
+  --mm-named-node-color: var(--mm-c-gray);
+}

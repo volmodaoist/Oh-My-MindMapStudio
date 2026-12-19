@@ -1,0 +1,149 @@
+/* ---------- 间隔复习（照 Anki：内容居中，底栏三段；新卡蓝、学习中红、待复习绿） ---------- */
+.workspace-leaf-content[data-type="mindmap-studio-review"] > .view-content.ggmm-review {
+  --rv-new: var(--color-blue);
+  --rv-learn: var(--color-red);
+  --rv-review: var(--color-green);
+  padding: 0;
+  outline: none;
+}
+.ggmm-review .is-new {
+  color: var(--rv-new);
+}
+.ggmm-review .is-learn {
+  color: var(--rv-learn);
+}
+.ggmm-review .is-review {
+  color: var(--rv-review);
+}
+.ggmm-review .is-zero {
+  color: var(--text-faint);
+}
+.ggmm-review button {
+  cursor: pointer;
+}
+.ggmm-rv-home,
+.ggmm-rv-overview,
+.ggmm-rv-done {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.ggmm-rv-home h4,
+.ggmm-rv-overview h4 {
+  margin: 0 0 6px;
+  font-size: 1.3em;
+  font-weight: 600;
+  text-align: center;
+}
+.ggmm-rv-empty {
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 420px;
+  line-height: 1.6;
+}
+.ggmm-rv-decks {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ggmm-rv-decks th {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  padding: 6px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ggmm-rv-decks th:first-child,
+.ggmm-rv-decks td:first-child {
+  text-align: left;
+}
+.ggmm-rv-decks td {
+  padding: 7px 10px;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+.ggmm-rv-decks td:first-child {
+  padding-left: calc(10px + var(--depth, 0) * 18px);
+}
+.ggmm-rv-decks tr.ggmm-rv-deck:hover td {
+  background: var(--background-modifier-hover);
+}
+.ggmm-rv-fold {
+  display: inline-block;
+  width: 16px;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.ggmm-rv-name {
+  cursor: pointer;
+}
+.ggmm-rv-name:hover {
+  color: var(--text-accent);
+}
+.ggmm-rv-num {
+  font-weight: 600;
+  width: 64px;
+}
+.ggmm-rv-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin-top: 8px;
+}
+.ggmm-rv-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ggmm-rv-overview {
+  justify-content: center;
+  min-height: 70%;
+}
+.ggmm-rv-src {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  margin-top: -10px;
+}
+.ggmm-rv-overview dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 24px;
+  margin: 6px 0;
+  font-size: 1.05em;
+}
+.ggmm-rv-overview dt {
+  color: var(--text-muted);
+}
+.ggmm-rv-overview dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ggmm-rv-start {
+  height: 38px;
+  padding: 0 28px;
+  font-size: 1.05em;
+}
+.ggmm-rv-msg {
+  color: var(--text-muted);
+  text-align: center;
+}
+.ggmm-rv-title {
+  font-size: 1.15em;
+  font-weight: 600;
+  text-align: center;
+}
+.ggmm-rv-done {
+  justify-content: center;
+  min-height: 70%;
+}

@@ -777,6 +777,11 @@ export class ReviewView extends ItemView {
       const q = body.createDiv({ cls: "ggmm-rv-q" });
       await this.md(q, displayText(n.text), file.path);
       for (const m of q.querySelectorAll("mark")) {
+        if (!back) {
+          m.style.removeProperty("color");
+          m.style.removeProperty("background-color");
+          m.style.removeProperty("background-image");
+        }
         m.addClass(back ? "ggmm-rv-reveal" : "ggmm-rv-mask");
       }
       if (back && n.body) {

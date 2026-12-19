@@ -56,7 +56,7 @@ export class StrokeTrail {
   private paint(): void {
     this.path.setAttribute("d", bladePath(this.points, 4.5));
     this.core.setAttribute("d", bladePath(this.points, 1.6));
-    const last = this.points.at(-1);
+    const last = this.points[this.points.length - 1];
     const fade = last ? Math.max(0, 1 - (performance.now() - last.time) / 180) : 0;
     this.path.style.opacity = String(0.85 * fade);
     this.core.style.opacity = String(fade);

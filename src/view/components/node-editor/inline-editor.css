@@ -1,0 +1,150 @@
+/* ---------- 行内编辑框（CodeMirror，见 inline-editor.ts）：长得和原来的文字一样，没有边框和内边距 ---------- */
+.gg-mm-root .mm-has-editor,
+.mm-outline .mm-has-editor {
+  display: inline-block;
+  min-width: 2em;
+  max-width: 100%;
+  vertical-align: top;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-editor {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-editor.cm-focused {
+  outline: none;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-scroller {
+  overflow: visible;
+  font-family: inherit;
+  line-height: inherit;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-content {
+  padding: 0;
+  font-family: inherit;
+  caret-color: currentColor;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-line {
+  padding: 0;
+}
+/* 嵌在笔记编辑器里（代码块、嵌入的脑图）时，笔记编辑器的规则会套到节点编辑框上：.cm-editor 是 flex: 1 1 0、.cm-content 宽 0、
+   可读行宽的 max-width，编辑框被压成最窄，字一个一个竖着排（#38）。在节点编辑框里还原；多写一层 .cm-scroller 压过它们 */
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-editor.cm-editor {
+  flex: 0 1 auto;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-editor .cm-scroller .cm-content {
+  width: auto;
+  max-width: none;
+  flex-basis: auto;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-editor .cm-scroller .cm-line {
+  max-width: none;
+}
+:is(.gg-mm-root, .mm-outline) .mm-has-editor .cm-placeholder {
+  color: var(--text-faint, #999);
+}
+/* 实时预览：和节点渲染出来的样子一致；光标进到某段时露出的标记符淡一些 */
+.mm-has-editor .mm-ed-strong {
+  font-weight: 700;
+}
+.mm-has-editor .mm-ed-em {
+  font-style: italic;
+}
+.mm-has-editor .mm-ed-del {
+  text-decoration: line-through;
+}
+.mm-has-editor .mm-ed-u {
+  text-decoration: underline;
+}
+.mm-has-editor .mm-ed-code {
+  padding: 0 0.3em;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.18);
+  font-family: var(--font-monospace, monospace);
+}
+.mm-has-editor .mm-ed-mark {
+  background: rgba(255, 210, 0, 0.45);
+  border-radius: 2px;
+}
+.mm-has-editor .mm-ed-syntax {
+  opacity: 0.45;
+}
+/* 藏起来的标记两边 CodeMirror 会垫一个空图片，它会打断中文标点挤压（「）：」相邻时压掉半个字），编辑时比显示宽一截；去掉它 */
+.mm-has-editor img.cm-widgetBuffer {
+  display: none;
+}
+.mm-label strong {
+  font-weight: 700;
+}
+.mm-label code {
+  font-family: var(--font-monospace, Menlo, monospace);
+  font-size: 0.9em;
+  padding: 0 0.3em;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.18);
+}
+.mm-label mark {
+  background: rgba(255, 210, 0, 0.45);
+  color: inherit;
+  border-radius: 2px;
+}
+/* 变过色的文字里再加粗、斜体、删除线：跟着这个颜色。主题常给粗体、斜体单独设颜色（--bold-color、--italic-color），
+   会把变过色的字盖回默认色，看起来像「变色后不能加粗」（B站反馈） */
+:is(.mm-label, .mm-has-editor)
+  :is(.mm-color, [style*="color"])
+  :is(strong, b, em, i, del, s, u, mark) {
+  color: inherit;
+}
+/* 删除线里只有一段变了色（~~<span style="color">…</span>…~~）：横线是外层画的、用默认色；变色那段自己再画一条，横线跟着字的颜色 */
+:is(.mm-label :is(del, s), .mm-has-editor .mm-ed-del) :is(.mm-color, [style*="color"]) {
+  text-decoration: line-through;
+}
+/* Obsidian 1.15 的彩色高亮 ==🔴文字==：用主题里的高亮色，老版本 Obsidian 没有这些变量时按主题色调淡 */
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="red"] {
+  background: var(--highlight-background-red, rgba(var(--color-red-rgb, 233, 49, 71), 0.3));
+}
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="orange"] {
+  background: var(--highlight-background-orange, rgba(var(--color-orange-rgb, 236, 117, 0), 0.3));
+}
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="yellow"] {
+  background: var(--highlight-background-yellow, rgba(var(--color-yellow-rgb, 224, 172, 0), 0.3));
+}
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="green"] {
+  background: var(--highlight-background-green, rgba(var(--color-green-rgb, 8, 185, 78), 0.3));
+}
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="blue"] {
+  background: var(--highlight-background-blue, rgba(var(--color-blue-rgb, 8, 109, 221), 0.3));
+}
+:is(
+  .mm-label mark,
+  .mm-has-editor .mm-ed-mark,
+  .mm-format-bar .mm-format-btn.is-bg,
+  .mm-hl-chip
+)[data-highlight="purple"] {
+  background: var(--highlight-background-purple, rgba(var(--color-purple-rgb, 120, 82, 238), 0.3));
+}

@@ -50,7 +50,7 @@
 - 独立 Obsidian 已验证四反引号嵌套块、切页、句柄复用、OpenAPI 修改/保存与共享会话撤销；TikZ 的旧 SVG 存在性判据不足以区分加载占位图，已收紧判据，最终图形与导出回归仍待通过。
 - 已恢复品牌、作者、安装脚本并精简双语 README/指南；合并候选构建、516 项测试（1 项跳过）、Lint 与索引检查通过。
 - 已通过原工作区的 `make install` 安装到云笔记 `.obsidian/plugins/mindmap-studio`，三件套与构建一致，原设置未改。
-  - 旧产物与设置备份：`<tmp>/oh-my-mindmap-studio-install-szFDfL`。
+  - 安装脚本将旧产物与设置备份到系统临时目录，并输出备份位置。
   - 当前日常库启用的是 gogoga，Studio 处于停用；用户重载后停用 gogoga、启用 Oh-My-Mindmap-Studio 进行试用。
   - 安装已完成；用户试用验收、TikZ 最终图形与导出仍待反馈或修复。
 

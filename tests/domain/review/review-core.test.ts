@@ -79,6 +79,16 @@ test("良好走完学习阶段进入待复习；忘了进重新学习、遗忘�
   assert.equal(lapse.lapses, 1);
 });
 
+test("复习记录的 ed 按 UTC 日期边界计数，兼容已有记录", () => {
+  const first = Date.UTC(2026, 10, 17, 23, 59);
+  const next = Date.UTC(2026, 10, 18, 0, 1);
+  const reviewed = answer(F, null, first, Rating.Good);
+  assert.equal(reviewed.ed, 0);
+  const previous = { ...reviewed, ed: 6 };
+  assert.equal(previewAll(F, previous, next)[Rating.Good].ed, 1);
+  assert.equal(answer(F, previous, next, Rating.Good).ed, 1);
+});
+
 test("每天新卡上限：一个牌组 20 张；几个牌组一起再截一次", () => {
   assert.deepEqual(countsOf([deck("a", 30)], NOW, P), { new: 20, learn: 0, review: 0 });
   assert.deepEqual(countsOf([deck("a", 15), deck("b", 15)], NOW, P), {

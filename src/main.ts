@@ -23,9 +23,6 @@ import { NoteChoiceKind } from "@/src/view/components/note-editor/note-picker";
 import { NewNoteFolder } from "@/src/view/settings";
 import { MarkdownMode } from "@/src/infrastructure/obsidian/markdown-mode";
 import { BranchSide } from "@/src/domain/document";
-import "@/src/view/components/stroke/node-effects.css";
-import "@/src/view/components/node-editor/annotation.css";
-import "@/src/view/components/formatting/text-style.css";
 import { registerEditorDocumentSync } from "@/src/infrastructure/obsidian/editor-document-sync";
 import { registerStudioCommands } from "@/src/view/commands/commands";
 import { isMindmapPath, newMindmapPath, newMindmapContent } from "@/src/domain/creation";
@@ -628,6 +625,9 @@ export default class MindMapPlugin extends Plugin {
       this.app.workspace.on("window-open", (win) => this.injectCustomCss(win.doc)),
     );
     this.registerEvent(
+      this.app.workspace.on("window-close", (win) => this.removeCustomThemeSheet(win.doc)),
+    );
+    this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.applyEmbedToolbar(win.doc)),
     );
     this.registerEvent(this.app.workspace.on("window-open", (win) => this.setFontScale(win.doc)));
@@ -645,10 +645,9 @@ export default class MindMapPlugin extends Plugin {
       for (const m of [...this.openThemeEditors]) {
         m.close();
       }
-      for (const el of this.customCssEls) {
-        el.remove();
+      for (const doc of this.customThemeSheets.keys()) {
+        this.removeCustomThemeSheet(doc);
       }
-      this.customCssEls = [];
     });
     // 公式和代码高亮的引擎按需加载；失败也不影响其他功能
     void loadMathJax()
@@ -1279,7 +1278,7 @@ export default class MindMapPlugin extends Plugin {
 
   // ---------- 自定义主题 ----------
 
-  private customCssEls: HTMLStyleElement[] = [];
+  private customThemeSheets = new Map<Document, { sheet: CSSStyleSheet; css: string }>();
   /** 打开着的主题编辑器：插件卸载 / 重载时一并关掉，免得旧代码继续往样式表里写 */
   openThemeEditors = new Set<{ close(): void }>();
 
@@ -1391,8 +1390,7 @@ export default class MindMapPlugin extends Plugin {
 
   /** 重新生成样式表（含编辑器里的预览主题），主窗口和弹出窗口都写一份 */
   refreshCustomCss(): void {
-    this.customCssEls = this.customCssEls.filter((el) => el.isConnected);
-    const docs = new Set<Document>([document, ...this.customCssEls.map((el) => el.ownerDocument)]);
+    const docs = new Set([...this.allDocs(), ...this.customThemeSheets.keys()]);
     for (const doc of docs) {
       this.injectCustomCss(doc);
     }
@@ -1400,24 +1398,31 @@ export default class MindMapPlugin extends Plugin {
 
   /** 写进指定窗口的样式表；设置页开在单独窗口时，主题编辑器要把样式直接写进那个窗口 */
   injectCustomCss(doc: Document): void {
+    const win = doc.defaultView;
+    if (!win || win.closed) {
+      this.removeCustomThemeSheet(doc);
+      return;
+    }
     const preview = getCustomTheme(PREVIEW_ID);
     const css = customThemeCss([...this.settings.customThemes, ...(preview ? [preview] : [])]);
-    // 同一个 id 只留一份（插件重载前留下的旧元素直接接管）
-    let el =
-      this.customCssEls.find((e) => e.ownerDocument === doc) ??
-      (doc.getElementById("gogoga-mindmap-custom-themes") as HTMLStyleElement | null) ??
-      undefined;
-    if (el && !this.customCssEls.includes(el)) {
-      this.customCssEls.push(el);
+    let current = this.customThemeSheets.get(doc);
+    if (!current) {
+      // A constructed stylesheet can only be adopted by the document that created it.
+      current = { sheet: new win.CSSStyleSheet(), css: "" };
+      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, current.sheet];
+      this.customThemeSheets.set(doc, current);
     }
-    if (!el) {
-      el = doc.createElement("style");
-      el.id = "gogoga-mindmap-custom-themes";
-      doc.head.append(el);
-      this.customCssEls.push(el);
+    if (current.css !== css) {
+      current.sheet.replaceSync(css);
+      current.css = css;
     }
-    if (el.textContent !== css) {
-      el.textContent = css;
+  }
+
+  private removeCustomThemeSheet(doc: Document): void {
+    const current = this.customThemeSheets.get(doc);
+    if (current) {
+      doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((sheet) => sheet !== current.sheet);
+      this.customThemeSheets.delete(doc);
     }
   }
 

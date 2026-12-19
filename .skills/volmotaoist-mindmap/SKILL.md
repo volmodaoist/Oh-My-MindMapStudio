@@ -114,7 +114,7 @@ pnpm test
 - 检查每个属性注释在节点行尾、使用分号，JSON 字符串转义有效。
 - 检查所有脚注引用都有定义；节点联系使用有效 `id`，不把脚注当导航。
 - 检查代码围栏完整，正文未意外变成节点。
-- 在项目中修改规则或示例后运行 `node scripts/run-tests.mjs view/guide/skill`，验证示例解析与原文往返。
+- 在项目中修改规则或示例后运行 `node scripts/checks/run-tests.mjs view/guide/skill`，验证示例解析与原文往返。
 
 ## 文件夹伴生导图
 

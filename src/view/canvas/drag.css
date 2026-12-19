@@ -1,0 +1,82 @@
+/* ---------- 代码块嵌入 ---------- */
+
+.mm-codeblock {
+  position: relative;
+  height: 320px;
+  margin: 8px 0;
+  border: 1px solid var(--background-modifier-border, #e3e3e3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* ---------- v2：多选、拖拽、节点工具栏、备注编辑 ---------- */
+
+.mm-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.mm-drop-indicator {
+  position: absolute;
+  display: none;
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mm-selection);
+  box-shadow: 0 0 0 2px var(--mm-bg);
+}
+.gg-mm-node.is-dragging {
+  opacity: 0.35;
+}
+.gg-mm-node.is-drop-target {
+  box-shadow:
+    0 0 0 2px var(--mm-bg),
+    0 0 0 4px var(--mm-selection);
+  filter: brightness(0.96);
+}
+/* 拖节点到概要文字上：挂到这个概要后面 */
+.mm-summary.is-drop-target {
+  box-shadow:
+    0 0 0 2px var(--mm-bg),
+    0 0 0 4px var(--mm-selection);
+  filter: brightness(0.96);
+}
+/* 多个节点一起拖时，幽灵节点右上角的数量角标 */
+.mm-ghost-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--mm-selection);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.mm-ghost {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.85;
+  transform-origin: 0 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.gg-mm-root.is-dragging-node,
+.gg-mm-root.is-dragging-node .gg-mm-node {
+  cursor: grabbing;
+}
+
+.mm-marquee {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid var(--mm-selection);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mm-selection) 10%, transparent);
+  pointer-events: none;
+}

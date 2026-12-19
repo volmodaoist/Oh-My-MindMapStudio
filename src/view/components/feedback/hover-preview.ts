@@ -21,7 +21,7 @@ export class HoverPreview {
       if (!anchor.isConnected || source === null) {
         return;
       }
-      const popup = this.parent.ownerDocument.createElement("div");
+      const popup = (this.parent.ownerDocument.defaultView ?? window).createDiv();
       popup.className = `${this.className} markdown-rendered`;
       popup.addEventListener("pointerenter", () => this.cancelHide());
       popup.addEventListener("pointerleave", () => this.hideSoon());

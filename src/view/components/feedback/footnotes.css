@@ -1,0 +1,35 @@
+/* Source-preserving footnotes use host popovers and remain outside canvas drag gestures. */
+.gg-mm-root .mm-footnote [data-footnote-id] {
+  min-width: 1em;
+  height: auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--link-color);
+  box-shadow: none;
+  font: inherit;
+  cursor: default;
+}
+.mm-footnote-preview {
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(380px, calc(100% - 16px));
+  max-height: 420px;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 13px;
+  overflow: auto;
+  user-select: text;
+}
+
+.mm-footnote-preview p {
+  margin: 6px 0;
+}
+.mm-footnote-preview hr {
+  margin: 8px 0;
+}

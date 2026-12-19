@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // 运行实际工具入口，避免把 ESLint/Prettier 的动态依赖打入测试 bundle。
-const { formatCode } = await import(pathToFileURL(resolve("scripts/format-code.mjs")).href);
+const { formatCode } = await import(pathToFileURL(resolve("scripts/checks/format-code.mjs")).href);
 
 test("自动拆变量、补花括号、展开同一行的语句并保持幂等", async () => {
   const source =

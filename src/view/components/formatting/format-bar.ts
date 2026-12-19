@@ -61,7 +61,8 @@ export interface FormatBarOptions {
 
 /** 造一个格式栏（还没挂到页面上）。按下按钮不会让编辑器失焦，选区留着 */
 export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement {
-  const bar = doc.createElement("div");
+  const win = doc.defaultView ?? window;
+  const bar = win.createDiv();
   bar.className = "mm-format-bar";
   bar.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
@@ -74,7 +75,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     fmt: InlineFormat,
     fill?: (b: HTMLButtonElement) => void,
   ) => {
-    const b = doc.createElement("button");
+    const b = win.createEl("button");
     b.className = `mm-format-btn ${cls}`;
     b.type = "button";
     b.setAttribute("aria-label", title);
@@ -88,7 +89,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
     return b;
   };
   const sep = () => {
-    const s = doc.createElement("span");
+    const s = win.createSpan();
     s.className = "mm-format-sep";
     bar.append(s);
   };
@@ -214,7 +215,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
   sep();
   if (o.onLink) {
     const onLink = o.onLink;
-    const b = doc.createElement("button");
+    const b = win.createEl("button");
     b.className = "mm-format-btn is-link";
     b.type = "button";
     const title = t("format.link", { key: o.linkKey ?? "" });
@@ -234,7 +235,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
   if (o.split?.items.length) {
     const split = o.split;
     sep();
-    const b = doc.createElement("button");
+    const b = win.createEl("button");
     b.className = "mm-format-btn is-split";
     b.type = "button";
     b.setAttribute("aria-label", split.title);
@@ -246,7 +247,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
         return closePalette();
       }
       closePalette();
-      const menu = doc.createElement("div");
+      const menu = win.createDiv();
       menu.className = "mm-palette mm-format-palette mm-split-menu";
       menu.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -254,7 +255,7 @@ export function createFormatBar(doc: Document, o: FormatBarOptions): HTMLElement
       });
       menu.addEventListener("mousedown", (e) => e.preventDefault());
       for (const it of split.items) {
-        const item = doc.createElement("button");
+        const item = win.createEl("button");
         item.type = "button";
         item.className = "mm-split-item";
         item.textContent = it.label;

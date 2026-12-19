@@ -1,0 +1,139 @@
+/* 关联线：虚线箭头，压在节点下面；加宽的透明路径负责点选 */
+.mm-rel-line {
+  fill: none;
+  stroke: var(--mm-rel, var(--mm-line));
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.mm-rel-arrow {
+  fill: var(--mm-rel, var(--mm-line));
+  stroke: none;
+  opacity: 0.75;
+}
+.mm-rel-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.mm-rel:hover .mm-rel-line,
+.mm-rel:hover .mm-rel-arrow {
+  opacity: 1;
+}
+.mm-rel.is-active .mm-rel-line {
+  stroke: var(--mm-selection);
+  opacity: 1;
+}
+.mm-rel.is-active .mm-rel-arrow {
+  fill: var(--mm-selection);
+  opacity: 1;
+}
+.mm-rel-draft {
+  fill: none;
+  stroke: var(--mm-selection);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+/* 线上的文字放在弧顶，盖住底下那段线；拖它改弯曲。没文字时平常不显示，选中线时变成一个小圆点手柄 */
+.mm-rel-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  /* 按文字宽度，最宽 240px，超过就折行、全部显示（以前单行省略号截断，长的说明看不全）；
+     绝对定位的元素宽度会被挤到最窄，编辑时 CodeMirror 自动折行会变成一个字一行（竖着），所以宽度固定按内容算 */
+  width: max-content;
+  max-width: 240px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--mm-bg, transparent);
+  font-family: var(--mm-font);
+  font-size: 12px;
+  line-height: 17px;
+  color: inherit;
+  opacity: 0.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+}
+.mm-rel-label.is-active {
+  opacity: 1;
+  box-shadow: 0 0 0 1.5px var(--mm-selection);
+}
+.mm-rel-label.is-editing {
+  cursor: text;
+  user-select: text;
+  min-width: 40px;
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--mm-selection);
+}
+.mm-rel-label.is-empty {
+  display: none;
+}
+/* 编辑框通用的 max-width: 100% 是按外层算的，关联线标签挂在一层宽度为 0 的图层上，会被压成 0（一个字一行）：按自己的最宽 240px */
+.gg-mm-root .mm-rel-label.mm-has-editor {
+  max-width: 240px;
+}
+/* 编辑时和显示时一样居中，切换时文字不左右跳 */
+.gg-mm-root .mm-rel-label.mm-has-editor .cm-content {
+  text-align: center;
+}
+/* 选中关联线时两头的控制点手柄（#28）：空心圆，细线连到线头；拖它改弧度 */
+.mm-rel-guide {
+  fill: none;
+  stroke: var(--mm-selection);
+  stroke-width: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.mm-rel.has-handles .mm-rel-guide {
+  opacity: 0.55;
+}
+.mm-rel-handle {
+  position: absolute;
+  z-index: 6;
+  display: none;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 1.5px solid var(--mm-selection);
+  border-radius: 50%;
+  background: var(--mm-bg);
+  cursor: move;
+  touch-action: none;
+}
+.mm-rel-handle.is-shown {
+  display: block;
+}
+.mm-rel-handle:hover {
+  background: var(--mm-selection);
+}
+.mm-rel-label.is-empty.is-active {
+  display: block;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--mm-selection);
+  box-shadow: 0 0 0 2px var(--mm-bg);
+}
+.mm-rel-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mm-selection);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+}
+.is-connecting .gg-mm-node {
+  cursor: crosshair;
+}

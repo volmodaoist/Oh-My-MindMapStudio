@@ -1,0 +1,167 @@
+/* 节点里的表格（%%table%%）：标题在上、表格在下，表格自己一块底色，节点配了深色也看得清 */
+/* 用网格不用折行的 flex：折行 flex 容器按「排成一行」算 max-content，节点会多出标题那么宽的空白 */
+.gg-mm-node.has-table {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  justify-content: start;
+  align-items: center;
+  gap: 0 6px;
+  max-width: none;
+}
+.gg-mm-root .gg-mm-node.has-table.has-width {
+  max-width: none;
+}
+.gg-mm-node .mm-node-table {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  font-size: calc(14px * var(--mm-font-scale, 1));
+  font-weight: var(--font-normal, 400);
+  line-height: normal;
+  color: var(--text-normal);
+  overflow-wrap: normal;
+  cursor: auto;
+}
+/*
+ * 加行、加列的按钮放在节点里面：表格右边、下边各留一条 18px 的窄带，两个按钮一样大、都在节点框里。
+ * 节点自己右边、下边的内边距相应收小，表格四周的空白和标题那边差不多
+ */
+.gg-mm-node.has-table {
+  padding-left: 6px;
+  padding-right: 6px;
+  padding-bottom: 6px;
+}
+/* 标题行和节点左边对齐（节点左内边距收小了，标题补回来） */
+.gg-mm-node.has-table > .mm-label,
+.gg-mm-node.has-table > .mm-num {
+  margin-left: 12px;
+}
+/* 只放了表格、没有标题：标题行不占位置（编辑时照常出现），上边也留 18px */
+.gg-mm-node.has-table.no-title:not(.is-editing) > .mm-label {
+  display: none;
+}
+.gg-mm-node.has-table.no-title:not(.is-editing) {
+  padding-top: 6px;
+  row-gap: 0;
+}
+.gg-mm-node.has-table.no-title:not(.is-editing) .mm-node-table .ggt {
+  padding-top: 18px;
+}
+/* 四边留一样宽（18px）：表格在节点里居中；左边、上边这条放行手柄和左上角的表格按钮 */
+.gg-mm-node .mm-node-table .ggt {
+  margin: 0;
+  padding: 6px 18px 18px 18px;
+  max-width: none;
+}
+/*
+ * 大表格：没拖过宽度的列最宽 240、文字换行；整张表最宽 / 最高按设置（默认 640 / 480），超出在节点里滚动，
+ * 表头吸在顶上。节点设了宽度时表格跟着节点宽，不伸出框外
+ */
+.gg-mm-node .mm-node-table .ggt-cell.is-auto-width .ggt-content {
+  max-width: calc(240px * var(--mm-font-scale, 1));
+}
+.gg-mm-node .mm-node-table .ggt-scroll {
+  max-width: calc(var(--mm-table-max-w, 640px) * var(--mm-font-scale, 1));
+  max-height: calc(var(--mm-table-max-h, 480px) * var(--mm-font-scale, 1));
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* 细滚动条，鼠标在节点上才显示 */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.gg-mm-node:hover .mm-node-table .ggt-scroll {
+  scrollbar-color: var(--scrollbar-thumb-bg, rgba(0, 0, 0, 0.2)) transparent;
+}
+/* 最后一列是 minmax(0, 1fr)：横跨所有列的表格不会把网格撑得比节点宽 */
+.gg-mm-node.has-table.has-width {
+  grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+}
+.gg-mm-node.has-width .mm-node-table .ggt {
+  max-width: 100%;
+}
+/* 滚动区右边、下边留了 12px（加列 / 加行按钮的位置），用负的外边距补回来；最宽也要加上这 12px，不然表格放得下时也多出 12px，一直淡出、能滚 */
+.gg-mm-node.has-width .mm-node-table .ggt-scroll {
+  max-width: calc(100% + 12px);
+}
+.gg-mm-node .mm-node-table .ggt thead .ggt-cell {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--background-primary);
+  background-image: linear-gradient(var(--ggt-head-bg), var(--ggt-head-bg));
+}
+/* 冻结的标题列在表头里也要压在别的表头格上面：表头格为了吸顶各自是 z-index 3，冻结格只有 2 时左右滑动会被后面的表头格盖住 */
+.gg-mm-node .mm-node-table .ggt.is-freeze thead .ggt-cell.is-frozen {
+  z-index: 4;
+}
+.gg-mm-node
+  .mm-node-table
+  .ggt:is([data-preset="minimal"], [data-preset="academic"])
+  thead
+  .ggt-cell:not([data-bg]) {
+  background-image: none;
+}
+.gg-mm-node .mm-node-table .ggt .ggt-table thead .ggt-cell[data-bg] {
+  background-color: var(--background-primary);
+  background-image: linear-gradient(var(--ggt-cell-bg), var(--ggt-cell-bg));
+}
+.gg-mm-node .mm-node-table .ggt button.ggt-add-col {
+  top: 6px;
+  bottom: 18px;
+  right: 0;
+  width: 16px;
+  height: auto;
+}
+.gg-mm-node .mm-node-table .ggt button.ggt-add-row {
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 16px;
+  width: auto;
+}
+/* 左边的加号收进节点里（不压节点边框）；上边那条在节点里会压住节点标题，不显示（表头下加一行用菜单） */
+.gg-mm-node .mm-node-table .ggt button.ggt-add-col-first {
+  top: 6px;
+  bottom: 18px;
+  left: 0;
+  width: 14px;
+  height: auto;
+}
+.gg-mm-node .mm-node-table .ggt button.ggt-add-row-first {
+  display: none;
+}
+/* 导出图片 / PDF 时表格完整展开（canvas.withFullTables）：不限宽高、不滚动、不淡出；节点设了宽度的表格宽度照旧跟着节点 */
+.gg-mm-root.is-export-full .gg-mm-node .mm-node-table .ggt-scroll {
+  max-height: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.gg-mm-root.is-export-full .gg-mm-node:not(.has-width) .mm-node-table .ggt-scroll {
+  max-width: none;
+  overflow: visible;
+}
+.gg-mm-node .mm-node-table .ggt-table {
+  background: var(--background-primary);
+}
+
+/* 同级编号：标题前面的 1. 2. 3.，比文字淡一点，不能编辑 */
+.gg-mm-node .mm-num {
+  flex: none;
+  align-self: flex-start;
+  color: var(--mm-node-fg);
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.gg-mm-node.has-table .mm-num {
+  grid-row: 1;
+}
+.mm-outline-text .mm-num {
+  color: var(--text-muted);
+}
+
+/* 完成的任务显示删除线（设置打开时；背诵模式里勾选框是答案，不加） */
+body.mm-strike-done .gg-mm-root:not(.is-recite) .mm-label.has-done-task {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}

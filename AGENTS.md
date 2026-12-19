@@ -2,11 +2,10 @@
 
 ## 当前项目
 
-- Oh-My-Mindmap-Studio，Obsidian 插件 ID `oh-my-mindmap-studio`。
-- 参考 gogoga-mindmap 0.94.0 界面与交互基线
-- 入口 `src/main.ts`；命令 ID 位于 `src/view/commands/ids.ts`，保留既有发布入口。
-- TypeScript + esbuild，依赖使用 pnpm；
-- 构建产物 `dist/main.js`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
+- Obsidian 插件 ID `oh-my-mindmap-studio`
+- 项目使用 TypeScript + esbuild，依赖使用 pnpm；
+- 项目入口 `src/main.ts`；命令 ID 位于 `src/view/commands/ids.ts`，保留既有发布入口。
+- 构建产物 `dist/main.js`、`dist/styles.css`，安装三件套为 `main.js`、`manifest.json`、`styles.css`。
 
 ## 数据与模块
 
@@ -15,9 +14,9 @@
 - 原生脚注是共享悬停说明，编号不跳转；文件末尾定义属于文档。
 - 文档会话独占权威文档、撤销与保存；UI、画布和插件组件不得另建正文写入管线。
 - 按能力归组；模块提供具名 `index.ts`，纯入口不得间接加载宿主组件；跨目录用 `@/`，同目录用 `./`。
-- 依赖矩阵唯一定义在 `scripts/module-boundaries.mjs`，Lint 与真实导入图测试共用；功能通过宿主端口接线，不导入 `main.ts`。顶层收拢为 `view / services / domain / infrastructure / shared`；第三方协议与对外契约归 `infrastructure/integrations` 和 `infrastructure/openapi`，专用界面归 `view`。
-- 组件样式在组件目录维护；构建与 watch 自动装配 `styles.css` 的组件托管段，不直接编辑托管段。根基础样式和第三方表格同步段保留原有维护方式。
-- 源码与测试按能力对齐。源码/测试清单或超限文件行数变化后运行 `node scripts/reindex.mjs`；新增源文件不超过 300 行。
+- 依赖矩阵唯一定义在 `scripts/checks/module-boundaries.mjs`，Lint 与真实导入图测试共用；功能通过宿主端口接线，不导入 `main.ts`。顶层收拢为 `view / services / domain / infrastructure / shared`；第三方协议与对外契约归 `infrastructure/integrations` 和 `infrastructure/openapi`，专用界面归 `view`。
+- 在对应视图或组件目录维护原生 CSS。`scripts/build/build-styles.mjs` 的清单决定级联顺序，构建与 watch 生成 `dist/styles.css`。用 `scripts/maintenance/sync-table.mjs` 更新表格模块里的 `src/view/table/gogoga-table.css`。
+- 源码与测试按能力对齐。源码/测试清单或超限文件行数变化后运行 `node scripts/maintenance/reindex.mjs`；新增源文件不超过 300 行。
 - 导航与索引见 [.agents/index.md](.agents/index.md)，数据标准见 [Markdown 契约](docs/markdown-mindmap-standard.md)。
 
 ## 代码风格
@@ -30,7 +29,7 @@
 - 公开类型与函数注释说明职责和输入输出含义；关键算法解释原理、边界条件与坐标单位，不逐句复述代码。
 - 编写过程中可暂时压行；提交前由 `pnpm lint` 自动展开、整理并检查。`pnpm lint:fix` 只整理，`pnpm lint:check` 只检查，供 CI 使用。
 - 自动整理覆盖第一方 TS/JS、CSS 与 JSON；同步的第三方代码保留来源格式，共享副本随本仓源文件更新。注释与枚举设计由编写者负责。
-- 整理后保持交互与数据契约；源文件行数变化后运行 `node scripts/reindex.mjs`。
+- 整理后保持交互与数据契约；源文件行数变化后运行 `node scripts/maintenance/reindex.mjs`。
 
 ## 验证与提交
 

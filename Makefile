@@ -1,9 +1,10 @@
 .DEFAULT_GOAL := help
 .PHONY: help dev build test lint check install
-vault ?= <vault>
+ifneq ($(origin vault),undefined)
 export MINDMAP_STUDIO_VAULT := $(value vault)
+endif
 help:
-	@node scripts/install-vault.mjs --help
+	@node scripts/build/install-vault.mjs --help
 dev:
 	pnpm run dev
 build:
@@ -15,4 +16,4 @@ lint:
 check:
 	pnpm run check:gates
 install:
-	node scripts/install-vault.mjs
+	node scripts/build/install-vault.mjs

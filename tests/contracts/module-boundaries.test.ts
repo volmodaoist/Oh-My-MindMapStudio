@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import type * as TypeScript from "typescript";
 // @ts-expect-error 构建脚本提供唯一矩阵，不重复声明一份测试策略。
-import { dependencyViolation, moduleGroup } from "@/scripts/module-boundaries.mjs";
+import { dependencyViolation, moduleGroup } from "@/scripts/checks/module-boundaries.mjs";
 
 // 测试构建为临时 ESM 文件；从项目加载原生 TypeScript，避免把其 Node 系统适配器打进 ESM。
 const ts: typeof TypeScript = createRequire(resolve("package.json"))("typescript");
@@ -83,6 +83,7 @@ test("纯文档和 Markdown 编辑逻辑入口不间接加载 Obsidian 组件", 
     bundle: true,
     platform: "node",
     format: "esm",
+    loader: { ".css": "text" },
     external: ["obsidian"],
     outdir: "/tmp/mindmap-pure-entries",
     write: false,

@@ -56,7 +56,7 @@ make install vault="/path/to/your/vault"
 
 `make install` backs up existing files in the plugin's installation directory. Reload Obsidian after installing.
 
-For development, use `make dev`. Run `pnpm run verify:navigation` for the isolated Obsidian navigation regression. `pnpm run verify:plugins` also needs Beyond-CodeTab and TikZJax; set `MINDMAP_TEST_PLUGINS` to their plugins directory. Module and test navigation is in [.agents/index.md](.agents/index.md).
+Use `make dev` to watch source and stylesheet changes. See the [development script guide](scripts/README.md) for build, installation, and isolated Obsidian checks, and the [development index](.agents/index.md) for modules and tests.
 
 ## Credits
 

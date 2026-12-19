@@ -234,9 +234,17 @@
       - [hold-creation.ts](../src/shared/input/hold-creation.ts)
       - [index.ts](../src/shared/input/index.ts)
       - [key-chord.ts](../src/shared/input/key-chord.ts)
+    - `styles/`
+      - [named-node-colors.css](../src/shared/styles/named-node-colors.css)
   - `view/`
     - `canvas/`
+      - [base.css](../src/view/canvas/base.css)
+      - [callouts.css](../src/view/canvas/callouts.css)
       - [canvas.ts](../src/view/canvas/canvas.ts)
+      - [drag.css](../src/view/canvas/drag.css)
+      - [focus.css](../src/view/canvas/focus.css)
+      - [groups.css](../src/view/canvas/groups.css)
+      - [host-controls.css](../src/view/canvas/host-controls.css)
       - [index.ts](../src/view/canvas/index.ts)
       - `input/`
         - [drag-mode.ts](../src/view/canvas/input/drag-mode.ts)
@@ -244,6 +252,18 @@
         - [index.ts](../src/view/canvas/input/index.ts)
         - [stroke-gesture.ts](../src/view/canvas/input/stroke-gesture.ts)
         - [stroke.ts](../src/view/canvas/input/stroke.ts)
+      - [markers.css](../src/view/canvas/markers.css)
+      - [media.css](../src/view/canvas/media.css)
+      - [menus.css](../src/view/canvas/menus.css)
+      - [navigation.css](../src/view/canvas/navigation.css)
+      - [node-controls.css](../src/view/canvas/node-controls.css)
+      - [node-tables.css](../src/view/canvas/node-tables.css)
+      - [nodes.css](../src/view/canvas/nodes.css)
+      - [relations.css](../src/view/canvas/relations.css)
+      - [resize.css](../src/view/canvas/resize.css)
+      - [search.css](../src/view/canvas/search.css)
+      - [task-progress.css](../src/view/canvas/task-progress.css)
+      - [zen.css](../src/view/canvas/zen.css)
     - `commands/`
       - [commands.ts](../src/view/commands/commands.ts)
       - [ids.ts](../src/view/commands/ids.ts)
@@ -251,12 +271,15 @@
     - `components/`
       - `feedback/`
         - [confirm.ts](../src/view/components/feedback/confirm.ts)
+        - [footnotes.css](../src/view/components/feedback/footnotes.css)
         - [hover-preview.ts](../src/view/components/feedback/hover-preview.ts)
         - [index.ts](../src/view/components/feedback/index.ts)
         - [selection.ts](../src/view/components/feedback/selection.ts)
       - `formatting/`
         - [color-label.ts](../src/view/components/formatting/color-label.ts)
         - [color-palette.ts](../src/view/components/formatting/color-palette.ts)
+        - [colored-content.css](../src/view/components/formatting/colored-content.css)
+        - [format-bar.css](../src/view/components/formatting/format-bar.css)
         - [format-bar.ts](../src/view/components/formatting/format-bar.ts)
         - [index.ts](../src/view/components/formatting/index.ts)
         - [marker-groups.ts](../src/view/components/formatting/marker-groups.ts)
@@ -276,6 +299,7 @@
       - `markdown-editor/`
         - [block-editor.ts](../src/view/components/markdown-editor/block-editor.ts)
         - [index.ts](../src/view/components/markdown-editor/index.ts)
+        - [markdown-editor.css](../src/view/components/markdown-editor/markdown-editor.css)
         - [note-colors-core.ts](../src/view/components/markdown-editor/note-colors-core.ts)
         - [note-colors.ts](../src/view/components/markdown-editor/note-colors.ts)
         - [note-format-bar.ts](../src/view/components/markdown-editor/note-format-bar.ts)
@@ -293,12 +317,16 @@
         - [annotation.css](../src/view/components/node-editor/annotation.css)
         - [cm-format.ts](../src/view/components/node-editor/cm-format.ts)
         - [index.ts](../src/view/components/node-editor/index.ts)
+        - [inline-editor.css](../src/view/components/node-editor/inline-editor.css)
         - [inline-editor.ts](../src/view/components/node-editor/inline-editor.ts)
         - [node-editor.ts](../src/view/components/node-editor/node-editor.ts)
       - `note-editor/`
         - [index.ts](../src/view/components/note-editor/index.ts)
         - [live-note-editor.ts](../src/view/components/note-editor/live-note-editor.ts)
+        - [note-card.css](../src/view/components/note-editor/note-card.css)
+        - [note-editor.css](../src/view/components/note-editor/note-editor.css)
         - [note-picker.ts](../src/view/components/note-editor/note-picker.ts)
+        - [note-popover.css](../src/view/components/note-editor/note-popover.css)
         - [note-spot.ts](../src/view/components/note-editor/note-spot.ts)
       - `rendering/`
         - [index.ts](../src/view/components/rendering/index.ts)
@@ -309,19 +337,29 @@
         - [node-effects.ts](../src/view/components/stroke/node-effects.ts)
         - [path.ts](../src/view/components/stroke/path.ts)
         - [slices.ts](../src/view/components/stroke/slices.ts)
+        - [trail.css](../src/view/components/stroke/trail.css)
         - [trail.ts](../src/view/components/stroke/trail.ts)
       - `themes/`
+        - [branch-colors.css](../src/view/components/themes/branch-colors.css)
         - [custom-theme.ts](../src/view/components/themes/custom-theme.ts)
         - [index.ts](../src/view/components/themes/index.ts)
         - [theme.ts](../src/view/components/themes/theme.ts)
+        - [themes.css](../src/view/components/themes/themes.css)
       - `toolbar/`
         - [bar-layout.ts](../src/view/components/toolbar/bar-layout.ts)
+        - [canvas-toolbar.css](../src/view/components/toolbar/canvas-toolbar.css)
         - [index.ts](../src/view/components/toolbar/index.ts)
+        - [node-toolbar.css](../src/view/components/toolbar/node-toolbar.css)
+        - [position.css](../src/view/components/toolbar/position.css)
         - [position.ts](../src/view/components/toolbar/position.ts)
+        - [quick-settings.css](../src/view/components/toolbar/quick-settings.css)
     - `embed/`
+      - [block-editor.css](../src/view/embed/block-editor.css)
       - [embed.ts](../src/view/embed/embed.ts)
+      - [embedded-canvas.css](../src/view/embed/embedded-canvas.css)
       - [host.ts](../src/view/embed/host.ts)
       - [index.ts](../src/view/embed/index.ts)
+      - [node-preview.css](../src/view/embed/node-preview.css)
     - `export/`
       - [export.ts](../src/view/export/export.ts)
       - [index.ts](../src/view/export/index.ts)
@@ -334,20 +372,29 @@
       - [index.ts](../src/view/guide/index.ts)
     - `outline/`
       - [index.ts](../src/view/outline/index.ts)
+      - [outline.css](../src/view/outline/outline.css)
       - [outline.ts](../src/view/outline/outline.ts)
     - `pdf-excerpt/`
       - [index.ts](../src/view/pdf-excerpt/index.ts)
       - [pdf-excerpt.ts](../src/view/pdf-excerpt/pdf-excerpt.ts)
     - `review/`
+      - [inline-study.css](../src/view/review/inline-study.css)
+      - [overview.css](../src/view/review/overview.css)
+      - [recite.css](../src/view/review/recite.css)
+      - [study.css](../src/view/review/study.css)
       - [view.ts](../src/view/review/view.ts)
     - `settings/`
       - [host.ts](../src/view/settings/host.ts)
+      - [icons.css](../src/view/settings/icons.css)
       - [index.ts](../src/view/settings/index.ts)
+      - [node-colors.css](../src/view/settings/node-colors.css)
       - [settings.ts](../src/view/settings/settings.ts)
       - `themes/`
         - [host.ts](../src/view/settings/themes/host.ts)
         - [index.ts](../src/view/settings/themes/index.ts)
+        - [theme-editor.css](../src/view/settings/themes/theme-editor.css)
         - [theme-editor.ts](../src/view/settings/themes/theme-editor.ts)
+      - [toolbar.css](../src/view/settings/toolbar.css)
     - `shortcuts/`
       - [bindings.ts](../src/view/shortcuts/bindings.ts)
       - [index.ts](../src/view/shortcuts/index.ts)
@@ -360,6 +407,7 @@
         - [cell-input.ts](../src/view/table/editor/cell-input.ts)
         - [editor.ts](../src/view/table/editor/editor.ts)
         - [i18n.ts](../src/view/table/editor/i18n.ts)
+      - [gogoga-table.css](../src/view/table/gogoga-table.css)
     - `view/`
       - [host.ts](../src/view/view/host.ts)
       - [index.ts](../src/view/view/index.ts)
@@ -367,6 +415,7 @@
     - `xmind/`
       - [host.ts](../src/view/xmind/host.ts)
       - [index.ts](../src/view/xmind/index.ts)
+      - [xmind-view.css](../src/view/xmind/xmind-view.css)
       - [xmind-view.ts](../src/view/xmind/xmind-view.ts)
 
 - `tests/`
@@ -543,7 +592,7 @@
 ## 文件规模与导入豁免
 
 - 超限项为上游导入存量，按职责分期收敛；新增源文件不超过 300 行。
-- 索引由 `node scripts/reindex.mjs` 更新，`--check` 核对实际清单和行数。
+- 索引由 `node scripts/maintenance/reindex.mjs` 更新，`--check` 核对实际清单和行数。
 
 | 文件 | 行数 | 原因 |
 |---|---:|---|
@@ -563,23 +612,24 @@
 | `src/domain/xmind/xmind.ts` | 869 | 上游导入存量；分期收敛 |
 | `src/infrastructure/repositories/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4484 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4489 | 上游导入存量；分期收敛 |
 | `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
-| `src/view/canvas/canvas.ts` | 16120 | 上游导入存量；分期收敛 |
-| `src/view/components/formatting/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/view/canvas/canvas.ts` | 16123 | 上游导入存量；分期收敛 |
+| `src/view/components/formatting/color-palette.ts` | 416 | 上游导入存量；分期收敛 |
 | `src/view/components/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/inline-editor.ts` | 344 | 上游导入存量；分期收敛 |
 | `src/view/components/rendering/inline.ts` | 682 | 上游导入存量；分期收敛 |
 | `src/view/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
-| `src/view/export/export.ts` | 440 | 上游导入存量；分期收敛 |
+| `src/view/export/export.ts` | 459 | 上游导入存量；分期收敛 |
 | `src/view/outline/outline.ts` | 443 | 上游导入存量；分期收敛 |
-| `src/view/review/view.ts` | 850 | 上游导入存量；分期收敛 |
-| `src/view/settings/settings.ts` | 2177 | 上游导入存量；分期收敛 |
-| `src/view/settings/themes/theme-editor.ts` | 555 | 上游导入存量；分期收敛 |
+| `src/view/review/view.ts` | 855 | 上游导入存量；分期收敛 |
+| `src/view/settings/settings.ts` | 2084 | 上游导入存量；分期收敛 |
+| `src/view/settings/themes/theme-editor.ts` | 556 | 上游导入存量；分期收敛 |
 | `src/view/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
-| `src/view/table/core/color-palette.ts` | 414 | 上游导入存量；分期收敛 |
+| `src/view/table/core/color-palette.ts` | 416 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/cell-input.ts` | 401 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
+| `src/view/table/gogoga-table.css` | 925 | 上游导入存量；分期收敛 |
 | `src/view/view/view.ts` | 1360 | 上游导入存量；分期收敛 |

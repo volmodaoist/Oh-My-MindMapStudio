@@ -1,0 +1,100 @@
+.mm-nodes {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* ---------- 节点 ---------- */
+
+.gg-mm-node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: var(--mm-max-width);
+  padding: var(--mm-node-pad);
+  border: var(--mm-node-border);
+  border-radius: var(--mm-node-radius);
+  background: var(--mm-node-bg);
+  color: var(--mm-node-fg);
+  font-size: calc(var(--mm-node-size) * var(--mm-font-scale, 1));
+  font-weight: var(--mm-node-weight);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+/* 按层级着色（设置里）：背景上叠一层很淡的层级色，原来的背景、文字不变；下划线式的主题没有背景，不叠 */
+.gg-mm-node.has-level-color:not(.is-underline) {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--mm-level) 12%, transparent),
+    color-mix(in srgb, var(--mm-level) 12%, transparent)
+  );
+}
+/* PDF++ 标注颜色的外框（设置里）：用 outline，不占位置、不改排版，选中框照常 */
+.gg-mm-node.has-pdf-border {
+  outline: 2px solid var(--mm-pdf-border);
+  outline-offset: 0;
+}
+
+.gg-mm-node[data-depth="1"] {
+  background: var(--mm-main-bg);
+  color: var(--mm-main-fg);
+  padding: var(--mm-main-pad);
+  border-radius: var(--mm-main-radius);
+  font-size: calc(var(--mm-main-size) * var(--mm-font-scale, 1));
+  font-weight: var(--mm-main-weight);
+}
+
+.gg-mm-node[data-depth="0"] {
+  background: var(--mm-root-bg);
+  color: var(--mm-root-fg);
+  padding: var(--mm-root-pad);
+  border-radius: var(--mm-root-radius);
+  font-size: calc(var(--mm-root-size) * var(--mm-font-scale, 1));
+  font-weight: var(--mm-root-weight);
+  max-width: var(--mm-root-max-width);
+  border: var(--mm-root-border);
+}
+
+/* 画布的 data-color 只表示命名色，自定义 HEX 会直接设置节点的行内变量。 */
+.gg-mm-node[data-color] {
+  --mm-node-bg: var(--mm-named-node-color);
+  --mm-node-fg: var(--mm-c-fg);
+}
+.gg-mm-node.has-color {
+  background: var(--mm-node-bg);
+  color: var(--mm-node-fg);
+}
+
+.gg-mm-node:hover:not(.is-selected):not(.is-editing) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mm-selection) 40%, transparent);
+}
+.gg-mm-node.is-selected {
+  box-shadow:
+    0 0 0 2px var(--mm-bg),
+    0 0 0 4px var(--mm-selection);
+}
+.gg-mm-node.is-editing {
+  box-shadow:
+    0 0 0 2px var(--mm-bg),
+    0 0 0 4px var(--mm-selection);
+}
+
+.mm-label {
+  display: inline;
+  min-width: 1ch;
+  outline: none;
+  /* 连着的几个空格照原样显示：编辑时是 pre-wrap，显示时合成一个，两边长短不一样（群里反馈） */
+  white-space: pre-wrap;
+}
+.gg-mm-node.is-editing .mm-label {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+  min-width: 2em;
+}

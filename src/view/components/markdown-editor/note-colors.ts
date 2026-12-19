@@ -67,8 +67,7 @@ function paint(el: HTMLElement, c: NodeColor): void {
   if (el.querySelector(":scope > .mm-note-node-color")) {
     return;
   }
-  const doc = el.ownerDocument;
-  const span = doc.createElement("span");
+  const span = (el.ownerDocument.defaultView ?? window).createSpan();
   const a = attrs(c);
   span.className = a.class;
   if (a["data-color"]) {
@@ -80,7 +79,7 @@ function paint(el: HTMLElement, c: NodeColor): void {
   const kids = [...el.childNodes];
   // 列表项里：折叠箭头、列表符号、任务框留在外面；子列表、子块（ul/ol/div/p 以外的行内内容才包）也留在外面
   const skip = (n: ChildNode) =>
-    n instanceof HTMLElement &&
+    n.instanceOf(HTMLElement) &&
     (n.matches(
       "ul, ol, .list-collapse-indicator, .collapse-indicator, .list-bullet, input.task-list-item-checkbox, .heading-collapse-indicator, div, p, blockquote, pre, table",
     ) ||

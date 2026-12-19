@@ -1,0 +1,113 @@
+.mm-link {
+  color: var(--link-color, var(--mm-selection));
+  text-decoration: none;
+  cursor: pointer;
+}
+.mm-link:hover {
+  text-decoration: underline;
+}
+.gg-mm-node[data-depth="0"] .mm-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.mm-task {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.35em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  vertical-align: -0.05em;
+  opacity: 0.7;
+}
+.mm-task.is-done {
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.mm-icon {
+  display: inline-flex;
+  flex: none;
+}
+.mm-icon svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mm-note-icon {
+  font-size: 0.95em;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.mm-note-icon:hover {
+  opacity: 1;
+}
+.mm-note-icon.is-expanded {
+  opacity: 0.9;
+}
+
+/* 折叠按钮：挂在节点外侧，短线连到节点 */
+.mm-toggle {
+  all: unset;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translate(10px, -50%);
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mm-toggle-border);
+  border-radius: 50%;
+  background: var(--mm-toggle-bg);
+  color: var(--mm-toggle-fg);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.mm-toggle::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 10px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--mm-toggle-border);
+}
+.mm-toggle .mm-icon {
+  font-size: 10px;
+}
+.mm-toggle:hover {
+  border-color: var(--mm-selection);
+  color: var(--mm-selection);
+}
+.gg-mm-node:hover .mm-toggle,
+.gg-mm-node.is-selected .mm-toggle,
+.mm-toggle.is-folded {
+  opacity: 1;
+}
+.gg-mm-node[data-toggle="left"] .mm-toggle {
+  left: auto;
+  right: 100%;
+  transform: translate(-10px, -50%);
+}
+.gg-mm-node[data-toggle="left"] .mm-toggle::before {
+  right: auto;
+  left: 100%;
+}
+.gg-mm-node.is-underline .mm-toggle {
+  top: 100%;
+}

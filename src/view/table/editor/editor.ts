@@ -337,31 +337,31 @@ export class TableEditor {
   ) {
     this.table = table;
     const doc = parent.ownerDocument;
-    this.root = doc.createElement("div");
+    this.root = (doc.defaultView ?? window).createDiv();
     this.root.className = "ggt";
-    this.scroller = this.root.appendChild(doc.createElement("div"));
+    this.scroller = this.root.appendChild((doc.defaultView ?? window).createDiv());
     this.scroller.className = "ggt-scroll";
-    this.tableEl = this.scroller.appendChild(doc.createElement("table"));
+    this.tableEl = this.scroller.appendChild((doc.defaultView ?? window).createEl("table"));
     this.tableEl.className = "ggt-table";
-    this.rangeBox = this.scroller.appendChild(doc.createElement("div"));
+    this.rangeBox = this.scroller.appendChild((doc.defaultView ?? window).createDiv());
     this.rangeBox.className = "ggt-range-box";
     this.crossBands = [0, 1, 2, 3].map(() => {
-      const band = this.scroller.appendChild(doc.createElement("div"));
+      const band = this.scroller.appendChild((doc.defaultView ?? window).createDiv());
       band.className = "ggt-cross-band";
       return band;
     });
-    this.fillPreview = this.scroller.appendChild(doc.createElement("div"));
+    this.fillPreview = this.scroller.appendChild((doc.defaultView ?? window).createDiv());
     this.fillPreview.className = "ggt-fill-preview";
-    this.fillHandle = this.scroller.appendChild(doc.createElement("div"));
+    this.fillHandle = this.scroller.appendChild((doc.defaultView ?? window).createDiv());
     this.fillHandle.className = "ggt-fill";
     this.fillHandle.setAttribute("aria-label", t("fill"));
     // 宿主要「所见即所得」就用 CodeMirror（格式直接显示、标签藏起来），否则普通 textarea
     this.input = host.richEdit?.() ? new CodeMirrorInput(doc) : new TextareaInput(doc);
-    this.resizeBar = this.root.appendChild(doc.createElement("div"));
+    this.resizeBar = this.root.appendChild((doc.defaultView ?? window).createDiv());
     this.resizeBar.className = "ggt-resize";
     this.resizeBar.setAttribute("aria-label", t("resize"));
     this.rowHandle = this.handle("ggt-row-handle", t("rowMenu"), "grip-vertical");
-    this.cornerBtn = this.root.appendChild(doc.createElement("button"));
+    this.cornerBtn = this.root.appendChild((doc.defaultView ?? window).createEl("button"));
     this.cornerBtn.setAttribute("type", "button");
     this.cornerBtn.className = "ggt-corner";
     this.cornerBtn.tabIndex = -1;
@@ -734,9 +734,9 @@ export class TableEditor {
     let bar = this.hbar;
     if (!bar) {
       const doc = this.root.ownerDocument;
-      bar = doc.body.appendChild(doc.createElement("div"));
+      bar = doc.body.appendChild((doc.defaultView ?? window).createDiv());
       bar.className = "ggt-hbar";
-      bar.appendChild(doc.createElement("div")).className = "ggt-hbar-inner";
+      bar.appendChild((doc.defaultView ?? window).createDiv()).className = "ggt-hbar-inner";
       bar.addEventListener(
         "scroll",
         () => {
@@ -912,7 +912,7 @@ export class TableEditor {
     this.grid = Array.from({ length: all }, () => new Array<HTMLElement>(cols));
     this.marked = [];
     this.crossed = [];
-    const colgroup = this.tableEl.appendChild(doc.createElement("colgroup"));
+    const colgroup = this.tableEl.appendChild((doc.defaultView ?? window).createEl("colgroup"));
     // 拖过列宽的：再记一份按比例的宽度（没拖过的列按拖过的平均宽度算）。Export Image 这类插件把画好的表格复制一份去截图，
     // 复制件上没有脚本，「列宽按比例缩放」不起作用，靠样式里用这份比例缩到图片宽（#7）
     const ws = Array.from({ length: cols }, (_, c) => widthOf(tb, c) ?? 0);
@@ -922,26 +922,26 @@ export class TableEditor {
     if (set.length) this.tableEl.setCssProps({ "--ggt-total": `${Math.ceil(total)}px` });
     else this.tableEl.style.removeProperty("--ggt-total");
     for (let c = 0; c < cols; c++) {
-      const col = colgroup.appendChild(doc.createElement("col"));
+      const col = colgroup.appendChild((doc.defaultView ?? window).createEl("col"));
       const w = ws[c];
       if (w) col.style.width = `${w}px`;
       if (set.length) col.setCssProps({ "--ggt-pct": `${(((w || avg) / total) * 100).toFixed(3)}%` });
     }
-    const thead = this.tableEl.appendChild(doc.createElement("thead"));
+    const thead = this.tableEl.appendChild((doc.defaultView ?? window).createEl("thead"));
     // 表头格子是新建的，还没挪过（render 最后的 stickHeader 会按现在的滚动位置再挪）
     this.headShift = 0;
-    const tbody = this.tableEl.appendChild(doc.createElement("tbody"));
+    const tbody = this.tableEl.appendChild((doc.defaultView ?? window).createEl("tbody"));
     // 表头可以有几行（注释里的 head）：都放进 thead，一起吸顶
     const head = headRows(tb);
     const freeze = !!tb.meta.headerCol && tb.meta.freeze === 1;
     this.root.classList.toggle("is-freeze", freeze);
     for (let r = 0; r < rows; r++) {
-      const tr = (r < head ? thead : tbody).appendChild(doc.createElement("tr"));
+      const tr = (r < head ? thead : tbody).appendChild((doc.defaultView ?? window).createEl("tr"));
       for (let c = 0; c < cols; c++) {
         // 合并的格子：左上角那格跨行跨列，其余不画
         const m = ms.find((x) => r >= x.r1 && r <= x.r2 && c >= x.c1 && c <= x.c2);
         if (m && (m.r1 !== r || m.c1 !== c)) continue;
-        const cell = tr.appendChild(doc.createElement(r < head ? "th" : "td"));
+        const cell = tr.appendChild((doc.defaultView ?? window).createEl(r < head ? "th" : "td"));
         cell.className = "ggt-cell";
         if (m) {
           cell.colSpan = m.c2 - m.c1 + 1;
@@ -968,7 +968,7 @@ export class TableEditor {
         if (!m && !widthOf(tb, c)) cell.classList.add("is-auto-width");
         // 拖过宽度的列：按拖到的宽度画，可以比没拖过的列（最少 80px）更窄（B站反馈：序号、勾选这类窄列占地方）
         else if (!m) cell.classList.add("is-set-width");
-        const content = cell.appendChild(doc.createElement("div"));
+        const content = cell.appendChild((doc.defaultView ?? window).createDiv());
         content.className = "ggt-content";
         if (r === all - 1 && r >= head && hasTotal(tb)) cell.classList.add("is-total-row");
         // 列类型：数字列等宽数字、日期列不折行（样式表按它画）
@@ -1019,10 +1019,10 @@ export class TableEditor {
     if (opts && ty?.t === "multi" && isData && md.trim()) {
       el.replaceChildren();
       el.classList.remove("is-empty");
-      const wrap = el.appendChild(el.ownerDocument.createElement("span"));
+      const wrap = el.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       wrap.className = "ggt-pills";
       for (const v of splitTags(md)) {
-        const pill = wrap.appendChild(el.ownerDocument.createElement("span"));
+        const pill = wrap.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
         pill.className = "ggt-pill";
         pill.dataset.c = opts[v] ?? "gray";
         pill.textContent = v;
@@ -1034,15 +1034,15 @@ export class TableEditor {
     if (prog !== null) {
       el.replaceChildren();
       el.classList.remove("is-empty");
-      const bar = el.appendChild(el.ownerDocument.createElement("span"));
+      const bar = el.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       bar.className = "ggt-bar";
       if (prog >= 1) bar.dataset.done = "1";
-      const track = bar.appendChild(el.ownerDocument.createElement("span"));
+      const track = bar.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       track.className = "ggt-bar-track";
-      const fill = track.appendChild(el.ownerDocument.createElement("span"));
+      const fill = track.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       fill.className = "ggt-bar-fill";
       fill.setCssProps({ "--ggt-p": `${Math.round(Math.max(0, Math.min(1, prog)) * 1000) / 10}%` });
-      const label = bar.appendChild(el.ownerDocument.createElement("span"));
+      const label = bar.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       label.className = "ggt-bar-text";
       label.textContent = md.trim();
       return;
@@ -1050,7 +1050,7 @@ export class TableEditor {
     if (opts && isData && md.trim()) {
       el.replaceChildren();
       el.classList.remove("is-empty");
-      const pill = el.appendChild(el.ownerDocument.createElement("span"));
+      const pill = el.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       pill.className = "ggt-pill";
       pill.dataset.c = opts[md.trim()] ?? "gray";
       pill.textContent = md.trim();
@@ -1077,14 +1077,14 @@ export class TableEditor {
     // [ ] / [x] 开头：画成能点的勾选框，后面的文字照常渲染
     const check = CHECK_RE.exec(md);
     if (check) {
-      const box = el.appendChild(el.ownerDocument.createElement("input"));
+      const box = el.appendChild((el.ownerDocument.defaultView ?? window).createEl("input"));
       box.type = "checkbox";
       box.className = "ggt-check task-list-item-checkbox";
       box.checked = check[1] !== " ";
       box.tabIndex = -1;
       const rest = md.slice(3).trim();
       if (!rest) return;
-      const span = el.appendChild(el.ownerDocument.createElement("span"));
+      const span = el.appendChild((el.ownerDocument.defaultView ?? window).createSpan());
       span.className = "ggt-check-text";
       if (this.host.renderMarkdown) this.host.renderMarkdown(span, keepBlankLines(rest));
       else span.textContent = rest;
@@ -1134,15 +1134,15 @@ export class TableEditor {
     const box = this.host.secrets?.() ?? null;
     const plain = box?.peek(md);
     if (box?.unlocked && plain === undefined) this.decryptSoon();
-    const wrap = el.appendChild(doc.createElement("span"));
+    const wrap = el.appendChild((doc.defaultView ?? window).createSpan());
     wrap.className = "ggt-secret";
     const shown = typeof plain === "string" && this.revealed.has(md);
     if (shown) {
-      const text = wrap.appendChild(doc.createElement("span"));
+      const text = wrap.appendChild((doc.defaultView ?? window).createSpan());
       text.className = "ggt-secret-text";
       this.fill(text, plain);
     } else {
-      const mask = wrap.appendChild(doc.createElement("span"));
+      const mask = wrap.appendChild((doc.defaultView ?? window).createSpan());
       mask.className = "ggt-secret-mask";
       mask.textContent = "••••••";
       if (plain === null) {
@@ -1151,7 +1151,7 @@ export class TableEditor {
       }
     }
     const btn = (act: string, icon: string, label: string) => {
-      const b = wrap.appendChild(doc.createElement("button"));
+      const b = wrap.appendChild((doc.defaultView ?? window).createEl("button"));
       b.type = "button";
       b.tabIndex = -1;
       b.className = "ggt-secret-btn clickable-icon";
@@ -2457,7 +2457,7 @@ export class TableEditor {
 
   private buildFormatBar(colors: { text: string[]; highlight: string[] }): HTMLElement {
     const doc = this.root.ownerDocument;
-    const bar = doc.createElement("div");
+    const bar = (doc.defaultView ?? window).createDiv();
     bar.className = "ggt-format-bar";
     // 按下按钮不能让编辑框失焦（失焦就保存退出编辑了）
     bar.addEventListener("pointerdown", (ev) => {
@@ -2466,7 +2466,7 @@ export class TableEditor {
     });
     bar.addEventListener("mousedown", (ev) => ev.preventDefault());
     const btn = (cls: string, title: string, fmt: InlineFormat, fill: (b: HTMLButtonElement) => void) => {
-      const b = doc.createElement("button");
+      const b = (doc.defaultView ?? window).createEl("button");
       b.type = "button";
       b.className = `ggt-format-btn ${cls}`;
       b.setAttribute("aria-label", title);
@@ -2479,7 +2479,7 @@ export class TableEditor {
       bar.append(b);
     };
     const sep = () => {
-      const s = doc.createElement("span");
+      const s = (doc.defaultView ?? window).createSpan();
       s.className = "ggt-format-sep";
       bar.append(s);
     };
@@ -2603,7 +2603,7 @@ export class TableEditor {
     const doc = this.root.ownerDocument;
     if (this.mobileBar || this.host.readonly || !doc.body.classList.contains("is-mobile")) return;
     const win = doc.defaultView ?? window;
-    const bar = doc.createElement("div");
+    const bar = (doc.defaultView ?? window).createDiv();
     bar.className = "ggt-mobile-bar";
     // 按下按钮不让编辑框失焦（失焦就保存退出编辑，键盘也收起来了）
     bar.addEventListener("pointerdown", (ev) => {
@@ -2612,7 +2612,7 @@ export class TableEditor {
     });
     bar.addEventListener("mousedown", (ev) => ev.preventDefault());
     const btn = (icon: string, fallback: string, title: string, run: () => void) => {
-      const b = doc.createElement("button");
+      const b = (doc.defaultView ?? window).createEl("button");
       b.type = "button";
       b.className = "ggt-mobile-btn";
       b.setAttribute("aria-label", title);
@@ -2625,7 +2625,7 @@ export class TableEditor {
       bar.append(b);
     };
     const sep = () => {
-      const s = doc.createElement("span");
+      const s = (doc.defaultView ?? window).createSpan();
       s.className = "ggt-mobile-sep";
       bar.append(s);
     };
@@ -2830,12 +2830,12 @@ export class TableEditor {
   /** 补全列表：multi（多选列）时默认不选中任何一项，Enter 照常完成编辑，按 ↓ 才挑 */
   private openSuggestList(kind: "link" | "tag" | "option", start: number, items: string[], multi?: { before: string[]; after: string[] }): void {
     const doc = this.root.ownerDocument;
-    const box = this.suggest?.el ?? doc.body.appendChild(doc.createElement("div"));
+    const box = this.suggest?.el ?? doc.body.appendChild((doc.defaultView ?? window).createDiv());
     box.className = "ggt-suggest";
     box.replaceChildren();
     const first = multi ? -1 : 0;
     items.forEach((it, i) => {
-      const row = box.appendChild(doc.createElement("div"));
+      const row = box.appendChild((doc.defaultView ?? window).createDiv());
       row.className = "ggt-suggest-item" + (i === first ? " is-active" : "");
       row.textContent = kind === "tag" ? `#${it}` : it;
       row.addEventListener("pointerdown", (e) => {
@@ -2943,7 +2943,7 @@ export class TableEditor {
     const now = new Date();
     if (!this.cal) {
       const doc = this.root.ownerDocument;
-      const el = doc.body.appendChild(doc.createElement("div"));
+      const el = doc.body.appendChild((doc.defaultView ?? window).createDiv());
       el.className = "ggt-cal";
       // 点日历不让编辑框失焦（失焦就提交了）
       el.addEventListener("pointerdown", (e) => e.preventDefault());
@@ -2966,7 +2966,7 @@ export class TableEditor {
     const el = cal.el;
     el.replaceChildren();
     const btn = (parent: HTMLElement, cls: string, text: string, run: () => void, label?: string) => {
-      const b = parent.appendChild(doc.createElement("button"));
+      const b = parent.appendChild((doc.defaultView ?? window).createEl("button"));
       b.type = "button";
       b.className = cls;
       b.textContent = text;
@@ -2984,18 +2984,18 @@ export class TableEditor {
       cal.m = d.getMonth() + 1;
       this.renderCalendar(picked);
     };
-    const head = el.appendChild(doc.createElement("div"));
+    const head = el.appendChild((doc.defaultView ?? window).createDiv());
     head.className = "ggt-cal-head";
     btn(head, "ggt-cal-nav", "‹", () => shift(-1), t("calPrev"));
-    const title = head.appendChild(doc.createElement("span"));
+    const title = head.appendChild((doc.defaultView ?? window).createSpan());
     title.className = "ggt-cal-title";
     title.textContent = t("calMonth").replace("{y}", String(cal.y)).replace("{m}", String(cal.m)).replace("{M}", new Date(cal.y, cal.m - 1, 1).toLocaleString("en", { month: "long" }));
     btn(head, "ggt-cal-nav", "›", () => shift(1), t("calNext"));
-    const grid = el.appendChild(doc.createElement("div"));
+    const grid = el.appendChild((doc.defaultView ?? window).createDiv());
     grid.className = "ggt-cal-grid";
     const weekStart = Number(t("calWeekStart"));
     const names = t("calWeekdays").split(",");
-    for (let i = 0; i < 7; i++) grid.appendChild(doc.createElement("span")).textContent = names[(i + weekStart) % 7];
+    for (let i = 0; i < 7; i++) grid.appendChild((doc.defaultView ?? window).createSpan()).textContent = names[(i + weekStart) % 7];
     for (const s of Array.from(grid.children)) (s as HTMLElement).className = "ggt-cal-wd";
     const first = new Date(cal.y, cal.m - 1, 1);
     const lead = (first.getDay() - weekStart + 7) % 7;
@@ -3009,7 +3009,7 @@ export class TableEditor {
       if (isoDate(v) === isoDate(today)) b.classList.add("is-today");
       if (picked && isoDate(v) === isoDate(picked)) b.classList.add("is-picked");
     }
-    const foot = el.appendChild(doc.createElement("div"));
+    const foot = el.appendChild((doc.defaultView ?? window).createDiv());
     foot.className = "ggt-cal-foot";
     btn(foot, "ggt-cal-btn", t("calToday"), () => this.pickDate(today));
     btn(foot, "ggt-cal-btn", t("calClear"), () => this.pickDate(null));
@@ -3329,7 +3329,7 @@ export class TableEditor {
           clone.querySelectorAll("textarea").forEach((x) => x.remove());
           // Obsidian 渲染时外面包了一层 <p>：拆掉（多段的换成 <br>），粘到 Word 里不会多出段落间距
           clone.querySelectorAll(":scope > p").forEach((para, i) => {
-            if (i > 0) para.before(clone.ownerDocument.createElement("br"));
+            if (i > 0) para.before((clone.ownerDocument.defaultView ?? window).createEl("br"));
             para.replaceWith(...Array.from(para.childNodes));
           });
           inner = clone.innerHTML;
@@ -3384,9 +3384,9 @@ export class TableEditor {
   private openLightbox(img: HTMLImageElement): void {
     const doc = this.root.ownerDocument;
     if (doc.querySelector(".ggt-lightbox")) return;
-    const box = doc.body.appendChild(doc.createElement("div"));
+    const box = doc.body.appendChild((doc.defaultView ?? window).createDiv());
     box.className = "ggt-lightbox";
-    const big = box.appendChild(doc.createElement("img"));
+    const big = box.appendChild((doc.defaultView ?? window).createEl("img"));
     big.src = img.currentSrc || img.src;
     big.alt = img.alt;
     const close = () => {
@@ -3606,7 +3606,7 @@ export class TableEditor {
 
   private handle(cls: string, label: string, icon: string): HTMLElement {
     const doc = this.root.ownerDocument;
-    const el = this.root.appendChild(doc.createElement("button"));
+    const el = this.root.appendChild((doc.defaultView ?? window).createEl("button"));
     el.type = "button";
     el.className = `ggt-handle ${cls}`;
     el.setAttribute("aria-label", label);
@@ -3635,7 +3635,7 @@ export class TableEditor {
     let dragging = false;
     let target: number | null = null;
     const doc = this.root.ownerDocument;
-    const line = doc.createElement("div");
+    const line = (doc.defaultView ?? window).createDiv();
     line.className = "ggt-drop-line" + (row ? " is-row" : " is-col");
     try {
       handle.setPointerCapture(ev.pointerId);
@@ -3725,7 +3725,7 @@ export class TableEditor {
 
   private addButton(cls: string, label: string, run: () => void): HTMLElement {
     const doc = this.root.ownerDocument;
-    const el = this.root.appendChild(doc.createElement("button"));
+    const el = this.root.appendChild((doc.defaultView ?? window).createEl("button"));
     el.type = "button";
     el.className = `ggt-add ${cls}`;
     el.setAttribute("aria-label", label);
@@ -4411,27 +4411,27 @@ export class TableEditor {
     this.closePopover();
     this.menuAt = { x, y };
     const doc = this.root.ownerDocument;
-    const pop = popupParent(doc).appendChild(doc.createElement("div"));
+    const pop = popupParent(doc).appendChild((doc.defaultView ?? window).createDiv());
     pop.className = "ggt-menu";
     pop.setAttribute("role", "menu");
     let swatches: HTMLElement | null = null;
     for (const item of items) {
       if (item.separator) {
         swatches = null;
-        if (pop.lastElementChild && !pop.lastElementChild.classList.contains("ggt-menu-sep")) pop.appendChild(doc.createElement("div")).className = "ggt-menu-sep";
+        if (pop.lastElementChild && !pop.lastElementChild.classList.contains("ggt-menu-sep")) pop.appendChild((doc.defaultView ?? window).createDiv()).className = "ggt-menu-sep";
         continue;
       }
       if (item.sizeChip || item.chipText) {
         if (!swatches || !swatches.classList.contains("ggt-menu-sizes")) {
-          swatches = pop.appendChild(doc.createElement("div"));
+          swatches = pop.appendChild((doc.defaultView ?? window).createDiv());
           swatches.className = "ggt-menu-sizes";
           if (item.rowLabel) {
-            const label = swatches.appendChild(doc.createElement("span"));
+            const label = swatches.appendChild((doc.defaultView ?? window).createSpan());
             label.className = "ggt-menu-sizes-label";
             label.textContent = item.rowLabel;
           }
         }
-        const b = swatches.appendChild(doc.createElement("button"));
+        const b = swatches.appendChild((doc.defaultView ?? window).createEl("button"));
         b.type = "button";
         b.className = "ggt-size-chip" + (item.checked ? " is-checked" : "");
         b.textContent = item.chipText ?? "A";
@@ -4447,10 +4447,10 @@ export class TableEditor {
       }
       if (item.swatch) {
         if (!swatches || !swatches.classList.contains("ggt-menu-swatches")) {
-          swatches = pop.appendChild(doc.createElement("div"));
+          swatches = pop.appendChild((doc.defaultView ?? window).createDiv());
           swatches.className = "ggt-menu-swatches";
         }
-        const b = swatches.appendChild(doc.createElement("button"));
+        const b = swatches.appendChild((doc.defaultView ?? window).createEl("button"));
         b.type = "button";
         b.className = "ggt-swatch" + (item.checked ? " is-checked" : "") + (item.textSwatch ? " is-text" : "");
         if (item.textSwatch) {
@@ -4467,12 +4467,12 @@ export class TableEditor {
       }
       if (item.inline && item.run) {
         if (!swatches || !swatches.classList.contains("ggt-menu-icons")) {
-          swatches = pop.appendChild(doc.createElement("div"));
+          swatches = pop.appendChild((doc.defaultView ?? window).createDiv());
           swatches.className = "ggt-menu-icons";
         }
         // 第二组（比如上下对齐接在左右对齐后面）中间留一道竖线
-        if (item.inline && swatches.childElementCount && (swatches.lastElementChild as HTMLElement).dataset.group !== (item.icon?.startsWith("align-vertical") ? "v" : "h")) swatches.appendChild(doc.createElement("span")).className = "ggt-menu-icons-sep";
-        const b = swatches.appendChild(doc.createElement("button"));
+        if (item.inline && swatches.childElementCount && (swatches.lastElementChild as HTMLElement).dataset.group !== (item.icon?.startsWith("align-vertical") ? "v" : "h")) swatches.appendChild((doc.defaultView ?? window).createSpan()).className = "ggt-menu-icons-sep";
+        const b = swatches.appendChild((doc.defaultView ?? window).createEl("button"));
         b.type = "button";
         b.className = "ggt-menu-item is-icon" + (item.checked ? " is-checked" : "");
         b.dataset.group = item.icon?.startsWith("align-vertical") ? "v" : "h";
@@ -4491,23 +4491,23 @@ export class TableEditor {
       if (swatches?.classList.contains("ggt-menu-icons")) swatches = null;
       if (!item.run) {
         swatches = null;
-        const label = pop.appendChild(doc.createElement("div"));
+        const label = pop.appendChild((doc.defaultView ?? window).createDiv());
         label.className = "ggt-menu-label";
         label.textContent = item.title ?? "";
         continue;
       }
-      const b = pop.appendChild(doc.createElement("button"));
+      const b = pop.appendChild((doc.defaultView ?? window).createEl("button"));
       b.type = "button";
       b.className = "ggt-menu-item" + (item.danger ? " is-danger" : "") + (item.checked ? " is-checked" : "");
       b.disabled = !!item.disabled;
       b.setAttribute("role", "menuitem");
-      const ic = b.appendChild(doc.createElement("span"));
+      const ic = b.appendChild((doc.defaultView ?? window).createSpan());
       ic.className = "ggt-menu-icon";
       if (item.icon && this.host.setIcon) this.host.setIcon(ic, item.icon);
       else if (item.iconNode) ic.appendChild(item.iconNode.cloneNode(true));
-      b.appendChild(doc.createElement("span")).textContent = item.title ?? "";
+      b.appendChild((doc.defaultView ?? window).createSpan()).textContent = item.title ?? "";
       if (item.checked) {
-        const ck = b.appendChild(doc.createElement("span"));
+        const ck = b.appendChild((doc.defaultView ?? window).createSpan());
         ck.className = "ggt-menu-check";
         if (this.host.setIcon) this.host.setIcon(ck, "check");
         else ck.textContent = "✓";
@@ -4581,7 +4581,7 @@ export class TableEditor {
     if (!how) return;
     cell.title = t(`calc_${how}`);
     if (totalsAllSum(this.table)) return;
-    const tag = this.root.ownerDocument.createElement("span");
+    const tag = (this.root.ownerDocument.defaultView ?? window).createSpan();
     tag.className = "ggt-calc-tag";
     tag.textContent = t(`calc_${how}`);
     content.prepend(tag);
@@ -4600,9 +4600,9 @@ export class TableEditor {
     const tb = this.table;
     if (r === headRows(tb) - 1) {
       const err = formulaError(tb, c);
-      const badge = cell.appendChild(this.root.ownerDocument.createElement("span"));
+      const badge = cell.appendChild((this.root.ownerDocument.defaultView ?? window).createSpan());
       badge.className = "ggt-fx-badge" + (err ? " is-error" : "");
-      badge.appendChild(this.root.ownerDocument.createElement("span")).textContent = "ƒx";
+      badge.appendChild((this.root.ownerDocument.defaultView ?? window).createSpan()).textContent = "ƒx";
       badge.title = err ? this.fxText(err) : t("fxBadgeTitle").replace("{f}", formulaOf(tb, c) ?? "");
       cell.classList.add("has-fx");
       if (!this.host.readonly) {
@@ -4632,12 +4632,12 @@ export class TableEditor {
     const usable = names.filter((n, i) => i !== c && nameOk(n) && names.indexOf(n) === names.lastIndexOf(n));
     let places = fxPlacesOf(tb, c);
     const el = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, cls: string, text?: string) => {
-      const e = parent.appendChild(doc.createElement(tag));
+      const e = parent.appendChild((doc.defaultView ?? window).createEl(tag));
       e.className = cls;
       if (text !== undefined) e.textContent = text;
       return e;
     };
-    const pop = doc.body.appendChild(doc.createElement("div"));
+    const pop = doc.body.appendChild((doc.defaultView ?? window).createDiv());
     pop.className = "ggt-menu ggt-fx";
     el(pop, "div", "ggt-fx-title", `${names[c] || t("fxThisCol")} =`);
     const input = el(pop, "input", "ggt-fx-input");

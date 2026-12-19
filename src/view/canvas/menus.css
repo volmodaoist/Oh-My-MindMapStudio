@@ -1,0 +1,186 @@
+/* ---------- 折叠菜单 ---------- */
+
+/* 编辑节点时 [[ 的链接候选 */
+.gg-mm-root .mm-link-suggest {
+  min-width: 220px;
+  max-width: 360px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 6;
+}
+.mm-link-suggest-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: var(--mm-font);
+}
+.mm-link-suggest-item:hover {
+  background: var(--background-modifier-hover, rgba(0, 0, 0, 0.05));
+}
+.mm-link-suggest-item.is-active {
+  background: var(--background-modifier-active-hover, rgba(21, 93, 255, 0.1));
+}
+.mm-link-suggest-name {
+  font-size: 14px;
+  color: var(--text-normal, #1f1f1f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mm-link-suggest-folder {
+  font-size: 11.5px;
+  color: var(--text-faint, #999);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-menu {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 8px;
+  /* 浮层用 Obsidian 菜单的底色：主题开了半透明 / 壁纸（phycat 等）时不会透出底下的内容 */
+  /* 玻璃类主题（OnePage 等）的菜单底色是半透明的：垫一层普通背景、模糊跟 Obsidian 自己的菜单一样，背后的字不透出来；不透明的主题看起来不变 */
+  background:
+    linear-gradient(
+      var(--menu-background, var(--background-primary, #fff)),
+      var(--menu-background, var(--background-primary, #fff))
+    ),
+    var(--background-primary, #fff);
+  backdrop-filter: var(--menu-backdrop-filter, none);
+  border: 1px solid var(--background-modifier-border, #e3e3e3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+.gg-mm-root button.mm-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  height: auto;
+  padding: 6px 12px 6px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal, #1f1f1f);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+/* 左侧固定一条勾选位，勾出现在同一列，标签永远对齐 */
+.gg-mm-root button.mm-menu-item::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  margin-right: 4px;
+  color: var(--mm-selection);
+  font-size: 12px;
+  text-align: center;
+}
+.gg-mm-root button.mm-menu-item:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+}
+
+/* ---------- 触屏：放大点击目标 ---------- */
+
+@media (pointer: coarse) {
+  .gg-mm-root button.mm-toggle {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    transform: translate(12px, -50%);
+  }
+  .gg-mm-node[data-toggle="left"] .mm-toggle {
+    transform: translate(-12px, -50%);
+  }
+  .mm-toggle::before {
+    width: 12px;
+  }
+  body:not(.gg-mm-touch-toggle-auto) .gg-mm-node:not(:hover) .mm-toggle {
+    opacity: 1;
+  }
+  .gg-mm-root button.mm-tool {
+    width: 34px;
+    height: 34px;
+  }
+  .gg-mm-root .mm-nodebar button.mm-tool {
+    width: 30px;
+    height: 30px;
+  }
+  .gg-mm-root button.mm-swatch {
+    width: 24px;
+    height: 24px;
+  }
+  .mm-nodebar {
+    gap: 5px;
+    padding: 6px;
+  }
+  .gg-mm-root button.mm-menu-item {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+}
+
+/* ---------- 向下 / 树形结构 ---------- */
+
+.gg-mm-node[data-toggle="down"] .mm-toggle {
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 10px);
+}
+.gg-mm-node[data-toggle="down"] .mm-toggle::before {
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: 100%;
+  width: 1.5px;
+  height: 10px;
+  margin: 0 0 0 -0.75px;
+}
+/* 横向时间轴里朝上长的分支：折叠按钮在主主题上面 */
+.gg-mm-node[data-toggle="up"] .mm-toggle {
+  left: 50%;
+  top: auto;
+  bottom: 100%;
+  transform: translate(-50%, -10px);
+}
+.gg-mm-node[data-toggle="up"] .mm-toggle::before {
+  right: auto;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: 10px;
+  margin: 0 0 0 -0.75px;
+}
+/* 折叠按钮的位置由排版给出（data-toggle：子节点长的方向）：鱼头向右的鱼骨图二级主题在左边（小骨从右边接进来，
+   放下面会在折起来时压到下一个二级主题上）；设了自己结构的分支根节点按它自己的结构放 */
+.mm-drop-indicator.is-vertical {
+  width: 4px;
+  height: 40px;
+}
+.gg-mm-root button.mm-menu-item.is-active {
+  color: var(--mm-selection);
+}
+.gg-mm-root button.mm-menu-item.is-active::before {
+  content: "✓";
+}
+
+/* ---------- 节点 ⇄ 笔记链接 ---------- */
+.gg-mm-node.is-linked .mm-label .mm-link {
+  text-decoration: underline;
+  -webkit-text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+.mm-picker-new {
+  color: var(--interactive-accent, #155dff);
+}

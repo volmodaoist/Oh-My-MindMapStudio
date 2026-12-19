@@ -97,8 +97,7 @@ export function toolIcon(
   doc: Document = document,
   native?: (element: HTMLElement, name: string) => void,
 ): HTMLElement {
-  // 标准 DOM API 确保图标属于传入窗口，不能使用全局 createSpan 创建到主窗口。
-  const span = doc.createElement("span");
+  const span = (doc.defaultView ?? window).createSpan();
   span.className = "mm-icon";
   if (!ICONS[name]) {
     native?.(span, name);

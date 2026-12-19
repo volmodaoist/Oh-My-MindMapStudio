@@ -280,7 +280,7 @@ src/
 
 ### 可执行的模块边界
 
-- 继续以 `scripts/module-boundaries.mjs` 作为唯一依赖许可定义。
+- 继续以 `scripts/checks/module-boundaries.mjs` 作为唯一依赖许可定义。
 - 在现有层级许可之外，增补能力模块的公共入口和深层访问规则；不在 ESLint/测试配置各抄一份矩阵。
 - 继续检查循环，并覆盖入口 re-export、类型引用、模块新增和深层导入。
 - 先为试点模块建立规则，再随能力模块迁移扩展；不一次强制所有叶子文件通过新 index。

@@ -56,7 +56,7 @@ make install vault="/你的/vault/目录"
 
 `make install` 会备份安装目录中已有的文件，安装后需要重载 Obsidian。
 
-开发时使用 `make dev`。`pnpm run verify:navigation` 在独立 Obsidian 测试库验证导航；`pnpm run verify:plugins` 还需 Beyond-CodeTab 和 TikZJax，可用 `MINDMAP_TEST_PLUGINS` 指定其插件目录。[开发索引](.agents/index.md) 列出模块和对应测试。
+用 `make dev` 监听源码和样式。[开发脚本](scripts/README.md) 列出了构建、安装及各功能对应的实机验证入口，[开发索引](.agents/index.md) 列出了模块和对应测试。
 
 ## 项目来源
 

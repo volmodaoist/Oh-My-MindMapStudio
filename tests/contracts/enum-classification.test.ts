@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 // @ts-expect-error ESLint 与测试共用第一方规则，不重复定义判据。
-import { enumClassificationRule } from "@/scripts/enum-classification.mjs";
+import { enumClassificationRule } from "@/scripts/checks/enum-classification.mjs";
 
 const require = createRequire(resolve("package.json"));
 const { ESLint } = require("eslint") as typeof import("eslint");

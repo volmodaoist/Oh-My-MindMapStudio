@@ -239,7 +239,7 @@ export class MindMapEmbed extends Component {
     );
     if (h !== this.lastHeight) {
       this.lastHeight = h;
-      wrap.setCssStyles({ height: `${h}px` });
+      wrap.style.setProperty("--mm-embed-height", `${h}px`);
     }
     this.fitAndZoom();
   }

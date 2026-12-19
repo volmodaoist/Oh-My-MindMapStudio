@@ -1,0 +1,121 @@
+/* 展开的备注：挂在节点下方的框，边框和底色取分支色的淡色；内容超出最大高度时在框里滚动 */
+.mm-note-card {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 80px;
+  max-width: calc(var(--mm-note-max-w, 320px) * var(--mm-font-scale, 1));
+  border: 1px solid color-mix(in srgb, var(--mm-note-color, var(--mm-line)) 40%, transparent);
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--mm-note-color, var(--mm-line)) 6%,
+    var(--mm-bg, var(--background-primary, #fff))
+  );
+  color: var(--text-normal, #1f1f1f);
+  font-family: var(--mm-font);
+  /* 跟着设置「备注字号」走（默认 13px 时卡片是 12.5px），再乘脑图的字号缩放 */
+  font-size: calc(var(--mm-note-size, 13px) * 12.5 / 13 * var(--mm-font-scale, 1));
+  line-height: 1.55;
+  cursor: default;
+}
+.mm-note-card-body {
+  box-sizing: border-box;
+  max-height: calc(var(--mm-note-max-h, 240px) * var(--mm-font-scale, 1));
+  overflow: auto;
+  padding: 6px 26px 6px 10px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.gg-mm-root .mm-note-card-body {
+  font-size: inherit;
+}
+/* 活动插件按当前标签内容展开；用户手动指定的卡片尺寸仍走原有滚动模式。 */
+.mm-note-card:not(.is-sized):has(.mm-plugin-live) {
+  max-width: none;
+}
+.mm-note-card:not(.is-sized):has(.mm-plugin-live) > .mm-note-card-body {
+  max-height: none;
+  overflow: visible;
+}
+.mm-note-card-body.is-plain {
+  white-space: pre-wrap;
+}
+.mm-note-card.is-overflow .mm-note-card-body {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+/* 右下角的手柄：拖动单独调这一条的宽高，双击恢复默认 */
+.mm-note-card-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  opacity: 0;
+  border-bottom-right-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    transparent 0 55%,
+    color-mix(in srgb, var(--mm-note-color, var(--mm-line)) 70%, transparent) 55% 62%,
+    transparent 62% 72%,
+    color-mix(in srgb, var(--mm-note-color, var(--mm-line)) 70%, transparent) 72% 79%,
+    transparent 79%
+  );
+  transition: opacity 0.12s;
+  touch-action: none;
+}
+.mm-note-card:hover .mm-note-card-resize,
+.mm-note-card.is-resizing .mm-note-card-resize {
+  opacity: 1;
+}
+.mm-note-card.is-resizing {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mm-note-card-fold {
+  all: unset;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--mm-bg, var(--background-primary, #fff));
+  color: var(--text-muted, #777);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.mm-note-card-fold .mm-icon {
+  font-size: 12px;
+}
+.mm-note-card:hover .mm-note-card-fold {
+  opacity: 0.85;
+}
+.mm-note-card-fold:hover {
+  opacity: 1;
+  color: var(--mm-selection);
+}
+.mm-note-link {
+  fill: none;
+  stroke: var(--mm-note-color, var(--mm-line));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+/* 「显示隐藏的节点」：带 %%hide%% 的节点半透明、虚线框 */
+.gg-mm-node.is-hidden-node {
+  opacity: 0.45;
+  outline: 1.5px dashed var(--text-faint, #999);
+  outline-offset: 2px;
+}
+.gg-mm-node.is-hidden-node.is-selected {
+  opacity: 0.75;
+}

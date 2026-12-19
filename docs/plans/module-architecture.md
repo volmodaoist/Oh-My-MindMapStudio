@@ -38,7 +38,7 @@
 - `shared` 不依赖其他层；`domain` 仅依赖 `shared`。
 - `services` 依赖 `domain / shared`，通过自身定义的 Repository 接口持久化。
 - `infrastructure` 实现这些接口；`view` 使用服务和宿主端口。
-- 唯一矩阵在 `scripts/module-boundaries.mjs`，Lint 和真实导入图测试共用。
+- 唯一矩阵在 `scripts/checks/module-boundaries.mjs`，Lint 和真实导入图测试共用。
 - 用户操作经服务校验后更新权威文档；保存串行执行，视图由订阅刷新。
 - 外部文件修改通过 Vault 事件重新读取并合并；正文不另建写入管线。
 - 同步表格保留作者与算法，`tableTarget` 只调整纯核心和界面的目录入口。

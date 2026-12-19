@@ -1,0 +1,121 @@
+/* rainbow 主题深色模式：分支色本身已压暗，主主题改用浅色文字 */
+.theme-dark .gg-mm-root[data-theme="rainbow"] .gg-mm-node[data-depth="1"] {
+  color: #f5f5f5;
+}
+.theme-dark .gg-mm-root[data-theme="rainbow"] .gg-mm-node[data-depth="1"] .mm-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* ---------- 压过 Obsidian 的 button:not(.clickable-icon) 默认样式 ----------
+   那条规则的优先级是 (0,1,1)，比单个类名高，会把色板、工具栏、折叠徽章的背景和阴影都改掉。 */
+.gg-mm-root button.mm-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 50%;
+  background: var(--swatch, transparent);
+  box-shadow: none;
+  font-size: 12px;
+}
+.gg-mm-root button.mm-swatch:hover {
+  background: var(--swatch, transparent);
+  transform: scale(1.2);
+}
+.gg-mm-root button.mm-tool {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted, #666);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+}
+.gg-mm-root button.mm-tool:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+  color: var(--text-normal, #1f1f1f);
+}
+.gg-mm-root button.mm-tool.is-active {
+  color: var(--mm-selection);
+  background: color-mix(in srgb, var(--mm-selection) 12%, transparent);
+}
+.gg-mm-root button.mm-zoom-label {
+  width: auto;
+  min-width: 40px;
+  padding: 0 4px;
+}
+.gg-mm-root .mm-nodebar button.mm-tool {
+  width: 24px;
+  height: 24px;
+}
+.gg-mm-root button.mm-toggle {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--mm-toggle-border);
+  border-radius: 50%;
+  background: var(--mm-toggle-bg);
+  box-shadow: none;
+  color: var(--mm-toggle-fg);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+.gg-mm-root button.mm-toggle:hover {
+  background: var(--mm-toggle-bg);
+  border-color: var(--mm-selection);
+  color: var(--mm-selection);
+}
+.gg-mm-root button.mm-popover-edit {
+  height: auto;
+  padding: 0;
+  margin: 8px 0 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mm-selection);
+  font-size: 12px;
+}
+.gg-mm-root .mm-sheets button {
+  height: auto;
+  padding: 3px 10px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted, #666);
+  font-size: 12px;
+}
+.gg-mm-root .mm-sheets button:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+}
+.gg-mm-root .mm-sheets button.is-active {
+  color: var(--mm-selection);
+  background: color-mix(in srgb, var(--mm-selection) 12%, transparent);
+}
+
+/* ---------- 嵌入代码块的编辑态 ---------- */
+.gg-mm-root .mm-tool.is-hidden,
+.gg-mm-root .mm-tool-sep.is-hidden {
+  display: none;
+}
+.mm-codeblock.is-editable {
+  border-color: color-mix(
+    in srgb,
+    var(--interactive-accent, #155dff) 45%,
+    var(--background-modifier-border, #e3e3e3)
+  );
+}
+/* 实时预览里 Obsidian 会给代码块画一圈悬停框，再叠一层自己的边框就成了两道线；这里只留 Obsidian 那圈。
+   编辑开关看工具栏上的 ✓ 按钮 */
+.cm-preview-code-block .mm-codeblock,
+.cm-preview-code-block .mm-codeblock.is-editable {
+  border-color: transparent;
+}

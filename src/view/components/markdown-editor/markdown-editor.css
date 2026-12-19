@@ -1,0 +1,66 @@
+/* 「在笔记里隐藏格式标签」：Markdown 笔记实时预览里藏起标签后的效果 */
+.markdown-source-view .mm-note-u {
+  text-decoration: underline;
+}
+/* 笔记里画好的颜色标签段：加粗、斜体跟着外层的文字颜色（主题给加粗单独设的颜色会把红字里的加粗变回黑色），和脑图节点里一样 */
+.markdown-source-view .mm-note-tags span[style*="color"] :is(strong, b, em, i) {
+  color: inherit;
+}
+.markdown-source-view .mm-note-mark {
+  background-color: var(--text-highlight-bg);
+  color: var(--text-normal);
+  border-radius: 2px;
+}
+/* 「在笔记里隐藏脑图节点标记」：行尾的 %%…%% 缩成的小灰点，悬停看原文，点一下露出来 */
+.markdown-source-view .mm-note-marker {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 0.15em 0.4em;
+  border-radius: 50%;
+  background: var(--text-faint);
+  opacity: 0.6;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.markdown-source-view .mm-note-marker:hover {
+  opacity: 1;
+  background: var(--text-muted);
+}
+.markdown-source-view .mm-note-marker-hidden {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: text-bottom;
+}
+
+/* Markdown 笔记里选中文字浮出的格式栏（「在笔记里选中文字时显示格式栏」）：挂在 body 上，按视口定位 */
+.mm-format-bar.mm-note-format-bar {
+  position: fixed;
+  z-index: var(--layer-popover, 30);
+}
+.mm-note-format-bar .mm-icon {
+  display: flex;
+}
+.mm-note-format-bar .mm-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 命名色和画布共用色值，Markdown 视图用透明度保留正文的文字对比。 */
+.mm-note-node-color {
+  --mm-note-color: var(--mm-named-node-color, var(--mm-c-gray));
+  background: color-mix(in srgb, var(--mm-note-color) 55%, transparent);
+  border-radius: 4px;
+  padding: 1px 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.theme-dark .mm-note-node-color {
+  background: color-mix(in srgb, var(--mm-note-color) 75%, transparent);
+}
+/* 自定义 HEX 由阅读视图和实时预览写入行内变量，暗色模式降低淡底不透明度。 */
+.theme-dark .mm-note-node-color:not([data-color]) {
+  background: color-mix(in srgb, var(--mm-note-color) 40%, transparent);
+}

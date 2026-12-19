@@ -1,0 +1,100 @@
+/* 编辑时选中文字浮出的格式栏 */
+.mm-format-bar {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  /* 浮层用 Obsidian 菜单的底色：主题开了半透明 / 壁纸（phycat 等）时不会透出底下的内容 */
+  /* 玻璃类主题（OnePage 等）的菜单底色是半透明的：垫一层普通背景、模糊跟 Obsidian 自己的菜单一样，背后的字不透出来；不透明的主题看起来不变 */
+  background:
+    linear-gradient(
+      var(--menu-background, var(--background-primary, #fff)),
+      var(--menu-background, var(--background-primary, #fff))
+    ),
+    var(--background-primary, #fff);
+  backdrop-filter: var(--menu-backdrop-filter, none);
+  border: 1px solid var(--background-modifier-border, #e3e3e3);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mm-format-bar .mm-format-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-normal, #1f1f1f);
+  cursor: pointer;
+}
+.mm-format-bar .mm-format-btn:hover {
+  background: var(--background-modifier-hover, rgba(0, 0, 0, 0.06));
+}
+.mm-format-bar .mm-format-btn.is-bold {
+  font-weight: 700;
+}
+.mm-format-bar .mm-format-btn.is-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+.mm-format-bar .mm-format-btn.is-strike {
+  text-decoration: line-through;
+}
+.mm-format-bar .mm-format-btn.is-underline {
+  text-decoration: underline;
+}
+.mm-format-bar .mm-format-btn.is-color {
+  font-weight: 700;
+}
+.mm-format-bar .mm-format-btn.is-bg {
+  width: 20px;
+  min-width: 20px;
+  height: 18px;
+  margin: 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mm-format-bar .mm-format-btn .mm-icon {
+  font-size: 15px;
+}
+.mm-format-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--background-modifier-border, #e3e3e3);
+}
+
+/* 色板、颜色「按钮 + 下拉」的样式在 gogoga Table 的 styles.css 里（color-palette.ts 两边共用），随表格同步段带过来；这里只有脑图自己的 */
+.mm-format-bar .mm-color-split {
+  height: 28px;
+}
+.mm-swatch-more {
+  all: unset;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 3px;
+  margin-left: 1px;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  line-height: 18px;
+  color: var(--text-muted, #888);
+  cursor: pointer;
+}
+.mm-swatch-more:hover {
+  background: var(--background-modifier-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-normal);
+}
+.mm-format-bar .mm-palette.mm-format-palette {
+  top: calc(100% + 6px);
+}

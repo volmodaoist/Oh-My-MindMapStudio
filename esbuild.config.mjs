@@ -1,8 +1,9 @@
 import esbuild from "esbuild";
 import { readFile } from "node:fs/promises";
 import { builtinModules } from "node:module";
-import { buildStyles } from "./scripts/build-styles.mjs";
-import { buildApiTypes } from "./scripts/build-api-types.mjs";
+import { dirname } from "node:path";
+import { buildStyles, styleFiles } from "./scripts/build/build-styles.mjs";
+import { buildApiTypes } from "./scripts/build/build-api-types.mjs";
 
 const production = process.argv.includes("production");
 const license = await readFile(new URL("./LICENSE", import.meta.url), "utf8");
@@ -27,12 +28,21 @@ const context = await esbuild.context({
   sourcemap: production ? false : "inline",
   treeShaking: true,
   outfile: "dist/main.js",
-  // 「打开使用指南」命令带的示例笔记（src/guide.ts）
-  loader: { ".md": "text" },
+  // 示例笔记和命名色色板作为文本进入 JS，样式由 buildStyles 单独装配。
+  loader: { ".md": "text", ".css": "text" },
   plugins: [
     {
       name: "runtime-assets",
       setup(build) {
+        if (!production) {
+          // CSS is assembled separately to preserve rule order and vendored formatting.
+          build.onLoad({ filter: /[/\\]src[/\\]main\.ts$/ }, async ({ path }) => ({
+            contents: await readFile(path, "utf8"),
+            loader: "ts",
+            resolveDir: dirname(path),
+            watchFiles: styleFiles,
+          }));
+        }
         build.onEnd(async (result) => {
           if (!result.errors.length) {
             await buildStyles();
@@ -45,8 +55,11 @@ const context = await esbuild.context({
 });
 
 if (production) {
-  await context.rebuild();
-  await context.dispose();
+  try {
+    await context.rebuild();
+  } finally {
+    await context.dispose();
+  }
 } else {
   await context.watch();
 }

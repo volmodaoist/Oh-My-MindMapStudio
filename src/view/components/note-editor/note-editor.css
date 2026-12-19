@@ -1,0 +1,125 @@
+.mm-note-editor {
+  display: block;
+  width: 300px;
+  max-width: 70vw;
+  min-height: 64px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: 13px/1.55 var(--mm-font);
+  resize: vertical;
+}
+/* 从查看切过来的编辑框：外框沿用查看窗口的大小，文字区铺满，还能继续拖右下角 */
+.mm-popover.is-sized {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 160px;
+  min-height: 48px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  resize: both;
+}
+.mm-popover.is-sized .mm-note-editor {
+  flex: 1;
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  resize: none;
+}
+/* 所见即所得的备注编辑框（Obsidian 的实时预览编辑器）：铺满弹窗、自己滚动；字号跟着设置里的备注字号 */
+/* 边距、行高和查看时（.mm-popover 的 10px 12px、1.55）一样：从查看切到编辑，字留在原地、换行位置不变 */
+.mm-popover.is-live {
+  overflow: hidden;
+  padding: 10px 0 8px 0;
+}
+.mm-popover.is-live .mm-note-live {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: var(--mm-note-size, 13px);
+  background: transparent;
+}
+/* Obsidian 的编辑器里面还套着一层 markdown-source-view，字号是正文字号（--font-text-size），要跟回备注字号 */
+.mm-popover.is-live .mm-note-live .markdown-source-view {
+  font-size: inherit;
+}
+.mm-popover.is-live .mm-note-live .cm-editor {
+  min-height: 100%;
+  background: transparent;
+  font-size: inherit;
+}
+.mm-popover.is-live .mm-note-live .cm-scroller {
+  padding: 0;
+  font-size: inherit;
+}
+.mm-popover.is-live .mm-note-live .cm-content {
+  padding: 0 12px 24px 12px;
+  max-width: none;
+  line-height: 1.55;
+}
+.mm-popover.is-live .mm-note-live .cm-line {
+  line-height: inherit;
+}
+/* 备注里有表格：左边留出表格的行手柄、「在左边加列」按钮的位置（gogoga Table 把它们画在表格外面，编辑区自己滚动会裁掉） */
+.mm-popover.is-live.has-table .mm-note-live .cm-content {
+  padding-left: 30px;
+}
+.mm-popover.is-live .mm-note-live .cm-sizer {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+/* 分栏预览：左边写、右边实时渲染；弹窗窄于 460px 时改成上下排 */
+.mm-popover.has-preview {
+  container-type: inline-size;
+  overflow: hidden;
+}
+.mm-note-split {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+.mm-note-split > .mm-note-editor {
+  flex: 1 1 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  resize: none;
+}
+.mm-note-preview {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--background-modifier-border, #e3e3e3);
+}
+@container (max-width: 460px) {
+  .mm-note-split {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mm-note-preview {
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: none;
+    border-top: 1px solid var(--background-modifier-border, #e3e3e3);
+  }
+}
+.mm-popover-edit {
+  all: unset;
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--mm-selection);
+  cursor: pointer;
+}
+.mm-popover-edit:hover {
+  text-decoration: underline;
+}

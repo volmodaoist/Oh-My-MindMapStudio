@@ -1,0 +1,23 @@
+/* 带颜色的文字做成链接：保持文字原来的颜色，下划线表示是链接（脑图画布里、脑图笔记用 Markdown 打开时） */
+.gg-mm-root .mm-color .mm-link,
+.gg-mm-root .mm-link.has-color {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.gg-mm-root .mm-color .mm-link {
+  color: inherit;
+}
+.gg-mm-note span[style*="color"] a.internal-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 文字颜色选单：每项前面一个带颜色的 A */
+.mm-textcolor-menu .mm-textcolor-a {
+  display: inline-block;
+  width: 1.2em;
+  margin-right: 6px;
+  font-weight: 700;
+  text-align: center;
+}

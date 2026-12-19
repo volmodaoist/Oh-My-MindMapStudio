@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Mind Map — XMind 风格思维导图
+   节点是 HTML，连线是 SVG；画布颜色使用 CSS 变量，跟随 Obsidian 主题与深色模式。
+   ========================================================================== */
+
+/* 样式表加载了的标记：插件启动时检查它，没有就提示 styles.css 没加载 */
+body {
+  --gg-mm-styles-loaded: 1;
+}
+
+.workspace-leaf-content[data-type] > .view-content.mm-view-content {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gg-mm-root {
+  --mm-font: var(
+    --mm-font-user,
+    var(
+      --font-interface,
+      "Inter",
+      system-ui,
+      -apple-system,
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif
+    )
+  );
+  --mm-bg: var(--background-primary, #ffffff);
+  --mm-line: #2b2b2b;
+  --mm-root-bg: #3f51b5;
+  --mm-root-fg: #ffffff;
+  --mm-main-bg: #e9e9ef;
+  --mm-main-fg: var(--text-normal, #1f1f1f);
+  --mm-node-bg: #f1f1f4;
+  --mm-node-fg: var(--text-normal, #1f1f1f);
+  --mm-selection: var(--interactive-accent, #155dff);
+  --mm-toggle-bg: var(--mm-bg);
+  --mm-toggle-fg: #555555;
+  --mm-toggle-border: #8a8a8a;
+  --mm-max-width: 300px;
+  --mm-root-max-width: 440px;
+
+  /* 各层级的形状与字号，主题在 [data-theme] 块里覆盖 */
+  --mm-root-radius: 8px;
+  --mm-root-pad: 18px 32px;
+  --mm-root-size: 26px;
+  --mm-root-weight: 600;
+  --mm-main-radius: 8px;
+  --mm-main-pad: 10px 16px;
+  --mm-main-size: 17px;
+  --mm-main-weight: 600;
+  --mm-node-radius: 6px;
+  --mm-node-pad: 6px 10px;
+  --mm-node-size: 14px;
+  --mm-node-weight: 400;
+  --mm-node-border: none;
+  --mm-root-border: none;
+  --mm-branch-fg: #1f1f1f;
+  --mm-edge-w1: 3px;
+  --mm-edge-w2: 2px;
+  --mm-edge-w3: 1.5px;
+
+  /* 彩虹分支 */
+  --mm-branch-0: #f76c6c;
+  --mm-branch-1: #ffa36b;
+  --mm-branch-2: #8ccba4;
+  --mm-branch-3: #7fe0d3;
+  --mm-branch-4: #62cff4;
+  --mm-branch-5: #d98cf2;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--mm-bg);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: var(--mm-font);
+  touch-action: none;
+  cursor: grab;
+}
+
+.theme-dark .gg-mm-root {
+  --mm-line: #c9c9d1;
+  --mm-root-bg: #5c6bc0;
+  --mm-main-bg: #30303a;
+  --mm-node-bg: #2a2a31;
+  --mm-toggle-fg: #bbbbbb;
+  --mm-toggle-border: #777777;
+  --mm-branch-0: #e26262;
+  --mm-branch-1: #e8955f;
+  --mm-branch-2: #6fb88c;
+  --mm-branch-3: #5fc9bb;
+  --mm-branch-4: #4fb8dd;
+  --mm-branch-5: #c47ee0;
+}
+
+.mm-viewport {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  /* will-change 由 canvas.ts 在平移/缩放时临时加、停手后摘掉；常驻会让放大后的文字糊 */
+}
+
+.mm-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mm-edge {
+  fill: none;
+  stroke: var(--mm-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: var(--mm-edge-w3);
+}
+.mm-edge[data-depth="1"] {
+  stroke-width: var(--mm-edge-w1);
+}
+.mm-edges.is-dashed .mm-edge {
+  stroke-dasharray: 6 5;
+}
+.mm-edge[data-depth="2"] {
+  stroke-width: var(--mm-edge-w2);
+}
+
+/* 概要：大括号 + 一段比节点轻一档的文字，括号和文字都不接收画布的拖拽 */
+.mm-summary-brace {
+  fill: none;
+  stroke: var(--mm-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

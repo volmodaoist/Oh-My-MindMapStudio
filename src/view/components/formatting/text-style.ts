@@ -64,7 +64,8 @@ export function createTextStylePalette(
   doc: Document,
   options: TextStylePaletteOptions,
 ): HTMLElement {
-  const panel = doc.createElement("div");
+  const win = doc.defaultView ?? window;
+  const panel = win.createDiv();
   panel.className = "mm-palette mm-text-style-palette";
   panel.setAttribute("role", "group");
   panel.setAttribute("aria-label", t("bar.textColor"));
@@ -81,17 +82,17 @@ export function createTextStylePalette(
     }
   });
   for (const channel of [ColorKind.Text, ColorKind.Bg] as const) {
-    const section = doc.createElement("section");
+    const section = win.createEl("section");
     section.dataset.channel = channel;
-    const heading = doc.createElement("div");
+    const heading = win.createDiv();
     heading.className = "mm-text-style-heading";
     heading.textContent = t(
       channel === ColorKind.Text ? "palette.textColor" : "palette.backgroundColor",
     );
-    const row = doc.createElement("div");
+    const row = win.createDiv();
     row.className = "mm-text-style-colors";
     const swatch = (color: string | null, target = row) => {
-      const button = doc.createElement("button");
+      const button = win.createEl("button");
       button.type = "button";
       button.className = "mm-palette-swatch";
       const title =
@@ -115,7 +116,7 @@ export function createTextStylePalette(
       target.append(button);
     };
     if (channel === ColorKind.Bg) {
-      const controls = doc.createElement("div");
+      const controls = win.createDiv();
       controls.className = "mm-text-style-options";
       swatch(null, controls);
       swatch(THEME_HIGHLIGHT, controls);
@@ -131,7 +132,7 @@ export function createTextStylePalette(
         swatch(color);
       }
     }
-    const more = doc.createElement("button");
+    const more = win.createEl("button");
     more.type = "button";
     more.className = "mm-text-style-more";
     more.textContent = t("palette.moreColors");
