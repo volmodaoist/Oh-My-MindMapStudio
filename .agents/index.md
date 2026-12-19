@@ -348,6 +348,7 @@
       - `toolbar/`
         - [bar-layout.ts](../src/view/components/toolbar/bar-layout.ts)
         - [canvas-toolbar.css](../src/view/components/toolbar/canvas-toolbar.css)
+        - [drag.ts](../src/view/components/toolbar/drag.ts)
         - [index.ts](../src/view/components/toolbar/index.ts)
         - [node-toolbar.css](../src/view/components/toolbar/node-toolbar.css)
         - [position.css](../src/view/components/toolbar/position.css)
@@ -544,6 +545,8 @@
   - `shared/`
     - `content/`
       - [text-change.test.ts](../tests/shared/content/text-change.test.ts)
+    - `i18n/`
+      - [locale.test.ts](../tests/shared/i18n/locale.test.ts)
     - `input/`
       - [hold-creation.test.ts](../tests/shared/input/hold-creation.test.ts)
       - [key-chord.test.ts](../tests/shared/input/key-chord.test.ts)
@@ -584,6 +587,7 @@
         - [custom-theme.test.ts](../tests/view/components/themes/custom-theme.test.ts)
       - `toolbar/`
         - [bar-layout.test.ts](../tests/view/components/toolbar/bar-layout.test.ts)
+        - [position.test.ts](../tests/view/components/toolbar/position.test.ts)
     - `folders/`
     - `guide/`
       - [skill.test.ts](../tests/view/guide/skill.test.ts)
@@ -612,19 +616,19 @@
 | `src/domain/xmind/xmind.ts` | 869 | 上游导入存量；分期收敛 |
 | `src/infrastructure/repositories/state/state.ts` | 353 | 上游导入存量；分期收敛 |
 | `src/infrastructure/review/service.ts` | 336 | 上游导入存量；分期收敛 |
-| `src/main.ts` | 4489 | 上游导入存量；分期收敛 |
-| `src/shared/i18n/i18n.ts` | 2227 | 上游导入存量；分期收敛 |
-| `src/view/canvas/canvas.ts` | 16123 | 上游导入存量；分期收敛 |
+| `src/main.ts` | 4539 | 上游导入存量；分期收敛 |
+| `src/shared/i18n/i18n.ts` | 2257 | 上游导入存量；分期收敛 |
+| `src/view/canvas/canvas.ts` | 16139 | 上游导入存量；分期收敛 |
 | `src/view/components/formatting/color-palette.ts` | 416 | 上游导入存量；分期收敛 |
 | `src/view/components/markdown-editor/note-tags.ts` | 347 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/view/components/node-editor/inline-editor.ts` | 344 | 上游导入存量；分期收敛 |
 | `src/view/components/rendering/inline.ts` | 682 | 上游导入存量；分期收敛 |
-| `src/view/embed/embed.ts` | 366 | 上游导入存量；分期收敛 |
+| `src/view/embed/embed.ts` | 371 | 上游导入存量；分期收敛 |
 | `src/view/export/export.ts` | 459 | 上游导入存量；分期收敛 |
 | `src/view/outline/outline.ts` | 443 | 上游导入存量；分期收敛 |
 | `src/view/review/view.ts` | 855 | 上游导入存量；分期收敛 |
-| `src/view/settings/settings.ts` | 2084 | 上游导入存量；分期收敛 |
+| `src/view/settings/settings.ts` | 2102 | 上游导入存量；分期收敛 |
 | `src/view/settings/themes/theme-editor.ts` | 556 | 上游导入存量；分期收敛 |
 | `src/view/table/core/cm-format.ts` | 302 | 上游导入存量；分期收敛 |
 | `src/view/table/core/color-palette.ts` | 416 | 上游导入存量；分期收敛 |
@@ -632,4 +636,4 @@
 | `src/view/table/editor/editor.ts` | 4902 | 上游导入存量；分期收敛 |
 | `src/view/table/editor/i18n.ts` | 521 | 上游导入存量；分期收敛 |
 | `src/view/table/gogoga-table.css` | 925 | 上游导入存量；分期收敛 |
-| `src/view/view/view.ts` | 1360 | 上游导入存量；分期收敛 |
+| `src/view/view/view.ts` | 1382 | 上游导入存量；分期收敛 |

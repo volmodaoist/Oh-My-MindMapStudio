@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
+  <title id="title">Dock the main toolbar on any canvas edge</title>
+  <desc id="desc">Drag the main toolbar and release to dock at the nearest top, bottom, left, or right edge of the canvas. Escape cancels the drag, and the chosen edge is remembered.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M1 1L6 4L1 7" fill="none" stroke="#9a92c6" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #292639; }
+      .destination { fill: #eeebf8; stroke: #b9b2d8; stroke-width: 1.5; }
+      .arrow { fill: none; stroke: #9a92c6; stroke-width: 2; stroke-dasharray: 5 5; marker-end: url(#arrow); }
+      .label { font-size: 18px; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="960" height="330" rx="16" fill="#faf9fd"/>
+  <rect x="28" y="24" width="596" height="282" rx="12" fill="#ffffff" stroke="#dedbe9"/>
+  <text x="48" y="56" font-size="18" fill="#777185">Canvas</text>
+  <path d="M326 140V84" class="arrow"/>
+  <path d="M326 184V245" class="arrow"/>
+  <path d="M246 162H95" class="arrow"/>
+  <path d="M406 162H558" class="arrow"/>
+  <rect x="254" y="40" width="144" height="32" rx="8" class="destination"/>
+  <text x="326" y="62" class="label">Top</text>
+  <rect x="254" y="258" width="144" height="32" rx="8" class="destination"/>
+  <text x="326" y="280" class="label">Bottom</text>
+  <rect x="44" y="110" width="36" height="110" rx="8" class="destination"/>
+  <text x="62" y="165" class="label" transform="rotate(-90 62 165)">Left</text>
+  <rect x="572" y="110" width="36" height="110" rx="8" class="destination"/>
+  <text x="590" y="165" class="label" transform="rotate(90 590 165)">Right</text>
+  <rect x="248" y="142" width="156" height="40" rx="9" fill="#6258b6"/>
+  <text x="326" y="169" font-size="21" text-anchor="middle" style="fill:#ffffff">−  100%  +</text>
+  <text x="658" y="83" font-size="24" font-weight="600">Drag the toolbar</text>
+  <text x="658" y="126" font-size="21">Release to dock</text>
+  <text x="658" y="159" font-size="21">at the nearest edge.</text>
+  <text x="658" y="216" font-size="21">Escape cancels.</text>
+  <text x="658" y="254" font-size="21">Your choice is saved.</text>
+</svg>

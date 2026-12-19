@@ -22,6 +22,7 @@ import { CardKind } from "@/src/domain/review/kinds";
 import { OpenView } from "@/src/domain/mindmap/layout/view-center";
 import { TaskProgressPosition } from "@/src/domain/mindmap/content/task-progress";
 import { ToolbarPosition } from "@/src/view/components/toolbar/position";
+import { bindToolbarDrag } from "@/src/view/components/toolbar/drag";
 import { Direction } from "@/src/shared/input";
 import { EditCaret } from "@/src/view/components/node-editor/inline-editor";
 import { ColorKind } from "@/src/view/components/formatting/color-palette";
@@ -591,7 +592,7 @@ export interface CanvasOptions {
   showHidden?: () => boolean;
   /** 工具栏 / 命令切换「显示隐藏的节点」：宿主按新规则重新解析 */
   onToggleHidden?: () => void;
-  /** 工具栏位置；提供 onToolbarPositionChange 后工具栏上右键可以切换 */
+  /** 工具栏位置；提供 onToolbarPositionChange 后可以拖动工具栏吸附到四边 */
   toolbarPosition?: ToolbarPosition;
   onToolbarPositionChange?: (pos: ToolbarPosition) => void;
   /** 返回 true 时滚轮直接缩放、Shift+滚轮平移；每次滚动时读取，改设置立即生效 */
@@ -704,34 +705,6 @@ export interface PopoverSize {
 
 /** 画布里按键能做的节点操作，另外注册成命令，用户可以在快捷键设置里换成自己的习惯 */
 
-/** label 用 getter：模块加载时界面语言还没定，用到时再查字典 */
-const TOOLBAR_POSITION_LABELS: { id: ToolbarPosition; readonly label: string }[] = [
-  {
-    id: ToolbarPosition.Bottom,
-    get label() {
-      return t("toolbarPos.bottom");
-    },
-  },
-  {
-    id: ToolbarPosition.Top,
-    get label() {
-      return t("toolbarPos.top");
-    },
-  },
-  {
-    id: ToolbarPosition.Left,
-    get label() {
-      return t("toolbarPos.left");
-    },
-  },
-  {
-    id: ToolbarPosition.Right,
-    get label() {
-      return t("toolbarPos.right");
-    },
-  },
-];
-
 export interface ViewState {
   tx: number;
   ty: number;
@@ -797,6 +770,15 @@ export function noteKey(node: MindNode): string {
 
 /** 拖备注卡片时的最小尺寸（画布像素） */
 const NOTE_CARD_MIN = { w: 80, h: 40 };
+
+/** Apply the saved dock edge to every live canvas, including folder and embedded maps. */
+export function setToolbarPositionAll(position: ToolbarPosition, except?: HTMLElement): void {
+  for (const canvas of liveCanvases) {
+    if (!except?.contains(canvas.el)) {
+      canvas.setToolbarPosition(position);
+    }
+  }
+}
 
 /** 设置里改了浮动工具栏、主工具栏的按钮：所有打开着的画布照新的清单重建工具栏 */
 export function refreshAllBars(): void {
@@ -932,6 +914,8 @@ export class MindMapCanvas {
   private overlay: HTMLElement;
   private zoomLabel!: HTMLButtonElement;
   private toolbar!: HTMLElement;
+  private disposeToolbar: (() => void) | null = null;
+  private toolbarObserver: MutationObserver | null = null;
   private toolbarPos: ToolbarPosition = ToolbarPosition.Bottom;
   /** 记住每个按钮的提示文案；节点上的图标会随渲染反复重建，用 WeakMap 免得越积越多 */
   private tips = new WeakMap<
@@ -940,7 +924,6 @@ export class MindMapCanvas {
   >();
   /** 工具栏按钮单独留一份引用，换位置时要重新按新方向应用 */
   private toolbarTips: HTMLElement[] = [];
-  private positionMenu: HTMLElement | null = null;
   private structureButton: HTMLButtonElement | null = null;
   private structureMenu: HTMLElement | null = null;
   private themeButton: HTMLButtonElement | null = null;
@@ -1378,6 +1361,14 @@ export class MindMapCanvas {
       this.primary?.id,
       this.focusRoot?.id,
     );
+    if (this.relFrom) {
+      const from = findById(doc.root, this.relFrom.id);
+      if (from) {
+        this.relFrom = from;
+      } else {
+        this.cancelRel();
+      }
+    }
     this.doc = doc;
     this.resolveNoteCards();
     this.focusRoot = state.focus;
@@ -1832,9 +1823,11 @@ export class MindMapCanvas {
   }
 
   refreshBars(): void {
+    this.disposeToolbar?.();
+    this.disposeToolbar = null;
+    this.toolbarObserver?.disconnect();
     this.toolbar?.remove();
-    this.positionMenu?.remove();
-    this.positionMenu = null;
+    this.toolbarTips = [];
     this.buildToolbar();
     this.nodebar?.remove();
     this.nodebar = null;
@@ -1920,6 +1913,7 @@ export class MindMapCanvas {
     this.el.dataset.toolbar = pos;
     if (this.toolbar) {
       this.toolbar.dataset.pos = pos;
+      this.toolbar.setCssStyles({ left: "", top: "", right: "", bottom: "", transform: "" });
     }
     // 弹出方向变了，工具栏上的提示要重新应用
     for (const el of this.toolbarTips) {
@@ -2102,6 +2096,9 @@ export class MindMapCanvas {
   }
 
   destroy(): void {
+    this.disposeToolbar?.();
+    this.disposeToolbar = null;
+    this.toolbarObserver?.disconnect();
     this.inputFeedback.dispose();
     this.cancelCreationHold();
     this.creationResult = null;
@@ -4053,11 +4050,12 @@ export class MindMapCanvas {
 
   /** 开始连线：从这个节点拉出一条跟着鼠标的虚线，点一个节点连上，点空白处或 Esc 取消 */
   startRel(node: MindNode): void {
-    if (!this.opts.editable || !this.layout?.placed.get(node.id)) {
+    const current = this.doc && findById(this.doc.root, node.id);
+    if (!current || !this.opts.editable || !this.layout?.placed.get(current.id)) {
       return;
     }
     this.cancelRel();
-    this.relFrom = node;
+    this.relFrom = current;
     const path = createSvg("path");
     path.setAttribute("class", "mm-rel-draft");
     this.relLayer.append(path);
@@ -4083,7 +4081,7 @@ export class MindMapCanvas {
       ev.stopPropagation();
       ev.preventDefault();
       const nodeEl = (ev.target as HTMLElement).closest?.<HTMLElement>(".gg-mm-node");
-      const target = nodeEl ? this.nodeFromEl(nodeEl) : null;
+      const target = nodeEl ? this.nodeFromEl(nodeEl) : this.nodeAtPoint(ev.clientX, ev.clientY);
       const from = this.relFrom;
       this.cancelRel();
       if (target && from && target !== from) {
@@ -4126,12 +4124,14 @@ export class MindMapCanvas {
   }
 
   addRel(from: MindNode, to: MindNode): void {
-    if (!this.opts.editable || from === to) {
+    const source = this.doc && findById(this.doc.root, from.id);
+    const target = this.doc && findById(this.doc.root, to.id);
+    if (!this.opts.editable || !source || !target || source === target) {
       return;
     }
-    to.anchor ??= this.newRelId();
-    const rel: Relation = { to: to.anchor, label: "" };
-    (from.rels ??= []).push(rel);
+    target.anchor ??= this.newRelId();
+    const rel: Relation = { to: target.anchor, label: "" };
+    (source.rels ??= []).push(rel);
     this.select(null, SelectionMode.Replace);
     this.activeRel = rel;
     this.render();
@@ -6190,29 +6190,15 @@ export class MindMapCanvas {
     this.toolbar = bar;
     if (this.opts.onToolbarPositionChange) {
       this.tip(bar, t("canvas.toolbarContextTip"), ToolbarZone.Toolbar);
-      bar.addEventListener("contextmenu", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (this.positionMenu) {
-          return;
-        }
-        const anchor = (ev.target as HTMLElement).closest<HTMLElement>(".mm-tool") ?? bar;
-        this.positionMenu = this.buildMenu(
-          TOOLBAR_POSITION_LABELS.map((p) => ({
-            label: p.label,
-            active: p.id === this.toolbarPos,
-            run: () => {
-              this.setToolbarPosition(p.id);
-              this.opts.onToolbarPositionChange?.(p.id);
-            },
-          })),
-          anchor,
-          () => {
-            this.positionMenu?.remove();
-            this.positionMenu = null;
-          },
-        );
-      });
+      this.disposeToolbar = bindToolbarDrag(
+        bar,
+        this.el,
+        () => this.setToolbarPosition(this.toolbarPos),
+        (pos) => {
+          this.setToolbarPosition(pos);
+          this.opts.onToolbarPositionChange?.(pos);
+        },
+      );
     }
     // 先把按钮都建好放进 pool（按设置里的 id），最后按设置里的顺序摆上去
     const pool = new Map<string, HTMLElement>();
@@ -6399,7 +6385,8 @@ export class MindMapCanvas {
       }
     };
     tidy();
-    new MutationObserver(tidy).observe(bar, {
+    this.toolbarObserver = new MutationObserver(tidy);
+    this.toolbarObserver.observe(bar, {
       subtree: true,
       attributes: true,
       attributeFilter: ["class"],
@@ -7565,10 +7552,37 @@ export class MindMapCanvas {
     this.disposers.push(() => target.removeEventListener(type, handler as EventListener, options));
   }
 
+  /** Pointer capture can retarget a context menu to the canvas; retain the visible node under its coordinates. */
+  private nodeAtPoint(clientX: number, clientY: number): MindNode | null {
+    const hit = this.el.doc.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(".gg-mm-node");
+    if (hit && hit.closest(".gg-mm-root") === this.el) {
+      return this.nodeFromEl(hit);
+    }
+    for (const node of [...(this.layout?.placed.values() ?? [])].reverse()) {
+      const element = this.els.get(node.node.id);
+      const rect = element?.getBoundingClientRect();
+      // CSS draws the selected outline 4 canvas pixels outside the box; hover outlines use 2.
+      // Match that visible region in screen pixels even when pointer capture targets the canvas.
+      const outline = element?.matches(".is-selected, .is-editing") ? 4 : 2;
+      const padding = outline * this.k;
+      if (
+        rect &&
+        clientX >= rect.left - padding &&
+        clientX <= rect.right + padding &&
+        clientY >= rect.top - padding &&
+        clientY <= rect.bottom + padding
+      ) {
+        return node.node;
+      }
+    }
+    return null;
+  }
+
   /** 右键菜单：点在节点上弹节点菜单（顺带选中它），否则弹空白处的菜单 */
   private contextMenuAt(ev: MouseEvent, pressed?: MindNode): void {
     const nodeEl = (ev.target as HTMLElement | null)?.closest?.<HTMLElement>(".gg-mm-node");
-    const node = pressed ?? (nodeEl ? this.nodeFromEl(nodeEl) : null);
+    const node =
+      pressed ?? (nodeEl ? this.nodeFromEl(nodeEl) : this.nodeAtPoint(ev.clientX, ev.clientY));
     if (node) {
       if (this.editing === node) {
         return;
@@ -7602,7 +7616,9 @@ export class MindMapCanvas {
       this.downOnShield = !!target.closest(".mm-frame-shield");
       this.downOnPreview = target.closest<HTMLElement>(".mm-map-preview")?.dataset.key ?? null;
       this.downOnImage = this.imageAt(target, ev.clientX, ev.clientY);
-      const nodeEl = target.closest<HTMLElement>(".gg-mm-node");
+      const nodeEl =
+        target.closest<HTMLElement>(".gg-mm-node") ??
+        (ev.button === 2 ? this.els.get(this.nodeAtPoint(ev.clientX, ev.clientY)?.id ?? "") : null);
       // 点到节点（包括定位过来、已经选中的那个）：浮动工具栏照常出
       if (nodeEl && this.quietSel) {
         this.quietSel = false;

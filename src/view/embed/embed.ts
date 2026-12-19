@@ -16,7 +16,7 @@ import { EditSelection } from "@/src/view/settings";
 import { mergeLayout, nodebarDefault } from "@/src/view/components/toolbar";
 import { App, Component, Platform, TFile } from "obsidian";
 import type { EmbedHost } from "./host";
-import { findSubpathNode, MindMapCanvas } from "@/src/view/canvas";
+import { findSubpathNode, MindMapCanvas, setToolbarPositionAll } from "@/src/view/canvas";
 import { frontmatterValue, parseMarkdown, parseNodeColors } from "@/src/domain/markdown";
 import type { MindDoc } from "@/src/domain/mindmap/nodes";
 import { embedToolbarLayout, indentString } from "@/src/view/settings";
@@ -142,6 +142,11 @@ export class MindMapEmbed extends Component {
         // 节点里的预览激活了才接鼠标，激活后滚轮直接拿来缩放、平移，不用再点一下
         embedWheelLock: () => !this.inNode && settings.embedWheel !== EmbedWheel.Always,
         toolbarPosition: settings.toolbarPosition,
+        onToolbarPositionChange: (pos) => {
+          settings.toolbarPosition = pos;
+          this.plugin.saveSettingsSoon();
+          setToolbarPositionAll(pos);
+        },
         wheelZoom: () => settings.wheelAction === WheelAction.Zoom,
         notePreview: () => settings.notePreview,
         formatBar: () => settings.formatBar,

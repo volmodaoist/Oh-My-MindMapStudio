@@ -41,6 +41,7 @@
 其余是定向实机脚本，用 `node scripts/verify/<文件名>.mjs` 从仓库根目录运行。
 
 - **画布定位与操作**　[verify-blank-topic](verify/verify-blank-topic.mjs) 验证空白处双击新建主题，[verify-root-drag](verify/verify-root-drag.mjs) 验证中心主题拖动，[verify-view-center](verify/verify-view-center.mjs) 验证视图居中，[verify-canvas-controls](verify/verify-canvas-controls.mjs) 验证连线控件和原生大纲，[verify-stroke](verify/verify-stroke.mjs) 验证右键刀光手势。
+- **关联线、语言和工具栏吸附**　[verify-relations-toolbar](verify/verify-relations-toolbar.mjs) 用真实菜单和设置下拉验证跨子树、跨 H1 关联线、保存与撤销、中英切换，以及上下左右吸附和取消。
 - **工具栏与格式**　[verify-quick-settings](verify/verify-quick-settings.mjs) 验证快捷设置，[verify-text-style](verify/verify-text-style.mjs) 验证文字颜色和高亮，[verify-color-anchor](verify/verify-color-anchor.mjs) 验证取色器位置和选色回调，[verify-ui-features](verify/verify-ui-features.mjs) 接受 `palette`、`parent` 或 `effects`，分别验证色板、插入父节点和刀光动效。
 - **批注与内容兼容**　[verify-inline-annotation](verify/verify-inline-annotation.mjs) 验证原地编辑的键盘流程。[verify-inline-contract](verify/verify-inline-contract.mjs) 和 [verify-tail-content](verify/verify-tail-content.mjs) 使用仓库里的回归内容验证行内属性和尾部正文，通过 `MINDMAP_TEST_PLUGINS` 加载 Beyond-CodeTab。[尾部正文样本](verify/fixtures/tail-content.md)
 

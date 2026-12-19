@@ -100,7 +100,7 @@ import { COLOR_NAMES, parseNodeColors } from "@/src/domain/markdown";
 import { MINDMAP_LIST_ICON } from "@/src/view/components/icons";
 import { IconPickerModal, storedValue } from "@/src/view/components/icons/icon-picker";
 import { displayEmoji, iconIdOf, isEmojiValue } from "@/src/domain/content";
-import { paletteText, t } from "@/src/shared/i18n";
+import { paletteText, t, UiLanguage } from "@/src/shared/i18n";
 import { themeIds, themeLabel, type ThemeId } from "@/src/view/components/themes";
 import { newCustomThemeId, type CustomTheme } from "@/src/view/components/themes";
 import { DeleteThemeModal, CustomThemeModal, themeFromBase } from "@/src/view/settings/themes";
@@ -240,6 +240,8 @@ export interface MindMapSettings {
    * 默认是插件自带的 lucide:mindmap-tree；也支持 Lucide 图标名（lucide:network）或 emoji（🧠）。
    */
   listIcon: string;
+  /** 界面语言：跟随 Obsidian，或固定中文 / 英文 */
+  language: UiLanguage;
   /** 工具栏位置：上下为水平条，左右为垂直条 */
   toolbarPosition: ToolbarPosition;
   /** 选中节点时显示浮动工具栏 */
@@ -377,6 +379,7 @@ export const DEFAULT_SETTINGS: MindMapSettings = {
   rememberViewport: true,
   outlineWrap: false,
   outlineFoldSync: false,
+  language: UiLanguage.System,
   toolbarPosition: ToolbarPosition.Bottom,
   showNodebar: true,
   zenHideObsidian: true,
@@ -513,6 +516,10 @@ export class MindMapSettingTab extends PluginSettingTab {
       case "mapFont":
       case "mapFontName":
         return p.applyDisplayScale();
+      case "language":
+        p.applyLanguage();
+        this.update();
+        return;
       case "toolbarPosition":
         return p.applyToolbarPosition();
       case "embedToolbar":
@@ -603,6 +610,17 @@ export class MindMapSettingTab extends PluginSettingTab {
     const settings = this.plugin.settings;
 
     return [
+      dropdown(
+        "language",
+        t("settings.language.name"),
+        t("settings.language.desc"),
+        {
+          [UiLanguage.System]: t("settings.language.system"),
+          [UiLanguage.Chinese]: t("settings.language.zh"),
+          [UiLanguage.English]: t("settings.language.en"),
+        },
+        ["language", "语言", "中文", "English", "locale", "i18n"],
+      ),
       page(
         t("settings.group.open"),
         t("settings.page.open"),

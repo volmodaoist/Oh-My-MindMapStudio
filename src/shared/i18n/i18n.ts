@@ -4,9 +4,27 @@ export enum Locale {
   English = "en",
 }
 
+/** 设置里的界面语言：跟随 Obsidian，或固定中文 / 英文。 */
+export enum UiLanguage {
+  System = "system",
+  Chinese = "zh",
+  English = "en",
+}
+
+/** 按设置选择界面语言；未设置或跟随系统时按 Obsidian 语言代码。 */
+export function resolveLocale(preference: UiLanguage | undefined, systemLanguage: string): Locale {
+  if (preference === UiLanguage.Chinese) {
+    return Locale.Chinese;
+  }
+  if (preference === UiLanguage.English) {
+    return Locale.English;
+  }
+  return systemLanguage.toLowerCase().startsWith("zh") ? Locale.Chinese : Locale.English;
+}
+
 /**
  * 界面文案的中英文字典。不依赖 obsidian 模块：canvas.ts 等纯渲染模块和浏览器调试页都要用。
- * 插件 onload 时按 Obsidian 的界面语言调一次 setLocale；之前默认英文。
+ * 插件 onload 时按设置或 Obsidian 的界面语言调用 setLocale；之前默认英文。
  * en 是唯一的键来源，zh 缺键会在类型检查时报错。
  * 只放界面文字；写进笔记的数据（frontmatter、%%标记%%、emoji 标记等）不走这里。
  */
@@ -227,7 +245,7 @@ const en = {
   "canvas.answerCovered": "Answer · click to reveal",
   "canvas.lockEditing": "Lock editing (view only: zoom, pan and fold still work)",
   "canvas.unlockEditing": "Editing is locked · click to unlock",
-  "canvas.toolbarContextTip": "Right-click to change the toolbar position",
+  "canvas.toolbarContextTip": "Drag to dock the toolbar on an edge",
   "canvas.minimap": "Minimap · show or hide canvas navigator",
   "canvas.outline": "Outline panel · tree list, rename and change levels",
   "canvas.zoomOut": "Zoom out {key}",
@@ -769,6 +787,12 @@ const en = {
   "settings.listIcon.choose": "Choose icon",
   "settings.listIcon.reset": "Restore default",
   "settings.listIcon.clear": "Don't write an icon",
+  "settings.language.name": "Interface language",
+  "settings.language.desc":
+    "Choose the language for the plugin interface. Follow Obsidian uses Obsidian's own language setting.",
+  "settings.language.system": "Follow Obsidian",
+  "settings.language.zh": "简体中文",
+  "settings.language.en": "English",
   "settings.toolbar.name": "Toolbar position",
   "settings.support.name": "Support the author",
   "settings.support.desc":
@@ -782,7 +806,7 @@ const en = {
   "quick.touchToggles.always": "Always",
   "quick.touchToggles.selected": "When selected",
   "settings.toolbar.desc":
-    "Top and bottom are horizontal bars, left and right are vertical bars. You can also right-click the toolbar to change it.",
+    "Top and bottom are horizontal bars, left and right are vertical bars. Drag the toolbar to snap it to an edge, or choose a side here.",
   "settings.nodeColors.name": "Node colors",
   "settings.nodeColors.desc":
     "Colors in the floating toolbar and the callout color menu. Click a color to change it, × to remove, drag to reorder, + to add. Built-in names (red, orange, …) follow the theme and dark mode; colors picked from the palette stay the same everywhere. The ··· button after the colors in the toolbar picks any other color.",
@@ -1324,7 +1348,7 @@ const zh: Record<Key, string> = {
   "canvas.answerCovered": "答案 · 点一下揭开",
   "canvas.lockEditing": "锁定编辑（只能查看：缩放、平移、折叠照常）",
   "canvas.unlockEditing": "已锁定编辑 · 点一下解锁",
-  "canvas.toolbarContextTip": "右键可切换工具栏位置",
+  "canvas.toolbarContextTip": "拖动工具栏可吸附到画布边缘",
   "canvas.minimap": "缩略图 · 显示或隐藏画布导航",
   "canvas.outline": "大纲面板 · 树形列表，可改名和调层级",
   "canvas.zoomOut": "缩小 {key}",
@@ -1850,6 +1874,11 @@ const zh: Record<Key, string> = {
   "settings.listIcon.choose": "选择图标",
   "settings.listIcon.reset": "恢复默认",
   "settings.listIcon.clear": "不写入图标",
+  "settings.language.name": "界面语言",
+  "settings.language.desc": "选择插件界面语言。「跟随 Obsidian」使用 Obsidian 自身的语言设置。",
+  "settings.language.system": "跟随 Obsidian",
+  "settings.language.zh": "简体中文",
+  "settings.language.en": "English",
   "settings.toolbar.name": "工具栏位置",
   "settings.support.name": "支持作者",
   "settings.support.desc": "插件免费开源。如果它帮到了你，欢迎在爱发电支持一下。",
@@ -1861,7 +1890,8 @@ const zh: Record<Key, string> = {
   "settings.touchToggles.selected": "只在选中和已折叠时显示",
   "quick.touchToggles.always": "一直显示",
   "quick.touchToggles.selected": "选中时显示",
-  "settings.toolbar.desc": "上下是水平条，左右是垂直条。在工具栏上右键也能切换。",
+  "settings.toolbar.desc":
+    "上下是水平条，左右是垂直条。可直接拖动工具栏吸附到画布边缘，也可以在这里选择位置。",
   "settings.nodeColors.name": "节点颜色",
   "settings.nodeColors.desc":
     "浮动工具栏和标注颜色菜单里列出的颜色。点色块换颜色，× 删除，拖动调顺序，+ 新增。内置的颜色名（红、橙……）会跟着主题和暗色模式变；色板里选的颜色在哪里都是这个颜色。工具栏里颜色后面的「···」可以临时选别的颜色。",

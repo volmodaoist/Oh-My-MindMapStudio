@@ -12,12 +12,12 @@ import {
   TOOLBAR_DEFAULT,
 } from "@/src/view/components/toolbar";
 
-test("没存过：就是默认清单，可选按钮默认不显示", () => {
+test("没存过：就是默认清单，关联线默认显示，其余可选按钮默认不显示", () => {
   const l = mergeLayout(undefined, NODEBAR_DEFAULT);
   assert.equal(l.length, NODEBAR_DEFAULT.length);
   assert.deepEqual(
     l.filter((x) => !x.on).map((x) => x.id),
-    ["media", "rel", "table", "fold", "moveUp", "moveDown"],
+    ["media", "table", "fold", "moveUp", "moveDown"],
   );
   assert.ok(sameAsDefault(l, NODEBAR_DEFAULT));
 });

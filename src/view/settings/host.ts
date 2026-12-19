@@ -16,6 +16,7 @@ export interface SettingsHost extends Plugin, ThemeEditorHost {
   resetNodeDecor(): void;
   reloadMaps(): void;
   applyToolbarPosition(): void;
+  applyLanguage(): void;
   applyEmbedToolbar(): void;
   applyCustomMarkers(): void;
   updateSplitSyncButtons(): void;

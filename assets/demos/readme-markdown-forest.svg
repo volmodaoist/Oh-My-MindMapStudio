@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" role="img" aria-labelledby="title desc">
+  <title id="title">One Markdown document, multiple H1 trees</title>
+  <desc id="desc">React and Vue level-one headings become independent centers on the same canvas. The Markdown editor and all canvas views share one document, undo history, and save queue.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
+      <path d="M1 1L6 4L1 7" fill="none" stroke="#6258b6" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #292639; }
+      .label { font-size: 20px; font-weight: 600; }
+      .code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 20px; }
+      .topic { font-size: 19px; text-anchor: middle; }
+      .edge { fill: none; stroke: #a6a0c9; stroke-width: 2.5; }
+    </style>
+  </defs>
+  <rect width="960" height="356" rx="16" fill="#faf9fd"/>
+  <text x="28" y="38" class="label">Markdown</text>
+  <text x="514" y="38" class="label">One canvas</text>
+  <rect x="28" y="56" width="346" height="228" rx="12" fill="#ffffff" stroke="#dedbe9"/>
+  <text x="50" y="96" class="code" fill="#6258b6"># React</text>
+  <text x="50" y="134" class="code">## Fundamentals</text>
+  <text x="50" y="172" class="code">- JSX</text>
+  <text x="50" y="210" class="code">- Hooks</text>
+  <text x="50" y="258" class="code" fill="#6258b6"># Vue</text>
+  <path d="M396 164H486" fill="none" stroke="#6258b6" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="441" y="198" font-size="18" text-anchor="middle" fill="#6258b6">sync</text>
+  <rect x="514" y="56" width="418" height="228" rx="12" fill="#ffffff" stroke="#dedbe9"/>
+  <path d="M641 128H657M799 128C815 128 815 98 831 98M799 128C815 128 815 158 831 158" class="edge"/>
+  <rect x="532" y="106" width="109" height="44" rx="9" fill="#6258b6"/>
+  <text x="586.5" y="134" class="topic" style="fill:#ffffff;font-weight:600">React</text>
+  <rect x="657" y="106" width="142" height="44" rx="9" fill="#eeebf8"/>
+  <text x="728" y="134" font-size="18" text-anchor="middle">Fundamentals</text>
+  <rect x="831" y="78" width="83" height="40" rx="8" fill="#f4f2f9"/>
+  <text x="872.5" y="104" class="topic">JSX</text>
+  <rect x="831" y="138" width="83" height="40" rx="8" fill="#f4f2f9"/>
+  <text x="872.5" y="164" class="topic">Hooks</text>
+  <rect x="704" y="218" width="109" height="44" rx="9" fill="#397c80"/>
+  <text x="758.5" y="246" class="topic" style="fill:#ffffff;font-weight:600">Vue</text>
+  <rect x="28" y="304" width="904" height="32" rx="8" fill="#eeebf8"/>
+  <text x="480" y="326" font-size="19" text-anchor="middle">All views share one document, undo history, and save queue.</text>
+</svg>
