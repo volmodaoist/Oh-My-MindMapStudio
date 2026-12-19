@@ -1,5 +1,5 @@
 import { STUDIO_COMMAND_IDS } from "./ids";
-import { MarkdownView, type Plugin, type TFolder } from "obsidian";
+import { MarkdownView, type Command, type Plugin, type TFolder } from "obsidian";
 import { MindMapView } from "@/src/view/view";
 import { t } from "@/src/shared/i18n";
 
@@ -12,13 +12,18 @@ interface CommandsHost extends Plugin {
   ): Promise<void>;
 }
 
-export function registerStudioCommands(host: CommandsHost): void {
-  host.addCommand({
+export function registerStudioCommands(host: CommandsHost): string[] {
+  const ids: string[] = [];
+  const add = (command: Command): Command => {
+    ids.push(command.id);
+    return host.addCommand(command);
+  };
+  add({
     id: STUDIO_COMMAND_IDS.createNew,
     name: t("command.newMindMap"),
     callback: () => host.createMindMap(),
   });
-  host.addCommand({
+  add({
     id: STUDIO_COMMAND_IDS.createHere,
     name: t("command.createHere"),
     checkCallback: (checking) => {
@@ -37,7 +42,7 @@ export function registerStudioCommands(host: CommandsHost): void {
     name: string,
     action: (view: MindMapView) => void | Promise<void>,
   ) =>
-    host.addCommand({
+    add({
       id,
       name,
       checkCallback: (checking) => {
@@ -61,7 +66,7 @@ export function registerStudioCommands(host: CommandsHost): void {
   viewCommand(STUDIO_COMMAND_IDS.markdown, t("menu.openAsMarkdown"), (view) =>
     host.openAsMarkdown(view.file!, view.leaf),
   );
-  host.addCommand({
+  add({
     id: STUDIO_COMMAND_IDS.open,
     name: t("menu.openAsMindMap"),
     checkCallback: (checking) => {
@@ -75,4 +80,5 @@ export function registerStudioCommands(host: CommandsHost): void {
       return true;
     },
   });
+  return ids;
 }

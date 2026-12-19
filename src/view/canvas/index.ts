@@ -6,6 +6,7 @@ export {
   redrawAllCanvases,
   noteKey,
   refreshAllBars,
+  setToolbarPositionAll,
   refreshAllNodebars,
   syncNotesExpandedAll,
   findSubpathNode,

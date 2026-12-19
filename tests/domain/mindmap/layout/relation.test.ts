@@ -2,6 +2,7 @@ import { RelationLine } from "@/src/domain/document/model";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMarkdown, serializeMarkdown } from "@/src/domain/markdown";
+import type { MindNode } from "@/src/domain/mindmap/nodes";
 
 const parse = (t: string) => parseMarkdown(t, {});
 
@@ -211,4 +212,36 @@ test("直角折线：左右分开时横—竖—横，上下分开时竖—横�
     RelationLine.Elbow,
   );
   assert.ok(back.s.x < 400 && back.e.x > 100, back.d);
+});
+
+test("关联线跨子树、跨 H1 中心树：两端解析、写回并排在同一张布局里", async () => {
+  const { documentToCanvas, documentFromCanvas } = await import("@/src/domain/markdown/projection");
+  const { parseDocument, serializeDocument } = await import("@/src/domain/markdown");
+  const { layoutMap, DEFAULT_LAYOUT, relGeometry } = await import("@/src/domain/mindmap/layout");
+  const { LayoutKind, sceneRoots, walkMap } = await import("@/src/domain/mindmap/nodes");
+  const src =
+    '# 甲\n\n## 分支一\n\n- 起点 %%rel:r1 | "跨树"%%\n\n## 分支二\n\n- 同树另一端 %%id:r2%%\n\n# 乙\n\n## 分支三\n\n- 跨树终点 %%id:r1%%\n';
+  const parsed = parseDocument(src);
+  assert.equal(serializeDocument(parsed), src);
+  const canvas = documentToCanvas(parsed, true);
+  assert.equal(sceneRoots(canvas).length, 2);
+  const nodes: MindNode[] = [];
+  walkMap(canvas.root, (node) => nodes.push(node));
+  const start = nodes.find((node) => node.text.startsWith("起点"));
+  const sameTree = nodes.find((node) => node.anchor === "r2");
+  const crossTree = nodes.find((node) => node.anchor === "r1");
+  assert.ok(start && sameTree && crossTree);
+  assert.deepEqual(
+    start.rels?.map(({ to, label }) => ({ to, label })),
+    [{ to: "r1", label: "跨树" }],
+  );
+  assert.equal(serializeDocument(documentFromCanvas(canvas)), src);
+  const result = layoutMap(canvas.root, () => ({ w: 100, h: 40 }), {
+    ...DEFAULT_LAYOUT,
+    structure: LayoutKind.Mindmap,
+  });
+  const from = result.placed.get(start.id);
+  const to = result.placed.get(crossTree.id);
+  assert.ok(from && to);
+  assert.match(relGeometry(from, to).d, /^M/);
 });

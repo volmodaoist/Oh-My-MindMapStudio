@@ -41,6 +41,7 @@ import { createLiveNoteEditor } from "@/src/view/components/note-editor";
 import type { QuickSetting } from "@/src/view/canvas";
 import {
   Component,
+  type Command,
   type Editor,
   type EditorPosition,
   FileView,
@@ -87,7 +88,7 @@ import { preserveFormat } from "@/src/domain/markdown/merge";
 import { parseColorList } from "@/src/domain/content";
 import { htmlCharset, titleFromHtml } from "@/src/domain/content";
 import { PdfExcerpt } from "@/src/view/pdf-excerpt";
-import { Key, setLocale, t } from "@/src/shared/i18n";
+import { Key, resolveLocale, setLocale, t } from "@/src/shared/i18n";
 import { setLanguage as setTableLanguage } from "@/src/view/table/editor/i18n";
 import { MARKDOWN_ICON, MINDMAP_ICON } from "@/src/view/components/icons";
 import { registerMindMapIcon } from "@/src/view/components/icons/register-icons";
@@ -110,6 +111,7 @@ import {
   nodeDecor,
   redrawAllCanvases,
   refreshAllBars,
+  setToolbarPositionAll,
   refreshAllNodebars,
   setSpacingScale,
 } from "@/src/view/canvas";
@@ -425,6 +427,8 @@ export default class MindMapPlugin extends Plugin {
   review!: ReviewService;
   private reviewStatus: HTMLElement | null = null;
   private reviewTimer = 0;
+  private reviewRibbon: HTMLElement | null = null;
+  private localizedCommandIds: string[] = [];
   /** PDF 自动摘录：同一时间只有一张脑图接 PDF++ 复制的内容 */
   readonly pdfExcerpt = new PdfExcerpt(this.app);
   /** 删除节点时清理不再使用的图片（设置项 cleanAttachments） */
@@ -572,11 +576,10 @@ export default class MindMapPlugin extends Plugin {
     // 插件被重新加载、更新、启用时工作区早就好了，用户这时以 Markdown 开着的是他自己选的，不去动。
     // 要在任何 await 之前判断：启动时等加载设置的工夫里工作区就可能好了
     const atStartup = !this.app.workspace.layoutReady;
-    // 界面语言跟随 Obsidian；必须在注册命令、视图、功能区图标和设置页之前定下来
-    setLocale(getLanguage());
-    setTableLanguage(getLanguage());
-    registerMindMapIcon();
+    // 界面语言按设置或 Obsidian 决定；必须在注册命令、视图、功能区图标和设置页之前定下来
     await this.loadSettings();
+    this.applyLanguage(false);
+    registerMindMapIcon();
     const extension = createMindmapApi(
       new ObsidianDocumentBackend(this.app, this.documents, {
         open: (file) => this.openAsMindMap(file, this.app.workspace.getLeaf(true)),
@@ -745,8 +748,9 @@ export default class MindMapPlugin extends Plugin {
         );
       }
     });
+    this.registerEditorMenu();
     this.registerCommands();
-    registerStudioCommands(this);
+    this.localizedCommandIds.push(...registerStudioCommands(this));
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
@@ -1460,12 +1464,43 @@ export default class MindMapPlugin extends Plugin {
 
   /** 把设置里的工具栏位置应用到所有打开的脑图视图（except 可跳过刚发起改动的那个） */
   applyToolbarPosition(except?: MindMapView): void {
+    setToolbarPositionAll(this.settings.toolbarPosition, except?.contentEl);
+  }
+
+  /** 按设置应用界面语言；refresh 为 true 时同步刷新命令和已打开的界面。 */
+  applyLanguage(refresh = true): void {
+    const locale = resolveLocale(this.settings.language, getLanguage());
+    setLocale(locale);
+    setTableLanguage(locale);
+    if (!refresh) {
+      return;
+    }
+    this.refreshLocalizedCommands();
+    refreshAllBars();
+    redrawAllCanvases();
+    this.updateReviewStatusSoon();
+    this.outlineSidebar?.refresh();
+    this.reviewRibbon?.setAttribute("aria-label", t("command.openReview"));
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP)) {
-      const view = leaf.view;
-      if (view instanceof MindMapView && view !== except) {
-        view.setToolbarPosition(this.settings.toolbarPosition);
+      if (leaf.view instanceof MindMapView) {
+        leaf.view.refreshLocale();
       }
     }
+  }
+
+  private addLocalizedCommand(command: Command): Command {
+    this.localizedCommandIds.push(command.id);
+    return this.addCommand(command);
+  }
+
+  private refreshLocalizedCommands(): void {
+    for (const id of this.localizedCommandIds) {
+      this.removeCommand(id);
+    }
+    this.localizedCommandIds = [];
+    this.registerCommands();
+    this.registerReviewCommands();
+    this.localizedCommandIds.push(...registerStudioCommands(this));
   }
 
   // ---------- 视图切换 ----------
@@ -2509,6 +2544,56 @@ export default class MindMapPlugin extends Plugin {
     });
   }
 
+  private registerReviewCommands(): void {
+    this.addLocalizedCommand({
+      id: "open-review",
+      name: t("command.openReview"),
+      callback: () => void this.openReview(),
+    });
+    this.addLocalizedCommand({
+      id: "add-map-to-review",
+      name: t("command.reviewAdd"),
+      checkCallback: (checking) => {
+        const file = this.reviewTarget();
+        if (!file || this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, true);
+        }
+        return true;
+      },
+    });
+    this.addLocalizedCommand({
+      id: "remove-map-from-review",
+      name: t("command.reviewRemove"),
+      checkCallback: (checking) => {
+        const file = this.reviewTarget();
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.setReviewFor(file, false);
+        }
+        return true;
+      },
+    });
+    this.addLocalizedCommand({
+      id: "review-map",
+      name: t("command.reviewMap"),
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || !this.review.isDeck(file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.openReview({ file, branch: null });
+        }
+        return true;
+      },
+    });
+  }
+
   private setupReview(): void {
     this.registerView(
       VIEW_TYPE_REVIEW,
@@ -2526,54 +2611,12 @@ export default class MindMapPlugin extends Plugin {
           },
         }),
     );
-    this.addRibbonIcon("layers", t("command.openReview"), () => void this.openReview());
-    this.addCommand({
-      id: "open-review",
-      name: t("command.openReview"),
-      callback: () => void this.openReview(),
-    });
-    this.addCommand({
-      id: "add-map-to-review",
-      name: t("command.reviewAdd"),
-      checkCallback: (checking) => {
-        const file = this.reviewTarget();
-        if (!file || this.review.isDeck(file.path)) {
-          return false;
-        }
-        if (!checking) {
-          void this.setReviewFor(file, true);
-        }
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "remove-map-from-review",
-      name: t("command.reviewRemove"),
-      checkCallback: (checking) => {
-        const file = this.reviewTarget();
-        if (!file || !this.review.isDeck(file.path)) {
-          return false;
-        }
-        if (!checking) {
-          void this.setReviewFor(file, false);
-        }
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "review-map",
-      name: t("command.reviewMap"),
-      checkCallback: (checking) => {
-        const file = this.app.workspace.getActiveFile();
-        if (!file || !this.review.isDeck(file.path)) {
-          return false;
-        }
-        if (!checking) {
-          void this.openReview({ file, branch: null });
-        }
-        return true;
-      },
-    });
+    this.reviewRibbon = this.addRibbonIcon(
+      "layers",
+      t("command.openReview"),
+      () => void this.openReview(),
+    );
+    this.registerReviewCommands();
     // 状态栏：全库今天要复习多少，点了打开复习
     const status = this.addStatusBarItem();
     status.addClass("mm-review-status", "mod-clickable");
@@ -2745,69 +2788,7 @@ export default class MindMapPlugin extends Plugin {
 
   // ---------- 命令 ----------
 
-  private registerCommands(): void {
-    this.addCommand({
-      id: "toggle-view",
-      name: t("command.toggleView"),
-      checkCallback: (checking) => {
-        const view = this.app.workspace.getActiveViewOfType(FileView);
-        const leaf = view?.leaf;
-        const file = view?.file;
-        if (!leaf || !file || !view) {
-          return false;
-        }
-        const type = view.getViewType();
-        if (type !== "markdown" && type !== VIEW_TYPE_MINDMAP) {
-          return false;
-        }
-        if (!checking) {
-          void (type === "markdown"
-            ? this.openAsMindMap(file, leaf)
-            : this.openAsMarkdown(file, leaf));
-        }
-        return true;
-      },
-    });
-
-    // 反过来定位（群友反馈：脑图能定位到 Markdown，Markdown 没法定位到脑图）：光标所在的行 → 脑图里对应的节点。
-    // 旁边开着这篇的脑图就在那边选中，没开就把这个标签页切成脑图
-    this.addCommand({
-      id: "reveal-in-mindmap",
-      name: t("command.revealInMindMap"),
-      checkCallback: (checking) => {
-        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-        if (!view?.file || !this.isMindMapFile(view.file.path)) {
-          return false;
-        }
-        if (!checking) {
-          void this.revealInMindMap(view);
-        }
-        return true;
-      },
-    });
-    // Markdown 里把光标所在的表格设为 / 取消节点表格（给它所属的节点加减 %%table%%）
-    this.addCommand({
-      id: "toggle-node-table-in-markdown",
-      name: t("command.toggleNodeTableMd"),
-      editorCheckCallback: (checking, editor, info) => {
-        const view = info instanceof MarkdownView ? info : null;
-        if (!view?.file || !this.isMindMapFile(view.file.path)) {
-          return false;
-        }
-        const hit = toggleTableMarkerAt(
-          editor.getValue(),
-          editor.getCursor().line,
-          this.rootRule(),
-        );
-        if (!hit) {
-          return false;
-        }
-        if (!checking) {
-          this.applyTableMarker(editor, hit);
-        }
-        return true;
-      },
-    });
+  private registerEditorMenu(): void {
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         const view = info instanceof MarkdownView ? info : null;
@@ -2837,21 +2818,85 @@ export default class MindMapPlugin extends Plugin {
         }
       }),
     );
+  }
 
-    this.addCommand({
+  private registerCommands(): void {
+    this.addLocalizedCommand({
+      id: "toggle-view",
+      name: t("command.toggleView"),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(FileView);
+        const leaf = view?.leaf;
+        const file = view?.file;
+        if (!leaf || !file || !view) {
+          return false;
+        }
+        const type = view.getViewType();
+        if (type !== "markdown" && type !== VIEW_TYPE_MINDMAP) {
+          return false;
+        }
+        if (!checking) {
+          void (type === "markdown"
+            ? this.openAsMindMap(file, leaf)
+            : this.openAsMarkdown(file, leaf));
+        }
+        return true;
+      },
+    });
+
+    // 反过来定位（群友反馈：脑图能定位到 Markdown，Markdown 没法定位到脑图）：光标所在的行 → 脑图里对应的节点。
+    // 旁边开着这篇的脑图就在那边选中，没开就把这个标签页切成脑图
+    this.addLocalizedCommand({
+      id: "reveal-in-mindmap",
+      name: t("command.revealInMindMap"),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        if (!checking) {
+          void this.revealInMindMap(view);
+        }
+        return true;
+      },
+    });
+    // Markdown 里把光标所在的表格设为 / 取消节点表格（给它所属的节点加减 %%table%%）
+    this.addLocalizedCommand({
+      id: "toggle-node-table-in-markdown",
+      name: t("command.toggleNodeTableMd"),
+      editorCheckCallback: (checking, editor, info) => {
+        const view = info instanceof MarkdownView ? info : null;
+        if (!view?.file || !this.isMindMapFile(view.file.path)) {
+          return false;
+        }
+        const hit = toggleTableMarkerAt(
+          editor.getValue(),
+          editor.getCursor().line,
+          this.rootRule(),
+        );
+        if (!hit) {
+          return false;
+        }
+        if (!checking) {
+          this.applyTableMarker(editor, hit);
+        }
+        return true;
+      },
+    });
+    this.addLocalizedCommand({
       id: "new-mindmap",
       name: t("command.newMindMap"),
       callback: () => void this.createMindMap(),
     });
 
-    this.addCommand({
+    this.addLocalizedCommand({
       id: "open-guide",
       name: t("command.openGuide"),
       callback: () => void this.openGuide(),
     });
 
     const exportCommand = (id: string, name: string, run: (view: MindMapView) => Promise<void>) =>
-      this.addCommand({
+      this.addLocalizedCommand({
         id,
         name,
         checkCallback: (checking) => {
@@ -2865,7 +2910,7 @@ export default class MindMapPlugin extends Plugin {
           return true;
         },
       });
-    this.addCommand({
+    this.addLocalizedCommand({
       id: "swap-sides",
       name: t("command.swapSides"),
       checkCallback: (checking) => {
@@ -2881,7 +2926,7 @@ export default class MindMapPlugin extends Plugin {
         return true;
       },
     });
-    this.addCommand({
+    this.addLocalizedCommand({
       id: "open-preview",
       name: t("command.openPreview"),
       checkCallback: (checking) => {
@@ -2903,7 +2948,7 @@ export default class MindMapPlugin extends Plugin {
     exportCommand("link-note", t("command.linkNote"), (v) => v.linkSelectedToNote());
     exportCommand("toggle-outline", t("command.toggleOutline"), (v) => v.toggleOutline());
 
-    this.addCommand({
+    this.addLocalizedCommand({
       id: "add-list-icons",
       name: t("command.addListIcons"),
       callback: () => void this.addListIcons(),
@@ -3000,7 +3045,7 @@ export default class MindMapPlugin extends Plugin {
       name: Parameters<typeof t>[0],
       label: Parameters<typeof t>[0],
     ) =>
-      this.addCommand({
+      this.addLocalizedCommand({
         id,
         name: t(name),
         callback: async () => {
@@ -3455,6 +3500,11 @@ export default class MindMapPlugin extends Plugin {
           },
         ).open(),
       toolbarPosition: this.settings.toolbarPosition,
+      onToolbarPositionChange: (pos) => {
+        this.settings.toolbarPosition = pos;
+        this.saveSettingsSoon();
+        this.applyToolbarPosition();
+      },
       wheelZoom: () => this.settings.wheelAction === WheelAction.Zoom,
       notePreview: () => this.settings.notePreview,
       noteLiveEdit: () => this.settings.noteLiveEdit,

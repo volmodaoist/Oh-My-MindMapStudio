@@ -158,6 +158,22 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     this.canvas?.setToolbarPosition(pos);
   }
 
+  /** 语言切换后更新标题栏按钮提示；画布工具栏由 refreshAllBars 重建。 */
+  refreshLocale(): void {
+    const labels: [HTMLElement | null, string][] = [
+      [this.readingAction, t("menu.openAsReading")],
+      [this.markdownAction, t("menu.openAsMarkdown")],
+      [this.sideAction, t("command.openPreview")],
+      [this.swapAction, t("command.swapSides")],
+      [this.excerptAction, t("action.stopExcerpt")],
+    ];
+    for (const [el, label] of labels) {
+      if (el) {
+        el.setAttribute("aria-label", label);
+      }
+    }
+  }
+
   focusSelected(): void {
     const n = this.canvas?.getPrimary();
     if (n) {
@@ -410,6 +426,8 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     return !!this.canvas && this.containerEl.isConnected;
   }
 
+  private readingAction: HTMLElement | null = null;
+  private markdownAction: HTMLElement | null = null;
   private sideAction: HTMLElement | null = null;
   private swapAction: HTMLElement | null = null;
 
@@ -492,16 +510,20 @@ export class MindMapView extends TextFileView implements ExcerptTarget {
     // 标题栏右边和 Markdown 视图对齐（群友反馈：切换按钮在两个视图里位置不一样，总点错）：
     // Markdown 视图是「切到脑图 · 📖 阅读 · ⋯」，这里是「切到 Markdown · 📖 阅读 · ⋯」，切换按钮在同一个位置。
     // 先加的在右边：📖 先加（切到 Markdown 的阅读模式），切换按钮在它左边
-    this.addAction("book-open", t("menu.openAsReading"), () => {
+    const reading = this.addAction("book-open", t("menu.openAsReading"), () => {
       if (this.file) {
         void this.plugin.openAsMarkdown(this.file, this.leaf, MarkdownMode.Preview);
       }
-    }).addClass("mm-reading-action");
-    this.addAction(MARKDOWN_ICON, t("menu.openAsMarkdown"), () => {
+    });
+    reading.addClass("mm-reading-action");
+    this.readingAction = reading;
+    const markdown = this.addAction(MARKDOWN_ICON, t("menu.openAsMarkdown"), () => {
       if (this.file) {
         void this.plugin.openAsMarkdown(this.file, this.leaf);
       }
-    }).addClass("mm-view-switch");
+    });
+    markdown.addClass("mm-view-switch");
+    this.markdownAction = markdown;
     // 分屏对照：左边 Markdown、右边脑图。旁边已经开着这篇的 Markdown 时藏起来（见 updateSplitSync）
     this.sideAction = this.addAction("columns-2", t("command.openPreview"), () => {
       if (this.file) {

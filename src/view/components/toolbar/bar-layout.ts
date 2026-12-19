@@ -15,7 +15,7 @@ export interface BarItem {
   on: boolean;
 }
 
-/** 浮动工具栏：颜色一整组算一项，文字颜色是一个按钮（点开选颜色）；后面五个是可选的，默认不显示 */
+/** 浮动工具栏：颜色一整组算一项，文字颜色是一个按钮（点开选颜色）；关联线默认显示，其余可选项默认不显示 */
 export const NODEBAR_DEFAULT = [
   "colors",
   "textColor",
@@ -24,10 +24,10 @@ export const NODEBAR_DEFAULT = [
   "!media",
   "box",
   "link",
+  "rel",
   "copy",
   "paste",
   "trash",
-  "!rel",
   "!table",
   "!fold",
   "!moveUp",
