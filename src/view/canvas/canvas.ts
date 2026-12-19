@@ -7559,13 +7559,18 @@ export class MindMapCanvas {
       return this.nodeFromEl(hit);
     }
     for (const node of [...(this.layout?.placed.values() ?? [])].reverse()) {
-      const rect = this.els.get(node.node.id)?.getBoundingClientRect();
+      const element = this.els.get(node.node.id);
+      const rect = element?.getBoundingClientRect();
+      // CSS draws the selected outline 4 canvas pixels outside the box; hover outlines use 2.
+      // Match that visible region in screen pixels even when pointer capture targets the canvas.
+      const outline = element?.matches(".is-selected, .is-editing") ? 4 : 2;
+      const padding = outline * this.k;
       if (
         rect &&
-        clientX >= rect.left &&
-        clientX <= rect.right &&
-        clientY >= rect.top &&
-        clientY <= rect.bottom
+        clientX >= rect.left - padding &&
+        clientX <= rect.right + padding &&
+        clientY >= rect.top - padding &&
+        clientY <= rect.bottom + padding
       ) {
         return node.node;
       }

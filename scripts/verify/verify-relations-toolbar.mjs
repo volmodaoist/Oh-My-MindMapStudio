@@ -38,6 +38,60 @@ try {
   await host.page.waitForFunction(() => __view.canvas?.layout?.placed.size === 7);
   await host.page.evaluate(() => __view.canvas.userFit());
 
+  for (const scale of [0.65, 1, 1.8]) {
+    for (const edge of ["text", "left", "top", "bottom"]) {
+      const point = await host.page.evaluate(
+        ({ scale, edge }) => {
+          const canvas = __view.canvas;
+          const node = __nodes("A leaf");
+          const placed = canvas.layout.placed.get(node.id);
+          canvas.select(node);
+          canvas.setViewState({
+            k: scale,
+            tx: canvas.el.clientWidth / 2 - (placed.x + placed.w / 2) * scale,
+            ty: canvas.el.clientHeight / 2 - (placed.y + placed.h / 2) * scale,
+          });
+          const r = canvas.els.get(node.id).getBoundingClientRect();
+          const center = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+          if (edge === "left") {
+            center.x = r.left - 3 * scale;
+          } else if (edge === "top") {
+            center.y = r.top - 3 * scale;
+          } else if (edge === "bottom") {
+            center.y = r.bottom + 3 * scale;
+          }
+          return center;
+        },
+        { scale, edge },
+      );
+      await host.page.mouse.click(point.x, point.y, { button: "right" });
+      await host.page
+        .locator(".menu-item")
+        .filter({ hasText: /(添加关联线|Add relationship)/ })
+        .waitFor();
+      await host.page.keyboard.press("Escape");
+    }
+    const blank = await host.page.evaluate(() => {
+      const element = __view.canvas.els.get(__nodes("A leaf").id);
+      const r = element.getBoundingClientRect();
+      // Use the leaf's outer side; the inward side can contain its parent at small zoom.
+      return {
+        x: element.dataset.side === "left" ? r.left - 24 : r.right + 24,
+        y: (r.top + r.bottom) / 2,
+      };
+    });
+    await host.page.mouse.click(blank.x, blank.y, { button: "right" });
+    await host.page
+      .locator(".menu-item")
+      .filter({ hasText: /^(在这里新建自由主题|New floating topic here)$/ })
+      .waitFor();
+    await host.page.keyboard.press("Escape");
+  }
+  await host.page.evaluate(() => __view.canvas.userFit());
+  console.log(
+    "PASS: node text and visible outlines at 65%, 100%, 180%; nearby blank stays background",
+  );
+
   await (await label("A leaf")).click();
   await host.page.locator('.mm-nodebar [data-tool="rel"]').click();
   await (await label("A2 leaf")).click();
